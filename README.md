@@ -1,13 +1,22 @@
-# printshop
+<h1 align="center">
+  <a href="https://printshop-demo.77j5425h7z.workers.dev"><img src="docs/logo.svg" alt="printshop" width="420"></a>
+</h1>
+
+<p align="center"><b><a href="https://printshop-demo.77j5425h7z.workers.dev">Try the live demo</a></b>, with made-up data. The 3D view needs a browser with WebGPU.</p>
 
 A filament and print library for a Bambu Lab P2S 3D printer. It runs on a Mac mini at home and shows what's on the shelf, what's in the printer, and every project with its versions and prints.
-
-**[Try the live demo](https://printshop-demo.77j5425h7z.workers.dev)**, with made-up data. The 3D view needs a browser with WebGPU.
 
 - **Filament.** Every spool and how much is left, kept up to date by the printer and Bambu's Filament Manager. Orders are imported from a screenshot, PDF or email.
 - **Equipment.** Build plates, hotends and spares, plus maintenance that comes due by printing hours.
 - **Projects.** A folder of `.3mf` and `.stl` files, grouped into parts and versions, with what changed between them. Every save is kept, and models open in 3D, layer by layer.
 - **Sign-in.** Passkeys for the owner, and named links for guests, who can look but not change anything.
+
+| | |
+| --- | --- |
+| <a href="docs/screenshots/filament.jpg"><img src="docs/screenshots/filament.jpg" alt="The desk, with the spools loaded in the AMS and the print that's running"></a> | <a href="docs/screenshots/equipment.jpg"><img src="docs/screenshots/equipment.jpg" alt="The printer and AMS units on a desk, with hours printed and maintenance"></a> |
+| <a href="docs/screenshots/projects.jpg"><img src="docs/screenshots/projects.jpg" alt="Projects as drawers in a cart, each with a photo and its 3D model"></a> | <a href="docs/screenshots/project.jpg"><img src="docs/screenshots/project.jpg" alt="A project opened to its 3D view, with a layer slider and filament colors"></a> |
+
+The screenshots are from the demo.
 
 ## How it's built
 
@@ -59,7 +68,7 @@ npm run dev:demo     # http://localhost:5173
 npm run build:demo   # writes web/dist-demo
 ```
 
-Its data is in [`web/src/demo/`](web/src/demo), and [`web/demo/generate.py`](web/demo/generate.py) draws its models and pictures. Cloudflare builds and hosts it on every push to `main`, with the settings in [`web/wrangler.jsonc`](web/wrangler.jsonc). The project's root directory there is `web`.
+Its data is in [`web/src/demo/`](web/src/demo), and [`web/demo/generate.py`](web/demo/generate.py) draws its models and pictures, with [`photo.py`](web/demo/photo.py) for the ones that stand in for photos. Cloudflare builds and hosts it on every push to `main`, with the settings in [`web/wrangler.jsonc`](web/wrangler.jsonc). The project's root directory there is `web`.
 
 `setup.sh` installs or updates everything on the Mac it runs on. [`PRINTSHOP.md`](PRINTSHOP.md) is the working manual: where data lives, how syncing behaves, and the rules for adding files to a project.
 
