@@ -310,6 +310,24 @@ html[data-pose="book"] #mark svg {
   grid-template-columns: minmax(0, 1fr);
 }
 
+@container gauge (min-width:440px) and (max-width:519px) {
+  html .gauge:has(.live3) .live3 {
+    width: 200px;
+    height: 150px;
+    right: -22px;
+    top: -34px;
+  }
+  html .gauge:has(.live3) .tapew {
+    max-width: calc(100% - 122px);
+  }
+  html .gauge:has(.live3) .tape button {
+    margin-left: 0;
+  }
+  html .gauge:has(.live3) .tape span {
+    margin-right: 9px;
+  }
+}
+
 @container gauge (max-width:439px) {
   html .gauge:has(.live3) .live3 {
     width: 166px;

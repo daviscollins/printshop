@@ -13,6 +13,8 @@
   let { printer, spools }: { printer: Printer; spools: Spool[] } = $props();
   const online = $derived(printer.status === "online");
   const units = $derived(printer.units ?? []);
+  // An AMS and an AMS HT are drawn a little smaller, so the print still fits beside them
+  const pair = $derived(units.length === 2 && units.filter(u => u.slots.length < 2).length === 1);
   const job = $derived(online ? printer.job : null);
   const live = $derived(livePrint());
   let gaugeWidth = $state(0);
@@ -30,7 +32,7 @@
       />{printer.error}{units.length ? " These are the last spools it reported." : ""}
     </div>
   {/if}
-  <div class="bench">
+  <div class={["bench", { pair }]}>
     {#each units as unit (unit.id)}<Ams {unit} {spools} />{/each}
     {#if online && !units.length}<div class="note">Connected. Waiting for the AMS to report.</div>{/if}
     {#if online}

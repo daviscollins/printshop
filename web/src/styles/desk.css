@@ -649,6 +649,44 @@ button.tag:hover b {
   background: var(--orange);
 }
 
+/* an AMS and an AMS HT: a little smaller, so the print stays beside them */
+@media (min-width: 1090px) {
+  html:not([data-pose]) .bench.pair {
+    flex-wrap: nowrap;
+    gap: 26px;
+  }
+  .pair .ams {
+    flex-basis: 490px;
+  }
+  .pair .ams.one {
+    flex: none;
+    width: 170px;
+  }
+  .pair .bay {
+    height: 100px;
+  }
+  .pair .bays {
+    padding: 12px 10px 10px;
+  }
+  .pair .face {
+    padding-inline: 10px;
+  }
+}
+
+/* everything on the HT's display still fits on its lines */
+@media (min-width: 761px) {
+  html:not([data-pose]) .pair .one .led {
+    gap: 6px 10px;
+    padding-inline: 13px;
+  }
+  .pair .one .led div {
+    gap: 3px;
+  }
+  .pair .one .seg {
+    height: 15px;
+  }
+}
+
 .note {
   max-width: 62ch;
   background: linear-gradient(#fffdf6, #f1ead9);
