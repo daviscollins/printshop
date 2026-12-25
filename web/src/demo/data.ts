@@ -13,6 +13,9 @@ export const dateAgo = (days: number) => new Date((now() - days * DAY) * 1000).t
 type Row = [line: string, color: string, left: number, state: SpoolState, total?: number];
 
 const SPOOLS: Row[] = [
+  ["PLA Basic", "Sunflower Yellow", 720, "open"],
+  ["PLA Basic", "Pink", 830, "open"],
+  ["PLA Basic", "Purple", 675, "open"],
   ["PLA Basic", "Black", 870, "open"],
   ["PLA Translucent", "Orange", 640, "open"],
   ["PLA Galaxy", "Nebulae", 910, "open"],
@@ -79,12 +82,12 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
   });
 }
 
-/** Which spool is in each AMS slot. */
+/** Which spool is in each AMS slot. The logo blends their colors in this order, here from yellow to purple. */
 export const SLOTS: Record<string, string> = {
-  "0-0": spoolId("PLA Basic", "Black"),
+  "0-0": spoolId("PLA Basic", "Sunflower Yellow"),
   "0-1": spoolId("PLA Translucent", "Orange"),
-  "0-2": spoolId("PLA Galaxy", "Nebulae"),
-  "0-3": spoolId("PETG Basic", "White"),
+  "0-2": spoolId("PLA Basic", "Pink"),
+  "0-3": spoolId("PLA Basic", "Purple"),
 };
 
 // ── Equipment ──
