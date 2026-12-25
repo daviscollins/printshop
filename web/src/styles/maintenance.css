@@ -295,6 +295,52 @@ html[data-lamp="off"] .clip {
   }
 }
 
+/* room for the hour meter above the desk, with the clipboard below it */
+.gear.meter .scn {
+  padding-right: 268px;
+}
+
+.gear.meter .mtr {
+  position: absolute;
+  z-index: 1;
+  top: 22px;
+  right: 24px;
+  width: 220px;
+}
+
+.gear.meter .svc {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gear.meter:not(.withplant) .stand.pl {
+  display: none;
+}
+
+.gear.meter.compact .scn {
+  gap: 20px;
+  padding-inline: 24px 232px;
+}
+
+.gear.meter.compact .mtr {
+  right: 16px;
+  width: 200px;
+}
+
+.gear.meter.compact .tags {
+  flex-direction: column;
+  align-items: center;
+  height: 126px;
+  padding-top: 12px;
+}
+
+.gear.meter.compact .lb {
+  max-width: 150px;
+}
+
+.gear.meter.compact .scn::before {
+  height: 140px;
+}
+
 @container gear (max-width:520px) {
   .svc {
     grid-template-columns: minmax(0, 1fr);
