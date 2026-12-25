@@ -110,14 +110,17 @@ async function setUp(load: typeof fetch) {
 
 const allFiles = () => [...projects.flatMap(p => [...p.parts.flatMap(part => part.versions), ...p.files]), ...loose];
 const loadedIn = (id: string) => Object.keys(slots).find(slot => slots[slot] === id);
-const label = (slot: string) => `AMS slot ${Number(slot.split("-")[1]) + 1}`;
+const label = (slot: string) => {
+  const [unit, tray] = slot.split("-").map(Number);
+  return unit >= 128 ? "AMS HT" : `AMS slot ${tray + 1}`;
+};
 
 /** The print that's always running: it starts a third of the way in, and begins again when it's done. */
 function job() {
   const seconds = data.PRINTING.minutes * 60;
   const done = ((data.now() - opened + seconds * 0.34) % seconds) / seconds;
   return {
-    name: "wavy_planter",
+    name: "ripple_shade",
     pct: Math.floor(done * 100),
     mins: Math.ceil((1 - done) * data.PRINTING.minutes),
     paused: false,
@@ -133,22 +136,17 @@ function state(): State {
     const slot = loadedIn(s.id);
     return { ...s, loaded: slot ? label(slot) : "" };
   });
+  const tray = (unit: number, n: number) => {
+    const id = `${unit}-${n}`;
+    const spool = spools.find(s => s.id === slots[id]);
+    const base = { id, n: n + 1, label: label(id), spool: spool?.id ?? null, tagged: !!spool };
+    if (!spool) return { ...base, loaded: false as const, present: false };
+    const { line, type, hex, clear } = spool;
+    return { ...base, loaded: true as const, line, type, hex, clear };
+  };
   const units = [
-    {
-      id: "0",
-      name: "AMS",
-      humidity: 18,
-      temp: 34,
-      drying: 0,
-      slots: [0, 1, 2, 3].map(n => {
-        const id = `0-${n}`;
-        const spool = spools.find(s => s.id === slots[id]);
-        const base = { id, n: n + 1, label: label(id), spool: spool?.id ?? null, tagged: !!spool };
-        if (!spool) return { ...base, loaded: false as const, present: false };
-        const { line, type, hex, clear } = spool;
-        return { ...base, loaded: true as const, line, type, hex, clear };
-      }),
-    },
+    { id: "0", name: "AMS", humidity: 18, temp: 34, drying: 0, slots: [0, 1, 2, 3].map(n => tray(0, n)) },
+    { id: "128", name: "AMS HT", humidity: 9, temp: 55, drying: 140, slots: [tray(128, 0)] },
   ];
   const { started: _, ...running } = job();
   return {
@@ -172,7 +170,7 @@ function state(): State {
       kg: 3.17,
       meters: 1033,
       month: 144,
-      longest: { mins: 764, name: "plant pots" },
+      longest: { mins: 764, name: "marble run" },
       since: data.daysAgo(21),
       account: true,
       tasks,
@@ -186,7 +184,7 @@ function projectList(): ProjectList {
   const { started } = job();
   const running: PrintRun = {
     id: "now",
-    name: "wavy_planter",
+    name: "ripple_shade",
     started,
     ended: null,
     result: null,

@@ -1,5 +1,6 @@
 """
 Makes the demo's models and pictures, all drawn here from simple shapes, so there's nothing of anyone's in them.
+photo.py draws the ones that stand in for photos.
 
     python3 -B web/demo/generate.py      (needs ffmpeg, to make the pictures JPEGs)
 
@@ -16,7 +17,10 @@ import struct
 import subprocess
 import zipfile
 import zlib
+from multiprocessing import Pool
 from pathlib import Path
+
+from photo import take
 
 WEB = Path(__file__).resolve().parent.parent
 PUBLIC = WEB / "demo" / "public"
@@ -122,219 +126,293 @@ def cup(r_bottom, r_top, height, wall=2.0, wave=None, around=96):
     return lathe(profile, around, wave)
 
 
-def lattice_pod(radius=22, height=60, strands=10):
-    out = lathe([(0, 0), (radius + 1.5, 0), (radius + 1.5, 4), (0, 4)])
-    out += lathe([(radius - 2, height - 4), (radius + 1.5, height - 4), (radius + 1.5, height), (radius - 2, height), (radius - 2, height - 4)])
-    for k in range(strands):
-        for way in (1, -1):
-
-            def point(a, u, k=k, way=way):
-                angle = TAU * k / strands + way * u * 1.9
-                r = radius + 1.2 * math.cos(a)
-                side = 1.2 * math.sin(a) / radius
-                return (r * math.cos(angle + side), r * math.sin(angle + side), u * height)
-
-            out += surface(point, 8, 30)
-    return out
+def band(r0, r1, z0, z1, around=64):
+    """A closed slice of a cone, for stripes of another color."""
+    return lathe([(0, z0), (r0, z0), (r1, z1), (0, z1)], around)
 
 
-def puppy(facets):
-    """A sitting puppy from a few faceted balls. Fewer facets give it the low-poly look."""
-    a, u = facets, max(4, facets * 2 // 3)
-    out = ball(18, 0, 6, 24, a, u, 1, 1.05, 1.3)  # body
-    out += ball(16, 0, -6, 54, a, u)  # head
-    out += ball(8, 0, -20, 50, a, u, 1, 1.1, 0.8)  # muzzle
-    out += ball(2.6, 0, -28.5, 52, 10, 8)  # nose
-    for side in (-1, 1):
-        out += ball(7, side * 14, -3, 62, a, u, 0.45, 0.8, 1.5)  # ear
-        out += ball(2, side * 6, -20, 59, 8, 6)  # eye
-        out += ball(7, side * 9, -13, 7, a, u, 0.8, 1.6, 0.95)  # front paw
-        out += ball(10, side * 15, 10, 10, a, u, 0.8, 1.3, 1)  # haunch
-    out += ball(5, 0, 26, 20, a, u, 0.8, 1.9, 0.8)  # tail
-    return out
+def tube(r, height, x=0, y=0, z=0, around=32):
+    return move(lathe([(0, 0), (r, 0), (r, height), (0, height)], around), x, y, z)
 
 
-def hexagon_cell(x, y, r, height, wall):
+def rod(a, b, r, around=14):
+    """A round stick from one point to another."""
+    d = tuple(b[i] - a[i] for i in range(3))
+    length = math.hypot(*d)
+    d = tuple(c / length for c in d)
+    u = (-d[1], d[0], 0) if abs(d[2]) < 0.99 else (1, 0, 0)
+    u = tuple(c / math.hypot(*u) for c in u)
+    v = (d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0])
+
+    def end(p, angle):
+        return tuple(p[i] + r * (math.cos(angle) * u[i] + math.sin(angle) * v[i]) for i in range(3))
+
     out = []
-    outer, inner = ring(6, r, TAU / 12), ring(6, r - wall, TAU / 12)
-    for i in range(6):
-        j = (i + 1) % 6
-        o0, o1, i0, i1 = ((x + p[0], y + p[1]) for p in (outer[i], outer[j], inner[i], inner[j]))
-        out += prism([o0, o1, i1, i0], height)
+    for k in range(around):
+        s, t = TAU * k / around, TAU * (k + 1) / around
+        out += quad(end(a, s), end(a, t), end(b, t), end(b, s))
+        out += [(a, end(a, t), end(a, s)), (b, end(b, s), end(b, t))]
     return out
 
 
-def hex_tiles(radius=9, rings=3, gap=1.2, height=4, solid=False):
+def outline(points, height, wall, z=0):
+    """A thin wall along a closed line, like a cookie cutter."""
+    inner = [(x * (1 - wall), y * (1 - wall)) for x, y in points]
     out = []
-    step = radius * math.sqrt(3) + gap
-    for q in range(-rings, rings + 1):
-        for r in range(max(-rings, -q - rings), min(rings, -q + rings) + 1):
-            x, y = step * (q + r / 2), step * r * math.sqrt(3) / 2
-            out += prism([(x + px, y + py) for px, py in ring(6, radius, TAU / 12)], 1.4 if solid else height)
-            if solid:
-                out += move(hexagon_cell(x, y, radius * 0.72, height - 1.4, 2), z=1.4)
+    for i in range(len(points)):
+        j = (i + 1) % len(points)
+        out += prism([points[i], points[j], inner[j], inner[i]], height, z)
     return out
 
 
-def shelf_hexagons(accent=False):
+def star(radius, inner=0.55, points=5):
+    return [
+        ((radius if i % 2 == 0 else radius * inner) * math.cos(TAU * i / (points * 2) + TAU / 4),
+         (radius if i % 2 == 0 else radius * inner) * math.sin(TAU * i / (points * 2) + TAU / 4))
+        for i in range(points * 2)
+    ]
+
+
+def heart(size, steps=40):
     out = []
-    for x, y in ((0, 0), (52, 0), (26, 45)):
-        out += hexagon_cell(x, y, 30, 22, 3)
-        out += prism([(x + px, y + py) for px, py in ring(6, 27 if not accent else 14, TAU / 12)], 2)
+    for i in range(steps):
+        t = TAU * i / steps
+        out.append((size * math.sin(t) ** 3, size * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) / 16))
     return out
 
 
-def display_stand(tiers=3):
-    out = []
-    for i in range(tiers):
-        out += box(130, 34, 10 * (i + 1), y=i * 34)
-        for x in (-42, 0, 42):
-            out += box(36, 2, 3, x, i * 34 + 11, 10 * (i + 1))
-    return out
+def ripple_shade():
+    return cup(34, 48, 96, 1.4, lambda a, z: 1 + 0.07 * math.sin(11 * a + z / 8), 132)
+
+
+def lamp_base():
+    return lathe([(0, 0), (40, 0), (40, 5), (30, 12), (14, 16), (12, 24), (0, 24)])
+
+
+def headphone_stand(wide=False):
+    w = 96 if wide else 74
+    stem = prism(rounded(w, 70, 18), 9) + box(20, 12, 196, y=12, z=9)
+    saddle = [tuple((p[2] - 27, p[1] + 2, -p[0] * 0.62 + 210) for p in t) for t in lathe([(0, 0), (14, 0), (16, 4), (12, 10), (12, 44), (16, 50), (14, 54), (0, 54)], 40)]
+    return stem, saddle
+
+
+def dice_tower():
+    walls = box(58, 5, 108, y=26, z=6) + box(5, 52, 108, x=-27, z=6) + box(5, 52, 108, x=27, z=6) + box(58, 5, 62, y=-26, z=52)
+    for x in (-24, -8, 8, 24):
+        walls += box(10, 8, 11, x, 26, 114) + box(10, 8, 11, x, -26, 114)
+    for y in (-10, 10):
+        walls += box(8, 10, 11, -27, y, 114) + box(8, 10, 11, 27, y, 114)
+    tray = box(66, 118, 6, y=-30) + box(5, 66, 16, -30.5, -55, 6) + box(5, 66, 16, 30.5, -55, 6) + box(66, 5, 16, 0, -86.5, 6)
+    return walls, tray
+
+
+def lighthouse():
+    red = band(36, 33, 0, 10) + band(28, 25, 34, 58) + band(20, 17, 82, 106) + lathe([(0, 136), (19, 136), (2, 156), (0, 156)], 48)
+    white = band(31, 28, 10, 34) + band(25, 20, 58, 82) + band(21, 21, 106, 111) + tube(2, 9, z=154)
+    glow = tube(11, 22, z=111)
+    for k in range(8):
+        red += rod((16 * math.cos(TAU * k / 8), 16 * math.sin(TAU * k / 8), 111), (16 * math.cos(TAU * k / 8), 16 * math.sin(TAU * k / 8), 136), 1.3, 8)
+    return red, white, glow
+
+
+def rocket():
+    body = lathe([(0, 22), (14, 22), (22, 45), (23, 75), (19, 100), (0, 100)], 48)
+    trim = lathe([(0, 100), (19, 100), (11, 120), (0, 134)], 48) + band(10, 13, 14, 22)
+    for k in range(3):
+        fin = [(14, 52), (40, 18), (42, 0), (32, 0), (15, 24)]
+        flat = prism([(x, z) for x, z in fin], 5)
+        trim += turn_z([tuple((p[0], p[2] - 2.5, p[1]) for p in t) for t in flat], TAU * k / 3 - TAU / 4)
+    window = move([tuple((p[0], -p[2], p[1]) for p in t) for t in tube(8, 3)], 0, -21.5, 72)
+    return body, trim, window
 
 
 GLYPHS = {
-    "G": "01110 10000 10111 10001 01110",
     "A": "01110 10001 11111 10001 10001",
-    "R": "11110 10001 11110 10010 10001",
-    "E": "11111 10000 11110 10000 11111",
+    "B": "11110 10001 11110 10001 11110",
+    "I": "11111 00100 00100 00100 11111",
+    "L": "10000 10000 10000 10000 11111",
+    "M": "10001 11011 10101 10001 10001",
+    "N": "10001 11001 10101 10011 10001",
+    "S": "01111 10000 01110 00001 11110",
+    "T": "11111 00100 00100 00100 00100",
 }
 
 
-def nameplate(word="GARAGE", cell=4):
-    width = len(word) * 6 * cell
-    out = prism(rounded(width + 16, 40, 6), 4)
+def marker(word, cell=2.2):
+    """A plant label on a stake, standing up."""
+    width = len(word) * 6 * cell + 8
+    sign = prism(rounded(width, 22, 5), 4)
+    letters = []
     for n, letter in enumerate(word):
         for row, bits in enumerate(GLYPHS[letter].split()):
             for col, bit in enumerate(bits):
                 if bit == "1":
-                    out += box(cell, cell, 2, -width / 2 + (n * 6 + col + 1) * cell, (2 - row) * cell, 4)
+                    letters += box(cell, cell, 1.6, -width / 2 + 4 + (n * 6 + col + 0.5) * cell, (2 - row) * cell, 4)
+
+    def stand(mesh):
+        return [tuple((p[0], -p[2] + 2, p[1] + 52) for p in t) for t in mesh]
+
+    return box(6, 3, 44) + stand(sign), stand(letters)
+
+
+def phone_dock():
+    out = prism(rounded(92, 74, 14), 12)
+    out += box(74, 9, 12, y=-16, z=12)
+    out += [tuple((p[0], p[1] + (p[2] - 12) * 0.28, p[2]) for p in t) for t in box(74, 9, 46, y=6, z=12)]
     return out
 
 
-def egg(radius=20, x=0, y=0):
+def facet_pot(sides=7):
+    return lathe([(0, 0), (30, 0), (46, 38), (41, 66), (36, 66), (38, 40), (0, 56)], sides)
+
+
+def rook():
+    out = lathe([(0, 0), (15, 0), (15, 5), (11, 9), (8, 28), (12, 33), (13, 38), (13, 44), (0, 44)], 40)
+    for k in range(5):
+        out += turn_z(box(6, 7, 7, x=10, z=44), TAU * k / 5)
+    return out
+
+
+def pawn():
+    return lathe([(0, 0), (12, 0), (12, 4), (8, 8), (5, 20), (9, 23), (5, 25), (0, 25)], 36) + ball(7.5, z=31)
+
+
+def bishop():
+    return lathe([(0, 0), (14, 0), (14, 5), (9, 10), (6, 32), (11, 35), (6, 38), (9, 48), (5, 57), (0, 60)], 40) + ball(3, z=62)
+
+
+def castle_cup():
+    out = cup(34, 34, 92, 4, around=64)
+    for k in range(9):
+        out += turn_z(box(9, 13, 12, x=32, z=92), TAU * k / 9)
+    for z, turn in ((24, 0), (40, 0.5), (56, 0), (72, 0.5)):
+        for k in range(14):
+            out += turn_z(box(1.6, 11, 1.6, x=34.3, z=z), TAU * (k + turn) / 14)
+    return out
+
+
+def star_cutter():
+    return outline(star(36), 16, 0.09)
+
+
+def heart_cutter():
+    return outline(heart(34), 16, 0.09)
+
+
+def marble_run():
+    posts, track = [], []
+    for k in range(34):
+        a, b = k * 0.34, (k + 1) * 0.34
+        za, zb = 112 - k * 3.1, 112 - (k + 1) * 3.1
+        for r, lift, thick in ((30, 5, 2.4), (44, 5, 2.4), (37, 0, 4.5)):
+            track += rod((r * math.cos(a), r * math.sin(a), za + lift), (r * math.cos(b), r * math.sin(b), zb + lift), thick, 10)
+        if k % 5 == 0:
+            posts += tube(4, za, 37 * math.cos(a), 37 * math.sin(a))
+    posts += tube(10, 124) + lathe([(0, 0), (52, 0), (52, 4), (0, 4)])
+    return posts, track
+
+
+def moon():
+    rng = random.Random(4)
+    craters = []
+    for _ in range(26):
+        z, a = rng.uniform(-1, 1), rng.uniform(0, TAU)
+        r = math.sqrt(1 - z * z)
+        craters.append(((r * math.cos(a), r * math.sin(a), z), rng.uniform(0.1, 0.34)))
+
     def at(a, v):
         b = math.pi * (v - 0.5)
-        r = radius * math.cos(b) * (1 - 0.14 * math.sin(b))
-        return (x + r * math.cos(a), y + r * math.sin(a), radius * 1.32 * (math.sin(b) + 1))
+        d = (math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b))
+        radius = 42
+        for center, wide in craters:
+            off = math.dist(d, center) / wide
+            if off < 1.3:
+                radius += -3.2 * max(0, 1 - off * off) + 1.1 * max(0, 1 - abs(off - 1) / 0.3)
+        return (radius * d[0], radius * d[1], radius * d[2] + 44)
 
-    return surface(at, 40, 28)
-
-
-def carton():
-    out = prism(rounded(150, 104, 14), 6)
-    for i in range(3):
-        for j in range(2):
-            out += move(cup(17, 22, 24, 2.4, around=40), (i - 1) * 46, (j - 0.5) * 46, 4)
-    return out
+    return surface(at, 72, 48)
 
 
-def fried_egg():
-    white = lathe([(0, 0), (38, 0), (38, 3), (30, 4.5), (0, 4.5)], 80, lambda a, z: 1 + 0.12 * math.sin(3 * a) + 0.06 * math.sin(5 * a + 1))
-    yolk = ball(13, 4, -3, 4, sz=0.65)
-    return white, yolk
+def gear(teeth, radius, height=10, x=0):
+    points = []
+    for i in range(teeth * 4):
+        r = radius if i % 4 < 2 else radius * 0.82
+        points.append((x + r * math.cos(TAU * i / (teeth * 4)), r * math.sin(TAU * i / (teeth * 4))))
+    return prism(points, height), tube(radius * 0.22, height + 7, x)
 
 
-def ribbed_pot(ribs=18):
-    return cup(34, 46, 70, 2.2, lambda a, z: 1 + 0.035 * math.sin(ribs * a), 120)
+def gear_pair():
+    big, pin = gear(16, 34)
+    small, pin2 = gear(9, 20, x=51)
+    return big + small, pin + pin2
 
 
-def scoop_bucket():
-    out = prism(rounded(90, 70, 16), 3)
-    outer, inner = rounded(90, 70, 16), rounded(84, 64, 13)
-    for i in range(len(outer)):
-        j = (i + 1) % len(outer)
-        out += prism([outer[i], outer[j], inner[j], inner[i]], 72, 3)
-    out += box(46, 6, 14, y=38, z=60) + box(46, 3, 36, y=42, z=38)  # the clip over a rail
-    paw = prism(ring(20, 11), 2)
-    for dx, dy in ((-13, 12), (-5, 19), (5, 19), (13, 12)):
-        paw += prism([(dx + x, dy + y) for x, y in ring(14, 4.2)], 2)
-    stood = [tuple((p[0], -p[2], p[1]) for p in t) for t in paw]  # onto the front face
-    return out, move(stood, 0, -35, 30)
+def bird_feeder():
+    body = box(96, 70, 7) + box(8, 8, 60, -38, -27, 7) + box(8, 8, 60, 38, -27, 7) + box(8, 8, 60, -38, 27, 7) + box(8, 8, 60, 38, 27, 7)
+    body += box(96, 4, 10, y=-33, z=7) + rod((-30, -46, 6), (30, -46, 6), 3)
+    roof = []
+    for side in (-1, 1):
+        roof += quad((0, -46, 100), (side * 60, -46, 62), (side * 60, 46, 62), (0, 46, 100))
+        roof += quad((0, -46, 94), (side * 60, -46, 56), (side * 60, 46, 56), (0, 46, 94))
+        roof += quad((0, -46, 100), (side * 60, -46, 62), (side * 60, -46, 56), (0, -46, 94))
+    return body, roof
 
 
-def spiky_ball():
-    core = ball(20, z=38, around=32, up=20)
-    spikes = []
-    golden = math.pi * (3 - math.sqrt(5))
-    for k in range(42):
-        h = 1 - 2 * (k + 0.5) / 42
-        r = math.sqrt(1 - h * h)
-        d = (r * math.cos(golden * k), r * math.sin(golden * k), h)
-        u = (-d[1], d[0], 0) if abs(d[2]) < 0.99 else (1, 0, 0)
-        length = math.hypot(*u)
-        u = tuple(c / length for c in u)
-        v = (d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0])
-        base = [tuple(18 * d[i] + 4.5 * (math.cos(t) * u[i] + math.sin(t) * v[i]) + (38 if i == 2 else 0) for i in range(3)) for t in (TAU * s / 8 for s in range(8))]
-        tip = (36 * d[0], 36 * d[1], 36 * d[2] + 38)
-        spikes += [(base[s], base[(s + 1) % 8], tip) for s in range(8)]
-    return core, spikes
+def bookends():
+    out, snow = [], []
+    for x, size in ((-52, 1.0), (44, 0.78)):
+        peak = [(-40, 0), (40, 0), (14, 58), (4, 46), (-8, 86)]
+        flat = prism([(a * size, b * size) for a, b in peak], 14)
+        out += [tuple((p[0] + x, p[2] - 7, p[1] + 4) for p in t) for t in flat] + box(84 * size, 56, 4, x, 18)
+        cap = prism([(a * size, b * size) for a, b in ((-18, 68), (-8, 86), (2, 68), (-5, 72), (-11, 66))], 3)
+        snow += [tuple((p[0] + x, p[2] - 10, p[1] + 4) for p in t) for t in cap]
+    return out, snow
 
 
-def squeezer(flat=False, length=72, teeth=14):
-    """The body and the toothed key of a tube squeezer."""
-    if flat:
-        body = prism(rounded(length, 26, 4), 16) + box(length - 16, 5, 1.5, z=16)
-    else:
-        body = lay_down(lathe([(0, 0), (12, 0), (13, 3), (13, length - 3), (12, length), (0, length)], 48))
-        body = move(body, -length / 2, 0, 13)
-    key_points = []
-    for i in range(teeth * 2):
-        r = 15 if i % 2 == 0 else 11.5
-        key_points.append((r * math.cos(TAU * i / (teeth * 2)), r * math.sin(TAU * i / (teeth * 2))))
-    key = prism(key_points, 8) + prism(ring(24, 4), 20, 8)
-    return move(body, 0, 18), move(key, 0, -22)
+def robot():
+    body = prism(rounded(44, 32, 9), 46, 16) + prism(rounded(52, 40, 14), 34, 66)
+    for side in (-1, 1):
+        body += box(13, 20, 16, side * 12) + rod((side * 25, 0, 54), (side * 34, -6, 30), 5.5) + ball(7, side * 34, -6, 28)
+    face = ball(6, -11, -20, 85) + ball(6, 11, -20, 85) + tube(2, 14, z=100) + ball(5, 0, 0, 117)
+    return body, face
 
 
-def planter():
-    return cup(36, 50, 84, 1.4, lambda a, z: 1 + 0.07 * math.sin(9 * a + z / 9), 144)
+def ring_dish():
+    return lathe([(0, 0), (34, 0), (48, 8), (52, 18), (48, 18), (42, 10), (8, 6), (5, 30), (0, 32)], 96, lambda a, z: 1 + (0.09 * math.sin(8 * a) if z > 6 else 0))
 
 
-def inner_pot():
-    return cup(30, 41, 62, 1.8, around=72)
+def whale():
+    body = ball(30, z=30, sx=1.65, sy=1, sz=0.95) + ball(16, 48, 0, 30, sx=1.5, sz=0.6)
+    for side in (-1, 1):
+        body += ball(14, 70, side * 12, 36, sx=0.8, sy=1.2, sz=0.25) + ball(12, -6, side * 29, 16, sx=1.3, sy=0.8, sz=0.3)
+    spout = rod((-22, 0, 56), (-22, 0, 72), 2.5) + ball(5, -28, 0, 75) + ball(5, -16, 0, 75) + ball(4, -22, -24, 38) + ball(4, -22, 24, 38)
+    return body, spout
 
 
-def spine_segment(x=0, y=0):
-    out = prism([(x + px, y + py) for px, py in ring(32, 17)], 3)
-    for side in range(3):
-        angle = TAU * side / 3
-        out += move(turn_z(box(5, 14, 12, z=3), angle), x + 11 * math.cos(angle), y + 11 * math.sin(angle))
-    out += move(ball(6, around=20, up=12), x, y, 9) + move(lathe([(0, 3), (3.5, 3), (3.5, 9), (0, 9)], 20), x, y)
-    return out
-
-
-def spine_stack(n=9):
-    out = []
-    for i in range(n):
-        out += move(turn_z(spine_segment(), i * 0.28), z=i * 13)
-    return out
-
-
-def spine_base():
-    return lathe([(0, 0), (34, 0), (34, 6), (24, 12), (12, 14), (10, 24), (0, 24)])
-
+# ── Colors ──
 
 def spool_adapter():
     return lathe([(27, 0), (42, 0), (42, 4), (32, 6), (32, 34), (27, 34), (27, 0)])
 
 
-# ── Colors ──
-
 COLORS = {  # Bambu's own hex values, from app/printshop/catalog.json
     "white": ("PLA Basic", "#FFFFFF"),
     "black": ("PLA Basic", "#000000"),
     "gray": ("PLA Basic", "#8E9089"),
-    "red": ("PETG Basic", "#D6001C"),
-    "yellow": ("PETG Basic", "#FCE300"),
-    "navy": ("PETG Basic", "#001489"),
-    "green": ("PLA Basic", "#BECF00"),
+    "red": ("PLA Basic", "#C12E1F"),
+    "sunflower": ("PLA Basic", "#FEC600"),
+    "pink": ("PLA Basic", "#F55A74"),
+    "purple": ("PLA Basic", "#5E43B7"),
+    "turquoise": ("PLA Basic", "#00B1B7"),
+    "blue": ("PLA Basic", "#0086D6"),
+    "green": ("PLA Basic", "#00AE42"),
     "apple": ("PLA Matte", "#C2E189"),
     "iceblue": ("PLA Matte", "#A3D8E1"),
     "lilac": ("PLA Matte", "#AE96D4"),
+    "terracotta": ("PLA Matte", "#B15533"),
+    "bone": ("PLA Matte", "#CBC6B8"),
+    "silkgold": ("PLA Silk+", "#F4A925"),
     "silksilver": ("PLA Silk+", "#C8C8C8"),
-    "silkwhite": ("PLA Silk+", "#FFFFFF"),
-    "galaxy": ("PLA Galaxy", "#424379"),
-    "teal": ("PLA Translucent", "#009FA1"),
     "orange": ("PLA Translucent", "#FF6A13"),
     "clear": ("PETG Translucent", "#D5D5D5"),
 }
@@ -416,8 +494,8 @@ def png(width, height, pixels):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
 
 
-def render(objects, width, height, yaw=-0.6, pitch=0.55, backdrop=None, seed=0, fill=0.8):
-    """Draws the objects. Without a backdrop the rest is see-through, the way slicers make a model's picture."""
+def render(objects, width, height, yaw=-0.6, pitch=0.55, fill=0.8):
+    """Draws the objects on nothing, the way slicers make a model's picture."""
     scale_up = 2
     w, h = width * scale_up, height * scale_up
     cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
@@ -433,28 +511,6 @@ def render(objects, width, height, yaw=-0.6, pitch=0.55, backdrop=None, seed=0, 
     mx, my = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
 
     pixels = bytearray(w * h * 4)
-    if backdrop:
-        rng = random.Random(seed)
-        top, bottom = backdrop
-        for y in range(h):
-            mix = y / h
-            base = [top[i] * (1 - mix) + bottom[i] * mix for i in range(3)]
-            grain = rng.uniform(-3, 3)
-            for x in range(w):
-                light = 1.08 - 0.22 * math.hypot(x / w - 0.35, y / h - 0.3)
-                at = (y * w + x) * 4
-                pixels[at : at + 4] = bytes((*(max(0, min(255, int(c * light + grain))) for c in base), 255))
-        # A soft shadow under it
-        floor = h / 2 - (min(ys) - my) * zoom
-        half = (max(xs) - min(xs)) / 2 * zoom
-        for y in range(max(0, int(floor - half * 0.35)), min(h, int(floor + half * 0.35))):
-            for x in range(max(0, int(w / 2 - half * 1.25)), min(w, int(w / 2 + half * 1.25))):
-                d = math.hypot((x - w / 2) / (half * 1.2), (y - floor + half * 0.05) / (half * 0.32))
-                if d < 1:
-                    at = (y * w + x) * 4
-                    for i in range(3):
-                        pixels[at + i] = int(pixels[at + i] * (1 - 0.38 * (1 - d)))
-
     depth = [math.inf] * (w * h)
     light = (-0.45, 0.6, -0.66)
     for points, color in faces:
@@ -508,13 +564,6 @@ def jpeg(data):
     return subprocess.run(command, input=data, capture_output=True, check=True).stdout
 
 
-BACKDROPS = [
-    ((214, 190, 156), (168, 138, 104)),  # wood
-    ((226, 224, 218), (188, 184, 176)),  # paper
-    ((78, 84, 92), (44, 47, 53)),  # slate
-    ((184, 196, 182), (132, 148, 134)),  # sage
-]
-
 # ── What's in the demo ──
 
 
@@ -526,51 +575,206 @@ def both(pair, first, second):
     return [(pair[0], first), (pair[1], second)]
 
 
+def pair(meshes, *colors):
+    return list(zip(meshes, colors))
+
+
 FINE = {"layer_height": "0.16"}
+VASE = {"spiral_mode": "1", "wall_loops": "1"}
 MODELS = {
-    "AMS desiccant pods/lattice_pod.3mf": (one(lattice_pod(), "gray"), {}),
-    "puppy figure/puppy_faceted.3mf": (one(puppy(9), "gray"), {"layer_height": "0.28"}),
-    "puppy figure/puppy_smooth.3mf": (one(puppy(24), "gray"), {}),
-    "puppy figure/puppy_smooth_white.3mf": (one(puppy(24), "white"), FINE),
-    "puppy figure/puppy_smooth_black.3mf": (one(puppy(24), "black"), {**FINE, "wall_loops": "3"}),
-    "toy car shelf/hexagons.3mf": (one(shelf_hexagons(), "navy"), {}),
-    "toy car shelf/hexagons_red.3mf": (one(shelf_hexagons(True), "red"), {}),
-    "toy car shelf/display_stand.3mf": (one(display_stand(2), "black"), {}),
-    "toy car shelf/display_stand_3_tiers.3mf": (one(display_stand(3), "black"), {}),
-    "toy car shelf/nameplate.3mf": (one(nameplate(), "yellow"), {}),
-    "wobbly eggs/egg_carton.3mf": (one(carton(), "apple"), {}),
-    "wobbly eggs/egg_shell.3mf": (one(egg(), "white"), {"wall_loops": "3"}),
-    "wobbly eggs/fried_egg.3mf": (both(fried_egg(), "white", "yellow"), {}),
-    "fidget hexagon/fidget_hexagon.3mf": (one(hex_tiles(), "black"), {}),
-    "fidget hexagon/fidget_hexagon_v2.3mf": (one(hex_tiles(solid=True), "galaxy"), {"wall_loops": "8"}),
-    "ribbed pot/ribbed_pot.3mf": (one(ribbed_pot(), "teal"), {}),
-    "scoop bucket/scoop_bucket.3mf": (both(scoop_bucket(), "green", "black"), {}),
-    "spiky ball/spiky_ball.3mf": (both(spiky_ball(), "lilac", "iceblue"), {}),
-    "tube squeezer/tube_squeezer.3mf": (both(squeezer(), "white", "gray"), {}),
-    "tube squeezer/tube_squeezer_silk.3mf": (both(squeezer(), "silksilver", "silkwhite"), {"outer_wall_speed": "50"}),
-    "tube squeezer/tube_squeezer_45deg.3mf": (both(squeezer(teeth=18), "silksilver", "silkwhite"), FINE),
-    "tube squeezer/tube_squeezer_flat.3mf": (both(squeezer(flat=True), "silksilver", "silkwhite"), {}),
-    "mini planter/inner_pot.3mf": (one(inner_pot(), "clear"), {}),
-    "mini planter/wavy_planter.3mf": (one(planter(), "orange"), {"spiral_mode": "1", "wall_loops": "1"}),
-    "cable spine/spine_stack.3mf": (one(spine_stack(), "clear"), {}),
-    "cable spine/spine_segment.3mf": (one(spine_segment(), "clear"), {}),
-    "cable spine/spine_base.3mf": (one(spine_base(), "black"), {}),
+    "ripple lamp/ripple_shade.3mf": (one(ripple_shade(), "orange"), VASE),
+    "ripple lamp/lamp_base.3mf": (one(lamp_base(), "black"), {}),
+    "headphone stand/headphone_stand.3mf": (pair(headphone_stand(), "black", "black"), {}),
+    "headphone stand/headphone_stand_wide.3mf": (pair(headphone_stand(True), "purple", "sunflower"), {"wall_loops": "4"}),
+    "marble run/marble_tower.3mf": (pair(marble_run(), "turquoise", "sunflower"), {}),
+    "dice tower/dice_tower.3mf": (pair(dice_tower(), "gray", "purple"), {}),
+    "lighthouse/lighthouse.3mf": (pair(lighthouse(), "red", "white", "sunflower"), {}),
+    "toy rocket/rocket.3mf": (pair(rocket(), "white", "red", "blue"), {}),
+    "toy rocket/rocket_silk.3mf": (pair(rocket(), "silksilver", "silkgold", "purple"), FINE),
+    "herb markers/basil.3mf": (pair(marker("BASIL"), "terracotta", "white"), {}),
+    "herb markers/mint.3mf": (pair(marker("MINT"), "apple", "black"), {}),
+    "phone dock/phone_dock.3mf": (one(phone_dock(), "bone"), {}),
+    "succulent pot/facet_pot.3mf": (one(facet_pot(), "pink"), {}),
+    "succulent pot/facet_pot_five_sides.3mf": (one(facet_pot(5), "iceblue"), {}),
+    "chess set/rook.3mf": (one(rook(), "bone"), FINE),
+    "chess set/bishop.3mf": (one(bishop(), "bone"), FINE),
+    "chess set/pawn.3mf": (one(pawn(), "terracotta"), FINE),
+    "castle pencil cup/castle_cup.3mf": (one(castle_cup(), "turquoise"), {}),
+    "cookie cutters/star_cutter.3mf": (one(star_cutter(), "red"), {"wall_loops": "3"}),
+    "cookie cutters/heart_cutter.3mf": (one(heart_cutter(), "pink"), {"wall_loops": "3"}),
+    "moon lantern/moon.3mf": (one(moon(), "white"), {"wall_loops": "1"}),
+    "gear fidget/gears.3mf": (pair(gear_pair(), "sunflower", "black"), {}),
+    "bird feeder/bird_feeder.3mf": (pair(bird_feeder(), "apple", "terracotta"), {}),
+    "mountain bookends/bookends.3mf": (pair(bookends(), "purple", "white"), {}),
+    "robot buddy/robot.3mf": (pair(robot(), "iceblue", "black"), {}),
+    "ring dish/ring_dish.3mf": (one(ring_dish(), "lilac"), {}),
+    "pocket whale/whale.3mf": (pair(whale(), "blue", "white"), {}),
     "spool_adapter.3mf": (one(spool_adapter(), "black"), {}),
 }
 
-# Each picture: the model it's of, and how it was "taken"
-PHOTOS = {
-    "AMS desiccant pods": [("AMS desiccant pods/lattice_pod.3mf", -0.6, 0.5)],
-    "puppy figure": [("puppy figure/puppy_smooth_white.3mf", -0.55, 0.25), ("puppy figure/puppy_faceted.3mf", 0.7, 0.3)],
-    "toy car shelf": [("toy car shelf/hexagons.3mf", 0, 1.35), ("toy car shelf/display_stand_3_tiers.3mf", -0.5, 0.6)],
-    "wobbly eggs": [("wobbly eggs/egg_carton.3mf", -0.4, 0.8), ("wobbly eggs/fried_egg.3mf", 0.2, 0.9)],
-    "fidget hexagon": [("fidget hexagon/fidget_hexagon_v2.3mf", 0.1, 1.2)],
-    "ribbed pot": [("ribbed pot/ribbed_pot.3mf", -0.3, 0.45)],
-    "scoop bucket": [("scoop bucket/scoop_bucket.3mf", -0.45, 0.35)],
-    "tube squeezer": [("tube squeezer/tube_squeezer_flat.3mf", -0.35, 0.7), ("tube squeezer/tube_squeezer.3mf", 0.4, 0.8)],
-    "mini planter": [("mini planter/wavy_planter.3mf", -0.6, 0.4), ("mini planter/inner_pot.3mf", 0.3, 0.55)],
-    "cable spine": [("cable spine/spine_stack.3mf", -0.6, 0.3)],
-}
+# ── Photos ──
+
+
+def printed(path, x=0, y=0, z=0, turn=0):
+    """A print, as it sits in a photo."""
+    out = []
+    for mesh, color in MODELS[path][0]:
+        line, hexed = COLORS[color]
+        out.append((move(turn_z(mesh, turn), x, y, z), ("print", hexed, 0.75 if "Silk" in line else 0.28), True))
+    return out
+
+
+def prop(mesh, stuff):
+    return [(mesh, stuff, False)]
+
+
+def mug(x, y):
+    handle = []
+    for k in range(10):
+        a, b = math.pi * (k / 10 - 0.5), math.pi * ((k + 1) / 10 - 0.5)
+        handle += rod((x + 30 + 18 * math.cos(a), y, 42 + 22 * math.sin(a)), (x + 30 + 18 * math.cos(b), y, 42 + 22 * math.sin(b)), 5, 10)
+    return prop(move(cup(30, 33, 80, 5, around=48), x, y) + handle, "ceramic") + prop(tube(27, 2, x, y, 68), "coffee")
+
+
+def books(x, y, turn=0.2):
+    out = []
+    for z, w, d, stuff, skew in ((0, 130, 92, "cover", 0), (20, 118, 86, "cover2", 0.14)):
+        out += prop(move(turn_z(box(w, d, 4, z=z) + box(w, d, 4, z=z + 16), turn + skew), x, y), stuff)
+        out += prop(move(turn_z(box(w - 5, d - 5, 12, z=z + 4), turn + skew), x, y), "paper")
+    return out
+
+
+def pencil(a, b):
+    d = tuple(b[i] - a[i] for i in range(3))
+    tip = tuple(b[i] + d[i] * 0.09 for i in range(3))
+    return prop(rod(a, b, 4, 6), "pencil") + prop(rod(b, tip, 2.2, 6), "wood")
+
+
+def die(x, y, size=18, turn=0.4):
+    half = size / 2
+    pips = []
+    for px, py in ((-1, -1), (0, 0), (1, 1)):
+        pips += ball(size / 11, px * size / 4, py * size / 4, size, around=10, up=6, sz=0.4)
+    for px, pz in ((-1, 1), (1, -1)):
+        pips += ball(size / 11, px * size / 4, -half, half + pz * size / 4, around=10, up=6, sy=0.4)
+    return prop(move(turn_z(box(size, size, size), turn), x, y), "die") + prop(move(turn_z(pips, turn), x, y), "pip")
+
+
+def leaves(x, y, z, seed, count=22, size=15, stuff="leaf", lift=1.0):
+    rng = random.Random(seed)
+    out = []
+    for i in range(count):
+        a = i * 2.4 + rng.uniform(-0.3, 0.3)
+        t = i / count
+        reach = size * (1.5 - t)
+        up = size * (0.25 + t * 1.3) * lift
+        leaf = ball(size * (0.72 - 0.3 * t), around=12, up=8, sx=1.35, sy=0.55, sz=0.3)
+        tilt = 0.25 + t * 0.9
+        leaf = [tuple((p[0] * math.cos(tilt) - p[2] * math.sin(tilt), p[1], p[0] * math.sin(tilt) + p[2] * math.cos(tilt)) for p in tri) for tri in leaf]
+        out += move(turn_z(move(leaf, reach * 0.55), a), x, y, z + up * 0.5)
+    return prop(out, stuff)
+
+
+def pebbles(spots):
+    out = []
+    for i, (x, y, r) in enumerate(spots):
+        out += ball(r, x, y, r * 0.45, around=14, up=8, sx=1.3 if i % 2 else 1, sz=0.55)
+    return prop(out, "pebble")
+
+
+def pot_of_soil(x, y):
+    return prop(move(cup(36, 46, 46, 3, around=40), x, y), "ceramic") + prop(tube(40, 3, x, y, 39), "soil")
+
+
+def phone(x, y):
+    def lean(mesh):
+        return [tuple((p[0] + x, p[1] + y + (p[2] - 12) * 0.28, p[2]) for p in t) for t in mesh]
+
+    return prop(lean(box(68, 8, 138, y=-6, z=12)), "graphite") + prop(lean(box(62, 0.6, 128, y=-10.4, z=17)), "screen")
+
+
+def cookies(spots):
+    out = []
+    for x, y, turn, shape in spots:
+        points = star(30) if shape == "star" else heart(28)
+        out += prop(move(turn_z(prism(points, 8), turn), x, y), "cookie")
+        out += prop(move(turn_z(prism([(a * 0.62, b * 0.62) for a, b in points], 1.5, 8), turn), x, y), "icing")
+    return out
+
+
+def headphones():
+    """Resting on the stand."""
+    band_, cups = [], []
+    for k in range(20):
+        a, b = math.pi * k / 20, math.pi * (k + 1) / 20
+        band_ += rod((62 * math.cos(a), 2, 160 + 62 * math.sin(a)), (62 * math.cos(b), 2, 160 + 62 * math.sin(b)), 7, 10)
+    for side in (-1, 1):
+        cups += ball(30, side * 62, 2, 142, sx=0.55, sz=1.15)
+    return prop(band_, "graphite") + prop(cups, "steel")
+
+
+def scenes():
+    """{project: [what take() needs, one for each photo]}"""
+    lamp = printed("ripple lamp/ripple_shade.3mf", z=24) + printed("ripple lamp/lamp_base.3mf")
+    return {
+        "headphone stand": [
+            dict(items=printed("headphone stand/headphone_stand_wide.3mf") + headphones() + books(-135, 70) + mug(115, 40),
+                 surface="walnut", wall=(150, 164, 160), yaw=-0.42, pitch=0.24, zoom=0.94),
+        ],
+        "dice tower": [
+            dict(items=printed("dice tower/dice_tower.3mf") + die(52, -62) + die(4, -55, 17, 1.1) + die(-66, -40, 20, 0.2) + books(-140, 90, -0.3),
+                 surface="linen", wall=(94, 84, 100), yaw=-0.6, pitch=0.44),
+        ],
+        "lighthouse": [
+            dict(items=printed("lighthouse/lighthouse.3mf") + pebbles([(-44, -20, 14), (-58, 4, 9), (40, -30, 11), (52, -8, 16), (-30, -44, 7), (30, 40, 20), (-46, 36, 17)]),
+                 surface="slate", wall=(168, 190, 206), yaw=-0.3, pitch=0.2, zoom=0.92),
+        ],
+        "toy rocket": [
+            dict(items=printed("toy rocket/rocket.3mf", -30, 0) + printed("toy rocket/rocket_silk.3mf", 44, 34, turn=0.9) + books(-150, 100, 0.5),
+                 surface="oak", wall=(92, 110, 142), yaw=-0.2, pitch=0.3),
+        ],
+        "herb markers": [
+            dict(items=pot_of_soil(-44, 0) + pot_of_soil(54, 16) + leaves(-44, 8, 38, 3, 26, 17) + leaves(54, 24, 38, 8, 34, 12)
+                 + printed("herb markers/basil.3mf", -36, -28, 34, 0.12) + printed("herb markers/mint.3mf", 56, -12, 34, -0.15),
+                 surface="oak", wall=(214, 206, 188), yaw=-0.1, pitch=0.4, zoom=0.95),
+        ],
+        "phone dock": [
+            dict(items=printed("phone dock/phone_dock.3mf") + phone(0, 4) + mug(-112, 50) + pencil((66, -46, 4), (120, 30, 4)),
+                 surface="desk", wall=(184, 176, 164), yaw=-0.5, pitch=0.3, zoom=0.68),
+        ],
+        "succulent pot": [
+            dict(items=printed("succulent pot/facet_pot.3mf") + prop(tube(34, 2, z=55), "soil") + leaves(0, 0, 58, 5, 30, 19, "succulent")
+                 + books(-130, 80, 0.3) + pebbles([(62, -30, 6), (76, -16, 4)]),
+                 surface="oak", wall=(198, 186, 170), yaw=-0.3, pitch=0.3, zoom=0.92),
+            dict(items=printed("succulent pot/facet_pot_five_sides.3mf") + prop(tube(32, 2, z=55), "soil") + leaves(0, 0, 58, 11, 18, 17, "succulent", 1.6)
+                 + mug(105, 60),
+                 surface="linen", wall=(210, 204, 192), yaw=0.4, pitch=0.34),
+        ],
+        "chess set": [
+            dict(items=printed("chess set/rook.3mf", -43.5, -14.5) + printed("chess set/bishop.3mf", -14.5, 14.5) + printed("chess set/pawn.3mf", 14.5, -43.5)
+                 + printed("chess set/pawn.3mf", 43.5, -14.5) + printed("chess set/pawn.3mf", 72.5, 43.5),
+                 surface="chess", wall=(72, 64, 60), yaw=-0.55, pitch=0.42, zoom=0.9),
+        ],
+        "castle pencil cup": [
+            dict(items=printed("castle pencil cup/castle_cup.3mf") + pencil((-6, 4, 6), (-30, 14, 140)) + pencil((8, -4, 6), (22, -6, 150))
+                 + pencil((2, 8, 6), (10, 30, 132)) + pencil((-40, -62, 4), (48, -50, 4)) + books(130, 80, -0.4),
+                 surface="desk", wall=(206, 168, 128), yaw=-0.25, pitch=0.3, zoom=0.92),
+        ],
+        "cookie cutters": [
+            dict(items=printed("cookie cutters/star_cutter.3mf", -40, 34) + printed("cookie cutters/heart_cutter.3mf", 40, -26, turn=-0.3)
+                 + cookies([(42, 56, 0.4, "star"), (-46, -42, 0.2, "heart"), (-96, 8, 1.0, "star")]),
+                 surface="walnut", wall=None, yaw=-0.15, pitch=0.95, zoom=0.82),
+        ],
+        "ripple lamp": [
+            dict(items=lamp + books(-135, 60, 0.25) + leaves(120, 50, 40, 2, 24, 22) + pot_of_soil(120, 50),
+                 surface="walnut", wall=(58, 62, 78), yaw=-0.35, pitch=0.24, zoom=0.92),
+        ],
+    }
+
+
+def shoot(job):
+    name, number, seed, scene = job
+    return name, number, jpeg(png(480, 600, take(seed=seed, **scene)))
 
 
 def put(path, data):
@@ -596,16 +800,17 @@ def main():
         put(f"thumb/{sha}", thumbnail)
         assets[path] = {"sha": sha, "size": len(data)}
 
-    number = 0
-    for project, shots in PHOTOS.items():
-        for i, (model, yaw, pitch) in enumerate(shots, 1):
-            data = jpeg(render(MODELS[model][0], 600, 750, yaw, pitch, BACKDROPS[number % 4], number, 0.72))
+    jobs = []
+    for project, shots in scenes().items():
+        for i, scene in enumerate(shots, 1):
+            jobs.append((project, i, len(jobs), scene))
+    with Pool() as pool:
+        for project, i, data in pool.map(shoot, jobs, chunksize=1):
             path = f"{project}/photo_{i}.jpg"
             key = fingerprint(data)
             put(f"file/{path}", data)
             put(f"photo/{key}", data)
             assets[path] = {"sha": key, "size": len(data)}
-            number += 1
 
     for name in ("icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "icon-mask.png", "app.webmanifest"):
         shutil.copy(ICONS / name, PUBLIC / name)
@@ -615,7 +820,7 @@ def main():
     (WEB / "src" / "demo").mkdir(exist_ok=True)
     (WEB / "src" / "demo" / "assets.json").write_text(json.dumps(assets, indent=2) + "\n")
     total = sum(f.stat().st_size for f in PUBLIC.rglob("*") if f.is_file())
-    print(f"{len(MODELS)} models, {number} photos, {total / 1e6:.1f} MB")
+    print(f"{len(MODELS)} models, {len(jobs)} photos, {total / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

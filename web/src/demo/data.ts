@@ -37,7 +37,7 @@ const SPOOLS: Row[] = [
   ["PLA Silk+", "Titan Gray", 1000, "sealed"],
   ["PLA Basic", "Bright Green", 1000, "sealed"],
   ["Support for PLA/PETG", "Nature", 500, "sealed", 500],
-  ["PLA-CF", "Lava Gray", 1000, "sealed"],
+  ["PLA-CF", "Lava Gray", 865, "open"],
   ["PLA Basic", "Jade White", 1000, "sealed"],
   ["PLA Silk Multi-Color", "Blue Hawaii", 1000, "ordered"],
   ["TPU for AMS", "Neon Green", 1000, "ordered"],
@@ -88,6 +88,7 @@ export const SLOTS: Record<string, string> = {
   "0-1": spoolId("PLA Translucent", "Orange"),
   "0-2": spoolId("PLA Basic", "Pink"),
   "0-3": spoolId("PLA Basic", "Purple"),
+  "128-0": spoolId("PLA-CF", "Lava Gray"), // the AMS HT, numbered from 128 as the printer does
 };
 
 // ── Equipment ──
@@ -111,31 +112,38 @@ const part = (id: string, fields: Pick<Part, "kind" | "name"> & Partial<Part>): 
 });
 
 const CAME_WITH = "Came with the P2S Combo.";
-const care = (id: string, name: string) => part(id, { kind: "care", name, note: CAME_WITH });
+const care = (id: string, name: string, fields: Partial<Part> = {}) =>
+  part(id, { kind: "care", name, note: CAME_WITH, ...fields });
 const hotend = (id: string, size: string, fields: Partial<Part> = {}) =>
   part(id, { kind: "nozzle", name: "Hotend", size, material: "Hardened steel", ...fields });
+const plate = (id: string, name: string, fields: Partial<Part> = {}) => part(id, { kind: "plate", name, ...fields });
 
 export const makeParts = (): Part[] => [
   part("printer", { kind: "gear", name: "Bambu Lab P2S", on: true, note: CAME_WITH }),
   part("ams", { kind: "gear", name: "AMS 2 Pro", on: true, note: CAME_WITH }),
-  part("textured", { kind: "plate", name: "Textured PEI plate", surface: "textured", on: true, note: CAME_WITH }),
-  part("starry", { kind: "plate", name: "3D Effect plate", surface: "holographic", finish: "Starry" }),
-  part("dual", {
-    kind: "plate",
-    name: "Dual-texture PEI plate",
-    surface: "textured",
-    finish: "Smooth / Textured PEI",
-    state: "ordered",
-  }),
+  part("ams-ht", { kind: "gear", name: "AMS HT", on: true, note: "For drying, and the fussy filaments." }),
+  plate("textured", "Textured PEI plate", { surface: "textured", on: true, note: CAME_WITH }),
+  plate("smooth", "Smooth PEI plate", { surface: "smooth" }),
+  plate("supertack", "Cool Plate SuperTack", { surface: "smooth" }),
+  plate("engineering", "Engineering plate", { surface: "smooth", place: "Drawer" }),
+  plate("starry", "3D Effect plate", { surface: "holographic", finish: "Starry" }),
   hotend("hotend-4", "0.4", { on: true, note: CAME_WITH }),
-  hotend("hotend-2", "0.2", { state: "ordered" }),
-  hotend("hotend-6", "0.6", { state: "ordered" }),
+  hotend("hotend-2", "0.2", { material: "Stainless steel" }),
+  hotend("hotend-6", "0.6"),
+  hotend("hotend-8", "0.8", { qty: 2 }),
   hotend("hotend-wc", "0.4", { material: "Tungsten carbide", state: "ordered" }),
-  care("sock", "Silicone sock"),
+  care("sock", "Silicone sock", { qty: 3, low: 1 }),
   care("cutter", "Filament cutter"),
-  care("wiper", "Nozzle wiping pad"),
+  care("wiper", "Nozzle wiping pad", { qty: 1, low: 1 }),
   care("oil", "Lubricant oil"),
   care("grease", "Lubricant grease"),
+  care("tube", "PTFE tube", { qty: 2, note: "" }),
+  care("desiccant", "Silicone desiccant", { qty: 6, note: "" }),
+  care("glue", "Glue stick", { qty: 0, note: "" }),
+  care("pin", "Unclogging pin", { qty: 4, note: "" }),
+  care("scraper", "Scraper", { note: "" }),
+  part("adapter", { kind: "other", name: "AMS 2 Pro switching adapter" }),
+  part("lights", { kind: "other", name: "Chamber light kit", state: "ordered" }),
 ];
 
 // ── Maintenance ──
@@ -254,85 +262,76 @@ export interface DemoProject {
 }
 
 const pla = (hex: string): [string, string] => ["PLA Basic", hex];
-const petg = (hex: string): [string, string] => ["PETG Basic", hex];
+const matte = (hex: string): [string, string] => ["PLA Matte", hex];
 const silk = (hex: string): [string, string] => ["PLA Silk+", hex];
-const CLEAR: [string, string] = ["PETG Translucent", "#D5D5D5"];
+const see = (hex: string): [string, string] => ["PLA Translucent", hex];
+
+const BLACK = pla("#000000");
+const WHITE = pla("#FFFFFF");
+const GRAY = pla("#8E9089");
+const RED = pla("#C12E1F");
+const SUNFLOWER = pla("#FEC600");
+const PINK = pla("#F55A74");
+const PURPLE = pla("#5E43B7");
+const TURQUOISE = pla("#00B1B7");
+const BLUE = pla("#0086D6");
+const APPLE = matte("#C2E189");
+const ICE = matte("#A3D8E1");
+const LILAC = matte("#AE96D4");
+const TERRACOTTA = matte("#B15533");
+const BONE = matte("#CBC6B8");
 
 export const PROJECTS: DemoProject[] = [
   {
-    id: "mini planter",
+    id: "ripple lamp",
     status: "active",
-    notes: "A twisted vase with a drop-in pot.",
+    notes: "A twisted shade for a puck light. The translucent orange glows nicely.",
     favorite: true,
     age: 0.1,
     parts: [
       [
-        "wavy planter",
+        "ripple shade",
         [
           {
-            file: "wavy_planter.3mf",
-            note: "The planter, printed in vase mode.",
+            file: "ripple_shade.3mf",
+            note: "Vase mode, one wall.",
             result: "good",
-            filaments: [["PLA Translucent", "#FF6A13"]],
+            filaments: [see("#FF6A13")],
             printed: [3],
           },
         ],
       ],
-      [
-        "inner pot",
-        [
-          {
-            file: "inner_pot.3mf",
-            note: "Slight stringing at the center; otherwise the one to keep.",
-            result: "ok",
-            filaments: [CLEAR],
-            printed: [4],
-          },
-        ],
-      ],
+      ["lamp base", [{ file: "lamp_base.3mf", result: "good", filaments: [BLACK], printed: [4] }]],
     ],
   },
   {
-    id: "tube squeezer",
+    id: "headphone stand",
     status: "active",
-    notes: "Keep the key and teeth as they are. Only the body changes.",
+    notes: "The wide base stopped the wobble. Next: a hook for the cable.",
     age: 1,
     parts: [
       [
-        "tube squeezer",
+        "headphone stand",
         [
-          { file: "tube_squeezer.3mf", note: "The first design.", result: "ok", filaments: [pla("#FFFFFF")] },
           {
-            file: "tube_squeezer_silk.3mf",
-            label: "silk, slow walls",
-            note: "Slower outer walls for Silk+. Still came out rough on the curve.",
+            file: "headphone_stand.3mf",
+            label: "narrow base",
+            note: "Tips over with heavy headphones.",
             result: "failed",
-            filaments: [silk("#C8C8C8"), silk("#FFFFFF")],
-            changes: [["Outer wall speed", "200 mm/s", "50 mm/s"]],
-            printed: [5],
+            filaments: [BLACK],
+            printed: [6],
           },
           {
-            file: "tube_squeezer_45deg.3mf",
-            label: "finer teeth",
-            note: "0.16 mm layers and more teeth on the key.",
-            filaments: [silk("#C8C8C8"), silk("#FFFFFF")],
-            layer: "0.16",
-            changes: [
-              ["Model data", "", "changed"],
-              ["Layer height", "0.2 mm", "0.16 mm"],
-            ],
-          },
-          {
-            file: "tube_squeezer_flat.3mf",
-            label: "flat body",
-            note: "A flat-sided body, which prints a lot better.",
+            file: "headphone_stand_wide.3mf",
+            label: "wide base",
+            note: "A wider base and more walls.",
             result: "good",
             by: "Claude",
             current: true,
-            filaments: [silk("#C8C8C8"), silk("#FFFFFF")],
+            filaments: [PURPLE, SUNFLOWER],
             changes: [
               ["Model data", "", "changed"],
-              ["Layer height", "0.16 mm", "0.2 mm"],
+              ["Walls", "2", "4"],
             ],
             printed: [1],
           },
@@ -341,132 +340,154 @@ export const PROJECTS: DemoProject[] = [
     ],
   },
   {
-    id: "fidget hexagon",
+    id: "marble run",
+    status: "paused",
+    notes: "The first tower works. Waiting on more turquoise before the second.",
+    age: 8,
+    parts: [["spiral tower", [{ file: "marble_tower.3mf", result: "ok", filaments: [TURQUOISE, SUNFLOWER] }]]],
+  },
+  {
+    id: "dice tower",
     status: "done",
-    notes: "Printed on the holographic plate. v1 is all black; v2 has Galaxy Nebulae and more walls.",
     favorite: true,
     age: 2,
-    parts: [
-      [
-        "fidget hexagon",
-        [
-          { file: "fidget_hexagon.3mf", result: "ok", filaments: [pla("#000000")], printed: [6] },
-          {
-            file: "fidget_hexagon_v2.3mf",
-            label: "solid rings",
-            note: "Tiles filled with hexagon rings to close the gaps.",
-            result: "good",
-            current: true,
-            filaments: [["PLA Galaxy", "#424379"]],
-            changes: [["Walls", "2", "8"]],
-            printed: [2, 2.5],
-          },
-        ],
-      ],
-    ],
+    parts: [["dice tower", [{ file: "dice_tower.3mf", result: "good", filaments: [GRAY, PURPLE], printed: [2] }]]],
   },
   {
-    id: "puppy figure",
+    id: "lighthouse",
     status: "done",
+    notes: "For the bathroom shelf. A tea light fits in the lantern.",
     age: 4,
     parts: [
-      [
-        "puppy",
-        [
-          {
-            file: "puppy_faceted.3mf",
-            label: "faceted",
-            note: "The original low-poly model.",
-            filaments: [pla("#8E9089")],
-            layer: "0.28",
-          },
-          { file: "puppy_smooth.3mf", label: "smooth", filaments: [pla("#8E9089")], printed: [8] },
-          { file: "puppy_smooth_white.3mf", label: "white", result: "good", filaments: [pla("#FFFFFF")], printed: [7] },
-          { file: "puppy_smooth_black.3mf", label: "black", filaments: [pla("#000000")], layer: "0.16" },
-        ],
-      ],
+      ["lighthouse", [{ file: "lighthouse.3mf", result: "good", filaments: [RED, WHITE, SUNFLOWER], printed: [5] }]],
     ],
   },
   {
-    id: "toy car shelf",
+    id: "toy rocket",
     status: "done",
     age: 5,
     parts: [
       [
-        "hexagons",
+        "rocket",
         [
-          { file: "hexagons.3mf", label: "open", filaments: [petg("#001489")], printed: [9] },
-          { file: "hexagons_red.3mf", label: "accent", filaments: [petg("#D6001C")], printed: [9.5] },
-        ],
-      ],
-      [
-        "display stand",
-        [
-          { file: "display_stand.3mf", label: "2 tiers", filaments: [pla("#000000")] },
-          { file: "display_stand_3_tiers.3mf", label: "3 tiers", current: true, filaments: [pla("#000000")] },
-        ],
-      ],
-      ["nameplate", [{ file: "nameplate.3mf", filaments: [petg("#FCE300")], printed: [8.5] }]],
-    ],
-  },
-  {
-    id: "wobbly eggs",
-    status: "done",
-    age: 6,
-    parts: [
-      ["egg carton", [{ file: "egg_carton.3mf", filaments: [["PLA Matte", "#C2E189"]], printed: [11] }]],
-      ["egg shell", [{ file: "egg_shell.3mf", filaments: [pla("#FFFFFF")], printed: [10] }]],
-      ["fried egg", [{ file: "fried_egg.3mf", filaments: [pla("#FFFFFF"), petg("#FCE300")], printed: [10.5] }]],
-    ],
-  },
-  {
-    id: "AMS desiccant pods",
-    status: "done",
-    age: 9,
-    parts: [["lattice pod", [{ file: "lattice_pod.3mf", result: "good", filaments: [pla("#8E9089")], printed: [13] }]]],
-  },
-  {
-    id: "cable spine",
-    status: "done",
-    age: 10,
-    parts: [
-      ["stack", [{ file: "spine_stack.3mf", result: "good", filaments: [CLEAR], printed: [12] }]],
-      ["segment", [{ file: "spine_segment.3mf", filaments: [CLEAR] }]],
-      ["base", [{ file: "spine_base.3mf", result: "good", filaments: [pla("#000000")] }]],
-    ],
-  },
-  {
-    id: "ribbed pot",
-    status: "done",
-    age: 14,
-    parts: [["ribbed pot", [{ file: "ribbed_pot.3mf", filaments: [["PLA Translucent", "#009FA1"]] }]]],
-  },
-  {
-    id: "scoop bucket",
-    status: "done",
-    age: 15,
-    parts: [["scoop bucket", [{ file: "scoop_bucket.3mf", filaments: [pla("#BECF00"), pla("#000000")] }]]],
-  },
-  {
-    id: "spiky ball",
-    status: "idea",
-    age: 18,
-    parts: [
-      [
-        "spiky ball",
-        [
+          { file: "rocket.3mf", label: "classic", result: "good", filaments: [WHITE, RED, BLUE], printed: [9] },
           {
-            file: "spiky_ball.3mf",
-            filaments: [
-              ["PLA Matte", "#AE96D4"],
-              ["PLA Matte", "#A3D8E1"],
-            ],
+            file: "rocket_silk.3mf",
+            label: "silk",
+            note: "A shiny one for the birthday.",
+            current: true,
+            filaments: [silk("#C8C8C8"), silk("#F4A925"), PURPLE],
+            layer: "0.16",
+            changes: [["Layer height", "0.2 mm", "0.16 mm"]],
+            printed: [7],
           },
         ],
       ],
     ],
   },
+  {
+    id: "succulent pot",
+    status: "done",
+    age: 6,
+    parts: [
+      [
+        "facet pot",
+        [
+          { file: "facet_pot.3mf", label: "seven sides", result: "good", filaments: [PINK], printed: [10] },
+          { file: "facet_pot_five_sides.3mf", label: "five sides", current: true, filaments: [ICE], printed: [8] },
+        ],
+      ],
+    ],
+  },
+  {
+    id: "herb markers",
+    status: "done",
+    age: 9,
+    parts: [
+      ["basil", [{ file: "basil.3mf", filaments: [TERRACOTTA, WHITE], printed: [11] }]],
+      ["mint", [{ file: "mint.3mf", filaments: [APPLE, BLACK], printed: [11.5] }]],
+    ],
+  },
+  {
+    id: "chess set",
+    status: "active",
+    notes: "Rook, bishop and pawns so far. Knights need supports.",
+    age: 3,
+    parts: [
+      ["rook", [{ file: "rook.3mf", result: "good", filaments: [BONE], layer: "0.16", printed: [6.5] }]],
+      ["bishop", [{ file: "bishop.3mf", filaments: [BONE], layer: "0.16", printed: [4.5] }]],
+      ["pawn", [{ file: "pawn.3mf", result: "good", filaments: [TERRACOTTA], layer: "0.16", printed: [3.5] }]],
+    ],
+  },
+  {
+    id: "phone dock",
+    status: "done",
+    age: 11,
+    parts: [["phone dock", [{ file: "phone_dock.3mf", result: "good", filaments: [BONE], printed: [12] }]]],
+  },
+  {
+    id: "castle pencil cup",
+    status: "done",
+    age: 13,
+    parts: [["castle cup", [{ file: "castle_cup.3mf", result: "good", filaments: [TURQUOISE], printed: [13] }]]],
+  },
+  {
+    id: "cookie cutters",
+    status: "done",
+    notes: "Wash by hand. PLA goes soft in the dishwasher.",
+    age: 15,
+    parts: [
+      ["star", [{ file: "star_cutter.3mf", filaments: [RED], printed: [14] }]],
+      ["heart", [{ file: "heart_cutter.3mf", filaments: [PINK], printed: [14.5] }]],
+    ],
+  },
+  {
+    id: "moon lantern",
+    status: "idea",
+    notes: "One wall, so a light inside shows the craters.",
+    age: 0.5,
+    parts: [["moon", [{ file: "moon.3mf", filaments: [WHITE] }]]],
+  },
+  {
+    id: "robot buddy",
+    status: "idea",
+    notes: "Could the arms be print-in-place?",
+    age: 2.5,
+    parts: [["robot", [{ file: "robot.3mf", filaments: [ICE, BLACK] }]]],
+  },
+  {
+    id: "bird feeder",
+    status: "idea",
+    notes: "Needs PETG if it lives outside.",
+    age: 7,
+    parts: [["bird feeder", [{ file: "bird_feeder.3mf", filaments: [APPLE, TERRACOTTA] }]]],
+  },
+  {
+    id: "mountain bookends",
+    status: "idea",
+    age: 12,
+    parts: [["bookends", [{ file: "bookends.3mf", filaments: [PURPLE, WHITE] }]]],
+  },
+  {
+    id: "gear fidget",
+    status: "idea",
+    age: 16,
+    parts: [["gears", [{ file: "gears.3mf", filaments: [SUNFLOWER, BLACK] }]]],
+  },
+  {
+    id: "pocket whale",
+    status: "idea",
+    age: 19,
+    parts: [["whale", [{ file: "whale.3mf", filaments: [BLUE, WHITE] }]]],
+  },
+  {
+    id: "ring dish",
+    status: "idea",
+    notes: "A present, maybe in silk.",
+    age: 22,
+    parts: [["ring dish", [{ file: "ring_dish.3mf", filaments: [LILAC] }]]],
+  },
 ];
 
 /** The file that's "printing" while the demo is open. */
-export const PRINTING = { path: "mini planter/wavy_planter.3mf", minutes: 95, layers: 420 };
+export const PRINTING = { path: "ripple lamp/ripple_shade.3mf", minutes: 95, layers: 420 };
