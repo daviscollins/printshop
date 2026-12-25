@@ -256,27 +256,23 @@ html[data-lamp="off"] .clip {
 }
 
 /* room for both above the desk. Each AMS HT stands right by the printer and moves them over a little. */
-.gear.above {
-  --beside: 366px;
-}
-
-.gear.above.ht {
-  --beside: 376px;
-}
-
-.gear.above.ht2 {
-  --beside: 478px;
-}
-
 .gear.above .svc {
   z-index: 1;
   position: absolute;
-  left: var(--beside);
+  left: 366px;
   right: 6px;
   top: 22px;
   margin: 0;
   grid-template-columns: 184px minmax(0, 1fr);
   gap: 15px;
+}
+
+.gear.above.ht1 .svc {
+  left: 376px;
+}
+
+.gear.above.ht2 .svc {
+  left: 478px;
 }
 
 .gear.above .stand.pl {
@@ -315,12 +311,21 @@ html[data-lamp="off"] .clip {
   max-width: none;
 }
 
+@container gear (min-width:890px) {
+  .gear.above.ht1 .svc {
+    left: 390px;
+  }
+}
+
 @container gear (min-width:1060px) {
+  .gear.above.ht2 .svc {
+    left: 494px;
+  }
   .gear.above .svc {
     right: 126px;
   }
-  .gear.above.ht1 {
-    --beside: 390px;
+  .gear.above.ht1 .svc {
+    left: 406px;
   }
   .gear.above.ht1 .scn {
     gap: 8px;
