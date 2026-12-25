@@ -1,8 +1,8 @@
 <h1 align="center">
-  <a href="https://printshop-demo.77j5425h7z.workers.dev"><img src="docs/logo.svg" alt="printshop" width="420"></a>
+  <a href="https://printshop-demo.dcol.xyz"><img src="docs/logo.svg" alt="printshop" width="420"></a>
 </h1>
 
-<p align="center"><b><a href="https://printshop-demo.77j5425h7z.workers.dev">Try the live demo</a></b>, with made-up data. The 3D view needs a browser with WebGPU.</p>
+<p align="center"><b><a href="https://printshop-demo.dcol.xyz">Try the live demo</a></b>, with made-up data. The 3D view needs a browser with WebGPU.</p>
 
 A filament and print library for a Bambu Lab P2S 3D printer. It runs on a Mac mini at home and shows what's on the shelf, what's in the printer, and every project with its versions and prints.
 
