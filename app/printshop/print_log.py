@@ -1,0 +1,109 @@
+"""What came out of the printer, in data/prints.json."""
+
+import os
+import re
+import time
+
+from .common import new_id, write_json
+from .model_names import simplify
+from .saves import load
+
+MOST_PRINTS = 500
+LEAST_USED = 10  # grams; the printer's own estimate moves by less than this without a print
+
+
+class PrintLog:
+    def __init__(self, folder, lock, on_change):
+        self.file, self.lock, self.on_change = folder / "prints.json", lock, on_change
+        self.prints = load(self.file) or []  # oldest first
+
+    def write(self):
+        write_json(self.file, self.prints)
+        self.on_change()
+
+    def copy(self):
+        with self.lock:
+            return [dict(p) for p in self.prints]
+
+    def track(self, job, weights):
+        """Called with every report. `weights` is {spool id: grams} for the tagged spools now loaded."""
+        name = str(job.get("subtask_name") or "").strip()
+        if not name:
+            return
+        job_id = str(job.get("subtask_id") or "0")
+        if job_id == "0":  # it was sent over the local network
+            job_id = str(job.get("task_id") or "0")
+        stage = str(job.get("gcode_state") or "").upper()
+        with self.lock:
+            running = self.prints[-1] if self.prints and not self.prints[-1].get("ended") else None
+            is_same = running and running["name"] == name and running["job"] == job_id
+            if stage in ("RUNNING", "PAUSE", "PREPARE") and not is_same:
+                if running:
+                    running |= {"ended": time.time(), "result": "unknown"}
+                self.start(name, job_id, weights)
+            elif stage in ("FINISH", "FAILED") and is_same:
+                before = running.pop("left", None) or {}
+                used = {i: grams - weights[i] for i, grams in before.items() if i in weights}
+                running |= {
+                    "ended": time.time(),
+                    "result": "finished" if stage == "FINISH" else "stopped",
+                    "used": {i: round(grams) for i, grams in used.items() if grams >= LEAST_USED},
+                }
+            else:
+                return
+            self.write()
+
+    def start(self, name, job_id, weights):
+        self.prints.append(
+            {
+                "id": new_id(),
+                "name": name,
+                "job": job_id,
+                "started": time.time(),
+                "ended": None,
+                "result": "",
+                "left": weights,
+            }
+        )
+        del self.prints[:-MOST_PRINTS]
+
+    def assign(self, print_id, path):
+        """Says which file a print was, or that it was none of them."""
+        with self.lock:
+            entry = next((p for p in self.prints if p["id"] == print_id), None)
+            if not entry:
+                raise ValueError("That print isn't in the log")
+            entry["file"] = path
+            self.write()
+
+    def rename_project(self, old, new):
+        for entry in self.prints:
+            if str(entry.get("file") or "").startswith(old + "/"):
+                entry["file"] = new + entry["file"].removeprefix(old)
+        self.write()
+
+
+def match_file(name, started, models):
+    """
+    Which file a print came from, or None. Bambu Studio names a print after the file or the project's title.
+    `models` is [(path, file, what's in it)].
+    """
+    name = simplify(re.sub(r"(?i)(_plate_?\d+|\.gcode|\.3mf)+$", "", name))
+    best, best_rank = None, None
+    for path, file, info in models:
+        stem = simplify(os.path.splitext(os.path.basename(path))[0])
+        titles = [simplify((info.get("meta") or {}).get(k, "")) for k in ("title", "profiletitle")]
+        shared = 0
+        if stem == name:
+            score = 3
+        elif len(stem) > 5 and name.startswith(stem):
+            score, shared = 2, len(stem)
+        elif name and name in titles:
+            score = 1
+        else:
+            continue
+        existed = file["mtime"] <= started + 120
+        rank = (score, shared, existed, file["mtime"])
+        if best_rank is None or rank > best_rank:
+            best, best_rank = path, rank
+    return best

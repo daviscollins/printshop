@@ -1,0 +1,21 @@
+# Secrets and personal data: printer access code, Bambu login, sign-ins,
+# filament library, model copies and pictures. Never commit these.
+/data/
+
+# Written by setup.sh for each machine
+.env
+.env.*
+
+# Notes about one installation: its address, DNS and neighbors
+*.local.md
+
+# Python and macOS leftovers
+__pycache__/
+*.pyc
+.ruff_cache/
+.DS_Store
+
+# Built and downloaded front-end files: npm ci && npm run build in web/
+node_modules/
+/app/dist/
+/web/dist-demo/

@@ -1,0 +1,257 @@
+"""
+Brings the library up to date with what the printer and Bambu's Filament Manager report.
+
+A spool can be known here from an order or by hand, then turn up in the AMS with a tag, then in Bambu's account.
+The work is in recognizing that those are one spool, and in deciding whose weight to believe.
+"""
+
+import json
+import re
+
+from .catalog import find_color, hex_colors
+from .common import number, today
+from .library import mark_open, new_spool, same_filament, tray_key
+
+BAMBU_NAMES = ("bambu", "bambulab", "bambu lab")
+
+
+def clean_tag(value):
+    """A tag's number. The printer sends all zeros for a spool without one."""
+    value = str(value or "").strip().upper()
+    return value if value.strip("0") else ""
+
+
+def find_twin(library, line, color, hexes, left, from_cloud):
+    """
+    A spool entered by hand or from an order that this newly seen one must be, so it isn't listed twice:
+    same filament, no tag yet, and either unopened or with about the same amount left.
+    """
+
+    def could_be(spool):
+        if spool["rfid"] or spool["state"] == "finished" or (from_cloud and spool["cloud_id"] is not None):
+            return False
+        if not same_filament(spool, line, color, hexes):
+            return False
+        unopened = spool["state"] in ("sealed", "ordered")
+        return unopened or left is None or abs(spool["left"] - left) <= 150
+
+    # Something new in Bambu's library is most likely a delivery; something new in the AMS, a spool already here
+    likely = ("ordered", "sealed", "open") if from_cloud else ("open", "sealed", "ordered")
+    candidates = filter(could_be, library.spools)
+    return min(candidates, key=lambda s: (likely.index(s["state"]), s["added"]), default=None)
+
+
+def merge_spools(library, keep, extra):
+    """Two entries turned out to be one spool."""
+    for field in ("rfid", "left", "weighed", "state"):
+        keep[field] = extra[field]
+    keep["seen"] = keep["seen"] | extra["seen"]
+    for field in ("place", "price", "link", "opened", "dried", "note", "tare", "color"):
+        keep[field] = keep[field] or extra[field]
+    for slot, spool_id in library.data["slots"].items():
+        if spool_id == extra["id"]:
+            library.data["slots"][slot] = keep["id"]
+    library.spools.remove(extra)
+
+
+def take_reading(spool, source, grams):
+    """
+    A new weight from the "printer" or the "cloud". If the spool was weighed by hand, that weight stays and
+    only what has been used since is subtracted. Returns whether anything changed.
+    """
+    last = spool["seen"].get(source)
+    if grams is None or grams == last:
+        return False
+    spool["seen"][source] = grams
+    went_up = last is not None and grams > last
+    printer_reports_it = source == "cloud" and "printer" in spool["seen"]
+
+    if spool["weighed"]:
+        if printer_reports_it and spool["rfid"]:
+            return True  # don't subtract the same print twice
+        if last is None:
+            return True  # the first reading since weighing is only a starting point
+        if not went_up:
+            spool["left"] = max(0, round(spool["left"] - (last - grams), 1))
+            return True
+        spool["weighed"] = ""  # refilled, or corrected in Bambu
+    if printer_reports_it and grams >= spool["left"] and not went_up:
+        return True  # the printer's own number is newer than the copy in Bambu's cloud
+    spool["left"] = min(grams, spool["total"])
+    return True
+
+
+# ── the printer ──
+
+
+def from_printer(library, trays):
+    """`trays` is {slot: tray} from printer.parse_tray()."""
+    with library.lock:
+        changes = [update_slot(library, slot, tray) for slot, tray in trays.items()]
+        if any(changes):
+            library.save()
+
+
+def update_slot(library, slot, tray):
+    """Returns whether anything changed."""
+    slots = library.data["slots"]
+    if not tray.get("loaded"):
+        return slots.pop(slot, None) is not None
+    if tray["rfid"]:
+        if tray["rfid"] in library.data.get("hidden", []):
+            return False
+        changed = update_tagged_spool(library, tray)
+        return slots.pop(slot, None) is not None or changed
+    if slot in slots and library.data.get("slot_tray", {}).get(slot) != tray_key(tray):
+        del slots[slot]  # a different filament was set for this slot
+        return True
+    return False
+
+
+def update_tagged_spool(library, tray):
+    changed = False
+    spool = library.find_by("rfid", tray["rfid"])
+    if not spool:
+        changed = True
+        spool = find_twin(library, tray["line"], tray["color"], tray["hex"], tray["left"], from_cloud=False)
+        if spool:
+            spool["rfid"] = tray["rfid"]
+            mark_open(spool)
+        else:
+            spool = add_from_tray(library, tray)
+    elif spool["state"] in ("sealed", "ordered"):
+        changed = True
+        mark_open(spool)
+    # A spool that was just put in can briefly report 0 before it has been read
+    if tray["left"] == 0 and spool["left"] > 50:
+        return changed
+    return take_reading(spool, "printer", tray["left"]) or changed
+
+
+def add_from_tray(library, tray):
+    total = tray["total"] or 1000
+    spool = new_spool(
+        brand="Bambu Lab",
+        line=tray["line"],
+        type=tray["type"],
+        color=tray["color"],
+        hex=tray["hex"],
+        clear=tray["clear"],
+        total=total,
+        left=total if tray["left"] is None else min(tray["left"], total),
+        rfid=tray["rfid"],
+        opened=today(),
+    )
+    library.spools.append(spool)
+    return spool
+
+
+def restore_deleted(library, slot, trays):
+    """Brings back a tagged spool that was deleted here but is loaded in the printer."""
+    tag = (trays.get(slot) or {}).get("rfid")
+    with library.lock:
+        library.data["hidden"] = [h for h in library.data.get("hidden", []) if h != tag]
+        library.save()
+    from_printer(library, trays)
+
+
+# ── Bambu's Filament Manager ──
+
+
+def from_cloud(library, entries):
+    """`entries` is everything in the account's filament library, as Bambu sends it."""
+    with library.lock:
+        before = json.dumps(library.data, sort_keys=True)
+        hidden = library.data.get("hidden", [])
+        present = set()
+        for entry in entries:
+            if entry.get("id") is None:
+                continue
+            present.add(entry["id"])
+            tag = clean_tag(entry.get("RFID"))
+            if entry["id"] not in hidden and not (tag and tag in hidden):
+                update_from_entry(library, entry, tag)
+        for spool in library.spools:
+            if spool.get("cloud_id") is not None and spool["cloud_id"] not in present:
+                spool["in_bambu"], spool["mount"] = False, ""
+        if json.dumps(library.data, sort_keys=True) != before:
+            library.save()
+
+
+def update_from_entry(library, entry, tag):
+    listed, tagged = library.find_by("cloud_id", entry["id"]), library.find_by("rfid", tag)
+    if listed and tagged and listed is not tagged and not listed["rfid"]:
+        merge_spools(library, listed, tagged)
+    spool = listed or tagged
+
+    details, known = describe_entry(entry)
+    weight, full_weight = number(entry.get("netWeight")), number(entry.get("totalNetWeight"))
+    in_printer = bool(entry.get("inPrinter"))
+
+    if spool is None and details["brand"] == "Bambu Lab":
+        color = known["name"] if known else ""
+        spool = find_twin(library, details["line"], color, details["hex"], weight, from_cloud=True)
+        if spool and spool["state"] == "ordered":  # it was scanned or added in Bambu's app, so it has arrived
+            is_full = (weight or 0) >= (full_weight or spool["total"])
+            spool["state"] = "sealed" if is_full and not in_printer else "open"
+
+    is_new = spool is None
+    if is_new:
+        spool = new_spool(note=str(entry.get("note") or "")[:1000])
+    if not details["hex"] and known:
+        details["hex"] = known["hex"]
+    details["total"] = full_weight or spool["total"]
+
+    # Follow Bambu's value unless it was changed here
+    last = spool.get("bambu") or {}
+    for field, value in details.items():
+        if is_new or last.get(field) != value:
+            spool[field] = value
+    spool["bambu"] = details
+
+    if is_new or not spool["color"]:
+        spool["color"] = known["name"] if known else spool["color"]
+        spool["clear"] = known["clear"] if known else is_see_through(entry)
+    spool["cloud_id"], spool["in_bambu"] = entry["id"], True
+    spool["rfid"] = spool["rfid"] or tag
+    take_reading(spool, "cloud", weight)
+    spool["left"] = min(spool["left"], spool["total"])
+
+    if is_new:
+        if entry.get("depleted") or spool["left"] <= 0:
+            spool["state"] = "finished"
+        elif spool["left"] >= spool["total"] and not in_printer:
+            spool["state"] = "sealed"
+        library.spools.append(spool)
+    spool["mount"] = slot_of(entry)
+
+
+def describe_entry(entry):
+    """-> (the fields that follow Bambu, the catalog color if it's one of theirs)"""
+    hexes = hex_colors(entry.get("colors") or [entry.get("color")])
+    line = str(entry.get("filamentName") or entry.get("filamentType") or "").strip()
+    line = re.sub(r"\s+@.*$", "", line)  # "PLA Basic @BBL P2S"
+    line = re.sub(r"^Bambu( Lab)?\s+", "", line) or "Filament"
+    brand = str(entry.get("filamentVendor") or "").strip()
+    known = None
+    if brand.lower() in BAMBU_NAMES:
+        brand = "Bambu Lab"
+        known = find_color(entry.get("filamentId"), str(entry.get("trayIdName") or ""), line, hexes)
+    details = {
+        "brand": brand,
+        "line": known["line"] if known else line,
+        "type": str(entry.get("filamentType") or ""),
+        "hex": hexes,
+    }
+    return details, known
+
+
+def is_see_through(entry):
+    """Colors are RRGGBBAA, and anything but FF at the end is see-through."""
+    return str(entry.get("color") or "").strip("#")[6:8].upper() not in ("", "FF")
+
+
+def slot_of(entry):
+    if entry.get("inPrinter") and entry.get("amsId") is not None and str(entry.get("slotId") or ""):
+        return f"{entry['amsId']}-{entry['slotId']}"
+    return ""

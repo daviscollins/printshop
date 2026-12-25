@@ -1,0 +1,30 @@
+<script lang="ts">
+  // Who's here, and signing out
+  import Guests from "../guests/Guests.svelte";
+  import { get, post } from "../lib/api";
+  import { GUEST } from "../lib/browser";
+  import { dialog } from "../lib/dialog.svelte";
+  import { attempt } from "../store.svelte";
+  import type { Guest } from "../types";
+
+  let { site }: { /** The public address, or "" if there isn't one. */ site: string } = $props();
+  const signedIn = $derived(GUEST || site === location.hostname); // nobody has to sign in at home
+
+  const openGuests = () => attempt(async () => dialog.open(Guests, { guests: await get<Guest[]>("/api/guests") }));
+  const signOut = () =>
+    attempt(async () => {
+      await post("/api/auth/out");
+      try {
+        sessionStorage.out = 1; // so the sign-in page doesn't ask for the passkey right away
+      } catch {
+        // It'll ask
+      }
+      location.reload();
+    });
+</script>
+
+<footer id="who">
+  {#if GUEST}<span>You're here as a guest, so you can look but not change anything.</span>
+  {:else if site}<button class="linkish etch" onclick={openGuests}>Guests</button>{/if}
+  {#if signedIn}<button class="linkish etch" onclick={signOut}>Sign out</button>{/if}
+</footer>

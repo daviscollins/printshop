@@ -1,0 +1,4 @@
+/thumb/*
+  Content-Type: image/png
+/photo/*
+  Content-Type: image/jpeg

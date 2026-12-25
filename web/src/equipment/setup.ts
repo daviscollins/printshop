@@ -1,0 +1,63 @@
+import { listed, minutes } from "../lib/format";
+import type { AmsUnit, Job, Part, Printer } from "../types";
+import { isPrinter } from "./parts";
+
+export interface AmsOnDesk {
+  part: Part;
+  key: string;
+  /** An AMS HT, which holds one spool. */
+  ht: boolean;
+  /** What the printer reports for it, if it does. */
+  unit: AmsUnit | null;
+}
+
+/** Decides what stands where: the printer, the AMS on top of it, and everything beside it. */
+export function arrange(parts: Part[], printer: Printer) {
+  const gear = parts.filter(p => p.kind === "gear");
+  const here = gear.filter(p => isPrinter(p) && p.state === "here");
+  const main = here.find(p => p.on) ?? here[0];
+
+  // Match the units the printer reports to the ones in the inventory, the ones in use first
+  const big = (printer.units ?? []).filter(u => !/HT/.test(u.name));
+  const ht = (printer.units ?? []).filter(u => /HT/.test(u.name));
+  const units: AmsOnDesk[] = gear
+    .filter(p => !isPrinter(p))
+    .sort((a, b) => Number(b.on) - Number(a.on))
+    .flatMap(p => Array.from({ length: Math.max(1, Math.min(4, p.qty)) }, (_, i) => ({ part: p, key: `${p.id}-${i}` })))
+    .map(x => {
+      const isHt = /\bHT\b/i.test(x.part.name);
+      const usable = x.part.state === "here" && x.part.qty > 0;
+      return { ...x, ht: isHt, unit: (usable && (isHt ? ht : big).shift()) || null };
+    });
+
+  const top = units.find(x => !x.ht && (x.part.on || x.unit) && x.part.state === "here" && x.part.qty) ?? null;
+  return {
+    /** Nothing to draw: no gear, and no printer connected. */
+    empty: !gear.length && printer.status === "off",
+    main,
+    top,
+    rest: units.filter(x => x !== top),
+    others: gear.filter(p => isPrinter(p) && p !== main),
+  };
+}
+
+export function jobText(job: Job | null | undefined, online: boolean): string {
+  if (!job) return online ? "Ready" : "Not connected";
+  const doing = job.preparing
+    ? "Getting ready"
+    : job.paused
+      ? "Paused"
+      : job.layers > 1
+        ? `Layer ${job.layer} of ${job.layers}`
+        : "Printing";
+  return doing + (job.mins ? `, ${minutes(job.mins)} left` : "");
+}
+
+export const airText = (u: AmsUnit | null): string =>
+  u
+    ? listed(
+        u.humidity != null && Math.round(u.humidity) + "% humidity",
+        u.temp != null && Math.round(u.temp) + "°C",
+        u.drying > 0 && `drying, ${minutes(u.drying)} left`,
+      )
+    : "";

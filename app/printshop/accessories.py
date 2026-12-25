@@ -1,0 +1,261 @@
+"""Everything that isn't filament: the printer, AMS units, plates, hotends and spares. Kept in the library's file."""
+
+import copy
+import re
+
+from .common import check_link, new_id, number, text, today
+
+KINDS = ("gear", "plate", "nozzle", "care", "other")
+SURFACES = ("smooth", "textured", "holographic")
+MATERIALS = {  # word to look for in a name: material
+    "harden": "Hardened steel",
+    "stainless": "Stainless steel",
+    "brass": "Brass",
+    "tungsten": "Tungsten carbide",
+    "diamond": "Diamond",
+    "ruby": "Ruby",
+}
+SIZE_IN_NAME = r"[01]\.\d{1,2}"
+
+STARTER_KIT = (  # what the P2S Combo comes with: kind, name, detail, on the printer
+    ("gear", "Bambu Lab P2S", "", True),
+    ("gear", "AMS 2 Pro", "", True),
+    ("plate", "Textured PEI plate", "", True),
+    ("nozzle", "Hotend", "Hardened steel", True),
+    ("care", "Silicone sock", "", False),
+    ("care", "Filament cutter", "", False),
+    ("care", "Nozzle wiping pad", "", False),
+    ("care", "Lubricant oil", "", False),
+    ("care", "Lubricant grease", "", False),
+)
+
+
+def new_part(**fields):
+    part = {
+        "id": new_id(),
+        "kind": "other",
+        "name": "",
+        "detail": "",
+        "size": "",
+        "material": "",
+        "surface": "",
+        "finish": "",
+        "qty": 1,
+        "low": None,
+        "state": "here",
+        "on": False,
+        "place": "",
+        "link": "",
+        "price": None,
+        "note": "",
+        "added": today(),
+    }
+    return part | fields
+
+
+def identity(part):
+    """Two parts with the same identity are the same product."""
+    fields = ("kind", "name", "detail", "size", "material", "surface", "finish")
+    return tuple(re.sub(r"[^a-z0-9.]+", " ", str(part.get(f) or "").lower()).strip() for f in fields)
+
+
+def fill_in(part):
+    """Works out a nozzle's size and material, or a plate's surface, from the name on an order."""
+    for field in ("size", "material", "surface", "finish"):
+        part.setdefault(field, "")
+    words = f"{part['name']} {part['detail']}"
+    if part["kind"] == "nozzle":
+        fill_in_nozzle(part, words)
+    elif part["kind"] == "plate" and not part["surface"]:
+        fill_in_plate(part, words.lower())
+    return part
+
+
+def fill_in_nozzle(part, words):
+    size = re.search(rf"(?<![\d.])({SIZE_IN_NAME})(?!\d)", words)
+    part["size"] = part["size"] or (size[1] if size else "")
+    bare_name = re.sub(rf"(?i)^\s*{SIZE_IN_NAME}\s*mm\s+", "", part["name"])
+    if bare_name:
+        part["name"] = bare_name[0].upper() + bare_name[1:]
+    named = (material for word, material in MATERIALS.items() if word in words.lower())
+    part["material"] = part["material"] or next(named, "")
+    if part["material"] and part["detail"].lower() == part["material"].lower():
+        part["detail"] = ""
+
+
+def fill_in_plate(part, words):
+    if re.search(r"holo|starry|rainbow|effect", words):
+        part["surface"] = "holographic"
+    elif "textur" in words:
+        part["surface"] = "textured"
+        if "dual" in words:
+            part["finish"] = part["finish"] or "Dual-texture"
+    elif "smooth" in words:
+        part["surface"] = "smooth"
+
+
+def apply_edit(part, body):
+    for field, length in (("name", 80), ("detail", 80), ("place", 60), ("link", 500), ("note", 1000)):
+        if field in body:
+            part[field] = text(body[field], length)
+    if not part["name"]:
+        raise ValueError("Give it a name")
+    check_link(part["link"])
+    if body.get("kind") in KINDS:
+        part["kind"] = body["kind"]
+    if body.get("state") in ("here", "ordered"):
+        part["state"] = body["state"]
+    for field in ("qty", "low", "price"):
+        if field in body:
+            part[field] = count_or_price(field, body[field])
+    if "on" in body:
+        part["on"] = bool(body["on"])
+    part["on"] = part["on"] and part["state"] == "here" and part["qty"] > 0
+    edit_nozzle_fields(part, body)
+    edit_plate_fields(part, body)
+
+
+def count_or_price(field, given):
+    value = number(given)
+    if given not in (None, "") and (value is None or not 0 <= value <= 99999):
+        raise ValueError("Counts and prices need to be positive numbers")
+    if field == "price":
+        return value
+    if value is None:
+        return None if field == "low" else 0
+    return int(value)
+
+
+def edit_nozzle_fields(part, body):
+    if part["kind"] != "nozzle":
+        part["size"] = part["material"] = ""
+        return
+    if "size" in body:
+        size = number(body["size"])
+        if size is None or not 0.1 <= size <= 2:
+            raise ValueError("Pick the nozzle's size")
+        part["size"] = f"{size:g}"
+    if "material" in body:
+        if body["material"] not in (*MATERIALS.values(), "Other"):
+            raise ValueError("Pick what the nozzle is made of")
+        part["material"] = body["material"]
+
+
+def edit_plate_fields(part, body):
+    if part["kind"] != "plate":
+        part["surface"] = part["finish"] = ""
+        return
+    if "surface" in body:
+        part["surface"] = body["surface"] if body["surface"] in SURFACES else ""
+    if "finish" in body:
+        part["finish"] = text(body["finish"], 120)
+    if part["surface"] not in ("textured", "holographic"):
+        part["finish"] = ""
+
+
+class Accessories:
+    """The `parts` list in the library's data. Uses the library's lock."""
+
+    def __init__(self, library):
+        self.library = library
+        self.lock = library.lock
+
+    @property
+    def parts(self):
+        return self.library.data.setdefault("parts", [])
+
+    def find(self, part_id):
+        return next((p for p in self.parts if p["id"] == part_id), None)
+
+    def require(self, body):
+        part = self.find(body.get("id"))
+        if not part:
+            raise ValueError("That accessory no longer exists")
+        return part
+
+    def stock(self, part):
+        """Adds a part, together with any the same that's already there."""
+        same = next((p for p in self.parts if p["state"] == part["state"] and identity(p) == identity(part)), None)
+        if not same:
+            self.parts.append(part)
+            return part
+        same["qty"] += part["qty"]
+        same["on"] = same["on"] or part["on"]
+        for field in ("place", "link"):
+            same[field] = same[field] or part[field]
+        if part["price"] is not None:
+            same["price"] = part["price"]
+        if part["note"] and part["note"] not in same["note"]:
+            same["note"] = f"{same['note']}\n{part['note']}".strip()[:1000]
+        return same
+
+    def edit(self, body):
+        """Adds a part, or changes the one with the given id."""
+        with self.lock:
+            old = self.require(body) if body.get("id") else None
+            part = copy.deepcopy(old) if old else new_part()
+            apply_edit(part, body)
+            if old:
+                self.parts[self.parts.index(old)] = part
+            else:
+                part = self.stock(part)
+            self.take_off_others(part)
+            self.library.save()
+            return {"id": part["id"]}
+
+    def take_off_others(self, part):
+        """The printer holds one plate and one nozzle."""
+        if part["on"] and part["kind"] in ("plate", "nozzle"):
+            for other in self.parts:
+                if other is not part and other["kind"] == part["kind"]:
+                    other["on"] = False
+
+    def use(self, body):
+        with self.lock:
+            part = self.require(body)
+            part["qty"] = max(0, part["qty"] - 1)
+            part["on"] = part["on"] and part["qty"] > 0
+            self.library.save()
+            return {"qty": part["qty"]}
+
+    def delete(self, body):
+        with self.lock:
+            part = self.require(body)
+            self.parts.remove(part)
+            self.library.save()
+            return {"qty": part["qty"]}
+
+    def arrived(self, body):
+        """One ordered part has come, or all of them if no id is given."""
+        with self.lock:
+            wanted = body.get("id")
+            arrived = [p for p in self.parts if p["state"] == "ordered" and (not wanted or p["id"] == wanted)]
+            for part in arrived:
+                self.parts.remove(part)
+                self.stock(part | {"state": "here"})
+            self.library.save()
+            return {"arrived": sum(p["qty"] for p in arrived)}
+
+    def add_starter_kit(self, _body):
+        with self.lock:
+            if any(p["kind"] != "gear" for p in self.parts):
+                raise ValueError("The board already has things on it")
+            for kind, name, detail, on in STARTER_KIT:
+                part = new_part(kind=kind, name=name, detail=detail, on=on, note="Came with the P2S Combo.")
+                if kind == "nozzle":
+                    part["size"] = "0.4"
+                if any(identity(p)[:2] == identity(part)[:2] for p in self.parts):
+                    continue
+                self.parts.append(fill_in(part))
+            self.library.save()
+            return {"added": len(self.parts)}
+
+    def owned(self, kind, name, detail, size):
+        """How many of a product are here and on the way."""
+        wanted = identity(fill_in({"kind": kind, "name": name, "detail": detail, "size": size}))
+        with self.lock:
+            same = [p for p in self.parts if identity(p) == wanted]
+        return {
+            "have": sum(p["qty"] for p in same if p["state"] == "here"),
+            "coming": sum(p["qty"] for p in same if p["state"] == "ordered"),
+        }

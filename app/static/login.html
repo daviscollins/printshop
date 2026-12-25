@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#151413" />
+    <meta name="robots" content="noindex" />
+    <title>printshop</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="printshop" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        color: #f4f0e8;
+        font:
+          16px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          "Helvetica Neue",
+          Inter,
+          system-ui,
+          sans-serif;
+        background:
+          radial-gradient(75% 60% at 50% 0, #fff0d01f, #0000),
+          repeating-linear-gradient(#ffffff12 0 1px, #0000 1px 29px),
+          repeating-linear-gradient(90deg, #ffffff12 0 1px, #0000 1px 29px),
+          repeating-linear-gradient(#ffffff24 0 1px, #0000 1px 58px),
+          repeating-linear-gradient(90deg, #ffffff24 0 1px, #0000 1px 58px),
+          radial-gradient(120% 100% at 50% 0, #333334, #141414 70%);
+      }
+      main {
+        text-align: center;
+        padding: 24px;
+        max-width: 400px;
+      }
+      .lamp {
+        position: fixed;
+        top: env(safe-area-inset-top, 0px);
+        left: 50%;
+        translate: -50%;
+        width: min(300px, 60vw);
+        overflow: visible;
+        fill: none;
+        stroke-linecap: round;
+      }
+      .lamp .lit {
+        filter: drop-shadow(0 2px 7px #ffe2a8);
+      }
+      img {
+        width: 108px;
+        border-radius: 24px;
+        filter: drop-shadow(0 16px 12px #000b);
+      }
+      h1 {
+        font:
+          700 44px/1 "DIN Alternate",
+          "Avenir Next Condensed",
+          "Inter Display",
+          system-ui,
+          sans-serif;
+        letter-spacing: -0.01em;
+        margin: 20px 0 26px;
+      }
+      button {
+        border: 0;
+        border-radius: 13px;
+        padding: 14px 30px 15px;
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 650;
+        line-height: 1.2;
+        color: #2c2206;
+        cursor: pointer;
+        background: linear-gradient(#ffd95a, #f2c53a);
+        box-shadow:
+          inset 0 1px 0 #fff8,
+          0 0 0 1px #6b4f0066,
+          0 7px 16px -3px #000a;
+        transition:
+          transform 0.09s,
+          box-shadow 0.09s;
+      }
+      button:active {
+        transform: translateY(1px) scale(0.985);
+        box-shadow:
+          inset 0 1px 3px #0005,
+          0 0 0 1px #0006;
+      }
+      button:disabled {
+        filter: saturate(0.35) brightness(0.8);
+      }
+      :focus-visible {
+        outline: 3px solid #58b7c6;
+        outline-offset: 4px;
+      }
+      p {
+        min-height: 3em;
+        margin: 26px 0 0;
+        color: #e6dfd2;
+      }
+      /* folding phones: keep the button off the crease */
+      @media (horizontal-viewport-segments: 2) and (device-posture: folded) {
+        main {
+          position: fixed;
+          inset: 0 0 0 env(viewport-segment-left 1 0, 50%);
+          margin: 0;
+          max-width: none;
+          width: auto;
+          display: grid;
+          align-content: center;
+          justify-items: center;
+        }
+      }
+      @media (vertical-viewport-segments: 2) {
+        main {
+          position: fixed;
+          inset: env(viewport-segment-top 0 1, 50%) 0 0 0;
+          margin: 0;
+          max-width: none;
+          width: auto;
+          display: grid;
+          align-content: center;
+          justify-items: center;
+        }
+      }
+      .wm {
+        display: block;
+        height: 78px;
+        width: auto;
+        overflow: visible;
+        margin: 18px auto 24px;
+        filter: drop-shadow(0 5px 3px #000b);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wm path,
+      .wm g {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .ln .e {
+        stroke: #000;
+        stroke-opacity: 0.55;
+        stroke-width: 8.4;
+      }
+      .ln .m {
+        stroke: url(#wmg);
+        stroke-width: 6;
+      }
+      .ln .h {
+        stroke: #fff;
+        stroke-opacity: 0.6;
+        stroke-width: 1.2;
+        translate: -0.8px -1px;
+      }
+      .stem .e {
+        stroke-width: 9.8;
+      }
+      .stem .m {
+        stroke-width: 7.4;
+      }
+      .ln path {
+        stroke-dasharray: 1 1.1;
+        stroke-dashoffset: 0;
+      }
+      .wm.go .ln path {
+        animation: strand var(--t, 0.2s) var(--d, 0s) var(--ez, ease-out) both;
+      }
+      .wm .word {
+        --t: 1.25s;
+        --d: 0.12s;
+        --ez: cubic-bezier(0.45, 0.1, 0.35, 1);
+      }
+      .wm .tee {
+        --t: 0.16s;
+        --d: 1.22s;
+      }
+      @keyframes strand {
+        from {
+          stroke-dashoffset: 1.04;
+        }
+      }
+      .wm .turns {
+        transform-box: fill-box;
+        transform-origin: 50% 50%;
+      }
+      .wm.go .turns {
+        animation: reel 1.3s 0.1s cubic-bezier(0.45, 0.1, 0.35, 1) both;
+      }
+      @keyframes reel {
+        from {
+          transform: rotate(-540deg);
+        }
+      }
+      .wm .dot {
+        transform-box: fill-box;
+        transform-origin: 50% 50%;
+      }
+      .wm.go .dot {
+        animation: plop 0.5s 1.34s var(--spring, ease-out) both;
+      }
+      @keyframes plop {
+        from {
+          transform: translateY(-26px) scale(0.3);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .wm.go .ln path,
+        .wm.go .dot,
+        .wm.go .turns {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="lamp" viewBox="0 0 300 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="lamp-metal" x2="0" y2="1">
+          <stop stop-color="#77797c" />
+          <stop offset=".16" stop-color="#3c3d3f" />
+          <stop offset=".6" stop-color="#1b1b1c" />
+          <stop offset="1" stop-color="#0b0b0b" />
+        </linearGradient>
+        <radialGradient id="lamp-joint" cx=".38" cy=".3">
+          <stop stop-color="#d3d6d9" />
+          <stop offset=".45" stop-color="#777a7e" />
+          <stop offset="1" stop-color="#242526" />
+        </radialGradient>
+      </defs>
+      <g class="arm">
+        <path d="M292 9L366 -34" stroke="#0a0a0a" stroke-width="10" />
+        <path d="M292 9L366 -34" stroke="#5c5f63" stroke-width="7" />
+        <path d="M292 9L366 -34" stroke="#c3c7cb" stroke-width="1.6" transform="translate(0 -1.7)" />
+        <path d="M150 21L292 9" stroke="#0a0a0a" stroke-width="10" />
+        <path d="M150 21L292 9" stroke="#5c5f63" stroke-width="7" />
+        <path d="M150 21L292 9" stroke="#c3c7cb" stroke-width="1.6" transform="translate(0 -1.7)" />
+      </g>
+      <circle cx="292" cy="9" r="8.5" fill="url(#lamp-joint)" stroke="#0a0a0a" />
+      <circle cx="292" cy="9" r="2.6" fill="#1a1b1c" />
+      <path d="M137 31l4-11h18l4 11z" fill="url(#lamp-metal)" stroke="#0a0a0a" />
+      <circle cx="150" cy="21" r="6.5" fill="url(#lamp-joint)" stroke="#0a0a0a" />
+
+      <rect y="29" width="300" height="17" rx="4" fill="url(#lamp-metal)" />
+      <path d="M9 30v15M291 30v15" stroke="#000" stroke-opacity=".6" />
+      <circle fill="#55575a" cx="280" cy="38" r="2" />
+
+      <path d="M12 46H288l-4 7H16z" fill="#6d6a63" />
+      <g class="lit">
+        <path d="M12 46H288l-4 7H16z" fill="#ffe7b0" />
+        <path d="M22 49.5H279" stroke="#fffef6" stroke-width="4.5" stroke-linecap="round" stroke-dasharray=".1 11" />
+      </g>
+    </svg>
+    <main>
+      <img src="/icon.svg" alt="" />
+      <h1 aria-label="printshop" id="mark" style="margin: 0"></h1>
+      <button id="go">Sign in</button>
+      <p id="msg" role="status"></p>
+    </main>
+    <script>
+      /* The wordmark, the same as on the main page. */
+      const STRAND =
+        "M31 65C46 66 58 52 63 31C64 26 69 26 68 31C68 35 74 35 79 33C80 44 74 60 83 60C91 60 95 42 98 28C96 42 91 60 99 60C106 60 110 42 112 28L108 60C110 42 118 27 126 28C134 29 129 44 128 51C127 57 129 60 133 60C142 60 147 32 151 6C147 30 142 48 143 54C143 58 146 60 150 60C158 60 164 44 168 27C167 39 177 45 176 53C174 62 163 62 160 57C168 62 181 58 187 44C193 30 201 12 197 5C193 0 189 8 188 20L184 60C187 42 195 28 203 28C211 28 207 44 206 51C205 57 207 60 211 60C217 60 217 52 218 45C219 35 225 28 233 28C243 28 248 35 248 44C248 53 242 60 233 60C224 60 218 53 218 45C219 34 228 28 238 30C250 33 258 33 266 28L259 88C262 66 266 28 283 28C293 28 298 35 297 45C296 54 289 61 280 61C272 61 268 57 266 52C272 66 296 68 314 60C332 52 346 50 372 60";
+      function wordmark(stops) {
+        const s = stops.length > 1 ? stops : [stops[0], stops[0]],
+          st = s.map((c, i) => `<stop offset="${i / (s.length - 1)}" stop-color="${c}"/>`).join(""),
+          line = (d, c) =>
+            `<g class="ln ${c}">${["e", "m", "h"].map((k) => `<path class="${k}" pathLength="1" d="${d}"/>`).join("")}</g>`;
+        return `<svg class="wm go" viewBox="0 -3 378 96" aria-hidden="true"><defs><linearGradient id="wmg" gradientUnits="userSpaceOnUse" x1="0" x2="376" y1="0" y2="0">${st}</linearGradient><linearGradient id="wms" gradientUnits="userSpaceOnUse" x1="8" x2="55" y1="28" y2="54">${st}</linearGradient></defs>
+    ${line("M10 42V88", "stem")}<circle cx="31" cy="42" r="25.200" fill="#0009"/><circle class="turns" cx="31" cy="42" r="24" fill="url(#wms)"/><g stroke="#000" stroke-opacity=".22" stroke-width="1.200"><circle cx="31" cy="42" r="21.200"/><circle cx="31" cy="42" r="18.400"/><circle cx="31" cy="42" r="15.600"/><circle cx="31" cy="42" r="12.800"/></g><path d="M13 32A20.600 20.600 0 0 1 29.500 21.400" stroke="#fff" stroke-opacity=".6" stroke-width="2.200"/><circle cx="31" cy="42" r="10" fill="#17191d" stroke="#e9edf2" stroke-width="2.200"/>
+    ${line(STRAND, "word")}${line("M136 26H161", "tee")}<circle class="dot" cx="101.500" cy="12.500" r="4.200" fill="${s[Math.min(1, s.length - 1)]}" stroke="#0008" stroke-width="1.500"/></svg>`;
+      }
+      document.querySelector("#mark").innerHTML = wordmark(["#ffd24d", "#ff8a3d", "#37b7c0"]);
+
+      const go = document.getElementById("go"),
+        msg = document.getElementById("msg"),
+        add = (location.hash.match(/^#add=([\w-]+)$/) || [])[1],
+        guest = (location.hash.match(/^#guest=([\w-]+)$/) || [])[1];
+      addEventListener("hashchange", () => location.reload());
+      const to = (b) =>
+          btoa(String.fromCharCode(...new Uint8Array(b)))
+            .replace(/\+/g, "-")
+            .replace(/\//g, "_")
+            .replace(/=+$/, ""),
+        from = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt());
+      if (add) {
+        history.replaceState(null, "", "/");
+        go.textContent = "Add a passkey";
+        msg.textContent = "You'll use Face ID or Touch ID to sign in from now on.";
+      }
+      async function post(p, b) {
+        const r = await fetch("/api/auth/" + p, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Printshop": "1" },
+            body: JSON.stringify(b || {}),
+          }),
+          j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
+        return j;
+      }
+      async function run(quiet) {
+        if (!window.PublicKeyCredential) {
+          msg.textContent = "This browser doesn't support passkeys.";
+          return;
+        }
+        go.disabled = true;
+        if (!quiet) msg.textContent = "";
+        try {
+          if (add) {
+            const o = await post("add-start", { invite: add });
+            const c = await navigator.credentials.create({
+              publicKey: {
+                challenge: from(o.challenge),
+                rp: { id: location.hostname, name: "printshop" },
+                user: {
+                  id: new TextEncoder().encode("printshop"),
+                  name: "printshop",
+                  displayName: "printshop",
+                },
+                pubKeyCredParams: [
+                  { type: "public-key", alg: -7 },
+                  { type: "public-key", alg: -8 },
+                  { type: "public-key", alg: -257 },
+                ],
+                authenticatorSelection: {
+                  residentKey: "required",
+                  userVerification: "required",
+                },
+                timeout: 120000,
+              },
+            });
+            await post("add", {
+              invite: add,
+              id: c.id,
+              client: to(c.response.clientDataJSON),
+              data: to(c.response.getAuthenticatorData()),
+              public: to(c.response.getPublicKey()),
+            });
+          } else {
+            const o = await post("start"),
+              c = await navigator.credentials.get({
+                publicKey: {
+                  challenge: from(o.challenge),
+                  rpId: location.hostname,
+                  userVerification: "required",
+                  timeout: 120000,
+                },
+              });
+            await post("login", {
+              id: c.id,
+              client: to(c.response.clientDataJSON),
+              data: to(c.response.authenticatorData),
+              sig: to(c.response.signature),
+            });
+          }
+          location.reload();
+        } catch (e) {
+          go.disabled = false;
+          if (e.name === "NotAllowedError" || e.name === "AbortError") {
+            if (!quiet) msg.textContent = "Nothing was signed in. Try again when you're ready.";
+          } else msg.textContent = e.message;
+        }
+      }
+      async function visit() {
+        go.disabled = true;
+        msg.textContent = "Letting you in to look around";
+        try {
+          await post("guest", { code: guest });
+          location.reload();
+        } catch (e) {
+          go.disabled = false;
+          msg.textContent = e.message;
+          go.onclick = () => run();
+        }
+      }
+      go.onclick = () => run();
+      let left;
+      try {
+        left = sessionStorage.out;
+        delete sessionStorage.out;
+      } catch {}
+      if (guest) {
+        history.replaceState(null, "", "/");
+        visit();
+      } else if (!add && !left && document.hasFocus()) run(true); // ask for Face ID right away
+    </script>
+  </body>
+</html>

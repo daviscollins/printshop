@@ -1,0 +1,122 @@
+/* Colors sampled from the workbench: warm painted wall, black mat and shelving, yellow laptop, teal planter, kraft boxes. */
+:root {
+  --teal: #1b7f8e;
+  --orange: #ff7a2b;
+  --ink: #1b222b;
+  --ink2: #465160;
+  --bad: #a83215;
+  --wall: #e9ecf0;
+  --wall2: #c6ccd5;
+  --emboss: #fff9;
+  --drop: #1c263573;
+  --b0: #4a4f57;
+  --b1: #2b2f35;
+  --b2: #737a85;
+  --sx: 6px;
+  --sy: 16px;
+  --sheen: 24deg;
+  --spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141,
+    0.281 6.7%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1.004 83.8%,
+    1
+  );
+  --din: "DIN Alternate", "Bahnschrift", "Avenir Next Condensed", "Inter Display", system-ui, sans-serif;
+  color-scheme: light;
+}
+
+html[data-lamp="off"] {
+  --wall: #222c3b;
+  --wall2: #0e141e;
+  --ink: #e9edf3;
+  --ink2: #a0acbd;
+  --emboss: #0007;
+  --bad: #ffab7c;
+  --drop: #000b;
+  --b0: #5b6575;
+  --b1: #2c3440;
+  --b2: #8793a6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: #121111;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font:
+    15px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "Lucida Grande",
+    "Helvetica Neue",
+    Inter,
+    system-ui,
+    sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid #58b7c6;
+  outline-offset: 3px;
+}
+
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  position: relative;
+}

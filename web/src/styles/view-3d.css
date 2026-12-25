@@ -1,0 +1,344 @@
+/* ───── 3D: the turntable and the live print ───── */
+.st3 {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+}
+
+.vw {
+  position: relative;
+  aspect-ratio: 16/10;
+  max-height: min(52vh, 460px);
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(90% 90% at 50% 45%, #34322f, #151413);
+  box-shadow:
+    inset 0 3px 10px #000,
+    0 0 0 1px #0007,
+    0 1px 0 #fff;
+}
+
+.vw::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 3px 9px #000c,
+    inset 0 0 0 1px #0006;
+  pointer-events: none;
+}
+
+.vw canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.3s;
+  touch-action: pan-y;
+  cursor: grab;
+  outline-offset: -4px;
+  border-radius: inherit;
+}
+
+.ready .vw canvas {
+  opacity: 1;
+}
+
+.vw canvas:active {
+  cursor: grabbing;
+}
+
+.vw .ph3 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.55;
+  filter: blur(3px);
+}
+
+.vm {
+  position: absolute;
+  inset: auto 0 16px;
+  margin: 0;
+  text-align: center;
+  color: #f2ece0;
+  font-size: 14px;
+  text-shadow: 0 1px 3px #000;
+}
+
+.vt {
+  position: absolute;
+  left: 14px;
+  top: 11px;
+  right: 14px;
+  color: #f3eee4;
+  pointer-events: none;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 9px #000;
+}
+
+.vt b {
+  display: block;
+  font: 700 17px/1.2 var(--din);
+}
+
+.vt span {
+  font-size: 13px;
+  opacity: 0.86;
+}
+
+.rail {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  transition: opacity 0.2s;
+}
+
+.rail.off {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.rail .btn {
+  min-width: 84px;
+}
+
+.rail output {
+  font-size: 13.5px;
+  color: var(--ink2);
+  min-width: 158px;
+  text-align: right;
+}
+
+/* the slider is the caliper from the desk: a steel rule and a dark slide */
+dialog .rail input {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: none !important;
+  padding: 0 !important;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  background: none;
+  cursor: ew-resize;
+  --p: 1;
+}
+
+.rail input::-webkit-slider-runnable-track {
+  height: 16px;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(90deg, #3a3630 0 1px, #0000 1px 5%) 0 0/100% 6px no-repeat,
+    linear-gradient(#e6e0d4, #b9b1a2 55%, #9c9484);
+  box-shadow:
+    inset 0 1px 0 #fff9,
+    0 1px 3px #0008;
+}
+
+.rail input::-moz-range-track {
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(#e6e0d4, #b9b1a2 55%, #9c9484);
+  box-shadow: 0 1px 3px #0008;
+}
+
+.rail input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 32px;
+  margin-top: -8px;
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, #0000 12px, #f0803a 12px 14px, #0000 14px), linear-gradient(#5b5e62, #303235 40%, #1d1e20);
+  box-shadow:
+    inset 0 1px 0 #ffffff59,
+    0 0 0 1px #000a,
+    0 3px 6px #000a;
+}
+
+.rail input::-moz-range-thumb {
+  width: 26px;
+  height: 32px;
+  border: 0;
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, #0000 12px, #f0803a 12px 14px, #0000 14px), linear-gradient(#5b5e62, #303235 40%, #1d1e20);
+  box-shadow:
+    0 0 0 1px #000a,
+    0 3px 6px #000a;
+}
+
+.opt {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+.opt select {
+  flex: none;
+  max-width: 172px;
+  padding-block: 7px !important;
+}
+
+.sw3 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+  margin-left: -3px;
+}
+
+.sw3 button {
+  flex: none;
+  border: 0;
+  padding: 3px;
+  background: none;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.sw3 .spool {
+  --d: 30px;
+  --hole: #f4f6f9;
+}
+
+.sw3 [aria-pressed="true"] {
+  box-shadow: 0 0 0 2.5px var(--teal);
+}
+
+.sw3 .gap {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  background: #0003;
+  margin: 0 6px;
+}
+
+.sw3 .part {
+  border-radius: 10px;
+}
+
+.lg {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+
+.lg i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin: 0 6px -1px 0;
+}
+
+.lg i + i,
+.lg i:nth-of-type(2) {
+  margin-left: 14px;
+}
+
+@container card (max-width:700px) {
+  .vw {
+    aspect-ratio: 4/3;
+    max-height: 46vh;
+  }
+  .rail {
+    grid-template-columns: auto 1fr;
+  }
+  .rail output {
+    grid-column: 1/-1;
+    text-align: left;
+    margin-top: -4px;
+  }
+  .opt {
+    flex-wrap: wrap;
+  }
+  .sw3 {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 3px;
+    -webkit-mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000);
+    mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000);
+  }
+  .opt select {
+    flex: 1 1 0;
+    max-width: none;
+  }
+}
+
+.gauge {
+  position: relative;
+}
+
+.live3 {
+  position: absolute;
+  right: -26px;
+  top: -60px;
+  width: 272px;
+  height: 204px;
+  border: 0;
+  padding: 0;
+  background: none;
+  opacity: 0;
+  transition: opacity 0.9s;
+  cursor: pointer;
+}
+
+.live3.in {
+  opacity: 1;
+}
+
+.live3 canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.live3:focus-visible {
+  outline: 2px solid #58b7c6;
+  border-radius: 10px;
+}
+
+@container card (max-width:480px) {
+  .vt span:not(.live) {
+    display: none;
+  }
+}
+
+html[data-pose="laptop"] .vw {
+  height: 206px;
+  aspect-ratio: auto;
+}
+
+html[data-pose="laptop"] .ph {
+  padding-block: 9px;
+}
+
+html[data-pose="laptop"] .ph .mat {
+  width: 48px;
+  height: 48px;
+}
+
+html[data-pose="laptop"] .rail {
+  grid-template-columns: auto 1fr auto;
+}
+
+html[data-pose="laptop"] .rail output {
+  grid-column: auto;
+  margin: 0;
+  text-align: right;
+}

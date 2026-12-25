@@ -1,0 +1,160 @@
+import json
+import unittest
+
+import support
+from printshop import threemf
+from printshop.model_names import group, version_label
+from printshop.project_folder import Problem
+from printshop.projects import Projects
+
+ROLLER, FLAT = "Roller/roller_v1.3mf", "Roller/roller_flat_side.3mf"
+
+
+class NamesTest(unittest.TestCase):
+    def test_versions_of_a_part_share_its_name(self):
+        groups = group(["puppy_110mm.3mf", "puppy_v3.3mf", "Puppy ears small.stl", "base.stl", "ToothpasteCap.stl"])
+        self.assertEqual(
+            groups,
+            {
+                "puppy_110mm.3mf": "puppy",
+                "puppy_v3.3mf": "puppy",
+                "Puppy ears small.stl": "Puppy ears small",
+                "base.stl": "base",
+                "ToothpasteCap.stl": "Toothpaste Cap",
+            },
+        )
+
+    def test_longer_names_join_the_part_they_start_with(self):
+        groups = group(["paste_roller_cap.3mf", "paste_roller_cap_flat_side.3mf", "paste_box.stl"])
+        self.assertEqual(set(groups.values()), {"paste roller cap", "paste box"})
+        self.assertEqual(version_label("paste_roller_cap_flat_side.3mf", "paste roller cap"), "flat side")
+
+
+class ThreeMFTest(support.TestInFolder):
+    def read(self, **options):
+        file = self.folder / "model.3mf"
+        file.write_bytes(support.make_3mf(**options))
+        return threemf.read(file)
+
+    def test_what_it_shows(self):
+        info = self.read()
+        self.assertEqual(info["filaments"], [{"line": "PLA Basic", "bambu": True, "hex": "#FF0000", "clear": False}])
+        self.assertEqual((info["plates"], info["names"], info["thumb"]), (1, ["ears"], support.PNG))
+        self.assertEqual(info["meta"], {"title": "Puppy & co"})
+
+    def test_painted_models_show_every_filament(self):
+        self.assertEqual(len(self.read(shape='<triangle paint_color="4"/>')["filaments"]), 2)
+
+    def test_changes_between_versions(self):
+        old = self.read(settings={"layer_height": "0.2", "enable_support": "0"})
+        new = self.read(settings={"layer_height": "0.16", "enable_support": "1"}, shape="b")
+        self.assertEqual(
+            threemf.changes(old, new),
+            [["Model data", "", "changed"], ["Layer height", "0.2 mm", "0.16 mm"], ["Supports", "off", "on"]],
+        )
+
+
+class ProjectsTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.root, self.data = self.folder / "prints", self.folder / "data"
+        self.data.mkdir()
+        support.write_file(self.root / ROLLER, support.make_3mf(), age=200)
+        support.write_file(self.root / FLAT, support.make_3mf(shape="b"), age=100)
+        support.write_file(self.root / "Hidden/thing.stl")
+        support.write_file(self.root / "Hidden/project.json", b'{"secret": true}')
+        support.write_file(self.root / "loose.stl", b"solid loose")
+        self.projects = Projects(self.root, self.data)
+        self.projects.scan()
+
+    def view(self, name="Roller"):
+        return next((p for p in self.projects.view([])["projects"] if p["id"] == name), None)
+
+    def versions(self, name="Roller"):
+        return {f["path"]: f for part in self.view(name)["parts"] for f in part["versions"]}
+
+    def notes(self, name="Roller"):
+        return json.loads((self.root / name / "project.json").read_text())
+
+    def test_the_newest_version_that_worked_is_current(self):
+        self.assertTrue(self.versions()[FLAT]["current"])
+        self.projects.edit_file({"path": FLAT, "result": "failed"})
+        self.assertTrue(self.versions()[ROLLER]["current"])
+        self.projects.edit_file({"path": FLAT, "current": True, "siblings": ["roller_v1.3mf"]})
+        self.assertTrue(self.versions()[FLAT]["current"])
+
+    def test_saving_over_a_file_keeps_the_old_one(self):
+        old = (self.root / ROLLER).read_bytes()
+        support.write_file(self.root / ROLLER, support.make_3mf(shape="c"))
+        self.projects.scan()
+        save = self.versions()[ROLLER]["saves"][0]
+        restored = self.projects.restore({"path": ROLLER, "sha": save["sha"]})["name"]
+        self.assertTrue(restored.startswith("roller_v1 (from "), restored)
+        self.assertEqual((self.root / "Roller" / restored).read_bytes(), old)
+
+    def test_a_renamed_file_keeps_its_notes_and_history(self):
+        self.projects.edit_file({"path": ROLLER, "note": "Too loose"})
+        (self.root / ROLLER).rename(self.root / "Roller/roller_v2.3mf")
+        self.projects.scan()
+        self.assertEqual(self.versions()["Roller/roller_v2.3mf"]["note"], "Too loose")
+        self.assertEqual(self.view()["removed"], [])
+
+    def test_a_removed_file_can_be_put_back(self):
+        contents = (self.root / ROLLER).read_bytes()
+        (self.root / ROLLER).unlink()
+        self.projects.scan()
+        removed = self.view()["removed"][0]
+        self.projects.restore({"path": ROLLER, "sha": removed["sha"]})
+        self.assertEqual((self.root / ROLLER).read_bytes(), contents)
+
+    def test_added_files_never_replace_one(self):
+        source = self.folder / "upload"
+        source.write_bytes(b"new")
+        self.assertEqual(self.projects.add_file(source, "Roller", "ROLLER_v1.3mf"), {"name": "ROLLER_v1 2.3mf"})
+
+    def test_renaming_a_project_keeps_its_history(self):
+        self.projects.edit({"project": "Roller", "name": "Squeezer", "notes": "Works"})
+        self.assertEqual(self.view("Squeezer")["notes"], "Works")
+        self.assertIn("Squeezer/roller_v1.3mf", self.projects.saves.history)
+        with self.assertRaises(Problem):
+            self.projects.edit({"project": "Squeezer", "name": "hidden"})
+
+    def test_a_mistyped_project_json_is_never_overwritten(self):
+        file = self.root / "Roller/project.json"
+        file.write_text('{"notes": "precious",}')
+        with self.assertRaises(Problem):
+            self.projects.edit({"project": "Roller", "notes": "x"})
+        self.assertEqual(file.read_text(), '{"notes": "precious",}')
+        self.assertTrue(self.view()["bad"])
+
+    def test_paths_stay_inside_the_folder(self):
+        (self.root / "Roller/link.stl").symlink_to("/etc/hosts")
+        for path in ("../data", "Roller/../../data", "/etc/hosts", "Roller/link.stl", ".hidden", "", None):
+            with self.subTest(path), self.assertRaises(Problem):
+                self.projects.folder.path(path)
+
+    def test_a_favorite_follows_a_file_into_a_project(self):
+        self.projects.set_favorite({"path": "loose.stl", "on": True})
+        self.projects.move({"path": "loose.stl", "project": "Roller"})
+        self.assertEqual(self.notes()["files"], {"loose.stl": {"favorite": True}})
+        self.projects.set_favorite({"path": "Roller/loose.stl", "on": False})
+        self.assertFalse(self.versions()["Roller/loose.stl"]["favorite"])
+
+    def test_guests_see_nothing_secret(self):
+        support.write_file(self.root / "Broken/thing.stl", b"solid broken")
+        support.write_file(self.root / "Broken/project.json", b"{")
+        self.projects.scan()
+        guest = self.projects.guest_view([])
+        self.assertEqual([p["id"] for p in guest["projects"]], ["Roller"])
+        self.assertEqual(self.projects.guest_files([]).paths, {ROLLER, FLAT, "loose.stl"})
+
+    def test_prints_are_matched_to_files(self):
+        job = {"gcode_state": "RUNNING", "subtask_name": "roller_flat_side_plate_1", "subtask_id": "7"}
+        self.projects.prints.track(job, {"spool": 500})
+        self.assertTrue(self.view()["printing"])
+        self.projects.prints.track(job | {"gcode_state": "FINISH"}, {"spool": 462})
+        entry = self.versions()[FLAT]["prints"][0]
+        self.assertEqual((entry["result"], entry["used"]), ("finished", {"spool": 38}))
+
+        self.projects.assign_print({"id": entry["id"], "path": ROLLER})
+        self.assertEqual(len(self.versions()[ROLLER]["prints"]), 1)

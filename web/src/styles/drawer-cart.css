@@ -1,0 +1,254 @@
+/* ───── the drawer cart: perforated top, chrome uprights, casters ───── */
+.cart {
+  position: relative;
+  padding-top: 27px;
+  margin-bottom: 8px;
+}
+
+.cart::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: -9px;
+  right: -9px;
+  top: 0;
+  height: 25px;
+  border-radius: 6px 6px 3px 3px;
+  background:
+    radial-gradient(circle, #2f3843 0 1.7px, #ffffff80 1.9px 2.3px, #0000 2.6px) 50% 5px/9px 7.5px repeat-x,
+    radial-gradient(circle, #2f3843 0 1.7px, #ffffff80 1.9px 2.3px, #0000 2.6px) calc(50% + 4.5px) 11.5px/9px 7.5px
+      repeat-x,
+    linear-gradient(#f8fafb, #cfd6dd 45%, #aab3bd 74%, #eef1f4 78%, #8d97a3);
+  box-shadow:
+    0 0 0 0.5px #46505c80,
+    0 5px 8px -3px #0006;
+}
+
+.feet {
+  grid-column: 1/-1;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 -13px;
+  padding-top: 9px;
+  height: 52px;
+}
+
+.feet::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 2px;
+  height: 9px;
+  border-radius: 5px;
+  background: linear-gradient(#8a94a0, #f7f9fa 35%, #c2cad2 60%, #76808c);
+  box-shadow: 0 3px 5px -1px #0005;
+}
+
+.feet svg {
+  position: relative;
+  display: block;
+  flex: none;
+  filter: drop-shadow(0 4px 3px #0005);
+}
+
+html[data-lamp="off"] .cart::before,
+html[data-lamp="off"] .feet {
+  filter: brightness(0.52);
+}
+
+html[data-lamp="off"] .dw:not(:hover, :focus-visible, .over, .open) .in img {
+  filter: brightness(1.25) drop-shadow(0 0 1px #05080e) drop-shadow(0 5px 4px #05080eb3) blur(1.1px);
+}
+
+/* more than three rows of projects: one cart at a time, with a button on each side and the page underneath */
+.carts {
+  position: relative;
+  /* there's always room for the buttons, so the cart is the same size without them */
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  column-gap: 26px;
+}
+
+.cart {
+  grid-template-rows: repeat(3, 1fr); /* ROWS in paging.ts; every row is the same height */
+  scroll-margin-top: 16px;
+  touch-action: pan-y pinch-zoom; /* sideways turns the page */
+  grid-area: 1/2;
+}
+
+/* a blank drawer: nothing in it, so it doesn't open */
+.nil {
+  pointer-events: none;
+}
+
+.wall.rolling {
+  overflow-x: clip;
+}
+
+.carts.single :is(.pgb, .pinfo) {
+  display: none;
+}
+
+.pgb {
+  z-index: 3;
+  grid-area: 1/1;
+  position: sticky;
+  top: calc(50vh - 24px);
+  align-self: start;
+  margin: 110px 0 100px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #5a677a80;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #27303b;
+  background: linear-gradient(#ffffff, #dbe1e8);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 2px 6px #1b263859;
+}
+
+.pgb[data-pg="1"] {
+  grid-column: 3;
+}
+
+.pgb svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pgb:active {
+  background: linear-gradient(#cdd5de, #e2e7ed);
+  box-shadow: inset 0 2px 4px #1b263859;
+}
+
+.pgb:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pinfo {
+  grid-area: 2/2;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  margin: 2px 0 18px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.pinfo b {
+  font: 700 17px var(--din);
+}
+
+/* no room beside the cart on a phone, so the buttons go on either side of the page number */
+@media (max-width: 760px) {
+  .carts {
+    column-gap: 0;
+  }
+
+  .cart {
+    grid-column: 1/-1;
+  }
+
+  .pgb {
+    position: static;
+    grid-row: 2;
+    margin: 0 0 18px;
+  }
+}
+
+header .sum:empty {
+  display: none;
+}
+
+.treat,
+.tsh {
+  position: absolute;
+  left: -30px;
+  top: -30px;
+  width: 60px;
+  height: 60px;
+  will-change: transform;
+}
+
+.treat {
+  display: grid;
+  place-items: center;
+}
+
+.treat svg {
+  display: block;
+}
+
+html[data-lamp="off"] .treat svg {
+  filter: brightness(0.55);
+}
+
+.tsh {
+  background: radial-gradient(closest-side, #000c, #0008 45%, #0000);
+}
+
+/* an easter egg: a small paw print pressed into the corner of the desk */
+#treat {
+  position: absolute;
+  z-index: 1;
+  right: max(5px, calc(var(--sr) - 78px));
+  bottom: max(1px, env(safe-area-inset-bottom, 0px));
+  width: 44px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 0.12s;
+}
+
+#treat svg {
+  width: 25px;
+  height: 25px;
+  rotate: -14deg;
+  fill: #93b27a;
+  filter: drop-shadow(0 1px 1px #000c);
+  transition: fill 0.2s;
+}
+
+#treat:active {
+  scale: 0.9;
+}
+
+@media (hover: hover) {
+  #treat:hover:enabled svg {
+    fill: #a9d187;
+  }
+}
+
+#treat:disabled svg {
+  fill: #5f7350;
+}
+
+#treat:focus-visible {
+  outline: 2px solid #8fcf5e;
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+
+#treat[hidden] {
+  display: none;
+}
+
+html[data-lamp="off"] #treat svg {
+  fill: #6f8a5b;
+}

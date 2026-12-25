@@ -1,0 +1,68 @@
+import type { Part, PartKind, Surface } from "../types";
+
+export const MATERIALS = ["Hardened steel", "Stainless steel", "Brass", "Tungsten carbide", "Diamond", "Ruby", "Other"];
+export const SURFACES: Record<Exclude<Surface, "">, string> = {
+  smooth: "Smooth",
+  textured: "Textured",
+  holographic: "Holographic",
+};
+
+/** Section headings on the pegboard, in the order they're shown. */
+export const SECTIONS: Partial<Record<PartKind, string>> = {
+  plate: "Build plates",
+  nozzle: "Hotends and nozzles",
+  care: "Spares and care",
+  other: "Everything else",
+};
+/** What one of each is called. */
+export const KINDS: Record<PartKind, string> = {
+  gear: "Printer or AMS",
+  plate: "Build plate",
+  nozzle: "Hotend or nozzle",
+  care: "Spare or care",
+  other: "Something else",
+};
+
+export const partName = (p: Pick<Part, "kind" | "size" | "name">) =>
+  p.kind === "nozzle" && p.size ? `${p.size} mm ${p.name[0].toLowerCase()}${p.name.slice(1)}` : p.name;
+
+/** What it's made of, leaving out anything the name already says. */
+export function madeOf(p: Part): string {
+  if (p.kind === "nozzle") return p.material || "Material not set";
+  if (p.kind !== "plate" || !p.surface) return "";
+  const name = p.name.toLowerCase();
+  const finish = p.finish.toLowerCase();
+  const root = p.surface.slice(0, 6);
+  const surface = name.includes(root) || finish.includes(root) ? "" : SURFACES[p.surface];
+  return [surface, finish && name.includes(finish) ? "" : p.finish].filter(Boolean).join(", ");
+}
+
+export const isPrinter = (p: Part) => p.kind === "gear" && !/\bams\b/i.test(p.name);
+
+export function partState(p: Part): string {
+  if (p.state === "ordered") return "On the way";
+  if (!p.qty) return "None left";
+  if (p.kind === "gear") return p.on ? "" : "In storage";
+  if (p.on && p.qty === 1) return "On the printer";
+  return p.low != null && p.qty <= p.low ? "Running low" : "";
+}
+
+/** Not on the board: on the way, used up, or the only one is in the printer. */
+export const isOut = (p: Part) => p.state === "ordered" || !p.qty || (p.on && p.qty === 1);
+
+export function pegboard(parts: Part[]) {
+  return (Object.keys(SECTIONS) as PartKind[])
+    .map(kind => ({
+      kind,
+      title: SECTIONS[kind]!,
+      parts: parts
+        .filter(p => p.kind === kind)
+        .sort(
+          (x, y) =>
+            Number(x.state === "ordered") - Number(y.state === "ordered") ||
+            x.name.localeCompare(y.name, undefined, { numeric: true }) ||
+            (+x.size || 0) - (+y.size || 0),
+        ),
+    }))
+    .filter(s => s.parts.length);
+}

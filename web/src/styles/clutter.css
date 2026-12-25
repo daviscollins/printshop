@@ -1,0 +1,128 @@
+/* ───── things left on the desk, and the cat ───── */
+#bits,
+#cat {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#bits {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+#bits.in {
+  opacity: 1;
+}
+
+#cat {
+  z-index: 2;
+}
+
+/* anything that moves here has a real size and moves by transform alone: Safari leaves trails behind zero-size boxes with shadows */
+.bit {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 1px 1px #000a) drop-shadow(calc(var(--sx) * 0.5) calc(var(--sy) * 0.5) 3.5px #000a);
+}
+
+.bit svg {
+  display: block;
+  flex: none;
+}
+
+.bit.moving {
+  will-change: transform;
+}
+
+html[data-lamp="off"] .bit svg {
+  filter: brightness(0.5) saturate(0.8);
+}
+
+.paw {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+}
+
+.paw canvas {
+  position: absolute;
+  left: -60px;
+  top: -110px;
+  width: 420px;
+  height: 220px;
+  transform-origin: 60px 110px;
+  will-change: transform;
+}
+
+/* over the bar, on the side without the arm */
+#tilt {
+  position: absolute;
+  top: 0;
+  left: 4%;
+  width: 40px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b9b0a5;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+
+#tilt svg {
+  width: 15px;
+  height: 15px;
+}
+
+#tilt[aria-pressed="true"] {
+  color: #ffd98f;
+}
+
+html[data-lamp="off"] #tilt[aria-pressed="true"] {
+  color: #ff9d4d;
+}
+
+/* what's in the drawer hops up when it opens, and settles back when it shuts */
+.dw:is(:hover, :focus-visible, .over, .open) .in img {
+  filter: brightness(0.93) drop-shadow(0 0 0.8px #14233a) drop-shadow(0 5px 4px #14233a73);
+  translate: -50% -19px;
+  scale: 1.1;
+  animation: hop 0.55s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+.dw:is(:hover, .open) {
+  z-index: 3;
+}
+
+@keyframes hop {
+  0% {
+    translate: -50% 0;
+    scale: 1;
+  }
+  38% {
+    translate: -50% -31px;
+    scale: 1.15 1.19;
+    rotate: -4deg;
+  }
+  62% {
+    translate: -50% -15px;
+    scale: 1.13 1.06;
+    rotate: 2.5deg;
+  }
+  82% {
+    translate: -50% -21px;
+    scale: 1.09 1.11;
+    rotate: -0.8deg;
+  }
+  100% {
+    translate: -50% -19px;
+    scale: 1.1;
+    rotate: 0deg;
+  }
+}

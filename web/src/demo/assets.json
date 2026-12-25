@@ -1,0 +1,174 @@
+{
+  "AMS desiccant pods/lattice_pod.3mf": {
+    "sha": "6b91b3ef48683125a3a2734809d41446",
+    "size": 120112
+  },
+  "puppy figure/puppy_faceted.3mf": {
+    "sha": "2a9fcd00e85e6e859674376e60fb454e",
+    "size": 20072
+  },
+  "puppy figure/puppy_smooth.3mf": {
+    "sha": "eaf25d74a0e080623e0a7d15492ddc3a",
+    "size": 76343
+  },
+  "puppy figure/puppy_smooth_white.3mf": {
+    "sha": "62195d1b93a91775e2bcf4cb7399b738",
+    "size": 75974
+  },
+  "puppy figure/puppy_smooth_black.3mf": {
+    "sha": "1b5b4caab8de5619ed4c1ededc63561e",
+    "size": 66991
+  },
+  "toy car shelf/hexagons.3mf": {
+    "sha": "72136ae88f2a6f2ebc4f06d9d3d65151",
+    "size": 6160
+  },
+  "toy car shelf/hexagons_red.3mf": {
+    "sha": "047294a29a01ac59ec3e0f8fb5b46a7f",
+    "size": 6457
+  },
+  "toy car shelf/display_stand.3mf": {
+    "sha": "447c715eada0b078fa14a732fab47fbb",
+    "size": 3815
+  },
+  "toy car shelf/display_stand_3_tiers.3mf": {
+    "sha": "4c646efda7223cd15c97daa023bc1993",
+    "size": 4608
+  },
+  "toy car shelf/nameplate.3mf": {
+    "sha": "3f41dc04263a8c33e33e606ed8b48277",
+    "size": 12968
+  },
+  "wobbly eggs/egg_carton.3mf": {
+    "sha": "e2cc9290a50f9433264b296c1bfbf4b3",
+    "size": 198176
+  },
+  "wobbly eggs/egg_shell.3mf": {
+    "sha": "6ca4c18438fbc33ce878381bbbea9896",
+    "size": 32115
+  },
+  "wobbly eggs/fried_egg.3mf": {
+    "sha": "1e64869247227cbff5123a471be2c9b8",
+    "size": 20981
+  },
+  "fidget hexagon/fidget_hexagon.3mf": {
+    "sha": "1ee9daa39defeac358900d212fbd4306",
+    "size": 11703
+  },
+  "fidget hexagon/fidget_hexagon_v2.3mf": {
+    "sha": "efdf1c0d8f0d9fa5fa9458d534aa4801",
+    "size": 37127
+  },
+  "ribbed pot/ribbed_pot.3mf": {
+    "sha": "c770fe23b5f6782fd6c3096aba8dfbda",
+    "size": 111360
+  },
+  "scoop bucket/scoop_bucket.3mf": {
+    "sha": "c592fdedd8cb80ebe0bf4816be08e51f",
+    "size": 11705
+  },
+  "spiky ball/spiky_ball.3mf": {
+    "sha": "ae5d5ae0d16931bc71080a5bb6f8d562",
+    "size": 33420
+  },
+  "tube squeezer/tube_squeezer.3mf": {
+    "sha": "ab1fa2d56d408c482a623030a5b5f6dd",
+    "size": 10878
+  },
+  "tube squeezer/tube_squeezer_silk.3mf": {
+    "sha": "97611d94b15b4f097433e8d4ed5590c5",
+    "size": 10716
+  },
+  "tube squeezer/tube_squeezer_45deg.3mf": {
+    "sha": "1f15c56cbafb0e12a2fdf8454ed788c0",
+    "size": 11019
+  },
+  "tube squeezer/tube_squeezer_flat.3mf": {
+    "sha": "b240a795ffe200ee48d36e1bee5e15e8",
+    "size": 6167
+  },
+  "mini planter/inner_pot.3mf": {
+    "sha": "297919b59c8809eeab458b7415e4f478",
+    "size": 62486
+  },
+  "mini planter/wavy_planter.3mf": {
+    "sha": "aba0d9e4c7674e233453440f70cf7205",
+    "size": 176932
+  },
+  "cable spine/spine_stack.3mf": {
+    "sha": "db1e7ab25da04879753433eeb270027d",
+    "size": 57821
+  },
+  "cable spine/spine_segment.3mf": {
+    "sha": "1e9d732220f7c0be73e427a290cd0a0d",
+    "size": 12255
+  },
+  "cable spine/spine_base.3mf": {
+    "sha": "5beb65a8d9c947c5eb811f80bfe18d5a",
+    "size": 9278
+  },
+  "spool_adapter.3mf": {
+    "sha": "c4d545db375db47cbc72a02449e75c97",
+    "size": 10517
+  },
+  "AMS desiccant pods/photo_1.jpg": {
+    "sha": "8a1a2006c0fe7c7648665ad1a7dd3761",
+    "size": 35975
+  },
+  "puppy figure/photo_1.jpg": {
+    "sha": "37c81251bc1006f299eb4c51fa7447ba",
+    "size": 18296
+  },
+  "puppy figure/photo_2.jpg": {
+    "sha": "6732214142e54da488ae8ac687a5db8f",
+    "size": 14204
+  },
+  "toy car shelf/photo_1.jpg": {
+    "sha": "2602632ce5627e4eff7e497ca442693a",
+    "size": 13864
+  },
+  "toy car shelf/photo_2.jpg": {
+    "sha": "c20cce5bda6356d191c4e3901a616669",
+    "size": 11635
+  },
+  "wobbly eggs/photo_1.jpg": {
+    "sha": "9640b6875116404d0c08ce8410672ed0",
+    "size": 20120
+  },
+  "wobbly eggs/photo_2.jpg": {
+    "sha": "1ff2411d121cd06f116b6d783412f637",
+    "size": 13655
+  },
+  "fidget hexagon/photo_1.jpg": {
+    "sha": "29a178e6d76e11356ca94bec3f765552",
+    "size": 33328
+  },
+  "ribbed pot/photo_1.jpg": {
+    "sha": "1cbe68d44b52fa55edfaeaf8b5fa8fe0",
+    "size": 18512
+  },
+  "scoop bucket/photo_1.jpg": {
+    "sha": "a4bd5555992ef37fc7d3f8e7db481b9d",
+    "size": 15902
+  },
+  "tube squeezer/photo_1.jpg": {
+    "sha": "d667916a70f693b2746ac7d110706e7b",
+    "size": 14841
+  },
+  "tube squeezer/photo_2.jpg": {
+    "sha": "e5bc4634bd9f9adf7ed7fd593f1833e1",
+    "size": 13474
+  },
+  "mini planter/photo_1.jpg": {
+    "sha": "1b2d1c0d59e420fb4541efd79ac3f550",
+    "size": 21470
+  },
+  "mini planter/photo_2.jpg": {
+    "sha": "592fbaa0dc4eb8b9d87ee1bcdf456d92",
+    "size": 12403
+  },
+  "cable spine/photo_1.jpg": {
+    "sha": "9ffec28ee9186c2b792496e12e3bb759",
+    "size": 16845
+  }
+}

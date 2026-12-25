@@ -1,0 +1,139 @@
+/* ───── a quieter finish: keep the objects, drop the ornament ───── */
+.key {
+  background: linear-gradient(#434548, #383a3d);
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    0 0 0 1px #0006,
+    0 5px 12px -3px #000a;
+}
+
+.key.y {
+  background: linear-gradient(#ffd95a, #f2c53a);
+  box-shadow:
+    inset 0 1px 0 #fff8,
+    0 0 0 1px #6b4f0066,
+    0 5px 12px -3px #000a;
+}
+
+.key:active {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 1px 3px #0005,
+    0 0 0 1px #0006;
+}
+
+.tape {
+  clip-path: none;
+  -webkit-clip-path: none;
+  border-radius: 3px;
+  background: #e4e5e3;
+  transform: none;
+  color: #22262c;
+}
+
+html[data-lamp="off"] .tape {
+  background: #aab0b8;
+}
+
+.tape::before,
+.tape::after {
+  content: none;
+}
+
+.tape span {
+  color: #555c66;
+}
+
+.drop {
+  border: 1.5px dashed #7d8a9b;
+  background: #ffffff8c;
+  color: #4a5564;
+}
+
+.drop b {
+  color: #1f2731;
+}
+
+.drop:hover,
+.drop.over {
+  filter: none;
+  background: #fff;
+  border-color: var(--teal);
+}
+
+.stamp {
+  rotate: none;
+  border-width: 1.5px;
+  border-radius: 9px;
+  font-size: 13px;
+  padding: 3px 9px;
+  opacity: 1;
+}
+
+.bay2::before,
+.bay2::after {
+  width: 8px;
+  background: linear-gradient(90deg, #737d89, #f6f8fa 34%, #b4bdc7 62%, #e3e8ec 78%, #7b8591);
+  box-shadow: none;
+}
+
+html[data-lamp="off"] .bay2::before,
+html[data-lamp="off"] .bay2::after {
+  background: linear-gradient(90deg, #39444f, #66717f 45%, #39424e);
+}
+
+.bay2 {
+  padding-inline: 9px;
+}
+
+.dw .ft::before {
+  width: 46px;
+  height: 9px;
+  top: 86px;
+  border-radius: 5px;
+  background: linear-gradient(#5c6673, #8a95a3);
+  box-shadow:
+    inset 0 1px 2px #0006,
+    0 1px 0 #ffffffa6;
+}
+
+dialog .rail input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--teal) calc(var(--p) * 100%), #c3cad3 0);
+  box-shadow: inset 0 1px 2px #0004;
+}
+
+dialog .rail input::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--teal) calc(var(--p) * 100%), #c3cad3 0);
+  box-shadow: inset 0 1px 2px #0004;
+}
+
+dialog .rail input::-webkit-slider-thumb {
+  width: 22px;
+  height: 28px;
+  margin-top: -10px;
+  border-radius: 8px;
+  background: linear-gradient(#fff, #e6eaef);
+  box-shadow:
+    0 0 0 1px #0003,
+    0 2px 6px #0005;
+}
+
+dialog .rail input::-moz-range-thumb {
+  width: 22px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(#fff, #e6eaef);
+  box-shadow:
+    0 0 0 1px #0003,
+    0 2px 6px #0005;
+}
+
+@media (max-width: 760px), (max-height: 640px) {
+  .dw .ft::before {
+    top: 84px;
+  }
+}

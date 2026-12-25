@@ -1,0 +1,118 @@
+import { expect, test } from "vitest";
+import type { AmsUnit, CareTask, Part, Printer } from "../types";
+import * as care from "./care";
+import * as parts from "./parts";
+import { arrange } from "./setup";
+
+const part = (p: Partial<Part>): Part => ({
+  id: p.name ?? "x",
+  kind: "plate",
+  name: "",
+  detail: "",
+  size: "",
+  material: "",
+  surface: "",
+  finish: "",
+  qty: 1,
+  low: null,
+  state: "here",
+  on: false,
+  place: "",
+  link: "",
+  price: null,
+  note: "",
+  ...p,
+});
+const unit = (name: string): AmsUnit => ({ id: name, name, humidity: 20.4, temp: 25, drying: 0, slots: [] });
+const task = (t: Partial<CareTask>): CareTask => ({
+  id: "t",
+  name: "",
+  must: false,
+  how: "",
+  every: "",
+  last: 0,
+  from: 0,
+  left: 10,
+  unit: "days",
+  have: [],
+  ...t,
+});
+
+test("a nozzle's name starts with its size", () => {
+  expect(parts.partName(part({ kind: "nozzle", size: "0.4", name: "Hotend" }))).toBe("0.4 mm hotend");
+  expect(parts.partName(part({ name: "Smooth PEI plate" }))).toBe("Smooth PEI plate");
+});
+
+test("material leaves out what the name already says", () => {
+  expect(parts.madeOf(part({ kind: "nozzle", name: "Hotend" }))).toBe("Material not set");
+  expect(parts.madeOf(part({ name: "PEI plate", surface: "textured", finish: "Coarse gold" }))).toBe(
+    "Textured, Coarse gold",
+  );
+  expect(parts.madeOf(part({ name: "Textured PEI plate", surface: "textured" }))).toBe("");
+  expect(parts.madeOf(part({ name: "PEI plate", surface: "textured", finish: "Dual-texture" }))).toBe("Dual-texture");
+});
+
+test("the state of a part", () => {
+  expect(parts.partState(part({ state: "ordered" }))).toBe("On the way");
+  expect(parts.partState(part({ qty: 0 }))).toBe("None left");
+  expect(parts.partState(part({ on: true }))).toBe("On the printer");
+  expect(parts.partState(part({ on: true, qty: 2 }))).toBe("");
+  expect(parts.partState(part({ qty: 2, low: 2 }))).toBe("Running low");
+  expect(parts.partState(part({ kind: "gear" }))).toBe("In storage");
+});
+
+test("the pegboard is grouped, with orders last and sizes in order", () => {
+  const board = parts.pegboard([
+    part({ id: "a", kind: "nozzle", name: "Hotend", size: "0.6" }),
+    part({ id: "b", kind: "nozzle", name: "Hotend", size: "0.4" }),
+    part({ id: "c", kind: "nozzle", name: "Hotend", size: "0.2", state: "ordered" }),
+    part({ id: "d", name: "Plate" }),
+    part({ id: "e", kind: "gear", name: "AMS" }),
+  ]);
+  expect(board.map(s => [s.kind, s.parts.map(p => p.id).join("")])).toEqual([
+    ["plate", "d"],
+    ["nozzle", "bac"],
+  ]);
+});
+
+test("the AMS in use goes on the printer and the rest beside it", () => {
+  const printer: Printer = { status: "online", units: [unit("AMS"), unit("AMS HT")] };
+  const setup = arrange(
+    [
+      part({ kind: "gear", name: "P2S", on: true }),
+      part({ kind: "gear", name: "AMS 2 Pro", on: true }),
+      part({ kind: "gear", name: "AMS HT", on: true, qty: 2 }),
+    ],
+    printer,
+  );
+  expect(setup.main?.name).toBe("P2S");
+  expect([setup.top?.part.name, setup.top?.unit?.name]).toEqual(["AMS 2 Pro", "AMS"]);
+  expect(setup.rest.map(x => [x.part.name, x.unit?.name])).toEqual([
+    ["AMS HT", "AMS HT"],
+    ["AMS HT", undefined],
+  ]);
+  expect(arrange([], { status: "off" }).empty).toBe(true);
+});
+
+test("maintenance is sorted by urgency", () => {
+  const sorted = care.byUrgency([
+    task({ id: "later", left: 9 }),
+    task({ id: "prints", left: 4, unit: "prints" }),
+    task({ id: "due", left: -3 }),
+  ]);
+  expect(sorted.map(t => t.id)).toEqual(["due", "prints", "later"]);
+  expect(care.dueOf(task({ left: 1 }))).toBe("in 1 day");
+  expect(care.dueOf(task({ left: 28 }))).toBe("in 4 weeks");
+  expect([
+    care.lateOf(task({ left: 0 })),
+    care.lateOf(task({ left: 7 })),
+    care.lateOf(task({ left: 7, unit: "prints" })),
+  ]).toEqual(["due", "soon", ""]);
+});
+
+test("the hour meter", () => {
+  const d = care.odometer(23.4);
+  expect(d.map(x => x.digit).join("")).toBe("00234");
+  expect(d.map(x => x.zero)).toEqual([true, true, false, false, false]);
+  expect(d.at(-1)?.tenth).toBe(true);
+});

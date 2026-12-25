@@ -1,0 +1,135 @@
+/* ───── the name, bent from a strand of whatever is loaded ───── */
+#mark {
+  height: 1.85em;
+}
+
+.wm {
+  display: block;
+  height: 2em;
+  width: auto;
+  overflow: visible;
+  margin: -0.1em 0 -0.06em -0.08em;
+  filter: drop-shadow(calc(var(--sx, 2px) * 0.3) calc(var(--sy, 8px) * 0.45) 2.5px #000c);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wm path,
+.wm g {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ln .e {
+  stroke: #000;
+  stroke-opacity: 0.55;
+  stroke-width: 8.4;
+}
+
+.ln .m {
+  stroke: url(#wmg);
+  stroke-width: 6;
+}
+
+.ln .h {
+  stroke: #fff;
+  stroke-opacity: 0.6;
+  stroke-width: 1.2;
+  translate: -0.8px -1px;
+}
+
+.stem .e {
+  stroke-width: 9.8;
+}
+
+.stem .m {
+  stroke-width: 7.4;
+}
+
+.ln path {
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: 0;
+}
+
+.wm.go .ln path {
+  animation: strand var(--t, 0.2s) var(--d, 0s) var(--ez, ease-out) both;
+}
+
+.wm .word {
+  --t: 1.25s;
+  --d: 0.12s;
+  --ez: cubic-bezier(0.45, 0.1, 0.35, 1);
+}
+
+.wm .tee {
+  --t: 0.16s;
+  --d: 1.22s;
+}
+
+@keyframes strand {
+  from {
+    stroke-dashoffset: 1.04;
+  }
+}
+
+.wm .turns {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.wm.go .turns {
+  animation: reel 1.3s 0.1s cubic-bezier(0.45, 0.1, 0.35, 1) both;
+}
+
+@keyframes reel {
+  from {
+    transform: rotate(-540deg);
+  }
+}
+
+.wm .dot {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.wm.go .dot {
+  animation: plop 0.5s 1.34s var(--spring, ease-out) both;
+}
+
+@keyframes plop {
+  from {
+    transform: translateY(-26px) scale(0.3);
+    opacity: 0;
+  }
+}
+
+html[data-lamp="off"] .wm {
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--glow, #ffd24d) 55%, #0000)) drop-shadow(0 3px 3px #000);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm.go .ln path,
+  .wm.go .dot,
+  .wm.go .turns {
+    animation: none;
+  }
+}
+
+/* the name gives way on a narrow phone, so the buttons stay on the screen */
+@media (max-width: 620px) {
+  #ttl {
+    min-width: 0;
+  }
+  .wm {
+    max-width: 100%;
+  }
+  .hb {
+    flex: none;
+  }
+}
+
+html[data-pose="book"] header .sum {
+  white-space: nowrap;
+  width: 0;
+}

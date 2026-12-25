@@ -1,0 +1,428 @@
+// Stands in for app/printshop when there's no server: it answers /api/ from data.ts and remembers changes until
+// the page is reloaded.
+import { isHex } from "../lib/color";
+import type { CatalogColor, Part, PrintRun, Project, ProjectFile, ProjectList, Spool, State, Version } from "../types";
+import assets from "./assets.json";
+import * as data from "./data";
+
+type Body = Record<string, any>;
+
+const OFF = "That's switched off in the demo";
+const ASSETS: Record<string, { sha: string; size: number }> = assets;
+
+let catalog: CatalogColor[];
+let spools: Spool[];
+let parts: Part[];
+let tasks = data.makeTasks();
+let projects: Project[];
+let loose: ProjectFile[];
+let low = 150;
+let rev = 1;
+const slots = { ...data.SLOTS };
+const opened = data.now();
+
+// ── Setting up ──
+
+function fileAt(path: string, kind: ProjectFile["kind"], age: number): ProjectFile {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const { sha, size } = ASSETS[path] ?? { sha: "", size: 0 };
+  return {
+    name,
+    path,
+    size,
+    mtime: data.daysAgo(age),
+    kind,
+    ext: name.slice(name.lastIndexOf(".") + 1),
+    cloud: false,
+    sha,
+    thumb: kind === "model",
+    plates: kind === "model" ? 1 : 0,
+    meta: {},
+    settings: {},
+    filaments: [],
+    saves: [],
+    note: "",
+    result: "",
+    by: "",
+    favorite: false,
+    drawer: false,
+    prints: [],
+  };
+}
+
+function makeProject({ id, status, notes = "", favorite = false, age, parts }: data.DemoProject): Project {
+  const made = parts.map(([name, versions]) => ({
+    name,
+    versions: versions.map<Version>((v, i) => ({
+      ...fileAt(`${id}/${v.file}`, "model", age + (versions.length - 1 - i)),
+      plates: v.plates ?? 1,
+      note: v.note ?? "",
+      result: v.result ?? "",
+      by: v.by ?? "",
+      settings: { layer_height: v.layer ?? "0.2", printer_model: "Bambu Lab P2S" },
+      filaments: v.filaments.map(([line, hex]) => ({ line, hex, have: null })),
+      prints: (v.printed ?? []).map(ago => data.run(v.file, ago, 2.5, v.result === "failed" ? "stopped" : "finished")),
+      label: v.label ?? "",
+      current: v.current ?? versions.length === 1,
+      changes: v.changes ?? [],
+    })),
+  }));
+  const files = Object.keys(ASSETS)
+    .filter(path => path.startsWith(id + "/") && path.endsWith(".jpg"))
+    .map(path => {
+      const file = fileAt(path, "picture", age);
+      return { ...file, shot: { path, key: file.sha!, small: true } };
+    });
+  return {
+    id,
+    status,
+    notes,
+    bad: "",
+    secret: false,
+    favorite,
+    parts: made,
+    files,
+    removed: [],
+    cover: null,
+    photo: files[0]?.shot ?? null,
+    picture: null,
+    mtime: data.daysAgo(age),
+    count: made.reduce((n, p) => n + p.versions.length, 0),
+    printing: false,
+    printed: 0,
+  };
+}
+
+async function setUp(load: typeof fetch) {
+  catalog = await (await load("/catalog.json")).json();
+  spools = data.makeSpools(catalog);
+  parts = data.makeParts();
+  projects = data.PROJECTS.map(makeProject);
+  loose = [
+    {
+      ...fileAt("spool_adapter.3mf", "model", 3),
+      filaments: [{ line: "PLA Basic", hex: "#000000", have: null }],
+    },
+  ];
+}
+
+// ── What the page asks for ──
+
+const allFiles = () => [...projects.flatMap(p => [...p.parts.flatMap(part => part.versions), ...p.files]), ...loose];
+const loadedIn = (id: string) => Object.keys(slots).find(slot => slots[slot] === id);
+const label = (slot: string) => `AMS slot ${Number(slot.split("-")[1]) + 1}`;
+
+/** The print that's always running: it starts a third of the way in, and begins again when it's done. */
+function job() {
+  const seconds = data.PRINTING.minutes * 60;
+  const done = ((data.now() - opened + seconds * 0.34) % seconds) / seconds;
+  return {
+    name: "wavy_planter",
+    pct: Math.floor(done * 100),
+    mins: Math.ceil((1 - done) * data.PRINTING.minutes),
+    paused: false,
+    preparing: false,
+    layer: Math.max(1, Math.round(done * data.PRINTING.layers)),
+    layers: data.PRINTING.layers,
+    started: data.now() - Math.round(done * seconds),
+  };
+}
+
+function state(): State {
+  const shown = spools.map(s => {
+    const slot = loadedIn(s.id);
+    return { ...s, loaded: slot ? label(slot) : "" };
+  });
+  const units = [
+    {
+      id: "0",
+      name: "AMS",
+      humidity: 18,
+      temp: 34,
+      drying: 0,
+      slots: [0, 1, 2, 3].map(n => {
+        const id = `0-${n}`;
+        const spool = spools.find(s => s.id === slots[id]);
+        const base = { id, n: n + 1, label: label(id), spool: spool?.id ?? null, tagged: !!spool };
+        if (!spool) return { ...base, loaded: false as const, present: false };
+        const { line, type, hex, clear } = spool;
+        return { ...base, loaded: true as const, line, type, hex, clear };
+      }),
+    },
+  ];
+  const { started: _, ...running } = job();
+  return {
+    rev,
+    low,
+    site: "",
+    spools: shown,
+    parts,
+    printer: {
+      status: "online",
+      units,
+      job: running,
+      nozzle: { size: "0.4", made: "" },
+      live: { nozzle: 220, bed: 60, chamber: 34, wifi: -54 },
+    },
+    cloud: { status: "ok", error: "", last: data.now() - 240, count: spools.length },
+    care: {
+      hours: 144,
+      prints: 51,
+      good: 46,
+      kg: 3.17,
+      meters: 1033,
+      month: 144,
+      longest: { mins: 764, name: "plant pots" },
+      since: data.daysAgo(21),
+      account: true,
+      tasks,
+      codes: [],
+    },
+  };
+}
+
+/** Fills in what follows from everything else: matching spools, the running print and each project's summary. */
+function projectList(): ProjectList {
+  const { started } = job();
+  const running: PrintRun = {
+    id: "now",
+    name: "wavy_planter",
+    started,
+    ended: null,
+    result: null,
+    used: null,
+  };
+  for (const file of allFiles()) {
+    file.prints = file.prints.filter(p => p.id !== "now");
+    if (file.path === data.PRINTING.path) file.prints.unshift(running);
+    for (const f of file.filaments) {
+      const spool = spools.find(s => s.line === f.line && s.hex[0] === f.hex);
+      f.have = spool
+        ? {
+            color: spool.color,
+            hex: spool.hex,
+            left: spool.left,
+            loaded: loadedIn(spool.id) ? label(loadedIn(spool.id)!) : "",
+            ordered: spool.state === "ordered",
+          }
+        : null;
+    }
+  }
+  for (const p of projects) {
+    const versions = p.parts.flatMap(part => part.versions);
+    const chosen = versions.find(v => v.drawer) ?? versions.filter(v => v.current).sort((a, b) => b.mtime - a.mtime)[0];
+    p.cover = chosen?.sha ?? versions[0]?.sha ?? null;
+    p.count = versions.length;
+    p.printing = versions.some(v => v.path === data.PRINTING.path);
+    p.printed = Math.max(0, ...versions.flatMap(v => v.prints.map(run => run.ended ?? run.started)));
+  }
+  return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0 };
+}
+
+// ── Changes ──
+
+function need<T>(found: T | undefined, what: string): T {
+  if (!found) throw new Error(`That ${what} no longer exists`);
+  return found;
+}
+const findSpool = (id: unknown) =>
+  need(
+    spools.find(s => s.id === id),
+    "spool",
+  );
+const findPart = (id: unknown) =>
+  need(
+    parts.find(p => p.id === id),
+    "accessory",
+  );
+const findProject = (id: unknown) =>
+  need(
+    projects.find(p => p.id === id),
+    "project",
+  );
+const findFile = (path: unknown) =>
+  need(
+    allFiles().find(f => f.path === path),
+    "file",
+  );
+const newId = () => Math.random().toString(16).slice(2, 10);
+const today = () => data.dateAgo(0);
+
+/** Copies over the fields that were sent. Empty numbers mean "none". */
+function assign(target: object, body: Body, text: string[], numbers: string[]) {
+  const into = target as Body;
+  for (const field of text) if (field in body) into[field] = String(body[field] ?? "").trim();
+  for (const field of numbers) {
+    if (!(field in body)) continue;
+    const value = body[field] === "" || body[field] === null ? null : Number(body[field]);
+    if (value !== null && !(value >= 0)) throw new Error("That needs to be a positive number");
+    into[field] = value;
+  }
+}
+
+function editSpool(body: Body) {
+  const old = body.id ? findSpool(body.id) : undefined;
+  const spool: Spool = old
+    ? { ...old }
+    : { ...data.makeSpools(catalog)[0], id: newId(), state: "open", opened: "", note: "", tagged: false };
+  assign(
+    spool,
+    body,
+    ["brand", "line", "type", "color", "place", "link", "note", "opened", "dried"],
+    ["tare", "price"],
+  );
+  for (const field of ["total", "left"] as const) if (Number(body[field]) >= 0) spool[field] = Number(body[field]);
+  if (body.hex) spool.hex = (body.hex as string[]).filter(isHex);
+  if ("clear" in body) spool.clear = !!body.clear;
+  if (body.state) spool.state = body.state;
+  if (!spool.line) throw new Error("Pick a material first");
+  spool.total ||= 1000;
+  spool.left = Math.min(spool.left, spool.total);
+  if (old) spools[spools.indexOf(old)] = spool;
+  else spools.push(spool);
+  return { id: spool.id };
+}
+
+function editPart(body: Body) {
+  const old = body.id ? findPart(body.id) : undefined;
+  const part: Part = old ? { ...old } : { ...data.makeParts()[0], id: newId(), kind: "other", on: false, note: "" };
+  assign(
+    part,
+    body,
+    ["name", "detail", "place", "link", "note", "size", "material", "surface", "finish"],
+    ["low", "price"],
+  );
+  if (body.kind) part.kind = body.kind;
+  if (body.state) part.state = body.state;
+  if ("qty" in body) part.qty = Math.max(0, Math.trunc(Number(body.qty) || 0));
+  if ("on" in body) part.on = !!body.on;
+  part.on = part.on && part.state === "here" && part.qty > 0;
+  if (!part.name) throw new Error("Give it a name");
+  if (old) parts[parts.indexOf(old)] = part;
+  else parts.push(part);
+  return { id: part.id };
+}
+
+const actions: Record<string, (body: Body) => object | void> = {
+  "/api/spool": editSpool,
+  "/api/use": body => {
+    const spool = findSpool(body.id);
+    const grams = Number(body.grams);
+    if (!(grams > 0)) throw new Error("Enter how many grams were used");
+    spool.left = Math.max(0, Math.round((spool.left - grams) * 10) / 10);
+    if (spool.state !== "open") Object.assign(spool, { state: "open", opened: today() });
+  },
+  "/api/delete": body => {
+    spools = spools.filter(s => s.id !== body.id);
+    const slot = loadedIn(body.id);
+    if (slot) delete slots[slot];
+  },
+  "/api/slot": body => {
+    const old = loadedIn(body.spool);
+    if (old) delete slots[old];
+    delete slots[body.slot];
+    if (!body.spool) return;
+    const spool = findSpool(body.spool);
+    slots[body.slot] = spool.id;
+    if (spool.state !== "open") Object.assign(spool, { state: "open", opened: today() });
+  },
+  "/api/low": body => {
+    low = Math.max(0, Number(body.low) || 0);
+  },
+  "/api/order/arrived": () => {
+    const arrived = spools.filter(s => s.state === "ordered");
+    for (const spool of arrived) Object.assign(spool, { state: "sealed", note: "" });
+    return { arrived: arrived.length };
+  },
+  "/api/part": editPart,
+  "/api/part/use": body => {
+    const part = findPart(body.id);
+    part.qty = Math.max(0, part.qty - 1);
+    part.on = part.on && part.qty > 0;
+  },
+  "/api/part/delete": body => {
+    parts = parts.filter(p => p.id !== body.id);
+  },
+  "/api/part/arrived": body => {
+    for (const part of body.id ? [findPart(body.id)] : parts) part.state = "here";
+  },
+  "/api/care": body => {
+    tasks = tasks.map(t => {
+      if (t.id !== body.task) return t;
+      if (body.undo) return data.makeTasks().find(fresh => fresh.id === t.id)!;
+      const full = t.unit === "prints" ? 10 : Math.max(t.left, 30);
+      return { ...t, last: body.date ? Date.parse(body.date) / 1000 : data.now(), left: full, count: 0 };
+    });
+  },
+  "/api/project/new": body => {
+    const id = String(body.name ?? "").trim();
+    if (!id || /[/\\]/.test(id)) throw new Error("Give it a name without slashes");
+    if (projects.some(p => p.id.toLowerCase() === id.toLowerCase())) throw new Error("That name is taken");
+    projects.unshift(makeProject({ id, status: "idea", age: 0, parts: [] }));
+    return { id };
+  },
+  "/api/project/edit": body => {
+    const project = findProject(body.project);
+    if (body.name && body.name !== project.id) throw new Error("Renaming is switched off in the demo");
+    if (body.status) project.status = body.status;
+    if ("notes" in body) project.notes = String(body.notes ?? "");
+    if ("secret" in body) project.secret = !!body.secret;
+    return { id: project.id };
+  },
+  "/api/project/file": body => {
+    const file = findFile(body.path) as Version;
+    if ("note" in body) file.note = String(body.note ?? "");
+    if ("result" in body) file.result = body.result;
+    if ("current" in body) {
+      const part = projects.flatMap(p => p.parts).find(p => p.versions.includes(file));
+      for (const sibling of part?.versions ?? []) sibling.current = false;
+      file.current = !!body.current;
+    }
+  },
+  "/api/project/favorite": body => {
+    const target = body.path ? findFile(body.path) : findProject(body.project);
+    target.favorite = !!body.on;
+  },
+  "/api/project/drawer": body => {
+    const file = findFile(body.path);
+    const project = findProject(file.path.split("/")[0]);
+    for (const version of project.parts.flatMap(p => p.versions)) version.drawer = false;
+    file.drawer = body.on ?? true;
+  },
+  "/api/project/photo": body => {
+    const project = findProject(body.project);
+    project.photo = project.files.find(f => f.name === body.file)?.shot ?? null;
+  },
+  // The demo's pictures are ready-made, so there's nothing to keep
+  "/api/project/small": () => {},
+  "/api/project/preview": () => {},
+};
+
+/** A fetch that answers /api/ itself and passes everything else on to `load`. */
+export function demoFetch(load: typeof fetch): typeof fetch {
+  const ready = setUp(load);
+  const reply = (body: unknown, status = 200) => Response.json(body, { status });
+
+  return async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input, location.href);
+    if (!url.pathname.startsWith("/api/")) return load(input, init);
+    await ready;
+    try {
+      if ((init?.method ?? "GET") === "GET") {
+        if (url.pathname === "/api/state") return reply(state());
+        if (url.pathname === "/api/catalog") return reply(catalog);
+        if (url.pathname === "/api/projects") {
+          return reply(url.searchParams.get("rev") === `demo-${rev}` ? { same: true } : projectList());
+        }
+        return reply({ error: OFF }, 404);
+      }
+      const action = actions[url.pathname];
+      if (!action) return reply({ error: OFF }, 400);
+      const result = action(JSON.parse(String(init?.body || "{}")));
+      rev++;
+      return reply(result ?? { ok: true });
+    } catch (e) {
+      return reply({ error: e instanceof Error ? e.message : String(e) }, 400);
+    }
+  };
+}

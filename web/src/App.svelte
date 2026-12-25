@@ -1,0 +1,148 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import Desk from "./desk/Desk.svelte";
+  import Equipment from "./equipment/Equipment.svelte";
+  import Filament from "./filament/Filament.svelte";
+  import { GUEST, reducedMotion, replay } from "./lib/browser";
+  import { dialog } from "./lib/dialog.svelte";
+  import DialogHost from "./lib/DialogHost.svelte";
+  import { ignoreDrop } from "./lib/drop";
+  import { toaster } from "./lib/toast.svelte";
+  import { titleOf } from "./printer/progress";
+  import PrinterPanel from "./printer/PrinterPanel.svelte";
+  import { lightbox } from "./projects/lightbox.svelte";
+  import LightboxHost from "./projects/LightboxHost.svelte";
+  import { followOldLink, openFromUrl } from "./projects/open.svelte";
+  import { makePreviews } from "./projects/previews";
+  import Projects from "./projects/Projects.svelte";
+  import { watchFold } from "./shell/fold";
+  import Footer from "./shell/Footer.svelte";
+  import Header from "./shell/Header.svelte";
+  import Tabs from "./shell/Tabs.svelte";
+  import { load, loadCatalog, loadProjects, shop, type Tab } from "./store.svelte";
+
+  const REFRESH = { state: 5000, projects: 8000, hidden: 60_000 };
+
+  let wall: HTMLElement;
+  const panels = $state<Partial<Record<Tab, HTMLElement>>>({});
+
+  async function refreshProjects() {
+    await loadProjects();
+    if (shop.tab === "projects") makePreviews();
+  }
+  function onvisibilitychange() {
+    if (document.hidden) return;
+    printEnded = false;
+    load();
+    refreshProjects();
+  }
+
+  onMount(() => {
+    watchFold(wall);
+    loadCatalog();
+    load();
+    refreshProjects().then(openFromUrl);
+    const timers = [
+      setInterval(() => document.hidden || load(), REFRESH.state),
+      setInterval(() => document.hidden || refreshProjects(), REFRESH.projects),
+      setInterval(() => document.hidden && shop.data?.printer.job && load(), REFRESH.hidden),
+    ];
+    return () => timers.forEach(clearInterval);
+  });
+
+  // The browser tab shows how the print is going, also while another one is in front
+  let wasPrinting = false;
+  let printEnded = $state(false);
+  $effect(() => {
+    const { status, job } = shop.data?.printer ?? {};
+    if (status !== "online") return;
+    if (wasPrinting && !job && document.hidden) printEnded = true;
+    wasPrinting = !!job;
+  });
+  $effect(() => {
+    const { status, job } = shop.data?.printer ?? {};
+    document.title = titleOf(status === "online" ? job : null, printEnded);
+  });
+
+  /** "/" goes to the search box of the open tab. */
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || dialog.isOpen || lightbox.element?.open) return;
+    if ((e.target as Element).closest("input, textarea, select")) return;
+    const search = panels[shop.tab]?.querySelector<HTMLElement>("input[type=search]");
+    if (!search) return;
+    e.preventDefault();
+    search.focus();
+  }
+
+  // A tab that was just picked eases in
+  let shownTab = shop.tab;
+  $effect(() => {
+    const panel = panels[shop.tab];
+    if (shop.tab !== shownTab && panel && !reducedMotion.matches) replay(panel, "turn");
+    shownTab = shop.tab;
+  });
+
+  /** What the text fields suggest. */
+  const suggestions = $derived.by(() => {
+    const spools = shop.data?.spools ?? [];
+    const sorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
+    return {
+      places: sorted(spools.map(s => s.place)),
+      lines: sorted([...shop.catalog, ...spools].map(s => s.line)),
+      brands: sorted(["Bambu Lab", ...spools.map(s => s.brand)]),
+    };
+  });
+</script>
+
+<svelte:document {onvisibilitychange} />
+<svelte:window ondragover={ignoreDrop} ondrop={ignoreDrop} {onkeydown} onhashchange={followOldLink} />
+
+<Desk>
+  <Header />
+  <div id="printer" role="region" aria-label="Printer">
+    {#if shop.data}<PrinterPanel printer={shop.data.printer} spools={shop.data.spools} />{/if}
+  </div>
+</Desk>
+<div class="edge"></div>
+<div class="wall" bind:this={wall}>
+  <div class="wrap">
+    <Tabs />
+    <div
+      id="panel-equipment"
+      role="tabpanel"
+      aria-labelledby="tab-equipment"
+      hidden={shop.tab !== "equipment"}
+      bind:this={panels.equipment}
+    >
+      {#if shop.data}<Equipment data={shop.data} />{/if}
+    </div>
+    <div
+      id="panel-projects"
+      role="tabpanel"
+      aria-labelledby="tab-projects"
+      hidden={shop.tab !== "projects"}
+      bind:this={panels.projects}
+    >
+      {#if shop.projects}<Projects list={shop.projects} />{/if}
+    </div>
+    <div
+      id="panel-filament"
+      role="tabpanel"
+      aria-labelledby="tab-filament"
+      hidden={shop.tab !== "filament"}
+      bind:this={panels.filament}
+    >
+      {#if shop.data}<Filament data={shop.data} />{/if}
+    </div>
+    {#if shop.data && (GUEST || shop.data.site)}<Footer site={shop.data.site} />{/if}
+  </div>
+</div>
+
+<DialogHost />
+<LightboxHost />
+{#each Object.entries(suggestions) as [id, values] (id)}
+  <datalist {id}>
+    {#each values as value (value)}<option {value}></option>{/each}
+  </datalist>
+{/each}
+<div id="toast" role="status" class={{ on: toaster.showing }}>{toaster.text}</div>

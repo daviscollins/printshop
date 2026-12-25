@@ -1,0 +1,68 @@
+/* ───── a project's main picture, taped to the front of its drawer ───── */
+.dw .pol {
+  position: absolute;
+  left: 25.5%;
+  translate: -50%;
+  top: 11px;
+  width: min(122px, 32%);
+  padding: 5px 5px 13px;
+  border-radius: 2px;
+  background: linear-gradient(#fff, #f3f4f5);
+  box-shadow:
+    0 0 0 0.5px #0003,
+    0 1px 1px #0004,
+    0 5px 9px -2px #0007;
+  rotate: -2.4deg;
+  z-index: 1;
+}
+
+.bay2:nth-child(even) .pol {
+  rotate: 1.8deg;
+}
+
+.bay2:nth-child(3n) .pol {
+  rotate: -1.1deg;
+}
+
+.dw .pol img {
+  display: block;
+  width: 100%;
+  height: 82px;
+  object-fit: cover;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+
+.dw .pol::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 46px;
+  height: 16px;
+  translate: -50%;
+  rotate: 1.5deg;
+  background: linear-gradient(90deg, #f7f1d6b8, #fffbe9cc 50%, #efe7c6b8);
+  box-shadow: 0 1px 2px #0003;
+}
+
+html[data-lamp="off"] .dw .pol {
+  filter: brightness(0.72);
+}
+
+.dw.has .in img {
+  left: 73%;
+  max-width: 50%;
+}
+
+.mat.pho {
+  background: #fff;
+  padding: 3px;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px #0006;
+}
+
+.mat.pho img {
+  object-fit: cover;
+  filter: none;
+  border-radius: 2px;
+}

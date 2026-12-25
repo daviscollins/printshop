@@ -1,0 +1,76 @@
+<script lang="ts">
+  // The Equipment tab: the desk on top, the pegboard below
+  import { post } from "../lib/api";
+  import { GUEST } from "../lib/browser";
+  import { dialog } from "../lib/dialog.svelte";
+  import { attempt, load } from "../store.svelte";
+  import type { State } from "../types";
+  import PartArt from "./PartArt.svelte";
+  import PartEditor from "./PartEditor.svelte";
+  import { isOut, madeOf, partName, partState, pegboard } from "./parts";
+  import Setup from "./Setup.svelte";
+
+  let { data }: { data: State } = $props();
+  const coming = $derived(data.parts.filter(p => p.state === "ordered").reduce((n, p) => n + p.qty, 0));
+  const board = $derived(pegboard(data.parts));
+  const nozzle = $derived(data.printer.nozzle);
+
+  const change = (path: string, message: string) =>
+    attempt(async () => {
+      await post(path);
+      await load();
+      return message;
+    });
+</script>
+
+{#if coming}
+  <div class="bnr">
+    <span>{coming} {coming === 1 ? "accessory" : "accessories"} on the way.</span>{#if !GUEST}<button
+        class="btn"
+        onclick={() => change("/api/part/arrived", "Marked arrived")}
+      >
+        Mark all arrived
+      </button>{/if}
+  </div>
+{/if}
+<Setup {data} />
+<div class="peg">
+  {#if nozzle}<div class="pnow">
+      <span>On the printer now: {nozzle.size} mm {nozzle.made ? nozzle.made + " " : ""}nozzle</span>
+    </div>{/if}
+  {#each board as section (section.kind)}
+    <section>
+      <h2>{section.title}</h2>
+      <div class="hang">
+        {#each section.parts as p (p.id)}
+          {const status = $derived(partState(p))}
+          <button
+            class={["pgi", isOut(p) && "gone3", p.state === "ordered" && "way3"]}
+            onclick={() => dialog.open(PartEditor, { id: p.id })}
+          >
+            <PartArt part={p} />
+            {#if p.qty > 1}<span class="n" aria-label="{p.qty} of them">{p.qty}</span>{/if}
+            <span class="lb">
+              <b>{partName(p)}</b>{#if madeOf(p)}<small class={["mt", p.kind === "nozzle" && !p.material && "warn"]}>
+                  {madeOf(p)}
+                </small>{/if}{#if p.detail}<small>{p.detail}</small>{/if}{#if status || p.on}<small
+                  class={/low|None/.test(status) ? "warn" : undefined}
+                >
+                  {status || "One on the printer"}
+                </small>{/if}
+            </span>
+          </button>
+        {/each}
+      </div>
+    </section>
+  {:else}
+    <div class="pg0">
+      <p>
+        Nothing on the board yet. Import an order, add something yourself, or start with what came in the P2S Combo box.
+      </p>
+      {#if !GUEST}<div>
+          <button class="btn go" onclick={() => change("/api/part/kit", "Added")}>Add what came with the P2S</button>
+        </div>{/if}
+    </div>
+  {/each}
+</div>

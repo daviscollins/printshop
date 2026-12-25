@@ -1,0 +1,99 @@
+import support
+from printshop.accessories import Accessories
+from printshop.library import Library
+from printshop.order_import import OrderImport
+
+
+class LibraryTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.library = Library(self.folder)
+
+    def add(self, **fields):
+        return self.library.find(self.library.edit({"line": "PLA Basic"} | fields)["id"])
+
+    def test_edits_are_cleaned_up(self):
+        spool = self.add(place="  Shelf ", hex=["#ff0000", "nonsense", "00FF0080"], left="1200", total="1000")
+        self.assertEqual(spool["place"], "Shelf")
+        self.assertEqual(spool["hex"], ["#FF0000", "#00FF00"])
+        self.assertEqual(spool["left"], 1000)
+
+    def test_bad_edits_change_nothing(self):
+        spool = self.add(left=500)
+        for fields in ({"left": -1}, {"price": "abc"}, {"link": "ftp://x"}, {"dried": "yesterday"}, {"line": ""}):
+            with self.subTest(fields), self.assertRaises(ValueError):
+                self.library.edit({"id": spool["id"]} | fields)
+        self.assertEqual(self.library.find(spool["id"]), spool)
+
+    def test_using_filament_opens_the_spool(self):
+        spool = self.add(state="sealed")
+        self.library.use({"id": spool["id"], "grams": "12.34"})
+        self.assertEqual((spool["left"], spool["state"]), (987.7, "open"))
+        self.library.use({"id": spool["id"], "grams": 5000})
+        self.assertEqual(spool["left"], 0)
+
+    def test_a_spool_is_in_one_slot(self):
+        spool = self.add(state="sealed")
+        self.library.assign_slot("0-1", spool["id"], None)
+        self.library.assign_slot("0-2", spool["id"], None)
+        self.assertEqual(self.library.data["slots"], {"0-2": spool["id"]})
+        self.library.delete({"id": spool["id"]})
+        self.assertEqual(self.library.data["slots"], {})
+
+    def test_is_saved_and_backed_up(self):
+        self.add(color="Black")
+        self.add(color="White")
+        self.assertEqual([s["color"] for s in Library(self.folder).spools], ["Black", "White"])
+        self.assertEqual(len(list((self.folder / "backups").iterdir())), 1)
+
+
+class AccessoriesTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.accessories = Accessories(Library(self.folder))
+
+    def test_the_same_product_is_listed_once(self):
+        nozzle = {"kind": "nozzle", "name": "Hotend", "size": "0.6", "material": "Brass"}
+        self.accessories.edit(nozzle | {"qty": 2})
+        self.accessories.edit(nozzle | {"qty": 1})
+        self.assertEqual([p["qty"] for p in self.accessories.parts], [3])
+        self.assertEqual(self.accessories.owned("nozzle", "0.6 mm hotend", "Brass", ""), {"have": 3, "coming": 0})
+
+    def test_the_printer_holds_one_plate(self):
+        self.accessories.edit({"kind": "plate", "name": "Smooth", "on": True})
+        self.accessories.edit({"kind": "plate", "name": "Textured", "on": True})
+        self.assertEqual([p["on"] for p in self.accessories.parts], [False, True])
+
+    def test_arrived_parts_join_the_ones_here(self):
+        for state in ("here", "ordered"):
+            self.accessories.edit({"kind": "care", "name": "Glue stick", "state": state, "qty": 1})
+        self.assertEqual(self.accessories.arrived({}), {"arrived": 1})
+        self.assertEqual([(p["state"], p["qty"]) for p in self.accessories.parts], [("here", 2)])
+
+
+class OrderImportTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.library = Library(self.folder)
+        self.orders = OrderImport(self.library, Accessories(self.library))
+
+    def test_adds_spools_and_parts(self):
+        items = [
+            {"line": "PETG Basic", "color": "Black", "qty": 2, "total": 1000, "refill": True},
+            {"part": "nozzle", "line": "0.6 mm hotend", "color": "Hardened steel", "qty": 1},
+            {"line": "PLA Basic", "color": "Red", "qty": 0},
+        ]
+        order = {"items": items, "orders": ["US123"], "date": "2026-02-03", "state": "ordered"}
+        self.assertEqual(self.orders.add(order), {"added": 2, "parts": 1})
+        spool = self.library.spools[0]
+        self.assertEqual((spool["type"], spool["state"]), ("PETG", "ordered"))
+        self.assertEqual(spool["note"], "Refill. Order US123, 2026-02-03.")
+        self.assertEqual(self.library.data["parts"][0]["material"], "Hardened steel")
+
+        again = self.orders.annotate({"order": "US123", "items": [items[0] | {"hex": []}]})
+        self.assertEqual((again["before"]["spools"], again["items"][0]["coming"]), (2, 2))
+
+    def test_refuses_nothing_and_too_much(self):
+        for items in ([], [{"line": "PLA Basic", "qty": 99}] * 4):
+            with self.assertRaises(ValueError):
+                self.orders.add({"items": items})

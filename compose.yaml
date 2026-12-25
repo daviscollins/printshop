@@ -1,0 +1,35 @@
+# printshop: filament library for the P2S. What differs per machine is in .env, which setup.sh writes.
+name: printshop
+services:
+  printshop:
+    build: ./docker
+    image: printshop:local
+    container_name: printshop
+    command: ["python", "-B", "/app/server.py"]
+    user: "${PUID}:${PGID}"
+    environment:
+      TZ: ${TZ}
+      PYTHONUNBUFFERED: "1"
+      OMP_THREAD_LIMIT: "2"
+      PRINTS_DIR: /prints
+      PUBLIC_HOST: "${PUBLIC_HOST:-}"   # the address that needs a passkey; empty means home network only
+      PRINTS_ON: "${PRINTS_ON:-0}"
+    ports:
+      - "127.0.0.1:8098:8080"     # only this Mac; Caddy serves it to everyone else
+    volumes:
+      - ./app:/app:ro
+      - ./data:/data
+      - type: bind                 # iCloud Drive > 3D Prints
+        source: ${PRINTS_DIR:-./data/no-prints}
+        target: /prints
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/api/ping', timeout=4)"]
+      interval: 60s
+      timeout: 6s
+      start_period: 10s

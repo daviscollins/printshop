@@ -1,0 +1,26 @@
+// The page's addresses: "/" is filament, then "/equipment", "/projects" and "/projects/floppy-eggs".
+// The server sends the page for each of them (PAGES in app/printshop/web.py).
+import { slug } from "./format";
+
+export const projectUrl = (name: string) => "/projects/" + encodeURIComponent(slug(name));
+
+/** The tab's own address, whatever is open over it. */
+export const tabUrl = (pathname: string) => "/" + pathname.split("/")[1];
+
+/** The project an address links to, as a slug, or "". */
+export function linkedProject(pathname: string) {
+  const link = /^\/projects\/([^/]+)/.exec(pathname)?.[1];
+  try {
+    return link ? slug(decodeURIComponent(link)) : "";
+  } catch {
+    return ""; // not a link this page made
+  }
+}
+
+/** Links used to look like "/#projects/floppy%20eggs". Gives the address they have now, or "" for anything else. */
+export function fromOldLink(hash: string) {
+  const [, tab, rest] = /^#(projects|equipment|accessories)(\/.+)?$/.exec(hash) ?? [];
+  if (!tab) return "";
+  const project = tab === "projects" && linkedProject("/projects" + (rest ?? ""));
+  return project ? projectUrl(project) : tab === "projects" ? "/projects" : "/equipment";
+}

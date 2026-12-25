@@ -1,0 +1,79 @@
+import unittest
+from unittest.mock import patch
+
+import support  # noqa: F401  (makes printshop importable)
+from printshop import orders
+from printshop.catalog import CATALOG
+
+BLACK = next(c for c in CATALOG if c["line"] == "PLA Basic" and c["name"] == "Black")
+WHITE = next(c for c in CATALOG if c["line"] == "PETG Basic" and "White" in c["name"])
+
+ORDER = f"""
+Order US123456789
+PLA Basic
+{BLACK["name"]} ({BLACK["sku"]}) / Refill / 1 kg
+$19.99
+x2
+PETG Basic
+{WHITE["name"]} ({WHITE["sku"]}) / With Spool / 0.5 kg   Qty: 1
+$22.99
+Bambu Hotend - P2S / H2
+0.4 mm Hardened Steel
+$39.99 x1
+Purple Widget Holder
+$5.00
+Subtotal $88
+You may also like
+Glue stick $4
+"""
+
+
+def summary(text):
+    return [(i["line"], i["color"], i["qty"], bool(i["check"])) for i in orders.parse(text)["items"]]
+
+
+class OrdersTest(unittest.TestCase):
+    def test_a_whole_order(self):
+        order = orders.parse(ORDER)
+        self.assertEqual(order["order"], "US123456789")
+        self.assertEqual(
+            summary(ORDER),
+            [
+                ("PLA Basic", BLACK["name"], 2, False),
+                ("PETG Basic", WHITE["name"], 1, False),
+                ("0.4 mm hotend", "Hardened steel", 1, False),
+                ("Purple Widget Holder", "", 0, True),  # not a product it knows, so it's only offered
+            ],
+        )
+        self.assertEqual([i["total"] for i in order["items"][:2]], [1000, 500])
+        self.assertEqual([i["refill"] for i in order["items"][:2]], [True, False])
+
+    def test_misread_digits(self):
+        code = BLACK["sku"].replace("1", "l").replace("0", "O")
+        self.assertEqual(summary(f"PLA Basic\nBlack ({code}) / Refill x1"), [("PLA Basic", "Black", 1, False)])
+
+    def test_a_missing_quantity_has_to_be_checked(self):
+        self.assertEqual(summary(f"PLA Basic\nBlack ({BLACK['sku']})"), [("PLA Basic", "Black", 1, True)])
+
+    def test_a_quantity_over_the_title(self):
+        text = f"3\nPLA Basic\nBlack ({BLACK['sku']}) / Refill\n$10.00\n2\nPETG Basic\nWhite ({WHITE['sku']})"
+        self.assertEqual([i["qty"] for i in orders.parse(text)["items"]], [3, 2])
+
+    def test_a_mixed_pack_is_split(self):
+        items = orders.parse(f"PLA Basic\nPack ({BLACK['sku']}, {WHITE['sku']}) 1 kg*3 x1")["items"]
+        self.assertEqual([i["qty"] for i in items], [2, 1])
+
+    def test_an_email(self):
+        email = f"Subject: Order US998877\nFrom: a@example.com\nDate: Tue, 03 Feb 2026 10:00:00 +0000\n\n{ORDER}"
+        order = orders.read(email.encode())
+        self.assertEqual((order["date"], order["ocr"], len(order["items"])), ("2026-02-03", False, 4))
+
+    def test_two_readings_of_a_picture_are_combined(self):
+        readings = [f"PLA Basic\nBlack ({BLACK['sku']}) x1", f"PETG Basic\nWhite ({WHITE['sku']}) x1"]
+        with patch.object(orders.order_text, "run", side_effect=readings):
+            order = orders.read(support.PNG)
+        self.assertEqual({i["sku"] for i in order["items"]}, {BLACK["sku"], WHITE["sku"]})
+
+    def test_other_files_are_turned_away(self):
+        with self.assertRaises(orders.order_text.Unreadable):
+            orders.read(b"\xff\xfe\x00\x01")

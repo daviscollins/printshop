@@ -1,0 +1,257 @@
+<script lang="ts" module>
+  import type { Part } from "../types";
+
+  export type PartLook = Pick<Part, "kind" | "name"> & Partial<Pick<Part, "detail" | "size" | "material" | "surface">>;
+  type Drawing = "plate" | "nozzle" | "ams" | "printer" | "tube" | "bottle" | "tool" | "bag" | "box";
+
+  /** The outlines. They're all that shows when the thing itself isn't on the board. */
+  const OUTLINE: Record<Exclude<Drawing, "ams">, string> = {
+    plate: "M16 22q0-6 6-6h76q6 0 6 6v74q0 6-6 6H79l-4 8H45l-4-8H22q-6 0-6-6z",
+    nozzle: "M43 14h34v16h6v42H67v8h13v18H70l-6 13h-8l-6-13H40V80h13v-8H37V30h6z",
+    printer: "M20 14h80q6 0 6 6v80q0 6-6 6H20q-6 0-6-6V20q0-6 6-6z",
+    tube: "M60 16a44 44 0 1 1 0 88a44 44 0 1 1 0-88zM60 38a22 22 0 1 0 0 44a22 22 0 1 0 0-44z",
+    bottle: "M52 14h16v14l10 12v60q0 8-8 8H50q-8 0-8-8V40l10-12z",
+    tool: "M52 14h16q5 0 5 5v40l13 8v34q0 4-4 4H38q-4 0-4-4V67l13-8V19q0-5 5-5z",
+    bag: "M30 18h60q4 0 4 4l-3 80q0 5-5 5H34q-5 0-5-5l-3-80q0-4 4-4z",
+    box: "M20 38l40-18 40 18v48L60 106 20 86z",
+  };
+
+  const TIPS: Record<string, string> = {
+    "Hardened steel": "#59626e",
+    "Stainless steel": "#d3dae2",
+    Brass: "#dba93f",
+    "Tungsten carbide": "#30363f",
+    Diamond: "#a9ecf5",
+    Ruby: "#d3264b",
+  };
+  const RAINBOW = ["#7fe0df", "#9aa8f5", "#d79bea", "#ff9fc0", "#ffd98a", "#8fe6b0"];
+
+  function drawingOf(kind: Part["kind"], words: string): Drawing {
+    if (kind === "plate" || kind === "nozzle") return kind;
+    if (kind === "gear") return /\bams\b/.test(words) ? "ams" : "printer";
+    if (/ptfe|tube|belt|cable/.test(words)) return "tube";
+    if (/oil|grease|glue|bottle/.test(words)) return "bottle";
+    if (/scraper|cutter|unclog|\btool/.test(words)) return "tool";
+    return kind === "care" ? "bag" : "box";
+  }
+
+  /** The first color whose words are in the name. */
+  const pick = <T,>(words: string, choices: [RegExp, T][], otherwise: T) =>
+    choices.find(([pattern]) => pattern.test(words))?.[1] ?? otherwise;
+</script>
+
+<script lang="ts">
+  // A drawing of an accessory, going by its kind and what its name says
+  import { shop } from "../store.svelte";
+
+  let { part: p }: { part: PartLook } = $props();
+  const id = $props.id();
+  const body = `url(#${id})`;
+  const holo = id + "holo";
+
+  const words = $derived(`${p.name} ${p.detail ?? ""}`.toLowerCase());
+  const drawing = $derived(drawingOf(p.kind, words));
+
+  const small = $derived(/\bht\b/.test(words)); // an AMS HT, for one spool
+  const ams = $derived(small ? { x: 30, width: 60 } : { x: 8, width: 104 });
+  const outline = $derived(
+    drawing === "ams"
+      ? `M${ams.x} 42q0-24 24-24h${ams.width - 48}q24 0 24 24v52q0 8-8 8H${ams.x + 8}q-8 0-8-8z`
+      : OUTLINE[drawing],
+  );
+  const loaded = $derived(
+    (shop.data?.printer.units ?? []).flatMap(u => u.slots).flatMap(s => (s.loaded && s.hex.length ? [s.hex[0]] : [])),
+  );
+  const rolls = $derived(
+    ["#e8edf2", "#4aa3c7", "#e5894a", "#6fb488"]
+      .map((color, i) => (small ? color : (loaded[i] ?? color)))
+      .slice(0, small ? 1 : 4),
+  );
+
+  const plate = $derived(
+    pick(
+      words,
+      [
+        [/tack|cool/, ["#3f6474", "#22404e"]],
+        [/glacier/, ["#cfe0ea", "#9db8c8"]],
+        [/engineer|high temp/, ["#5a626d", "#373d46"]],
+        [/pei/, ["#c9993f", "#94702e"]],
+      ],
+      p.surface ? ["#c9993f", "#94702e"] : ["#7d8896", "#535d6a"],
+    ),
+  );
+  const textured = $derived(p.surface ? p.surface === "textured" : /glacier/.test(words));
+  const tip = $derived(TIPS[p.material ?? ""] ?? "#8f99a5");
+  const label = $derived(
+    drawing === "bottle"
+      ? pick(
+          words,
+          [
+            [/grease/, "#d8672b"],
+            [/glue/, "#6a5fc4"],
+          ],
+          "#1f8a94",
+        )
+      : pick(
+          words,
+          [
+            [/desiccant|sieve/, "#2d7fb8"],
+            [/sock/, "#c94b3b"],
+            [/wip|sponge|clean/, "#4f9d69"],
+          ],
+          "#5b6b80",
+        ),
+  );
+</script>
+
+{#snippet shade(from: string, to: string, across = false)}
+  <defs>
+    <linearGradient {id} x2={across ? 1 : 0.35} y2={across ? 0 : 1}>
+      <stop stop-color={from} /><stop offset="1" stop-color={to} />
+    </linearGradient>
+  </defs>
+{/snippet}
+
+<svg class="pic3" viewBox="0 0 120 120" aria-hidden="true">
+  <path class="sil" fill-rule={drawing === "tube" ? "evenodd" : undefined} d={outline} />
+  {#if drawing === "plate"}
+    {@render shade(plate[0], plate[1])}
+    <path d={outline} fill={body} />
+    {#if p.surface === "holographic"}
+      <defs>
+        <linearGradient id={holo} x2="1" y2="1">
+          {#each RAINBOW as color, i}<stop offset={i / 5} stop-color={color} />{/each}
+        </linearGradient>
+      </defs>
+      <path d={outline} fill="url(#{holo})" opacity=".88" />
+      {#each [0, 1, 2, 3, 4, 5] as i}<path
+          d="M{22 + i * 15} 102L{34 + i * 15} 18"
+          stroke="#fff"
+          stroke-opacity={i % 2 ? 0.34 : 0.16}
+          stroke-width={i % 2 ? 2 : 6}
+        />{/each}
+    {:else if textured}
+      {#each { length: 70 } as _, i}<circle
+          cx={20 + ((i * 37.7) % 80)}
+          cy={24 + ((i * 23.3) % 74)}
+          r=".9"
+          fill={i % 3 ? "#fff" : "#000"}
+          opacity={i % 3 ? 0.3 : 0.22}
+        />{/each}
+    {:else}
+      <path d="M22 96L98 20" stroke="#fff" stroke-opacity=".13" stroke-width="17" />
+    {/if}
+    <path d={outline} fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5" /><circle
+      cx="60"
+      cy="24"
+      r="4"
+      fill="#0006"
+    />
+  {:else if drawing === "nozzle"}
+    {@render shade("#eef1f4", "#8c96a2", true)}
+    <path d="M43 14h34v17H43z" fill="#3a434e" /><path d="M37 30h46v42H37z" fill={body} />
+    {#each [36, 43, 50, 57, 64] as y}<path d="M37 {y}h46" stroke="#4d5763" stroke-width="2.4" />{/each}
+    <path d="M53 72h14v9H53z" fill="#aab2bc" /><path
+      d="M40 80h40v18H40z"
+      fill={/high[- ]flow/.test(words) ? "#d8672b" : "#2f3742"}
+    />
+    <path d="M50 98h20l-6 13h-8z" fill={tip} /><path d="M40 95h40v4H40z" fill={tip} />
+    {#if p.size}<text
+        x="60"
+        y="93"
+        text-anchor="middle"
+        font-size="13.5"
+        font-weight="700"
+        fill="#fff"
+        font-family="var(--din)"
+      >
+        {p.size}
+      </text>{/if}
+    <circle cx="60" cy="22" r="4" fill="#0007" />
+  {:else if drawing === "ams"}
+    {@render shade("#5a6470", "#2a313a")}
+    <path d={outline} fill={body} /><path
+      d="M{ams.x + 8} 44q0-17 17-17h{ams.width - 50}q17 0 17 17v26H{ams.x + 8}z"
+      fill="#10151b"
+      opacity=".72"
+    />
+    {#each rolls as color, i}
+      {const x = $derived(small ? 44 : 18 + i * 21.5)}
+      {const width = $derived(small ? 32 : 18)}
+      <rect {x} y="38" {width} height="28" rx="3" fill={color} /><rect
+        {x}
+        y="43"
+        {width}
+        height="5"
+        fill="#fff"
+        opacity=".3"
+      />
+    {/each}
+    <path
+      d="M{ams.x + 12} 84h{ams.width - 24}"
+      stroke="#fff"
+      stroke-opacity=".16"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+  {:else if drawing === "printer"}
+    {@render shade("#545c66", "#262b32")}
+    <path d={outline} fill={body} /><path d="M26 38h68v58H26z" fill="#dfe9f2" /><path
+      d="M34 84h52v5H34z"
+      fill="#3b444f"
+    />
+    <path d="M52 44h16v12l-5 7h-6l-5-7z" fill="#4c5662" /><path d="M26 22h26v10H26z" fill="#0f1419" />
+  {:else if drawing === "tube"}
+    {#each [{ r: 40, color: "#dfe6ed" }, { r: 34, color: "#eef3f7" }, { r: 28, color: "#d3dce5" }] as { r, color }}
+      <circle cx="60" cy="60" {r} fill="none" stroke={color} stroke-width="6" /><circle
+        cx="59"
+        cy="58.5"
+        {r}
+        fill="none"
+        stroke="#fff"
+        stroke-opacity=".8"
+        stroke-width="1.4"
+      />
+    {/each}
+    <path d="M92 88q10 12 20 10" fill="none" stroke="#e4eaf0" stroke-width="6" stroke-linecap="round" /><rect
+      x="52"
+      y="16"
+      width="16"
+      height="24"
+      rx="3"
+      fill="#2f3b49"
+    />
+  {:else if drawing === "bottle"}
+    {@render shade("#f7f9fb", "#cbd3dc", true)}
+    <path d={outline} fill={body} /><path d="M52 14h16v14H52z" fill={label} /><path d="M42 56h36v32H42z" fill={label} />
+    <path d="M48 66h24M48 74h16" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round" />
+  {:else if drawing === "tool"}
+    {@render shade("#eef1f4", "#98a2ae")}
+    <path d="M34 67l13-8h26l13 8v34q0 4-4 4H38q-4 0-4-4z" fill={body} /><path
+      d="M52 14h16q5 0 5 5v44H47V19q0-5 5-5z"
+      fill="#1f7f8c"
+    />
+    <circle cx="60" cy="23" r="4" fill="#0006" /><path d="M36 98h48" stroke="#fff" stroke-width="2" opacity=".7" />
+  {:else if drawing === "bag"}
+    {@render shade("#ffffff", "#d5dce4")}
+    <path d={outline} fill={body} /><path
+      d="M27 32h66"
+      stroke="#0000001f"
+      stroke-width="2"
+      stroke-dasharray="4 3"
+    /><circle cx="60" cy="25" r="4" fill="#0005" />
+    <rect x="38" y="46" width="44" height="40" rx="5" fill={label} /><path
+      d="M45 58h30M45 66h30M45 74h18"
+      stroke="#fff"
+      stroke-opacity=".8"
+      stroke-width="3"
+      stroke-linecap="round"
+    />
+  {:else}
+    <path d="M20 38l40 18v50L20 86z" fill="#6d7f95" /><path d="M100 38L60 56v50l40-20z" fill="#55667b" /><path
+      d="M20 38l40-18 40 18-40 18z"
+      fill="#93a4b8"
+    />
+    <path d="M40 29l40 18v14" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="5" />
+  {/if}
+</svg>

@@ -1,0 +1,228 @@
+"""Every spool, and which one is in which AMS slot. Saved in data/library.json."""
+
+import copy
+import re
+import threading
+import time
+
+from .catalog import hex_colors
+from .common import check_link, is_date, new_id, number, read_json, text, today, write_json
+
+KEEP_BACKUPS = 30
+STATES = ("ordered", "sealed", "open", "finished")
+EDITABLE = {  # field: longest text
+    "brand": 60,
+    "line": 60,
+    "type": 30,
+    "color": 60,
+    "place": 60,
+    "link": 500,
+    "note": 1000,
+    "opened": 10,
+    "dried": 10,
+}
+
+
+def new_spool(**fields):
+    spool = {
+        "id": new_id(),
+        "brand": "",
+        "line": "",
+        "type": "",
+        "color": "",
+        "hex": [],
+        "clear": False,
+        "total": 1000,
+        "left": 1000,
+        "tare": None,
+        "state": "open",
+        "place": "",
+        "price": None,
+        "link": "",
+        "opened": "",
+        "dried": "",
+        "note": "",
+        "rfid": "",
+        "cloud_id": None,
+        "in_bambu": False,
+        "weighed": "",
+        "seen": {},
+        "added": today(),
+    }
+    return spool | fields
+
+
+def mark_open(spool):
+    spool["state"] = "open"
+    spool["opened"] = spool["opened"] or today()
+
+
+def same_filament(spool, line, color, hexes):
+    if spool["line"].lower() != line.lower() or spool["brand"] not in ("Bambu Lab", ""):
+        return False
+    same_name = bool(color) and spool["color"].lower() == color.lower()
+    return same_name or (bool(hexes) and spool["hex"] == hexes)
+
+
+def tray_key(tray):
+    """What's set for a slot on the printer. When this changes, a different spool was put in."""
+    tray = tray or {}
+    return f"{tray.get('line') or ''}|{','.join(tray.get('hex') or [])}"
+
+
+class Library:
+    """Hold `lock` while reading or changing `data`, and call save() after a change."""
+
+    def __init__(self, folder):
+        self.file = folder / "library.json"
+        self.backups = folder / "backups"
+        self.lock = threading.RLock()
+        self.data = read_json(self.file) or {"version": 2, "low": 200, "slots": {}, "spools": []}
+        self.rev = int(time.time() * 1000)
+
+    @property
+    def spools(self):
+        return self.data["spools"]
+
+    def save(self):
+        self.rev += 1
+        if self.file.exists():
+            self.back_up()
+        write_json(self.file, self.data)
+
+    def back_up(self):
+        """Once a day, before the first change."""
+        self.backups.mkdir(exist_ok=True)
+        backup = self.backups / f"library-{today()}.json"
+        if backup.exists():
+            return
+        backup.write_bytes(self.file.read_bytes())
+        for old in sorted(self.backups.glob("library-*.json"))[:-KEEP_BACKUPS]:
+            old.unlink()
+
+    def find(self, spool_id):
+        return next((s for s in self.spools if s["id"] == spool_id), None)
+
+    def find_by(self, field, value):
+        return next((s for s in self.spools if value and s.get(field) == value), None)
+
+    def require(self, spool_id):
+        spool = self.find(spool_id)
+        if not spool:
+            raise ValueError("That spool no longer exists")
+        return spool
+
+    # ── changes from the page ──
+
+    def edit(self, body):
+        """Adds a spool, or changes the one with the given id."""
+        with self.lock:
+            old = self.require(body["id"]) if body.get("id") else None
+            spool = copy.deepcopy(old) if old else new_spool()
+            self.apply_edit(spool, body)
+            if old:
+                self.spools[self.spools.index(old)] = spool
+            else:
+                spool["weighed"] = ""
+                self.spools.append(spool)
+            self.save()
+            return {"id": spool["id"]}
+
+    @staticmethod
+    def apply_edit(spool, body):
+        for field, length in EDITABLE.items():
+            if field in body:
+                spool[field] = text(body[field], length)
+        check_link(spool["link"])
+        for field in ("opened", "dried"):
+            if spool[field] and not is_date(spool[field]):
+                raise ValueError("Dates need to look like 2026-12-24")
+        if "hex" in body:
+            spool["hex"] = hex_colors((body["hex"] or [])[:8])
+        if "clear" in body:
+            spool["clear"] = bool(body["clear"])
+        if body.get("state") in STATES:
+            spool["state"] = body["state"]
+        for field in ("total", "tare", "price", "left"):
+            if field not in body:
+                continue
+            value = number(body[field])
+            if body[field] not in (None, "") and (value is None or value < 0):
+                raise ValueError("Weights and prices need to be positive numbers")
+            if field == "left" and value is not None and value != spool["left"]:
+                spool["weighed"] = today()
+            if value is not None or field in ("tare", "price"):  # these two can be cleared
+                spool[field] = value
+        if not spool["line"]:
+            raise ValueError("Pick a material first")
+        spool["total"] = spool["total"] or 1000
+        spool["left"] = min(spool["left"], spool["total"])
+
+    def use(self, body):
+        """Takes off what a print used."""
+        grams = number(body.get("grams"))
+        if grams is None or grams <= 0:
+            raise ValueError("Enter how many grams were used")
+        with self.lock:
+            spool = self.require(body.get("id"))
+            spool["left"] = max(0, round(spool["left"] - grams, 1))
+            spool["weighed"] = today()
+            if spool["state"] in ("sealed", "ordered"):
+                spool["state"], spool["opened"] = "open", today()
+            self.save()
+
+    def delete(self, body):
+        with self.lock:
+            spool = self.find(body.get("id"))
+            if not spool:
+                return
+            # Remember it, or the next sync would bring it straight back
+            for field in ("rfid", "cloud_id"):
+                if spool.get(field):
+                    self.data.setdefault("hidden", []).append(spool[field])
+            self.spools.remove(spool)
+            self.data["slots"] = {slot: i for slot, i in self.data["slots"].items() if i != spool["id"]}
+            self.save()
+
+    def assign_slot(self, slot, spool_id, tray):
+        """Says which spool is in a slot, for spools without a Bambu tag. No spool id empties it."""
+        if not re.fullmatch(r"\d{1,3}-\d{1,3}", slot or ""):
+            raise ValueError("Unknown slot")
+        with self.lock:
+            spool = self.require(spool_id) if spool_id else None
+            slots = {s: i for s, i in self.data["slots"].items() if i != spool_id and s != slot}
+            self.data["slots"] = slots
+            if spool:
+                slots[slot] = spool_id
+                self.data.setdefault("slot_tray", {})[slot] = tray_key(tray)
+                if spool["state"] != "open":
+                    mark_open(spool)
+            self.save()
+
+    def set_low(self, body):
+        """The weight below which a spool counts as running low."""
+        grams = number(body.get("low"))
+        if grams is None or grams < 0:
+            raise ValueError("Enter a weight in grams")
+        with self.lock:
+            self.data["low"] = grams
+            self.save()
+
+    # ── orders ──
+
+    def owned(self, line, color, hexes):
+        """How many spools of a filament are here and on the way."""
+        with self.lock:
+            states = [
+                s["state"] for s in self.spools if s["state"] != "finished" and same_filament(s, line, color, hexes)
+            ]
+        coming = states.count("ordered")
+        return {"have": len(states) - coming, "coming": coming}
+
+    def orders_arrived(self):
+        with self.lock:
+            arrived = [s for s in self.spools if s["state"] == "ordered"]
+            for spool in arrived:
+                spool["state"] = "sealed"
+            self.save()
+        return {"arrived": len(arrived)}

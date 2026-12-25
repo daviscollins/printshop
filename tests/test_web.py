@@ -1,0 +1,227 @@
+"""Starts a server of its own, with a made-up build, library and project, and asks it things."""
+
+import http.client
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+import support
+from printshop.web import byte_range
+
+MODEL = "/file/Roller/roller.stl"
+SECRET = "/file/Hidden/secret.stl"
+ORIGIN = {"Origin": f"https://{support.PUBLIC}"}
+
+
+class ByteRangeTest(unittest.TestCase):
+    def test_ranges(self):
+        for header, expected in {
+            None: None,
+            "bytes=-": None,
+            "lines=1-2": None,
+            "bytes=0-9": (0, 9),
+            "bytes=90-": (90, 99),
+            "bytes=90-500": (90, 99),
+            "bytes=-10": (90, 99),
+            "bytes=-500": (0, 99),
+        }.items():
+            self.assertEqual(byte_range(header, 100), expected, header)
+
+    def test_outside_the_file(self):
+        for header in ("bytes=100-", "bytes=9-5", "bytes=-0"):
+            with self.subTest(header), self.assertRaises(ValueError):
+                byte_range(header, 100)
+
+
+class WebTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = Path(tempfile.mkdtemp())
+        cls.addClassCleanup(shutil.rmtree, cls.folder)
+        cls.write_files()
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            cls.port = s.getsockname()[1]
+        environment = os.environ | {
+            "DATA_DIR": str(cls.folder / "data"),
+            "PRINTS_DIR": str(cls.folder / "prints"),
+            "PRINTS_ON": "1",
+            "PORT": str(cls.port),
+        }
+        server = subprocess.Popen(
+            [sys.executable, "-B", cls.folder / "app/server.py"],
+            env=environment,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        cls.addClassCleanup(server.wait)
+        cls.addClassCleanup(server.terminate)
+        for _ in range(200):
+            try:
+                if cls.get_json("/api/projects")["ready"]:
+                    break
+            except OSError:
+                pass
+            time.sleep(0.05)
+        else:
+            raise RuntimeError("The server didn't start")
+        link = cls.post("/api/guest/new", {"name": "Pat"})[1]["url"]
+        cls.guest = cls.sign_in_guest(link.split("#guest=")[1])
+
+    @classmethod
+    def write_files(cls):
+        ignored = shutil.ignore_patterns("dist", "__pycache__")
+        shutil.copytree(support.ROOT / "app", cls.folder / "app", ignore=ignored)
+        build = cls.folder / "app/dist"
+        support.write_file(build / "index.html", b'<!doctype html>\n<html lang="en">BUILT</html>')
+        support.write_file(build / "assets/index-abc.js", b"ok")
+        support.write_file(build / "assets/notes.txt", b"private")
+        support.write_file(cls.folder / "prints/Roller/roller.stl", bytes(range(100)))
+        support.write_file(cls.folder / "prints/Hidden/secret.stl", b"secret")
+        support.write_file(cls.folder / "prints/Hidden/project.json", b'{"secret": true}')
+        (cls.folder / "data").mkdir()
+
+    @classmethod
+    def request(cls, method, path, body=None, headers=None, host="localhost"):
+        connection = http.client.HTTPConnection("127.0.0.1", cls.port, timeout=5)
+        try:
+            connection.request(method, path, body, {"Host": host} | (headers or {}))
+            response = connection.getresponse()
+            return response.status, response.read(), response.headers
+        finally:
+            connection.close()
+
+    @classmethod
+    def get(cls, path, **options):
+        return cls.request("GET", path, **options)
+
+    @classmethod
+    def get_json(cls, path, **options):
+        return json.loads(cls.get(path, **options)[1])
+
+    @classmethod
+    def post(cls, path, body, headers=None, **options):
+        headers = {"X-Printshop": "1"} | (headers or {})
+        status, reply, _ = cls.request("POST", path, json.dumps(body), headers, **options)
+        return status, json.loads(reply)
+
+    @classmethod
+    def sign_in_guest(cls, code):
+        headers = {"X-Printshop": "1"} | ORIGIN
+        body = json.dumps({"code": code})
+        reply = cls.request("POST", "/api/auth/guest", body, headers, support.PUBLIC)
+        return {"Cookie": reply[2]["Set-Cookie"].split(";")[0]}
+
+    def as_guest(self, path):
+        return self.get(path, headers=self.guest, host=support.PUBLIC)
+
+    # ── the page ──
+
+    def test_the_owner_gets_the_built_page(self):
+        for path in ("/", "/equipment", "/projects", "/projects/floppy-eggs", "/projects?x=1"):
+            status, body, headers = self.get(path)
+            self.assertEqual((status, headers["Cache-Control"]), (200, "no-store"), path)
+            self.assertIn(b"BUILT", body)
+
+    def test_without_a_build(self):
+        page, aside = self.folder / "app/dist/index.html", self.folder / "app/dist/aside"
+        page.rename(aside)
+        try:
+            status, body, _ = self.get("/")
+        finally:
+            aside.rename(page)
+        self.assertEqual(status, 503)
+        self.assertIn(b"npm run build", body)
+
+    def test_built_files(self):
+        status, body, headers = self.get("/assets/index-abc.js")
+        self.assertEqual((status, body), (200, b"ok"))
+        self.assertTrue(headers["Content-Type"].startswith("text/javascript"))
+        self.assertIn("immutable", headers["Cache-Control"])
+
+    def test_nothing_else_is_served(self):
+        for path in (
+            "/assets/notes.txt",
+            "/assets/missing.js",
+            "/assets/",
+            "/assets/../index.html",
+            "/assets/../../server.py",
+            "/assets/..%2f..%2fserver.py",
+            "/assets//etc/hosts",
+            "/assets/.js",
+            "/file/../data/auth.json",
+            "/file/%2e%2e/data/auth.json",
+            "/save/x/y",
+            "/unknown",
+            "/equipment/x",
+            "/projects/a/b",
+        ):
+            self.assertEqual(self.get(path)[0], 404, path)
+
+    def test_part_of_a_file(self):
+        status, body, headers = self.get(MODEL, headers={"Range": "bytes=10-19"})
+        self.assertEqual((status, body), (206, bytes(range(10, 20))))
+        self.assertEqual(headers["Content-Range"], "bytes 10-19/100")
+        self.assertEqual(self.get(MODEL, headers={"Range": "bytes=100-"})[0], 416)
+
+    # ── who may do what ──
+
+    def test_strangers_only_get_the_sign_in_page(self):
+        for path in ("/assets/index-abc.js", "/api/state", "/api/projects", MODEL):
+            self.assertEqual(self.get(path, host=support.PUBLIC)[0], 401, path)
+        for path in ("/", "/projects/floppy-eggs"):
+            status, body, _ = self.get(path, host=support.PUBLIC)
+            self.assertEqual(status, 200, path)
+            self.assertNotIn(b"BUILT", body)
+        self.assertEqual(self.post("/api/low", {"low": 1}, ORIGIN, host=support.PUBLIC)[0], 401)
+
+    def test_other_websites_cannot_get_in(self):
+        self.assertEqual(self.get("/api/state", host="evil.example")[0], 403)
+        self.assertEqual(self.request("POST", "/api/low", '{"low": 1}')[0], 403)
+        self.assertEqual(self.post("/api/low", {"low": 1}, {"Origin": "https://evil"}, host=support.PUBLIC)[0], 403)
+
+    def test_guests_can_look(self):
+        self.assertIn(b"data-guest", self.as_guest("/")[1])
+        self.assertEqual(self.as_guest(MODEL)[0], 200)
+        projects = json.loads(self.as_guest("/api/projects")[1])["projects"]
+        self.assertEqual([p["id"] for p in projects], ["Roller"])
+
+    def test_guests_see_no_secrets_and_change_nothing(self):
+        self.post("/api/spool", {"line": "PLA Basic", "note": "Order US123", "price": 20})
+        spool = json.loads(self.as_guest("/api/state")[1])["spools"][0]
+        self.assertEqual((spool["note"], spool["price"]), ("", None))
+        self.assertEqual(self.get(SECRET)[0], 200)
+        self.assertEqual(self.as_guest(SECRET)[0], 404)
+        self.assertEqual(self.as_guest("/api/guests")[0], 403)
+        self.assertEqual(self.post("/api/low", {"low": 1}, ORIGIN | self.guest, host=support.PUBLIC)[0], 403)
+
+    def test_a_link_opens_one_file_without_signing_in(self):
+        url = self.post("/api/project/link", {"path": "Roller/roller.stl"})[1]["url"]
+        self.assertEqual(self.get(url, host=support.PUBLIC)[0], 200)
+        self.assertEqual(self.get("/get/wrong/roller.stl", host=support.PUBLIC)[0], 404)
+
+    # ── changes ──
+
+    def test_uploading(self):
+        path = "/api/project/upload?project=Roller&name=new.stl"
+        status, reply, _ = self.request("POST", path, b"solid new", {"X-Printshop": "1"})
+        self.assertEqual((status, json.loads(reply)), (200, {"name": "new.stl"}))
+        self.assertEqual(self.get("/file/Roller/new.stl")[1], b"solid new")
+        self.assertEqual(list((self.folder / "data").glob(".upload*")), [])
+
+    def test_bad_requests(self):
+        self.assertEqual(self.post("/api/low", {"low": -1})[0], 400)
+        self.assertEqual(self.post("/api/low", [1])[0], 400)
+        self.assertEqual(self.post("/api/low", {"low": "x" * 200_000})[0], 413)
+        self.assertEqual(self.post("/api/unknown", {})[0], 404)
+
+    def test_nothing_new(self):
+        rev = self.get_json("/api/projects")["rev"]
+        self.assertEqual(self.get_json(f"/api/projects?rev={rev}"), {"same": True})

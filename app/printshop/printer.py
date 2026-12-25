@@ -1,0 +1,307 @@
+"""Follows the printer over the home network. Nothing here changes anything on it."""
+
+import ssl
+import threading
+import time
+
+from . import maintenance, spool_sync
+from .catalog import find_color, hex_colors
+from .common import log, number, read_json, write_json
+from .mqtt import PrinterConnection, Refused
+
+PING_EVERY = 25  # seconds
+FULL_STATUS_EVERY = 600
+READ_TIMEOUT = 4
+QUIET_READS = 20  # this many timeouts in a row and the printer is gone
+FIRST_AMS_HT = 128  # AMS HT units are numbered from here
+
+PRINTING = ("RUNNING", "PAUSE", "PREPARE", "SLICING")
+NOZZLES = {"hardened": "hardened steel", "stainless": "stainless steel", "tungsten": "tungsten carbide"}
+
+
+def merge_report(state, report):
+    """Adds a report to what's known. Reports after the first only hold what changed."""
+    for key, value in report.items():
+        if key == "ams":
+            if isinstance(value, dict):
+                merge_ams(state.setdefault("ams", {}), value)
+        elif isinstance(value, dict) and isinstance(state.get(key), dict):
+            state[key].update(value)
+        else:
+            state[key] = value
+
+
+def merge_ams(known, report):
+    """The printer sends units and trays as lists. They're kept by id, as {"ams": {unit: {"tray": {tray: …}}}}."""
+    known.update({key: value for key, value in report.items() if key != "ams"})
+    units = known.setdefault("ams", {})
+    for unit in with_ids(report.get("ams")):
+        known_unit = units.setdefault(str(unit["id"]), {"tray": {}})
+        known_unit.update({key: value for key, value in unit.items() if key != "tray"})
+        trays = known_unit["tray"]
+        for tray in with_ids(unit.get("tray")):
+            if "tray_type" in tray or set(tray) <= {"id", "state"}:
+                trays[str(tray["id"])] = tray  # a full tray, or an emptied one
+            else:
+                trays.setdefault(str(tray["id"]), {}).update(tray)
+
+
+def with_ids(items):
+    return [item for item in items or [] if isinstance(item, dict) and "id" in item]
+
+
+def parse_tray(tray, occupied=None):
+    """`occupied` says whether the AMS feels a spool in the slot, or None if it doesn't say."""
+    kind = str(tray.get("tray_type") or "").strip()
+    if occupied is False or not kind:
+        # A spool without a tag that nobody has set on the printer yet
+        return {"loaded": False, "present": bool(occupied) and len(tray) > 1}
+    tag = spool_sync.clean_tag(tray.get("tray_uuid"))
+    hexes = hex_colors(tray.get("cols") or [tray.get("tray_color")])
+    line = str(tray.get("tray_sub_brands") or "").strip() or kind
+    known = find_color(tray.get("tray_info_idx"), str(tray.get("tray_id_name") or ""), line, hexes)
+    total = number(tray.get("tray_weight")) or None
+    return {
+        "loaded": True,
+        "rfid": tag,
+        "type": kind,
+        "line": known["line"] if known and tag else line,
+        "color": known["name"] if known and tag else "",
+        "hex": hexes,
+        "clear": str(tray.get("tray_color") or "")[6:8].upper() not in ("", "FF"),
+        "total": total,
+        "left": grams_left(tray, total) if tag else None,
+    }
+
+
+def grams_left(tray, total):
+    grams, percent = number(tray.get("remain_g"), -1), number(tray.get("remain"), -1)
+    if grams >= 0:
+        return grams
+    if 0 <= percent <= 100 and total:
+        return round(total * percent / 100)
+    return None
+
+
+def is_occupied(bits, unit, tray):
+    """Reads one slot from the AMS's bit field: four bits to a unit, then one for each AMS HT."""
+    if bits is None or not unit.isdigit() or not tray.isdigit():
+        return None
+    unit, tray = int(unit), int(tray)
+    if unit < 4:
+        bit = unit * 4 + tray
+    elif unit >= FIRST_AMS_HT:
+        bit = 16 + unit - FIRST_AMS_HT + tray
+    else:
+        return None
+    return bool(bits >> bit & 1)
+
+
+def explain(error, ip):
+    """What to tell the owner about a failed connection."""
+    if isinstance(error, ConnectionRefusedError):
+        return f"Something answered at {ip}, but not a printer. Check the IP address on the printer's screen."
+    if isinstance(error, OSError) and not isinstance(error, (ConnectionError, ssl.SSLError)):
+        return f"No answer from the printer at {ip}. It may be off, or its IP address may have changed."
+    return str(error) or type(error).__name__
+
+
+class Printer(threading.Thread):
+    """Keeps a connection open and passes on what the printer says."""
+
+    def __init__(self, folder, library, projects, care):
+        super().__init__(daemon=True)
+        self.settings_file = folder / "printer.json"
+        self.library, self.projects, self.care = library, projects, care
+        self.lock = threading.Lock()  # for `state`
+        self.state = {}
+        self.serial = ""
+        self.status, self.error, self.last_report = "off", "", 0
+
+    # ── staying connected ──
+
+    def run(self):
+        while True:
+            try:
+                settings = read_json(self.settings_file)
+            except ValueError:
+                settings = None
+            if not settings:
+                self.status = "off"
+                time.sleep(3)
+                continue
+            changed = self.changed_at()
+            self.wait_for_change(changed, self.follow(settings))
+
+    def changed_at(self):
+        """When connect.sh last wrote the settings, or None if they're gone."""
+        try:
+            return self.settings_file.stat().st_mtime
+        except FileNotFoundError:
+            return None
+
+    def wait_for_change(self, changed, seconds):
+        end = time.time() + seconds
+        while time.time() < end and self.changed_at() == changed:
+            time.sleep(1)
+
+    def follow(self, settings):
+        """Listens until the connection ends. Returns how many seconds to wait before trying again."""
+        if self.status != "online":
+            self.status = "connecting"
+        try:
+            self.listen(settings)
+            return 0
+        except Refused as error:
+            self.status, self.error = "error", str(error)
+            return 300
+        except (OSError, ValueError) as error:
+            self.status, self.error = "offline", explain(error, settings["ip"])
+            return 15
+        except Exception as error:  # a firmware change must not stop the page
+            log("printer:", repr(error))
+            self.status = "error"
+            self.error = f"Couldn't understand the printer's report ({type(error).__name__})"
+            return 60
+
+    def listen(self, settings):
+        self.serial = str(settings["serial"])
+        changed = self.changed_at()
+        connection = PrinterConnection(settings["ip"], settings["serial"], settings["code"], settings.get("pin"))
+        try:
+            if not settings.get("pin"):
+                write_json(self.settings_file, settings | {"pin": connection.fingerprint}, 0o600)
+                changed = self.changed_at()
+            connection.socket.settimeout(READ_TIMEOUT)
+            with self.lock:
+                self.state = {}
+            quiet, pinged, asked = 0, time.time(), time.time()
+            while self.changed_at() == changed:
+                report = None
+                try:
+                    report = connection.next_report()
+                    quiet = 0
+                except TimeoutError:
+                    quiet += 1
+                    if quiet > QUIET_READS:
+                        raise ConnectionError("The printer stopped responding") from None
+                if time.time() - pinged > PING_EVERY:
+                    connection.ping()
+                    pinged = time.time()
+                if time.time() - asked > FULL_STATUS_EVERY:
+                    connection.request_status()
+                    asked = time.time()
+                if report and isinstance(report.get("print"), dict):
+                    self.receive(report["print"])
+        finally:
+            connection.close()
+
+    def receive(self, report):
+        with self.lock:
+            merge_report(self.state, report)
+            self.last_report = time.time()
+        self.care.record_counters(report.get("care"))
+        self.status, self.error = "online", ""
+        if not {"ams", "gcode_state", "subtask_name"} & set(report):
+            return
+        trays = self.trays()
+        if "ams" in report:
+            spool_sync.from_printer(self.library, trays)
+        with self.lock:
+            job = {k: self.state.get(k) for k in ("gcode_state", "subtask_name", "subtask_id", "task_id")}
+        self.projects.prints.track(job, self.weights(trays))
+
+    def weights(self, trays):
+        """{spool id: grams left} for the tagged spools now loaded."""
+        weights = {}
+        with self.library.lock:
+            for tray in trays.values():
+                spool = self.library.find_by("rfid", tray.get("rfid"))
+                if spool and tray["left"] is not None:
+                    weights[spool["id"]] = tray["left"]
+        return weights
+
+    # ── what the page shows ──
+
+    def trays(self):
+        """{"<unit>-<tray>": tray}, counted from 0 like the printer does."""
+        with self.lock:
+            ams = self.state.get("ams") or {}
+            try:
+                bits = int(str(ams.get("tray_exist_bits")), 16)
+            except ValueError:
+                bits = None
+            return {
+                f"{unit_id}-{tray_id}": parse_tray(tray, is_occupied(bits, unit_id, tray_id))
+                for unit_id, unit in (ams.get("ams") or {}).items()
+                for tray_id, tray in unit["tray"].items()
+            }
+
+    def view(self):
+        if self.status == "off":
+            return {"status": "off"}
+        trays = self.trays()
+        with self.lock:
+            state = self.state
+            units = (state.get("ams") or {}).get("ams") or {}
+            in_order = sorted(units.items(), key=lambda item: number(item[0], 0))
+            return {
+                "status": self.status,
+                "error": self.error,
+                "last": self.last_report,
+                "units": [view_unit(unit_id, unit, trays) for unit_id, unit in in_order],
+                "job": view_job(state),
+                "nozzle": view_nozzle(state),
+                "live": maintenance.live_readings(state) if self.status == "online" else {},
+            }
+
+    def care_view(self, parts):
+        with self.lock:
+            codes = maintenance.health_codes(self.state) if self.status == "online" else []
+        return self.care.view(self.projects.prints.copy(), self.serial, codes, parts)
+
+
+def view_unit(unit_id, unit, trays):
+    index = int(number(unit_id, 0))
+    if index >= FIRST_AMS_HT:
+        name = "AMS HT"
+    else:
+        name = f"AMS {index + 1}" if index else "AMS"
+    slots = []
+    for tray_id in sorted(unit["tray"], key=lambda t: number(t, 0)):
+        slot = f"{unit_id}-{tray_id}"
+        slots.append(trays[slot] | {"id": slot, "n": int(number(tray_id, 0)) + 1})
+    return {
+        "id": unit_id,
+        "name": name,
+        "humidity": number(unit.get("humidity_raw")) or None,
+        "temp": number(unit.get("temp")) or None,
+        "drying": int(number(unit.get("dry_time"), 0)),
+        "slots": slots,
+    }
+
+
+def view_job(state):
+    stage = str(state.get("gcode_state") or "").upper()
+    if stage not in PRINTING:
+        return None
+    return {
+        "name": str(state.get("subtask_name") or "").strip(),
+        "pct": number(state.get("mc_percent"), 0),
+        "mins": number(state.get("mc_remaining_time")),
+        "paused": stage == "PAUSE",
+        "preparing": stage in ("PREPARE", "SLICING"),
+        "layer": int(number(state.get("layer_num"), 0)),
+        "layers": int(number(state.get("total_layer_num"), 0)),
+    }
+
+
+def view_nozzle(state):
+    size = number(state.get("nozzle_diameter"))
+    if not size or not 0.1 <= size <= 2:
+        return None
+    kind = str(state.get("nozzle_type") or "").lower()
+    return {
+        "size": f"{size:g}",
+        "made": next((material for word, material in NOZZLES.items() if word in kind), ""),
+    }

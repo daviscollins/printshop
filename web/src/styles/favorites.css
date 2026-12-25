@@ -1,0 +1,181 @@
+/* ───── favorites: the ones worth printing again ───── */
+.bm {
+  flex: none;
+  border: 0;
+  background: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #6b7686;
+}
+
+.bm:hover {
+  background: #0000000d;
+}
+
+.bm svg {
+  width: 17px;
+  height: 22px;
+  overflow: visible;
+}
+
+.bm path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  transition: fill 0.15s;
+}
+
+.bm[aria-pressed="true"] path {
+  fill: #f2b92f;
+  stroke: #b98510;
+}
+
+.bm.pop svg {
+  animation: bmp 0.45s var(--spring);
+}
+
+@keyframes bmp {
+  from {
+    transform: translateY(-7px) scaleY(1.25);
+  }
+}
+
+.btn.bmw {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bmw svg {
+  width: 11px;
+  height: 14px;
+  overflow: visible;
+}
+
+.bmw path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.bmw[aria-pressed="true"] path {
+  fill: #f2b92f;
+  stroke: #b98510;
+}
+
+.rib {
+  position: absolute;
+  top: -3px;
+  right: 20px;
+  width: 17px;
+  height: 27px;
+  background: linear-gradient(#ffd257, #eeb42c);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ver .rib {
+  position: static;
+  flex: none;
+  width: 11px;
+  height: 17px;
+}
+
+.dw .rib {
+  right: 18px;
+  top: 0;
+}
+
+.gts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 11px;
+  margin-top: 10px;
+}
+
+.gt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  border: 0;
+  border-radius: 12px;
+  padding: 9px 46px 9px 9px;
+  min-width: 0;
+  color: #1f2731;
+  background: linear-gradient(#fff, #e9edf2);
+  box-shadow:
+    0 1px 3px var(--drop),
+    inset 0 1px 0 #fff;
+  transition: transform 0.2s var(--spring);
+}
+
+.gt:hover {
+  transform: translateY(-2px);
+}
+
+.gt .mat {
+  width: 62px;
+  height: 62px;
+}
+
+.gt > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.gt b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 700 16px/1.22 var(--din);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.gt small {
+  display: block;
+  color: #4f5a69;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row .nm {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  display: block;
+  font: inherit;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.row .nm:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-guest] :is(.bm, .bmw) {
+  display: none !important;
+}
+
+.one .pg {
+  grid-template-columns: 1fr;
+}
+
+.phb {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none !important;
+}

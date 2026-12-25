@@ -1,0 +1,462 @@
+/* ───── iPhone Duo, and anything else that folds ─────
+     data-pose is set by the fold script: book = two pages side by side, laptop = one above the other.
+     data-fold=seg means the browser reported the real fold, so env() has the exact page sizes. */
+.wrap {
+  padding-left: max(var(--gut, 44px), env(safe-area-inset-left));
+  padding-right: max(var(--gut, 44px), var(--sr, 0px));
+}
+
+.wall {
+  padding-bottom: max(60px, calc(env(safe-area-inset-bottom) + 24px));
+}
+
+html[data-pose] {
+  height: 100%;
+  overflow: hidden;
+  --a: 50%;
+  --b: 50%;
+  --g: 0px;
+  --gut: 20px;
+}
+
+html[data-pose="book"][data-fold="seg"] {
+  --a: env(viewport-segment-width 0 0, 50%);
+  --b: env(viewport-segment-width 1 0, 50%);
+  --g: calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px));
+}
+
+html[data-pose="laptop"][data-fold="seg"] {
+  --a: env(viewport-segment-height 0 0, 50%);
+  --b: env(viewport-segment-height 0 1, 50%);
+  --g: calc(env(viewport-segment-top 0 1, 0px) - env(viewport-segment-bottom 0 0, 0px));
+}
+
+html[data-pose] body {
+  height: 100dvh;
+  display: grid;
+  overflow: hidden;
+  background: #0b0a0a;
+}
+
+html[data-pose] .edge {
+  display: none;
+}
+
+html[data-pose] :is(.desk, .wall) {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  min-width: 0;
+  scrollbar-width: none;
+}
+
+html[data-pose] .wall {
+  padding-top: 18px;
+}
+
+/* book: the desk is the left page, the shelves are the right one */
+html[data-pose="book"] body {
+  grid-template: 100% / var(--a) var(--b);
+  column-gap: var(--g);
+}
+
+html[data-pose="book"] .wall {
+  box-shadow: inset 26px 0 26px -22px #0009;
+}
+
+html[data-pose="book"] .desk::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 26px;
+  background: linear-gradient(90deg, #0000, #000a);
+  pointer-events: none;
+}
+
+/* laptop: like the real room. The shelves stand up at the back and the desk lies flat in front. */
+html[data-pose="laptop"] body {
+  grid-template: var(--a) var(--b) / 100%;
+  row-gap: var(--g);
+}
+
+html[data-pose="laptop"] .wall {
+  order: 0;
+  box-shadow: inset 0 -24px 22px -18px #0008;
+}
+
+html[data-pose="laptop"] .desk {
+  order: 1;
+}
+
+html[data-pose="book"] .desk {
+  padding: 50px 0 34px;
+}
+
+html[data-pose="laptop"] .desk {
+  padding: 48px 0 30px;
+}
+
+html[data-pose] header {
+  margin-bottom: 12px;
+  min-height: 0;
+  padding-top: 4px;
+  gap: 10px;
+}
+
+html[data-pose] header h1 {
+  font-size: 28px;
+}
+
+html[data-pose] header .sum {
+  font-size: 13px;
+  margin-top: 3px;
+}
+
+html[data-pose] .hb {
+  flex-direction: row;
+  gap: 9px;
+}
+
+html[data-pose] .key {
+  padding: 8px 12px 9px;
+  font-size: 14px;
+}
+
+html[data-pose] .bench {
+  gap: 16px 24px;
+}
+
+html[data-pose] .bays {
+  padding: 9px 9px 8px;
+}
+
+html[data-pose] .bay {
+  height: 82px;
+}
+
+html[data-pose] .face {
+  padding: 7px 7px 3px;
+}
+
+html[data-pose] .led {
+  padding-block: 6px 7px;
+}
+
+html[data-pose] .tag {
+  font-size: 12.5px;
+}
+
+html[data-pose="book"] .ams:not(.one) {
+  flex: 1 1 100%;
+}
+
+html[data-pose] .gauge {
+  display: grid;
+  gap: 0;
+}
+
+html[data-pose] .tapew {
+  margin-bottom: 9px;
+}
+
+html[data-pose] .tape {
+  padding: 6px 20px 7px;
+}
+
+html[data-pose] .cal {
+  height: 120px;
+  margin-top: -14px;
+}
+
+html[data-pose="laptop"] {
+  --gut: 30px;
+}
+
+html[data-pose="laptop"] .bench {
+  flex-wrap: nowrap;
+}
+
+html[data-pose="laptop"] .ams:not(.one) {
+  flex: 0 1 57%;
+}
+
+html[data-pose="laptop"] .gauge {
+  flex: 1 1 40%;
+}
+
+html[data-pose="laptop"] .cal {
+  --w: 92px;
+  height: 112px;
+}
+
+html[data-pose] .item {
+  width: 33.333%;
+}
+
+html[data-pose] #lib {
+  gap: 22px 0;
+}
+
+html[data-pose] .shelf {
+  max-width: 100%;
+}
+
+html[data-pose] .rack {
+  width: calc(var(--a) - 40px);
+  max-width: 100%;
+}
+
+html[data-pose="laptop"] .rack {
+  width: calc(100vw - 60px);
+}
+
+html[data-pose="laptop"] .item {
+  width: 20%;
+}
+
+html[data-pose="book"] .rack {
+  width: calc(50vw - 40px);
+}
+
+html[data-pose] .cart {
+  gap: 0 20px;
+  margin-top: 16px;
+}
+
+html[data-pose="book"] .cart {
+  grid-template-columns: 1fr;
+}
+
+html[data-pose="laptop"] .cart {
+  grid-template-columns: 1fr 1fr;
+}
+
+html[data-pose] .chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 9px calc(var(--gut) * -1) 0;
+  padding: 3px var(--gut) 5px;
+}
+
+html[data-pose] .chips > * {
+  flex: none;
+}
+
+html[data-pose] #lib {
+  margin-top: 16px;
+}
+
+html[data-pose="book"] #panel-filament .tools {
+  gap: 10px;
+}
+
+html[data-pose="book"] #panel-filament .tools input[type="search"] {
+  flex: 1 1 100%;
+}
+
+html[data-pose="book"] #panel-filament .tools select {
+  flex: 1;
+  min-width: 0;
+}
+
+html[data-pose] .tabs {
+  margin-bottom: 14px;
+  display: grid;
+}
+
+/* cards open on the page you're not tapping, so nothing sits on the fold and the shelf stays in reach */
+html[data-pose] dialog,
+html[data-pose] dialog.wide {
+  position: fixed;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  height: fit-content;
+  z-index: 9;
+}
+
+html[data-pose] dialog::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+
+html[data-pose="book"] dialog[open] {
+  inset: 8px calc(100% - var(--a) + 8px) 8px 8px;
+  max-height: calc(100dvh - 16px);
+}
+
+html[data-pose="laptop"] dialog[open] {
+  inset: calc(var(--a) + var(--g) + 8px) 8px 8px 8px;
+  max-height: calc(100dvh - var(--a) - var(--g) - 16px);
+}
+
+html[data-pose="book"] #toast {
+  left: calc(var(--a) + var(--g) + var(--b) / 2);
+  max-width: calc(var(--b) - 30px);
+}
+
+/* closed, held upright: a short screen, so the desk gets out of the way sooner */
+@media (max-width: 620px) and (max-height: 640px) {
+  .desk {
+    padding: 46px 0 24px;
+  }
+  header {
+    margin-bottom: 12px;
+    padding-top: 4px;
+    min-height: 0;
+  }
+  header h1 {
+    font-size: 27px;
+  }
+  header .sum {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  .hb {
+    gap: 9px;
+  }
+  .key {
+    padding: 6px 11px 7px;
+    font-size: 13.5px;
+  }
+  .bay {
+    height: 62px;
+  }
+  .bench {
+    gap: 14px;
+  }
+  .face {
+    padding-top: 6px;
+  }
+  .led {
+    padding-block: 5px 6px;
+  }
+  .tapew {
+    margin-bottom: 4px;
+  }
+  .tape {
+    padding: 6px 19px 7px;
+  }
+  .cal {
+    height: 104px;
+    margin-top: -16px;
+  }
+  .edge {
+    height: 14px;
+  }
+  .wall {
+    padding-top: 20px;
+  }
+}
+
+/* closed, held sideways */
+@media (max-height: 430px) and (max-width: 899px) {
+  .desk {
+    padding: 40px 0 18px;
+  }
+  header {
+    margin-bottom: 8px;
+    min-height: 0;
+    padding-top: 2px;
+    align-items: center;
+  }
+  header .sum {
+    font-size: 13px;
+    margin-top: 0;
+  }
+  .key {
+    padding: 6px 11px 7px;
+    font-size: 13.5px;
+  }
+  header h1 {
+    font-size: 25px;
+  }
+  .hb {
+    flex-direction: row;
+  }
+  .bench {
+    flex-wrap: nowrap;
+    gap: 18px;
+  }
+  .ams:not(.one) {
+    flex: 0 0 56%;
+    margin: 0;
+  }
+  .gauge {
+    flex: 1 1 0;
+  }
+  .bay {
+    height: 50px;
+  }
+  .tag span:not(.g, .o) {
+    display: none;
+  }
+  .tag {
+    font-size: 12px;
+  }
+  .face {
+    padding-block: 5px 2px;
+  }
+  .cal {
+    --w: 88px;
+    height: 104px;
+    margin-top: -18px;
+  }
+  .tapew {
+    margin-bottom: 0;
+  }
+  .tape {
+    padding: 5px 16px 6px;
+  }
+  .tape b {
+    font-size: 13px;
+  }
+  .edge {
+    height: 12px;
+  }
+}
+
+/* open flat, upright */
+@media (min-width: 621px) and (max-width: 760px) {
+  html:not([data-pose]) .wrap {
+    --gut: 30px;
+  }
+  html:not([data-pose]) .ams:not(.one) {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  html:not([data-pose]) .bay {
+    height: 104px;
+  }
+  html:not([data-pose]) .gauge {
+    max-width: none;
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+  html:not([data-pose]) .tapew {
+    margin: 0;
+    flex: 0 1 auto;
+  }
+  html:not([data-pose]) .cal {
+    flex: 1 1 300px;
+  }
+  html:not([data-pose]) .cart {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 22px;
+  }
+  html:not([data-pose]) .item {
+    width: calc((100vw - 60px) / 5);
+  }
+  html:not([data-pose]) #lib {
+    gap: 28px 0;
+  }
+  html:not([data-pose]) .rack {
+    max-width: calc(100vw - 60px);
+  }
+}

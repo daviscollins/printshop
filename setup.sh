@@ -1,0 +1,82 @@
+#!/bin/bash
+# Installs or updates printshop. Safe to run again; the library in data/ is never touched.
+# To open it from anywhere, with a passkey, give it a web address once: PUBLIC_HOST=printshop.example.com ./setup.sh
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.orbstack/bin:$PATH"
+DIR="$(cd "$(dirname "$0")" && pwd)"; cd "$DIR"
+CADDYFILE="${CADDYFILE:-/opt/homebrew/etc/Caddyfile}"
+command -v docker >/dev/null || { echo "Docker isn't available. Open OrbStack, then run this again."; exit 1; }
+docker info >/dev/null 2>&1 || { echo "OrbStack isn't running. Open it, then run this again."; exit 1; }
+
+echo "1. Container"
+mkdir -p data/no-prints && chmod 700 data
+PRINTS="${PRINTS:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/3D Prints}"; ON=1
+[ -d "$PRINTS" ] || { ON=0; PRINTS="$DIR/data/no-prints"; echo "   no \"3D Prints\" folder in iCloud Drive, so projects are off"; }
+TZV="$(readlink /etc/localtime 2>/dev/null | sed 's|.*zoneinfo/||')"
+# The web address is kept from last time unless a new one is given
+PUBLIC_HOST="${PUBLIC_HOST-$(sed -n 's/^PUBLIC_HOST=//p' .env 2>/dev/null || true)}"
+[[ "$PUBLIC_HOST" =~ ^[A-Za-z0-9.-]*$ ]] || { echo "PUBLIC_HOST should be just a name, like printshop.example.com"; exit 1; }
+printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\n' "$(id -u)" "$(id -g)" "${TZV:-UTC}" "$ON" "$PRINTS" "$PUBLIC_HOST" > .env
+if ! docker image inspect printshop:local >/dev/null 2>&1; then echo "   building it, which takes a minute or two the first time"; fi
+docker compose build --quiet
+docker compose up -d --force-recreate
+ok=""; for _ in $(seq 30); do curl -sf -m 2 http://127.0.0.1:8098/api/ping >/dev/null && { ok=1; break; }; sleep 1; done
+[ -n "$ok" ] || { echo "   It didn't start. Last log lines:"; docker compose logs --tail 20; exit 1; }
+echo "   running"
+
+if [ "$(uname)" = Darwin ]; then
+  echo "2. Caddy (web addresses)"
+  add_site() {   # $1 = text that shows it's already there, $2 = the block, $3 = name to print
+    if grep -qF "$1" "$CADDYFILE"; then echo "   $3: already there"; return; fi
+    BK="$CADDYFILE.bak-printshop-$(date +%Y%m%d-%H%M%S)-$RANDOM"; cp "$CADDYFILE" "$BK"
+    printf "$2" >> "$CADDYFILE"
+    if caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1 && caddy reload --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1; then
+      echo "   $3: added (backup: $BK)"
+    else
+      cp "$BK" "$CADDYFILE"; echo "   $3: Caddy rejected the change, so your Caddyfile was put back"
+    fi
+  }
+  add_site 'http://printshop.local' '\nhttp://printshop.local {\n\t@outside not remote_ip private_ranges\n\tabort @outside\n\treverse_proxy 127.0.0.1:8098\n}\n' printshop.local
+  # From anywhere, with a passkey. The mark tells printshop to ask for one; Caddy overwrites it, so it can't be faked.
+  if [ -n "$PUBLIC_HOST" ]; then
+    add_site "$PUBLIC_HOST" "\n$PUBLIC_HOST {\n\theader Strict-Transport-Security max-age=31536000\n\treverse_proxy 127.0.0.1:8098 {\n\t\theader_up X-Printshop-Public 1\n\t}\n}\n" "$PUBLIC_HOST"
+  fi
+
+  echo "3. Name on this Mac"
+  if grep -qE '^[^#]*[[:space:]]printshop\.local([[:space:]]|$)' /etc/hosts; then echo "   already there"; else
+    echo "   needs your Mac password to add one line to /etc/hosts"
+    echo "127.0.0.1 printshop.local" | sudo tee -a /etc/hosts >/dev/null
+    sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder 2>/dev/null || true
+  fi
+
+  echo "4. Name for your laptop and phone"
+  L=local.printshop-bonjour; P="$HOME/Library/LaunchAgents/$L.plist"; mkdir -p "$HOME/Library/LaunchAgents"
+  for old in "$HOME"/Library/LaunchAgents/*.printshop-bonjour.plist; do   # from before it had this name
+    [ -f "$old" ] && [ "$old" != "$P" ] || continue
+    launchctl bootout "gui/$(id -u)/$(basename "$old" .plist)" 2>/dev/null || true; rm "$old"
+  done
+  cat > "$P" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$L</string>
+  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$DIR/bonjour.sh</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+</dict></plist>
+PL
+  launchctl bootout "gui/$(id -u)/$L" 2>/dev/null || true
+  for _ in 1 2 3 4 5; do launchctl bootstrap "gui/$(id -u)" "$P" 2>/dev/null && break; sleep 1; done
+  launchctl print "gui/$(id -u)/$L" >/dev/null 2>&1 && echo "   on" || echo "   couldn't start it; the page still works on this Mac"
+fi
+
+if [ ! -f data/printer.json ] && [ ! -f data/bambu.json ] && [ -t 0 ]; then ./connect.sh || true; fi
+if [ "$ON" = 1 ]; then
+  echo "5. 3D Prints folder"
+  docker compose exec -T printshop python -c "import os; print('   connected,', sum(1 for e in os.scandir('/prints') if e.is_dir() and e.name[0] != '.'), 'projects')" 2>/dev/null \
+    || echo "   macOS is blocking it. In System Settings > Privacy & Security > Files & Folders, turn on iCloud Drive for OrbStack, then run this again."
+fi
+echo; echo "Done."
+if [ -z "$PUBLIC_HOST" ]; then echo "Open http://printshop.local"
+elif ! grep -q '"public"' data/auth.json 2>/dev/null && [ -t 0 ]; then echo "Next, set up sign-in for https://$PUBLIC_HOST:"; ./passkey.sh
+else echo "Open https://$PUBLIC_HOST (printshop.local sends you there)"; fi

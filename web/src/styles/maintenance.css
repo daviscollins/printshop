@@ -1,0 +1,315 @@
+/* ───── hour meter and maintenance clipboard, on the wall by the printer ───── */
+.gear {
+  position: relative;
+  container: gear/inline-size;
+}
+
+.svc {
+  display: grid;
+  grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin: -8px 0 32px;
+}
+
+.svc h3 {
+  margin: 0;
+}
+
+.mtr {
+  padding: 15px 15px 12px;
+  border-radius: 14px;
+  color: #e8edf2;
+  background: linear-gradient(#3d444d, #262b32);
+  box-shadow:
+    inset 0 1px 0 #ffffff40,
+    inset 0 0 0 1px #0004,
+    0 1px 2px #0005,
+    0 9px 16px -6px var(--drop);
+}
+
+.odo {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 7px;
+  background: #0b0d10;
+  box-shadow:
+    inset 0 2px 5px #000,
+    0 1px 0 #ffffff2b;
+}
+
+.odo span {
+  flex: 1;
+  max-width: 34px;
+  text-align: center;
+  font: 700 26px/40px var(--din);
+  font-variant-numeric: tabular-nums;
+  color: #f5f3ec;
+  border-radius: 3px;
+  background: linear-gradient(#0a0a0b, #34373b 32%, #3c4045 50%, #2b2e32 70%, #070708);
+}
+
+.odo .z {
+  color: #8b9097;
+}
+
+.odo .t {
+  position: relative;
+  margin-left: 7px;
+}
+
+.odo .t::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  bottom: 7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f5f3ec;
+}
+
+.odo .t {
+  color: #1b1d20;
+  background: linear-gradient(#77797b, #f1f1ee 34%, #fff 50%, #dcdcd8 70%, #66686a);
+}
+
+.mtr h3 {
+  margin-top: 7px;
+  text-align: center;
+  font: 600 13px var(--din);
+  color: #b9c3cd;
+}
+
+.mtr dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 12px;
+  margin: 12px 0 0;
+}
+
+.mtr dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.mtr dd {
+  margin: 0;
+  font: 700 17px/1.15 var(--din);
+}
+
+.mtr dt {
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: #b9c3cd;
+}
+
+.tmp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid #ffffff1f;
+  font-size: 12.5px;
+  color: #b9c3cd;
+}
+
+.tmp:empty {
+  display: none;
+}
+
+.tmp b {
+  color: #e8edf2;
+  font-weight: 650;
+}
+
+.mtr p {
+  margin: 9px 0 0;
+  font-size: 12.5px;
+  color: #a3aeba;
+}
+
+.clip {
+  position: relative;
+  padding: 27px 14px 11px;
+  border-radius: 5px;
+  color: #1f2731;
+  background: linear-gradient(#fff, #f2f4f6);
+  box-shadow:
+    0 0 0 7px #59636f,
+    0 0 0 8px #0003,
+    0 12px 18px -2px var(--drop);
+  margin: 7px 8px 0;
+}
+
+.clip::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -15px;
+  width: 96px;
+  height: 27px;
+  translate: -50%;
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(#f3f5f7, #aab2bb 45%, #77818c);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 2px 4px #0006;
+}
+
+.clip h3 {
+  font: 700 17px var(--din);
+}
+
+.clip h4 {
+  margin: 7px 0 0;
+  font: 600 12.5px var(--din);
+  color: #5a6675;
+}
+
+.clip ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.clip li {
+  border-top: 1px solid #dfe4e9;
+}
+
+.clip h4 + ul li:first-child {
+  border-top: 0;
+}
+
+.clip li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 5px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.clip li button:hover {
+  background: #0f5f6912;
+}
+
+.clip li span {
+  flex: 1;
+  min-width: 0;
+}
+
+.clip li b {
+  flex: none;
+  font-weight: 500;
+  font-size: 13px;
+  color: #55606d;
+}
+
+.clip li i {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  border: 1.6px solid #7c8794;
+  background: #fff;
+}
+
+.clip .due i {
+  border-color: #b9400f;
+  background: #ffe6d8;
+}
+
+.clip .due b {
+  color: #a5380c;
+  font-weight: 700;
+}
+
+.clip .soon b {
+  color: #7a5a00;
+  font-weight: 650;
+}
+
+.hms {
+  margin: 5px 0 0;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #fff0c9;
+  color: #5b4300;
+  font-size: 13px;
+}
+
+html[data-lamp="off"] .clip {
+  background: linear-gradient(#d3dae2, #c3ccd6);
+}
+
+@container gear (min-width:840px) {
+  .solo .svc {
+    z-index: 1;
+    position: absolute;
+    left: 366px;
+    right: 6px;
+    top: 22px;
+    margin: 0;
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 15px;
+  }
+  .solo .stand.pl {
+    display: none;
+  }
+  .solo .clip li button {
+    font-size: 13.5px;
+    gap: 7px;
+    padding-inline: 3px;
+  }
+  .solo .mtr {
+    padding-inline: 12px;
+  }
+}
+
+@container gear (min-width:1060px) {
+  .solo .svc {
+    right: 126px;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 26px;
+  }
+  .solo .clip li button {
+    font-size: 14px;
+    gap: 10px;
+    padding-inline: 5px;
+  }
+  .solo .stand.pl {
+    display: grid;
+  }
+}
+
+@container gear (max-width:520px) {
+  .svc {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .clip li button {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .mtr dl {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.dbtn[aria-pressed="true"] {
+  color: #0c5a63;
+  box-shadow: inset 0 0 0 2px var(--teal);
+}

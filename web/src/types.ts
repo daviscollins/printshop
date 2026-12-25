@@ -1,0 +1,289 @@
+// The shape of what the server sends. Keep in step with app/printshop: state.py, Printer.view() in printer.py,
+// Maintenance.view() in maintenance.py, and project_view.py.
+
+export type PartKind = "gear" | "plate" | "nozzle" | "care" | "other";
+export type Surface = "" | "smooth" | "textured" | "holographic";
+
+/** Anything that isn't filament: the printer, AMS units, plates, hotends and spares. */
+export interface Part {
+  id: string;
+  kind: PartKind;
+  name: string;
+  detail: string;
+  size: string;
+  material: string;
+  surface: Surface;
+  finish: string;
+  qty: number;
+  low: number | null;
+  state: "here" | "ordered";
+  on: boolean;
+  place: string;
+  link: string;
+  price: number | null;
+  note: string;
+}
+
+/** How a filament looks. */
+export interface Look {
+  /** More than one for multicolor filament. */
+  hex: string[];
+  /** The material as Bambu names it, like "PETG Basic". */
+  line: string;
+  clear?: boolean;
+}
+
+export type SpoolState = "ordered" | "sealed" | "open" | "finished";
+
+export interface Spool extends Look {
+  id: string;
+  brand: string;
+  type: string;
+  color: string;
+  /** Grams of filament left, of a full spool, and of the empty spool itself. */
+  left: number;
+  total: number;
+  tare: number | null;
+  state: SpoolState;
+  place: string;
+  price: number | null;
+  link: string;
+  /** Dates like 2026-12-25, or "". */
+  opened: string;
+  dried: string;
+  note: string;
+  /** The AMS slot it's in, or "". */
+  loaded: string;
+  /** Has a Bambu tag. */
+  tagged: boolean;
+  in_bambu: boolean;
+}
+
+export interface CatalogColor extends Look {
+  name: string;
+  sku: string;
+}
+
+interface SlotBase {
+  id: string;
+  n: number;
+  label: string;
+  /** The library spool that's in it. */
+  spool: string | null;
+  tagged: boolean;
+}
+
+interface EmptySlot extends SlotBase {
+  loaded: false;
+  /** There's a spool in it, but it isn't set on the printer. */
+  present: boolean;
+}
+
+export interface LoadedSlot extends SlotBase, Look {
+  loaded: true;
+  type: string;
+}
+
+export type Slot = EmptySlot | LoadedSlot;
+
+export interface AmsUnit {
+  id: string;
+  name: string;
+  humidity: number | null;
+  temp: number | null;
+  drying: number;
+  slots: Slot[];
+}
+
+export interface Job {
+  name: string;
+  pct: number;
+  mins: number | null;
+  paused: boolean;
+  preparing: boolean;
+  layer: number;
+  layers: number;
+}
+
+/** When the status is "off", nothing else is sent. */
+export interface Printer {
+  status: "off" | "connecting" | "online" | "offline" | (string & {});
+  error?: string;
+  units?: AmsUnit[];
+  job?: Job | null;
+  nozzle?: { size: string; made: string } | null;
+  live?: { nozzle?: number; bed?: number; chamber?: number; wifi?: number };
+}
+
+export interface CareTask {
+  id: string;
+  name: string;
+  must: boolean;
+  how: string;
+  every: string;
+  /** Seconds since 1970, or 0 if it was never logged. */
+  last: number;
+  from: number;
+  left: number;
+  unit: "days" | "prints";
+  count?: number;
+  says?: boolean;
+  have: string[];
+}
+
+export interface Care {
+  hours: number;
+  prints: number;
+  good: number;
+  kg: number;
+  meters: number;
+  month: number;
+  longest: { mins: number; name: string } | null;
+  since: number | null;
+  account: boolean;
+  tasks: CareTask[];
+  /** Notices the printer is showing. */
+  codes: unknown[];
+}
+
+export interface State {
+  rev: number;
+  low: number;
+  site: string;
+  spools: Spool[];
+  parts: Part[];
+  printer: Printer;
+  care: Care | null;
+  cloud: Cloud;
+}
+
+/** The sync with Bambu's Filament Manager. */
+export interface Cloud {
+  status: "off" | "syncing" | "ok" | (string & {});
+  error: string;
+  last: number;
+  count: number | null;
+}
+
+// ── Projects ──
+
+export type ProjectStatus = "idea" | "active" | "done" | "paused";
+export type PrintRating = "" | "good" | "ok" | "failed";
+
+/** One print of a file. Times are in seconds since 1970. */
+export interface PrintRun {
+  id: string;
+  name: string;
+  started: number;
+  /** Nothing while it's still printing. */
+  ended: number | null;
+  result: "finished" | "stopped" | "unknown" | null;
+  /** Grams by spool id. */
+  used: Record<string, number> | null;
+}
+
+export interface FileFilament {
+  line: string;
+  hex: string | null;
+  clear?: boolean;
+  /** The spool in the library that matches. */
+  have: { color: string; left: number; loaded: string; ordered?: boolean; hex?: string[] } | null;
+}
+
+/** A picture, or a still from a video. `small` means the server has a small copy. */
+export interface Shot {
+  path: string;
+  key: string;
+  small: boolean;
+}
+
+export interface ProjectFile {
+  name: string;
+  path: string;
+  size: number;
+  mtime: number;
+  kind: "model" | "picture" | "file";
+  ext: string;
+  /** Only in iCloud, so the server can't read it. */
+  cloud: boolean;
+  /** A fingerprint of what's in it. */
+  sha: string | null;
+  thumb: boolean;
+  plates: number;
+  meta: { title?: string; designer?: string };
+  settings: { layer_height?: string; printer_model?: string };
+  filaments: FileFilament[];
+  /** Earlier copies, newest first. */
+  saves: { sha: string; mtime: number; size: number }[];
+  note: string;
+  result: PrintRating;
+  by: string;
+  favorite: boolean;
+  /** Chosen by hand to show inside the drawer. */
+  drawer: boolean;
+  prints: PrintRun[];
+  shot?: Shot;
+}
+
+/** A model file in a project. */
+export interface Version extends ProjectFile {
+  /** What sets it apart from the part's other versions. */
+  label: string;
+  current: boolean;
+  /** Since the version before: what, was, is. */
+  changes: [what: string, was: string, is: string][];
+}
+
+export interface ProjectPart {
+  name: string;
+  versions: Version[];
+}
+
+export interface Project {
+  /** The folder's name. */
+  id: string;
+  status: ProjectStatus;
+  notes: string;
+  /** Why project.json can't be read, or "". */
+  bad: string;
+  secret: boolean;
+  favorite: boolean;
+  parts: ProjectPart[];
+  /** Everything that isn't a model. */
+  files: ProjectFile[];
+  removed: { name: string; sha: string }[];
+  /** The model that shows inside the drawer. */
+  cover: string | null;
+  /** The picture on the front of the drawer. */
+  photo: Shot | null;
+  /** Any picture, when no model has one. */
+  picture: string | null;
+  mtime: number;
+  /** How many model files. */
+  count: number;
+  printing: boolean;
+  /** When it was last printed, or 0. */
+  printed: number;
+}
+
+export interface ProjectList {
+  rev: string;
+  /** False when the 3D Prints folder isn't connected; nothing else is sent then. */
+  on: boolean;
+  ready: boolean;
+  error: string;
+  projects: Project[];
+  /** Model files that aren't in a project. */
+  loose: ProjectFile[];
+  /** Prints that don't match any file. */
+  prints: PrintRun[];
+  /** How many files are only in iCloud. */
+  cloud: number;
+}
+
+export interface Guest {
+  id: string;
+  name: string;
+  /** When they last signed in, or 0. */
+  seen: number;
+}

@@ -1,0 +1,66 @@
+# printshop
+
+A filament and print library for a Bambu Lab P2S 3D printer. It runs on a Mac mini at home and shows what's on the shelf, what's in the printer, and every project with its versions and prints.
+
+- **Filament.** Every spool and how much is left, kept up to date by the printer and Bambu's Filament Manager. Orders are imported from a screenshot, PDF or email.
+- **Equipment.** Build plates, hotends and spares, plus maintenance that comes due by printing hours.
+- **Projects.** A folder of `.3mf` and `.stl` files, grouped into parts and versions, with what changed between them. Every save is kept, and models open in 3D, layer by layer.
+- **Sign-in.** Passkeys for the owner, and named links for guests, who can look but not change anything.
+
+## How it's built
+
+| | |
+| --- | --- |
+| [`web/`](web) | The page: Svelte 5 and TypeScript, built with Vite. The 3D view is WebGPU, without a 3D library. |
+| [`app/`](app) | The server: Python's standard library, plus `cryptography` to check passkeys. |
+| [`tests/`](tests) | The server's tests. The page's tests are next to the code they test. |
+| [`docker/`](docker), [`compose.yaml`](compose.yaml) | One read-only container without any privileges. |
+
+There's no database and no framework on the server. It has one user, and its data is a few JSON files that are easy to read, back up and fix by hand.
+
+The server watches the printer over the local network (MQTT) and only ever reads from it. The page asks the server for its state every few seconds, and changes go to small JSON endpoints, all listed in `actions_for` in [`web.py`](app/printshop/web.py). What the server sends is described in [`types.ts`](web/src/types.ts).
+
+A few places to start reading:
+
+- [`app/printshop/spool_sync.py`](app/printshop/spool_sync.py) decides which spool is which when the printer, Bambu and the owner each know something different.
+- [`app/printshop/orders.py`](app/printshop/orders.py) turns the text of an order, often misread from a screenshot, into spools and parts.
+- [`web/src/App.svelte`](web/src/App.svelte) puts the page together.
+- [`web/src/viewer/`](web/src/viewer) reads 3MF files in a worker and draws them.
+
+## Working on it
+
+The page needs Node 22.12 or later:
+
+```sh
+cd web
+npm ci
+npm run dev      # http://localhost:5173, with the data of the printshop at PRINTSHOP_API
+npm run check    # types and formatting
+npm test
+npm run build    # writes app/dist, which the server serves right away
+```
+
+The server's tests run in its own image, so there's nothing to install:
+
+```sh
+docker compose build
+docker run --rm -v "$PWD:/src:ro" -w /src printshop:local python -B -m unittest discover tests
+```
+
+### The demo
+
+The same page with made-up data and no server, for any static host. Changes last until the page is reloaded.
+
+```sh
+cd web
+npm run dev:demo     # http://localhost:5173
+npm run build:demo   # writes web/dist-demo
+```
+
+Its data is in [`web/src/demo/`](web/src/demo), and [`web/demo/generate.py`](web/demo/generate.py) draws its models and pictures. To host it on Cloudflare Pages, set the root directory to `web`, the build command to `npm run build:demo` and the output directory to `dist-demo`.
+
+`setup.sh` installs or updates everything on the Mac it runs on. [`PRINTSHOP.md`](PRINTSHOP.md) is the working manual: where data lives, how syncing behaves, and the rules for adding files to a project.
+
+## License
+
+[MIT](LICENSE). The filament color list, [`catalog.json`](app/printshop/catalog.json) and the demo's copy of it, comes from [Bambu Studio](https://github.com/bambulab/BambuStudio)'s source, so it isn't covered by this license.

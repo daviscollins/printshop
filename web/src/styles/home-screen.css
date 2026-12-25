@@ -1,0 +1,372 @@
+/* ───── on the home screen there's no browser bar, so the wood runs up behind the clock ───── */
+html {
+  --st: env(safe-area-inset-top, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+}
+
+html[data-column] {
+  --sr: 84px;
+}
+
+html[data-pose="book"] :is(.desk, dialog),
+html[data-pose="laptop"] {
+  --sr: 0px;
+}
+
+.desk::before {
+  content: "";
+  display: block;
+  height: var(--st);
+}
+
+.lamp {
+  top: var(--st);
+}
+
+html[data-pose="laptop"] .desk {
+  --st: 0px;
+}
+
+html[data-pose] .wall {
+  padding-top: calc(18px + var(--st));
+}
+
+html[data-column] .hb {
+  translate: -9px 0;
+}
+
+html[data-column] .gauge:has(.live3) .live3 {
+  margin-right: 16px;
+}
+
+@container card (max-width:420px) {
+  #pcover > div:not([class]) {
+    padding-top: 24px;
+  }
+}
+
+/* the Duo's home screen app fills the whole screen and puts the clock, signal and battery in a column down the top right: backgrounds run under it, nothing else does */
+.film {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 4/3;
+  margin-bottom: 5px;
+  background: linear-gradient(#3a434e, #222931);
+  overflow: hidden;
+}
+
+.film img {
+  position: absolute;
+  inset: 0;
+  height: 100% !important;
+  margin: 0 !important;
+}
+
+.film::after {
+  content: "";
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #fffffff0
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Cpath d='M15 11.500v15l12.500-7.500z' fill='%231f2731'/%3E%3C/svg%3E");
+  box-shadow: 0 1px 4px #0008;
+}
+
+.pics a[data-look],
+#pcover .pho.zoom {
+  cursor: zoom-in;
+}
+
+.pics a.vid {
+  cursor: pointer;
+}
+
+/* the big print: it fills whichever part of the screen is free, and stays off the fold and out of the clock column */
+html #look#look {
+  container: look/size;
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: calc(14px + var(--st)) calc(14px + var(--sr)) calc(12px + env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+}
+
+html #look#look[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+html[data-pose="book"] #look#look {
+  --sr: 0px;
+  right: calc(100% - var(--a));
+}
+
+html[data-pose="laptop"] #look#look {
+  bottom: calc(100% - var(--a));
+  padding-bottom: 12px;
+}
+
+html #look#look::backdrop {
+  background: #070b12e0;
+}
+
+#look figure {
+  margin: 0;
+  width: fit-content;
+  background: #fff;
+  padding: 9px 9px 0;
+  box-shadow:
+    0 1px 2px #0008,
+    0 14px 34px #0009;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#look .lkpic {
+  width: min(calc(100cqw - 18px), calc((100cqh - 108px) * var(--r, 1.333)));
+  max-width: 100%;
+  aspect-ratio: var(--r, 1.333);
+  background: #1a2027;
+  display: grid;
+}
+
+#look :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-width: 0;
+  min-height: 0;
+}
+
+#look .lkpic p {
+  color: #e6ebf1;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+  max-width: 32ch;
+}
+
+#look figcaption {
+  padding: 9px 4px 11px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #3c4654;
+  overflow-wrap: anywhere;
+}
+
+#look .lkbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #dfe5ec;
+  font-size: 14px;
+}
+
+#look [data-go] {
+  min-width: 44px;
+  font-size: 22px;
+  line-height: 1;
+  padding-inline: 0;
+}
+
+dialog:modal {
+  max-width: calc(100vw - 20px - var(--sr));
+  inset: var(--st) var(--sr) env(safe-area-inset-bottom, 0px) 0;
+  max-height: calc(100dvh - 24px - var(--st) - env(safe-area-inset-bottom, 0px));
+}
+
+html[data-pose="book"] dialog[open] {
+  top: calc(8px + var(--st));
+  max-height: calc(100dvh - 16px - var(--st));
+}
+
+#toast {
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px) * 0.6);
+}
+
+/* open flat and sideways: an ordinary page, with the desk kept short so the shelves start on the first screen */
+@media (min-width: 761px) and (max-width: 1024px) and (max-height: 720px) {
+  html:not([data-pose]) .wrap {
+    --gut: 34px;
+  }
+  html:not([data-pose]) .desk {
+    padding: 48px 0 38px;
+  }
+  html:not([data-pose]) header {
+    margin-bottom: 22px;
+    min-height: 0;
+    padding-top: 0;
+  }
+  html:not([data-pose]) header h1 {
+    font-size: 31px;
+  }
+  html:not([data-pose]) header .sum {
+    font-size: 13.5px;
+    margin-top: 2px;
+  }
+  html:not([data-pose]) .bench {
+    flex-wrap: nowrap;
+    gap: 28px;
+  }
+  html:not([data-pose]) .ams:not(.one) {
+    flex: 0 1 54%;
+    margin-left: 0;
+  }
+  html:not([data-pose]) .bays {
+    padding: 8px 8px 7px;
+  }
+  html:not([data-pose]) .bay {
+    height: 66px;
+  }
+  html:not([data-pose]) .face {
+    padding: 6px 6px 3px;
+  }
+  html:not([data-pose]) .tag {
+    font-size: 12.5px;
+  }
+  html:not([data-pose]) .led {
+    padding-block: 5px 6px;
+  }
+  html:not([data-pose]) .gauge {
+    flex: 1 1 40%;
+    padding-top: 0;
+  }
+  html:not([data-pose]) .tapew {
+    margin-bottom: 8px;
+  }
+  html:not([data-pose]) .tape {
+    padding: 6px 16px 7px;
+    margin-left: 0;
+  }
+  html:not([data-pose]) .cal {
+    --w: 100px;
+    height: 118px;
+    margin-top: -8px;
+  }
+  html:not([data-pose]) .wall {
+    padding-top: 20px;
+  }
+  html:not([data-pose]) .edge {
+    height: 15px;
+  }
+}
+
+html[data-pose="book"] .peg section {
+  flex: 1 0 100%;
+}
+
+html[data-pose="book"] .peg {
+  padding: 16px 14px 22px;
+  margin-inline: -4px;
+}
+
+html[data-pose="book"] .hang {
+  gap: 16px 2%;
+}
+
+html[data-pose="book"] .hang .pgi {
+  width: 32%;
+}
+
+html[data-pose="book"] .scn {
+  padding-inline: 18px;
+  gap: 22px;
+}
+
+html[data-pose="book"] .stand.pl {
+  margin-left: 0;
+}
+
+html[data-pose="book"] header .btn {
+  padding-inline: 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+html[data-pose="book"] #mark svg {
+  width: 200px;
+  height: auto;
+}
+
+/* the live print on narrower desks (phones, every Duo pose): it gets its own spot, and the label makes room */
+#printer .gauge {
+  container: gauge/inline-size;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container gauge (max-width:439px) {
+  html .gauge:has(.live3) .live3 {
+    width: 166px;
+    height: 124px;
+    right: -14px;
+    top: -22px;
+  }
+  html .gauge:has(.live3) .tapew {
+    max-width: calc(100% - 128px);
+  }
+  html .gauge:has(.live3) .tape button {
+    margin-left: 0;
+  }
+  html .gauge:has(.live3) .tape span {
+    margin-right: 9px;
+  }
+}
+
+/* beside the AMS there's no room next to the label, so the print stands between label and caliper */
+@container gauge (max-width:300px) {
+  html .gauge:has(.live3) .live3 {
+    width: 154px;
+    height: 100px;
+    right: auto;
+    left: calc(50% - 77px);
+    top: 54px;
+  }
+  html .gauge:has(.live3) .tapew {
+    max-width: none;
+    margin-bottom: 84px;
+  }
+  html .gauge:has(.live3) .tape {
+    max-width: calc(100% - 6px);
+    padding-inline: 12px;
+    box-sizing: border-box;
+  }
+  html .gauge:has(.live3) .tape b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html .gauge:has(.live3) .tape wbr {
+    display: none;
+  }
+}
+
+@media (min-width: 621px) and (max-width: 760px) {
+  html:not([data-pose]) .gauge:has(.live3) {
+    display: block;
+  }
+  html:not([data-pose]) .gauge:has(.live3) .tapew {
+    max-width: calc(100% - 210px);
+  }
+  html:not([data-pose]) .gauge .live3 {
+    width: 216px;
+    height: 162px;
+    right: -10px;
+    top: -34px;
+  }
+}

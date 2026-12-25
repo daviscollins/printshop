@@ -1,0 +1,88 @@
+import support
+from printshop import spool_sync
+from printshop.library import Library, new_spool
+
+BLACK = {"line": "PLA Basic", "color": "Black", "hex": ["#000000"]}
+
+
+def tray(**fields):
+    base = {"loaded": True, "rfid": "", "type": "PLA", "clear": False, "total": 1000, "left": None}
+    return base | BLACK | fields
+
+
+def entry(**fields):
+    """A spool in Bambu's Filament Manager."""
+    base = {"id": 1, "filamentName": "Bambu PLA Basic @BBL", "filamentType": "PLA", "filamentVendor": "Bambu Lab"}
+    return base | {"color": "000000FF", "netWeight": 1000, "totalNetWeight": 1000} | fields
+
+
+class SpoolSyncTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.library = Library(self.folder)
+
+    def add(self, **fields):
+        spool = new_spool(brand="Bambu Lab", **(BLACK | fields))
+        self.library.spools.append(spool)
+        return spool
+
+    def test_a_new_tag_takes_over_the_spool_that_was_ordered(self):
+        ordered = self.add(state="ordered", note="Order US123.")
+        spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=1000)})
+        self.assertEqual(self.library.spools, [ordered])
+        self.assertEqual((ordered["rfid"], ordered["state"]), ("AA", "open"))
+
+    def test_an_opened_spool_with_a_different_weight_is_another_one(self):
+        self.add(state="open", left=300)
+        spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=900)})
+        self.assertEqual([s["left"] for s in self.library.spools], [300, 900])
+
+    def test_a_spool_weighed_by_hand_keeps_its_weight(self):
+        spool = self.add(rfid="AA", left=640, weighed="2026-01-01", seen={"printer": 700})
+        for reported, left in ((650, 590), (650, 590), (900, 900)):  # used 50; nothing new; refilled
+            spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=reported)})
+            self.assertEqual(spool["left"], left)
+
+    def test_a_brief_zero_is_ignored(self):
+        spool = self.add(rfid="AA", left=640)
+        spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=0)})
+        self.assertEqual(spool["left"], 640)
+
+    def test_a_picked_spool_leaves_the_slot_with_the_filament(self):
+        spool = self.add()
+        self.library.assign_slot("0-1", spool["id"], tray())
+        spool_sync.from_printer(self.library, {"0-1": tray()})
+        self.assertIn("0-1", self.library.data["slots"])
+        spool_sync.from_printer(self.library, {"0-1": tray(line="PETG Basic")})
+        self.assertNotIn("0-1", self.library.data["slots"])
+
+    def test_a_deleted_spool_stays_deleted_until_it_is_restored(self):
+        spool = self.add(rfid="AA")
+        trays = {"0-0": tray(rfid="AA", left=500)}
+        self.library.delete({"id": spool["id"]})
+        spool_sync.from_printer(self.library, trays)
+        self.assertEqual(self.library.spools, [])
+        spool_sync.restore_deleted(self.library, "0-0", trays)
+        self.assertEqual(len(self.library.spools), 1)
+
+    def test_bambus_values_do_not_undo_changes_made_here(self):
+        spool_sync.from_cloud(self.library, [entry()])
+        spool = self.library.spools[0]
+        self.assertEqual((spool["line"], spool["state"]), ("PLA Basic", "sealed"))
+        self.library.edit({"id": spool["id"], "line": "My PLA"})
+        spool_sync.from_cloud(self.library, [entry(netWeight=800)])
+        spool = self.library.spools[0]
+        self.assertEqual((spool["line"], spool["left"]), ("My PLA", 800))
+
+    def test_two_entries_for_one_spool_are_merged(self):
+        self.add(cloud_id=1, note="From the shop")
+        self.add(rfid="AA", left=700, seen={"printer": 700})
+        spool_sync.from_cloud(self.library, [entry(RFID="AA", netWeight=700)])
+        self.assertEqual(len(self.library.spools), 1)
+        spool = self.library.spools[0]
+        self.assertEqual((spool["rfid"], spool["left"], spool["note"]), ("AA", 700, "From the shop"))
+
+    def test_spools_removed_in_bambu_stay_here(self):
+        spool_sync.from_cloud(self.library, [entry()])
+        spool_sync.from_cloud(self.library, [])
+        self.assertFalse(self.library.spools[0]["in_bambu"])

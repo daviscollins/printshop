@@ -1,0 +1,103 @@
+# printshop
+
+Filament library for a Bambu Lab P2S (0.4 mm nozzle, AMS 2 Pro). Open http://printshop.local, or the web address in `PUBLIC_HOST` with a passkey (then printshop.local redirects there). On the Mac it runs on, http://localhost:8098 works without signing in, which is the way in if the domain or passkey ever fails.
+
+Details of one particular installation (its address, DNS, neighbors) belong in `PRINTSHOP.local.md` and `.env`, which git ignores. **If `PRINTSHOP.local.md` exists, read it too.** Never put them in this file.
+
+## Working on a print project with the owner (read this first)
+Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~apple~CloudDocs/3D Prints`), one folder each. printshop shows that folder.
+1. **Put files you make straight into the project's folder there.** Don't leave them for the owner to download and move. Start a new folder for a new project.
+2. **Never save over or delete a file. Every change is a new file**, named `<part>_<what changed>.3mf`, e.g. `toothpaste_roller_P2S_flat_side.3mf`. Keep the part's name at the start: that's how versions group.
+3. **Record it** in the folder's `project.json` (create it if missing, keep what's there): `"files": {"<file name>": {"by": "Claude", "note": "<what changed and why>"}}`. Other file fields: `part` (group name, only if the file name doesn't say it), `result` (good, ok, failed), `current` (true pins it). Top level: `status` (idea, active, done, paused) and `notes`. Read the notes first; they hold decisions like "don't change the click mechanism".
+4. Set files up for the P2S, 0.4 mm nozzle, AMS 2 Pro. Pick filament from `data/library.json`.
+5. A 3MF only gets a picture in printshop if it has `Metadata/plate_1.png`, so include one.
+6. Files that show 0 disk blocks are only in iCloud. A container or the device shell can't read them ("Resource deadlock avoided"); staging one downloads it.
+7. What came out of the printer is in `data/prints.json`.
+
+## Layout of ~/printshop
+- `compose.yaml`: OrbStack project `printshop`, one container, port 127.0.0.1:8098.
+- `app/server.py` starts the server; the rest is in `app/printshop/`. `app/` is mounted read-only. The main modules:
+  - `web.py` answers requests and decides who may do what; `state.py` puts together what the page shows; `auth.py` has the passkeys and guest links.
+  - `library.py` keeps the spools and `accessories.py` the parts. `spool_sync.py` matches them with what `printer.py` (over `mqtt.py`) and `bambu.py` (the cloud) report. `maintenance.py` has the upkeep.
+  - `orders.py` reads Bambu orders from screenshots (tesseract), .eml, PDF or text, with `order_text.py`, `order_lines.py` (filament) and `order_parts.py` (everything else). It matches the 5-digit color code to `sku` in the catalog.
+  - `projects.py` is the 3D Prints folder: `project_folder.py` (files and `project.json`), `model_names.py` (grouping versions), `threemf.py`, `saves.py`, `print_log.py`, `pictures.py`, `project_view.py`. Never deletes or overwrites there.
+  - `catalog.json`: Bambu's official filament colors, from Bambu Studio's source.
+- `app/static/`: the sign-in page and the icons. `passkey.sh` makes a one-time link to add a passkey; `passkey.sh reset` removes all.
+- `web/`: the page, in Svelte 5 and TypeScript. `npm run build` there writes `app/dist/`, which the server serves. In `web/src/`:
+  - `App.svelte` puts the page together and `store.svelte.ts` holds what the server sent; `types.ts` describes it.
+  - One folder for each part of the page: `desk/` (lamp, mat, tools, cats), `printer/` (the panel on the desk), `filament/`, `equipment/`, `projects/`, `orders/` (importing), `guests/`, `shell/` (header, tabs, footer, folding phones).
+  - `viewer/` is the 3D view and `lib/` is what they all share. `styles/` loads in the order `index.css` lists.
+- `data/saves/`: a copy of every save of every model file (15 per file, 2 GB in all), listed in `data/saves.json`.
+- `docker/Dockerfile`: Python plus the two tools that read screenshots and PDFs.
+- `data/library.json`: every spool. **Read this first when planning a print.** Daily copies in `data/backups/` (30 kept).
+- `data/printer.json`, `data/bambu.json`, `data/auth.json`: printer access code, Bambu login token, sign-ins. Secrets: don't open, print or copy them.
+- `connect.sh`: connect or reconnect the printer and Bambu account.
+- `bonjour.sh` + LaunchAgent `local.printshop-bonjour`: announces printshop.local to the network.
+- Caddy: `http://printshop.local` and `PUBLIC_HOST` blocks in `/opt/homebrew/etc/Caddyfile`, added by `setup.sh`. The first allows private IPs only.
+
+## Spool fields in library.json
+`line` is the material as Bambu names it (PETG Basic), `left`/`total`/`tare` are grams (`tare` is the empty spool),
+`state` is ordered (on the way), sealed, open or finished, `place` is where it's kept, `dried`/`opened`/`weighed` are dates.
+`rfid`, `cloud_id`, `bambu`, `seen` and `mount` are sync bookkeeping; leave them alone. `slots` holds hand-picked
+spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
+
+## Where numbers come from
+- Printer over the LAN (MQTT 8883): read-only, the only message sent is a status request. Works with LAN Only off.
+- Bambu's Filament Manager (unofficial cloud API), every 15 minutes: read-only. Changes made here never go to Bambu.
+- A spool weighed by hand keeps that weight; later usage is subtracted from it.
+- Orders: Bambu has no order API, so they are imported by hand. When a spool first shows up with a tag, it takes over a matching
+  untagged spool (same material and color) instead of being listed twice.
+
+## Changing it
+- The page: in `web/`, run `npm ci` once, then `npm run dev` and open http://localhost:5173. **It uses the real printshop's data, so saving there saves for real.** Set `PRINTSHOP_API` to use another server.
+- **`npm run build` deploys the page at once**; reload to see it.
+- Checks: `npm run check` and `npm test` in `web/` (`npm run format` fixes the formatting). For the server, in the project folder: `docker run --rm -v "$PWD:/src:ro" -w /src printshop:local python -B -m unittest discover tests`. `ruff.toml` has the Python style.
+- Anything in `app/`: `cd ~/printshop && docker compose restart`. A change to both the page and the server: build and restart right after each other.
+- `docker/` or `compose.yaml`: run `setup.sh`.
+- To edit `library.json` directly, run `docker compose stop` first and `docker compose start` after, or the app will overwrite the edit.
+- Logs: `docker compose logs`.
+
+## 3D view
+
+Project cards draw the .3mf or .stl itself with WebGPU, on the device showing the page. It needs https, so `PUBLIC_HOST`. Layer height, walls, infill, plates and colors come from the file, so new files should keep `Metadata/project_settings.config` and `Metadata/model_settings.config` intact. STEP files have no 3D view.
+
+## Guests and secret projects
+
+- The Guests button at the bottom of the page makes a named link. Opening it signs that person in to look, never to change anything. Removing the link signs them out at once. `data/auth.json` keeps only a fingerprint of each link.
+- `"secret": true` in a project's `project.json` hides it from guests: its files, pictures, saved copies, and the name of the print while it's running. A project whose `project.json` can't be read is hidden from guests too.
+- Files made for a project go in that project's folder, so they're covered by its setting. Loose files in 3D Prints are visible to guests.
+- The rule is enforced in `web.py` (only the owner gets past the role check in `do_POST`), `state.py` (`guest_state`) and `projects.py` (`guest_view`, `guest_files`). Any new page data or POST route has to go through them.
+
+## Favorites
+
+Prints worth making again. `"favorite": true` in `project.json`, on the project or on a file under `files`. Loose files are kept in `data/favorites.json` (name and fingerprint), and the mark follows the file if it's moved into a project.
+
+## Equipment
+
+The printer and AMS units (`kind` gear, shown on the Equipment desk), build plates, hotends and spares (the pegboard) live in `data/library.json` under `parts` (`kind`, `name`, `detail`, `qty`, `state` here/ordered, `on` = on the printer, `low`). They're imported with the same order reader as filament: `PRODUCTS` in `order_parts.py` is the list of product names it knows, and that's the place to add one it misses. Unknown products are offered with a quantity of 0.
+Nozzles have `size` (mm, as text) and `material`; plates have `surface` (smooth, textured, holographic) and `finish`, a free description used with textured and holographic.
+
+## iPhone Duo and Home Screen
+Side by side only when partly folded like a book, stacked when partly folded like a laptop. Flat, either way round, is the standard page. Safari needs the Device Posture and Viewport Segments feature flags on for the two folded layouts.
+Home Screen icon: `app/static/icon-*.png` and `app/static/app.webmanifest`, served without sign-in.
+
+## Life on the desk
+In `web/src/desk/`: `Tilt` (phone motion moves the light, off until the button on the lamp is tapped), `Clutter` (tools dealt once per page load, or after 30 minutes away; add one by adding to `TOOLS` in `tools.ts`), and `Cats`, Ari (gray tabby, white mitt) and Wyatt (light orange, fluffy), who take turns (after 12 to 22 s without input, takes something lying at the front or a side). With reduced motion on there's no tilt and no cat.
+
+## Pictures and speed
+A project's main picture is `photo` in its `project.json` (the file's name inside the project). It's taped to the drawer front. The owner's browser makes a small copy of every project picture, kept in `data/photos/` (safe to delete, they get remade).
+Keep it quick: animate only `translate`, `scale`, `rotate` and `opacity`; no `backdrop-filter`; no scaling of anything with a big shadow; only the moving piece gets a `view-transition-name`; nothing on `:root` may change every frame.
+
+Photos and videos open in the lightbox (`LightboxHost.svelte`), a big print over the desk. `/file/` answers `Range` requests, which Safari needs to play a video. A video's little print is a still made by the owner's browser and kept with the small copies.
+
+The Projects tab shows three rows of projects to a cart, so 9, 6 or 3 depending on the width (`ROWS` in `web/src/projects/paging.ts`). Blank drawers that don't open fill a cart that has fewer. The old cart rolls off in 0.3 s and the next takes 1 s to roll in (`Cart.svelte`).
+
+Everything that opens over the page has an entry in the browser's history (`lib/back.ts`), so Back closes it. An open project is in the address (`/projects/<folder name>`, with dashes for spaces), which works as a link. The tabs are `/`, `/equipment` and `/projects` (`lib/address.ts`, and `PAGES` in `web.py`).
+
+## Printer hours and maintenance
+`maintenance.py`. Past prints are read from the Bambu account (`/v1/user-service/my/tasks`, read-only) into `data/history.json` and joined with printshop's own log. The list of jobs is `TASKS`; what's been done is in `data/care.json`, along with the printer's own `care` counters (first and latest seen; what they count isn't documented). The X/Y and Z intervals are Bambu's for the P2S and depend on hours printed a day.
+The model inside a drawer is the file with `"drawer": true` in `files`; otherwise the newest current one with a picture. A model with no picture inside gets one drawn by the page (`previews.ts`), kept in `data/thumbs/`.
+The green paw print in the front corner of the desk drops a treat (`Cats.treat`), and both cats go for it.
+Anything that moves on the desk needs a real width and height, a painted-in or separate shadow, and only `transform` changes: Safari leaves trails otherwise.
+The paws are driven by springs (`Paw`): `cats.svelte.ts` sets goals (position, height, wrist) and the drawing bends one painted arm at the wrist, so change timing in the script, not in paths.
+On an iPhone Duo the home screen app has a column (84 points) down the right for the clock, signal and battery. `--sr` holds its width: backgrounds may run under it, content and cards may not.
