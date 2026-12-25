@@ -1,0 +1,10 @@
+// How Cloudflare hosts the demo: files only, no code. It builds the demo itself, whatever the dashboard's build command is.
+{
+  "name": "printshop-demo",
+  "compatibility_date": "2026-12-01",
+  "build": { "command": "npm run build:demo" },
+  "assets": {
+    "directory": "./dist-demo",
+    "not_found_handling": "single-page-application", // /projects/tube-squeezer gets the page
+  },
+}

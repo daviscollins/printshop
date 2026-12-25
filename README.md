@@ -2,6 +2,8 @@
 
 A filament and print library for a Bambu Lab P2S 3D printer. It runs on a Mac mini at home and shows what's on the shelf, what's in the printer, and every project with its versions and prints.
 
+**[Try the live demo](https://printshop-demo.77j5425h7z.workers.dev)**, with made-up data. The 3D view needs a browser with WebGPU.
+
 - **Filament.** Every spool and how much is left, kept up to date by the printer and Bambu's Filament Manager. Orders are imported from a screenshot, PDF or email.
 - **Equipment.** Build plates, hotends and spares, plus maintenance that comes due by printing hours.
 - **Projects.** A folder of `.3mf` and `.stl` files, grouped into parts and versions, with what changed between them. Every save is kept, and models open in 3D, layer by layer.
@@ -57,7 +59,7 @@ npm run dev:demo     # http://localhost:5173
 npm run build:demo   # writes web/dist-demo
 ```
 
-Its data is in [`web/src/demo/`](web/src/demo), and [`web/demo/generate.py`](web/demo/generate.py) draws its models and pictures. To host it on Cloudflare Pages, set the root directory to `web`, the build command to `npm run build:demo` and the output directory to `dist-demo`.
+Its data is in [`web/src/demo/`](web/src/demo), and [`web/demo/generate.py`](web/demo/generate.py) draws its models and pictures. Cloudflare builds and hosts it on every push to `main`, with the settings in [`web/wrangler.jsonc`](web/wrangler.jsonc). The project's root directory there is `web`.
 
 `setup.sh` installs or updates everything on the Mac it runs on. [`PRINTSHOP.md`](PRINTSHOP.md) is the working manual: where data lives, how syncing behaves, and the rules for adding files to a project.
 
