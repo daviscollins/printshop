@@ -4,7 +4,7 @@
   import { dialog } from "../lib/dialog.svelte";
   import type { Part, State } from "../types";
   import AmsArt from "./AmsArt.svelte";
-  import { airText, jobText, arrange } from "./setup";
+  import { airText, jobText, arrange, wallFrom, type AmsOnDesk } from "./setup";
   import Maintenance from "./Maintenance.svelte";
   import PartEditor from "./PartEditor.svelte";
   import { partState } from "./parts";
@@ -16,12 +16,12 @@
   const job = $derived(online ? data.printer.job : null);
   const setup = $derived(arrange(data.parts, data.printer));
   const connected = $derived(online ? "Connected" : "Not connected");
-  // The hour meter hangs on the wall above the desk whenever there's room beside what's standing on it,
-  // moving things closer together if that's what it takes. With only a printer and its AMS, a wide screen has
-  // room for the clipboard too: maintenance.css does that.
+  // The hour meter and the clipboard hang on the wall above the desk when there's room beside what's standing
+  // on it. The clipboard is the first to go below, then the meter, after moving things closer together.
   let gear = $state<HTMLElement>();
   let room = $state("");
-  const solo = $derived(!setup.rest.length && !setup.others.length);
+  const wall = $derived(room === "above");
+  const beside = $derived(["", "ht ht1", "ht ht2"][setup.rest.length]);
 
   /** The width the desk needs: its padding, what stands on it and the spaces between, then the meter. */
   const needed = (widths: number[], padding: number, between: number, meter: number) =>
@@ -33,7 +33,8 @@
     if (!el) return;
     const measure = () => {
       const width = el.clientWidth;
-      if (!data.care || (solo && width >= 840)) return void (room = "");
+      if (!data.care) return void (room = "");
+      if (width >= wallFrom(setup)) return void (room = "above");
       const stands = [...el.querySelectorAll<HTMLElement>(".stand:not(.pl)")];
       // measured as they are when spread out, whichever way they're standing now
       const compact = el.classList.contains("compact");
@@ -55,6 +56,7 @@
       else if (width >= spread) room = "meter";
       else room = width >= close ? "meter compact" : "";
     };
+    measure();
     const observer = new ResizeObserver(measure);
     for (const watched of [el, ...el.querySelectorAll(".stand:not(.pl)")]) observer.observe(watched);
     return () => observer.disconnect();
@@ -70,8 +72,16 @@
   <button class="lb" {onclick} {disabled}><b>{name}</b><small>{sub}</small></button>
 {/snippet}
 
+{#snippet amsLabel(x: AmsOnDesk)}
+  {@render label(
+    x.part.name,
+    airText(x.unit) || partState(x.part) || (online ? "Not reporting" : "Not connected"),
+    () => edit(x.part),
+  )}
+{/snippet}
+
 {#if !setup.empty}
-  <section class={["gear", solo && "solo", room]} bind:this={gear} aria-label="Printer and AMS">
+  <section class={["gear", room, wall && beside]} bind:this={gear} aria-label="Printer and AMS">
     <div class="scn">
       <div class="stand prnt">
         <div class="stack">
@@ -89,17 +99,16 @@
             {const top = $derived(setup.top)}
             {@render label(top.part.name, airText(top.unit) || connected, () => edit(top.part))}
           {/if}
+          {#if wall}
+            {#each setup.rest as x (x.key)}{@render amsLabel(x)}{/each}
+          {/if}
         </div>
       </div>
       {#each setup.rest as x (x.key)}
         <div class={["stand", gone(x.part) && "gn"]}>
           <div class="eq {x.ht ? 'ah' : 'ab'}"><AmsArt unit={x.unit} ht={x.ht} /></div>
           <div class="tags">
-            {@render label(
-              x.part.name,
-              airText(x.unit) || partState(x.part) || (online ? "Not reporting" : "Not connected"),
-              () => edit(x.part),
-            )}
+            {#if !wall}{@render amsLabel(x)}{/if}
           </div>
         </div>
       {/each}

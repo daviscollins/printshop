@@ -41,6 +41,15 @@ export function arrange(parts: Part[], printer: Printer) {
   };
 }
 
+/**
+ * How wide the page has to be for the hour meter and the clipboard to both hang above the desk. An AMS HT is
+ * small enough to stand close to the printer and leave them room. A second big AMS, or another printer, isn't.
+ */
+export function wallFrom({ rest, others }: Pick<ReturnType<typeof arrange>, "rest" | "others">): number {
+  if (others.length || rest.length > 2 || rest.some(x => !x.ht)) return Infinity;
+  return rest.length === 2 ? 946 : 840;
+}
+
 export function jobText(job: Job | null | undefined, online: boolean): string {
   if (!job) return online ? "Ready" : "Not connected";
   const doing = job.preparing

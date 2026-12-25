@@ -255,43 +255,100 @@ html[data-lamp="off"] .clip {
   background: linear-gradient(#d3dae2, #c3ccd6);
 }
 
-@container gear (min-width:840px) {
-  .solo .svc {
-    z-index: 1;
-    position: absolute;
-    left: 366px;
-    right: 6px;
-    top: 22px;
-    margin: 0;
-    grid-template-columns: 184px minmax(0, 1fr);
-    gap: 15px;
-  }
-  .solo .stand.pl {
-    display: none;
-  }
-  .solo .clip li button {
-    font-size: 13.5px;
-    gap: 7px;
-    padding-inline: 3px;
-  }
-  .solo .mtr {
-    padding-inline: 12px;
-  }
+/* room for both above the desk. Each AMS HT stands right by the printer and moves them over a little. */
+.gear.above {
+  --beside: 366px;
+}
+
+.gear.above.ht {
+  --beside: 376px;
+}
+
+.gear.above.ht2 {
+  --beside: 478px;
+}
+
+.gear.above .svc {
+  z-index: 1;
+  position: absolute;
+  left: var(--beside);
+  right: 6px;
+  top: 22px;
+  margin: 0;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 15px;
+}
+
+.gear.above .stand.pl {
+  display: none;
+}
+
+.gear.above .clip li button {
+  font-size: 13.5px;
+  gap: 7px;
+  padding-inline: 3px;
+}
+
+.gear.above .mtr {
+  padding-inline: 12px;
+}
+
+.gear.above.ht .scn {
+  gap: 4px;
+  padding-left: 12px;
+}
+
+/* the labels share one row along the front of the desk, wider than the printer they start under */
+.gear.above.ht .prnt {
+  grid-template-columns: 250px;
+  width: 250px;
+  justify-items: start;
+}
+
+.gear.above.ht .prnt .tags {
+  width: calc(100cqi - 24px);
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
+.gear.above.ht .lb {
+  max-width: none;
 }
 
 @container gear (min-width:1060px) {
-  .solo .svc {
+  .gear.above .svc {
     right: 126px;
+  }
+  .gear.above.ht1 {
+    --beside: 390px;
+  }
+  .gear.above.ht1 .scn {
+    gap: 8px;
+    padding-left: 20px;
+  }
+  .gear.above .stand.pl {
+    display: grid;
+  }
+  .gear.above:not(.ht) .svc {
     grid-template-columns: 236px minmax(0, 1fr);
     gap: 26px;
   }
-  .solo .clip li button {
+  .gear.above:not(.ht) .clip li button {
     font-size: 14px;
     gap: 10px;
     padding-inline: 5px;
   }
-  .solo .stand.pl {
-    display: grid;
+}
+
+@container gear (min-width:1120px) {
+  .gear.above.ht1 .svc {
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 26px;
+  }
+  .gear.above.ht1 .clip li button {
+    font-size: 14px;
+    gap: 10px;
+    padding-inline: 5px;
   }
 }
 

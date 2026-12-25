@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { AmsUnit, CareTask, Part, Printer } from "../types";
 import * as care from "./care";
 import * as parts from "./parts";
-import { arrange } from "./setup";
+import { arrange, wallFrom } from "./setup";
 
 const part = (p: Partial<Part>): Part => ({
   id: p.name ?? "x",
@@ -92,6 +92,24 @@ test("the AMS in use goes on the printer and the rest beside it", () => {
     ["AMS HT", undefined],
   ]);
   expect(arrange([], { status: "off" }).empty).toBe(true);
+});
+
+test("only a second big AMS, a third AMS HT or another printer takes the wall above the desk", () => {
+  const from = (...more: Partial<Part>[]) =>
+    wallFrom(
+      arrange(
+        [{ name: "P2S", on: true }, { name: "AMS 2 Pro", on: true }, ...more].map((p, i) =>
+          part({ id: `g${i}`, kind: "gear", ...p }),
+        ),
+        { status: "off" },
+      ),
+    );
+  expect(from()).toBe(840);
+  expect(from({ name: "AMS HT" })).toBe(840);
+  expect(from({ name: "AMS HT", qty: 2 })).toBe(946);
+  expect(from({ name: "AMS HT", qty: 3 })).toBe(Infinity);
+  expect(from({ name: "AMS 2 Pro" })).toBe(Infinity);
+  expect(from({ name: "Bambu Lab P1S" })).toBe(Infinity);
 });
 
 test("maintenance is sorted by urgency", () => {
