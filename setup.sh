@@ -1,6 +1,7 @@
 #!/bin/bash
 # Installs or updates printshop. Safe to run again; the library in data/ is never touched.
 # To open it from anywhere, with a passkey, give it a web address once: PUBLIC_HOST=printshop.example.com ./setup.sh
+# To link to a demo from the sign-in page, do the same with DEMO_URL=https://demo.example.com
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.orbstack/bin:$PATH"
 DIR="$(cd "$(dirname "$0")" && pwd)"; cd "$DIR"
@@ -13,10 +14,12 @@ mkdir -p data/no-prints && chmod 700 data
 PRINTS="${PRINTS:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/3D Prints}"; ON=1
 [ -d "$PRINTS" ] || { ON=0; PRINTS="$DIR/data/no-prints"; echo "   no \"3D Prints\" folder in iCloud Drive, so projects are off"; }
 TZV="$(readlink /etc/localtime 2>/dev/null | sed 's|.*zoneinfo/||')"
-# The web address is kept from last time unless a new one is given
+# The web address and the demo link are kept from last time unless new ones are given
 PUBLIC_HOST="${PUBLIC_HOST-$(sed -n 's/^PUBLIC_HOST=//p' .env 2>/dev/null || true)}"
 [[ "$PUBLIC_HOST" =~ ^[A-Za-z0-9.-]*$ ]] || { echo "PUBLIC_HOST should be just a name, like printshop.example.com"; exit 1; }
-printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\n' "$(id -u)" "$(id -g)" "${TZV:-UTC}" "$ON" "$PRINTS" "$PUBLIC_HOST" > .env
+DEMO_URL="${DEMO_URL-$(sed -n 's/^DEMO_URL=//p' .env 2>/dev/null || true)}"
+[[ "$DEMO_URL" =~ ^(https?://[A-Za-z0-9./:_-]+)?$ ]] || { echo "DEMO_URL should be a full address, like https://demo.example.com"; exit 1; }
+printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\nDEMO_URL=%s\n' "$(id -u)" "$(id -g)" "${TZV:-UTC}" "$ON" "$PRINTS" "$PUBLIC_HOST" "$DEMO_URL" > .env
 if ! docker image inspect printshop:local >/dev/null 2>&1; then echo "   building it, which takes a minute or two the first time"; fi
 docker compose build --quiet
 docker compose up -d --force-recreate

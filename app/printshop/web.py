@@ -7,6 +7,7 @@ network are the owner's; ones from the public address need a session cookie (aut
 """
 
 import hashlib
+import html
 import json
 import os
 import re
@@ -18,7 +19,7 @@ from pathlib import Path
 from . import orders, spool_sync
 from .catalog import CATALOG
 from .common import log, new_id
-from .config import BUILT_PAGE, DATA, HOSTS, MOVED_HOST, PUBLIC_HOST, STATIC
+from .config import BUILT_PAGE, DATA, DEMO_URL, HOSTS, MOVED_HOST, PUBLIC_HOST, STATIC
 from .model_names import nfc
 from .saves import LARGEST_FILE
 
@@ -143,6 +144,12 @@ def new_file_link(shop, body):
     return {"url": f"/get/{shop.auth.new_file_link(path)}/{urllib.parse.quote(path.rsplit('/', 1)[-1])}"}
 
 
+def sign_in_page(demo_url):
+    page = (STATIC / "login.html").read_bytes()
+    link = f'<p class="demo">Looking for the demo? <a href="{html.escape(demo_url)}">Try it here</a></p>'
+    return page.replace(b"<!-- demo -->", link.encode() if demo_url else b"", 1)
+
+
 class Handler(BaseHTTPRequestHandler):
     """serve() makes a subclass with `shop` and `actions` filled in."""
 
@@ -238,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
         role = self.role()
         if not role:
             if PAGES.fullmatch(path):
-                return self.reply((STATIC / "login.html").read_bytes(), kind=HTML)
+                return self.reply(sign_in_page(DEMO_URL), kind=HTML)
             raise Refuse(401, "Sign in first")
         is_guest = role != "owner"
         if PAGES.fullmatch(path):

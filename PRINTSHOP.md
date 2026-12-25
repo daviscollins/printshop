@@ -34,6 +34,7 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 - `connect.sh`: connect or reconnect the printer and Bambu account.
 - `bonjour.sh` + LaunchAgent `local.printshop-bonjour`: announces printshop.local to the network.
 - Caddy: `http://printshop.local` and `PUBLIC_HOST` blocks in `/opt/homebrew/etc/Caddyfile`, added by `setup.sh`. The first allows private IPs only.
+- `DEMO_URL` in `.env`: a demo to link to under the sign-in button. Off when empty. `setup.sh` keeps it.
 
 ## Spool fields in library.json
 `line` is the material as Bambu names it (PETG Basic), `left`/`total`/`tare` are grams (`tare` is the empty spool),

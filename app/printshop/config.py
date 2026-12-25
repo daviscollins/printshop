@@ -18,6 +18,8 @@ MOVED_HOST = "printshop.local"
 HOSTS = set(os.environ.get("HOSTS", "printshop.local,printshop.orb.local,localhost,127.0.0.1").split(","))
 if PUBLIC_HOST:
     HOSTS.add(PUBLIC_HOST)
+# Where the sign-in page sends strangers who wanted the demo. Without one, it doesn't mention a demo.
+DEMO_URL = os.environ.get("DEMO_URL", "")
 
 BAMBU_API = os.environ.get("BAMBU_API", "https://api.bambulab.com")
 MQTT_PORT = int(os.environ.get("BAMBU_MQTT_PORT", "8883"))

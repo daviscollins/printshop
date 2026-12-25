@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 import support
-from printshop.web import byte_range
+from printshop.web import byte_range, sign_in_page
 
 MODEL = "/file/Roller/roller.stl"
 SECRET = "/file/Hidden/secret.stl"
@@ -38,6 +38,15 @@ class ByteRangeTest(unittest.TestCase):
         for header in ("bytes=100-", "bytes=9-5", "bytes=-0"):
             with self.subTest(header), self.assertRaises(ValueError):
                 byte_range(header, 100)
+
+
+class SignInPageTest(unittest.TestCase):
+    def test_no_demo_unless_set(self):
+        self.assertNotIn(b"demo?", sign_in_page(""))
+        self.assertNotIn(b"<!-- demo -->", sign_in_page(""))
+
+    def test_demo_link(self):
+        self.assertIn(b'<a href="https://demo.example.test/?a&amp;&quot;">', sign_in_page('https://demo.example.test/?a&"'))
 
 
 class WebTest(unittest.TestCase):

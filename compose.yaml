@@ -13,6 +13,7 @@ services:
       OMP_THREAD_LIMIT: "2"
       PRINTS_DIR: /prints
       PUBLIC_HOST: "${PUBLIC_HOST:-}"   # the address that needs a passkey; empty means home network only
+      DEMO_URL: "${DEMO_URL:-}"         # linked from the sign-in page; empty means no link
       PRINTS_ON: "${PRINTS_ON:-0}"
     ports:
       - "127.0.0.1:8098:8080"     # only this Mac; Caddy serves it to everyone else

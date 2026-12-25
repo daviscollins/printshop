@@ -111,6 +111,14 @@
         margin: 26px 0 0;
         color: #e6dfd2;
       }
+      .demo {
+        min-height: 0;
+        font-size: 15px;
+      }
+      a {
+        color: #ffd95a;
+        text-underline-offset: 3px;
+      }
       /* folding phones: keep the button off the crease */
       @media (horizontal-viewport-segments: 2) and (device-posture: folded) {
         main {
@@ -269,6 +277,7 @@
       <img src="/icon.svg" alt="" />
       <h1 aria-label="printshop" id="mark" style="margin: 0"></h1>
       <button id="go">Sign in</button>
+      <!-- demo -->
       <p id="msg" role="status"></p>
     </main>
     <script>
