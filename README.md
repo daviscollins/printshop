@@ -16,11 +16,17 @@ A filament and print library for a Bambu Lab P2S 3D printer. It's self-hosted, a
 | <a href="docs/screenshots/filament.jpg"><img src="docs/screenshots/filament.jpg" alt="The desk, with the spools loaded in the AMS and the print that's running"></a> | <a href="docs/screenshots/equipment.jpg"><img src="docs/screenshots/equipment.jpg" alt="The printer and AMS units on a desk, with hours printed and maintenance"></a> |
 | <a href="docs/screenshots/projects.jpg"><img src="docs/screenshots/projects.jpg" alt="Projects as drawers in a cart, each with a photo and its 3D model"></a> | <a href="docs/screenshots/project.jpg"><img src="docs/screenshots/project.jpg" alt="A project opened to its 3D view, with a layer slider and filament colors"></a> |
 
+## What's modern about it
+
+- **3D on WebGPU.** Compute shaders smooth the shading and work out walls and infill for any layer you cut to. Files are unzipped and read in a worker, with no 3D or zip library.
+- **A desk that's really lit.** WebGL shaders draw the wood and the mat, and everything on them casts a shadow away from a lamp you can move. On a phone, tilting it shifts the light.
+- **The browser instead of packages.** View transitions, anchor positioning, popovers, container queries, scroll-driven animations and `Temporal`. Besides Svelte, the page's only package is a `Temporal` polyfill, loaded where it's missing.
+
 ## How it's built
 
 | | |
 | --- | --- |
-| [`web/`](web) | The page: Svelte 5 and TypeScript, built with Vite. The 3D view is WebGPU, without a 3D library. |
+| [`web/`](web) | The page: Svelte 5 and TypeScript, built with Vite. |
 | [`app/`](app) | The server: Python's standard library, plus `cryptography` to check passkeys. |
 | [`tests/`](tests) | The server's tests. The page's tests are next to the code they test. |
 | [`docker/`](docker), [`compose.yaml`](compose.yaml) | The server's container: read-only, without any privileges. |
