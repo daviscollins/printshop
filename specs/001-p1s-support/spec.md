@@ -18,6 +18,9 @@ printer workflows will wait until there's an actual user base for that use case)
 **Later input**: "In the demo we'll want to add the ability to trigger the fresh start state of the
 app"
 
+**Later input**: "Anything done to support the P1S should be forwards compatible with future printer
+models that we'll add later"
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Set up the printer in the app (Priority: P1)
@@ -187,6 +190,13 @@ and return to the filled demo.
 - **FR-015**: The demo's wizard MUST NOT need real connection details or send anything typed
   into it anywhere.
 - **FR-016**: A real installation MUST NOT have the fresh start control.
+- **FR-017**: Everything that differs between models (name, picture, connection help, readings,
+  upkeep, box contents, hotends and fitting hardware) MUST be described per model, so a later
+  model is added by describing it, without reworking the wizard or the other models.
+- **FR-018**: Nothing MUST take a printer that isn't one model to be the other, or assume that
+  what the P2S and P1S share (one nozzle, an enclosure, the same AMS types) holds for all.
+- **FR-019**: Saved data MUST record which model it is about, so that adding a model needs no
+  change to what installations have already saved.
 
 ### Key Entities
 
@@ -207,6 +217,7 @@ and return to the filled demo.
   telling the owner to lubricate the carbon rods.
 - **SC-004**: An existing P2S installation shows the same spools, equipment, maintenance and
   history before and after the update.
+- **SC-005**: Adding a later model changes nothing that owners of a P2S or P1S see or have saved.
 
 ## Assumptions
 
@@ -216,7 +227,8 @@ and return to the filled demo.
   printer configuration and stays where it is.
 - As with other changes, anyone at home counts as the owner. Without https at home, the access
   code typed in the wizard crosses the home network unencrypted.
-- The other printers Bambu sells are out of scope.
+- The other printers Bambu sells are out of scope for now. They are expected later, so this
+  feature is made ready for them without building anything that only they would need.
 - There is no P1S to test with (confirmed by the owner, 2026-12-26), so P1S behavior is checked against made-up and published
   reports, and documented as not yet tried on hardware until someone confirms it.
 - Printing on the P1S uses the same 0.4 mm project files workflow; slicing settings are not
