@@ -31,4 +31,6 @@ Body `{email, code}`. Saves the token and starts a sync. Reply `{spools: n}`.
 `model: "" | "P2S" | "P1S"`, also for guests. `printer.live` omits readings the model lacks.
 
 ## Demo
-The same routes, answered in the browser from made-up data. Nothing typed leaves the page.
+The same routes, answered in the browser from made-up data. Nothing typed leaves the page. A hint
+in the demo names made-up values that play out a wrong access code, a printer that is off and a
+mismatched model; anything else succeeds (FR-024).

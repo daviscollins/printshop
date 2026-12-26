@@ -40,6 +40,8 @@ models that we'll add later" "To the extent that it makes sense that is"
 - Q: When the owner switches back to an earlier model, do its kept parts go back on the printer?
   → A: Yes, the kept printer and the parts taken off it go back on.
 - Q: What is on a printer of a model never used before? → A: That model's stock plate and hotend.
+- Q: Should the demo's wizard let a visitor play through failures? → A: Yes, chosen by what is
+  typed, with a hint in the demo.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -165,6 +167,9 @@ and return to the filled demo.
    **Then** the usual demo returns.
 4. **Given** a real installation, **When** the owner uses it, **Then** there is no control that
    empties it.
+5. **Given** the demo's wizard, **When** the visitor types the made-up values its hint gives for a
+   wrong access code, a printer that is off or a mismatched model, **Then** the wizard responds as
+   a real installation would.
 
 ---
 
@@ -224,6 +229,8 @@ and return to the filled demo.
   the wizard, and a way back to the filled demo.
 - **FR-015**: The demo's wizard MUST NOT need real connection details or send anything typed
   into it anywhere.
+- **FR-024**: The demo's wizard MUST let a visitor reach each failure (wrong access code, printer
+  off, mismatched model) by made-up values its hint names; anything else succeeds.
 - **FR-016**: A real installation MUST NOT have the fresh start control.
 - **FR-017**: Everything that differs between models (name, picture, connection help, readings,
   upkeep, box contents, hotends and fitting hardware) MUST be described per model, so a later
