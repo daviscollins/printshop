@@ -19,7 +19,7 @@ printer workflows will wait until there's an actual user base for that use case)
 app"
 
 **Later input**: "Anything done to support the P1S should be forwards compatible with future printer
-models that we'll add later"
+models that we'll add later" "To the extent that it makes sense that is"
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -190,6 +190,9 @@ and return to the filled demo.
 - **FR-015**: The demo's wizard MUST NOT need real connection details or send anything typed
   into it anywhere.
 - **FR-016**: A real installation MUST NOT have the fresh start control.
+FR-017 to FR-019 apply as far as they make sense: they shape how the P2S and P1S differences are
+handled, and do not call for structure that only an unsupported model would use.
+
 - **FR-017**: Everything that differs between models (name, picture, connection help, readings,
   upkeep, box contents, hotends and fitting hardware) MUST be described per model, so a later
   model is added by describing it, without reworking the wizard or the other models.
