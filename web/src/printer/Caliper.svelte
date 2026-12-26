@@ -12,13 +12,30 @@
   }));
 </script>
 
+<!-- The fixed jaw. The sliding one is its mirror image. Both kinds of measuring edge are at x = 34: the long blade
+  below measures outsides, so its edge faces the other jaw. The short one on top measures insides, so its edge faces
+  away, and the two cross when the caliper is closed. -->
+{#snippet jaw()}
+  <path
+    d="M34 10.5q0-2 1.2-.4Q43 22 44 38q.3 6 4 12H34v96h-3q-1.5 0-2-1.4L17.5 111q-2.3-7-8-7H9q-5 0-5-5V40q0-5 5-5h25z"
+    fill="url(#{metal})"
+  />
+  <path
+    d="M35.5 10.6Q42.5 22 43.5 38q.3 6 3.7 11.5M29.5 144.4L18 111q-2.5-7.5-8.5-7.5H9Q4.5 103.5 4.5 99V40q0-4.5 4.5-4.5h25"
+    fill="none"
+    stroke="#fff"
+    stroke-opacity=".26"
+  />
+  <path d="M34.5 11v24M33.5 51v94.5" stroke="#fff" stroke-opacity=".5" />
+{/snippet}
+
 <div class="cal" style:--p={(percent ?? 0) / 100} role="progressbar" aria-valuenow={whole} aria-label="Print progress">
   <div class="beam">
     <div class="scale">
       <svg viewBox="0 0 100 36" preserveAspectRatio="none">
         {#each ticks as tick, i}<path
             d="M{i} 0v{tick.length}"
-            stroke="#2b2823"
+            stroke={i % 10 ? "#4a453c" : "#2b2823"}
             stroke-width={tick.width}
             vector-effect="non-scaling-stroke"
           />{/each}
@@ -28,27 +45,15 @@
   </div>
   <svg class="jaw" viewBox="0 0 60 150" aria-hidden="true">
     <defs>
-      <linearGradient id={metal} x2="1">
-        <stop stop-color="#6a6c6f" /><stop offset=".55" stop-color="#434547" /><stop offset="1" stop-color="#28292b" />
+      <linearGradient id={metal} gradientUnits="userSpaceOnUse" x1="4" y1="0" x2="34" y2="0">
+        <stop stop-color="#66696d" /><stop offset=".5" stop-color="#505356" /><stop offset="1" stop-color="#3f4245" />
       </linearGradient>
     </defs>
-    <path d="M6 36h28V8l-7 14-5 14H6z" fill="url(#{metal})" /><path
-      d="M4 34h30v68l-1 44-7-20-6-24H9q-5 0-5-6z"
-      fill="url(#{metal})"
-    />
-    <path d="M4.5 40q0-5.5 5-5.5h24" fill="none" stroke="#fff" stroke-opacity=".35" /><path
-      d="M33.5 36v108"
-      stroke="#fff"
-      stroke-opacity=".4"
-    />
+    {@render jaw()}
   </svg>
   <div class="slide">
     <svg viewBox="0 0 34 150" aria-hidden="true">
-      <path d="M34 34V22l-7-14v28h7z" transform="translate(8 0)" fill="#4a4c4e" /><path
-        d="M34 34h40v62H54l-10 12-7 38-3-44z"
-        fill="url(#{metal})"
-      />
-      <path d="M34.5 36v66l2 38" fill="none" stroke="#fff" stroke-opacity=".28" />
+      <g transform="matrix(-1 0 0 1 68 0)">{@render jaw()}</g>
     </svg>
     <div class="body">
       <div class="lcd">

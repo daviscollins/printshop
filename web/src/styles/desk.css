@@ -531,10 +531,12 @@ button.tag:hover b {
   border-radius: 2px 3px 3px 2px;
   overflow: hidden;
   background:
-    linear-gradient(#fff8 0 1px, #0000 1px),
-    repeating-linear-gradient(90deg, #ffffff0a 0 1px, #0000000f 1px 2px, #0000 2px 5px),
-    linear-gradient(#e2dccf, #b9b2a5 30%, #cfc8ba 62%, #8c867b);
-  box-shadow: inset 0 -1px 0 #0006;
+    repeating-linear-gradient(#ffffff12 0 1px, #0000 1px 3px),
+    linear-gradient(#ddd7ca, #c9c2b5 45%, #b5aea1 80%, #989184);
+  box-shadow:
+    inset 0 1px 0 #fffc,
+    inset -1px 0 0 #fff5,
+    inset 0 -1px 0 #0006;
 }
 
 .scale {
@@ -595,20 +597,22 @@ button.tag:hover b {
   width: var(--w);
   height: 68px;
   border-radius: 8px;
-  background: linear-gradient(#4b4c4e, #2a2b2c 14%, #1b1c1d);
+  background: linear-gradient(#434548, #2c2d2f 22%, #1d1e1f);
   box-shadow:
-    inset 0 1px 0 #ffffff59,
-    inset 0 -1px 0 #000,
-    0 2px 2px #0008;
+    inset 0 1px 0 #ffffff4d,
+    inset 0 0 0 1px #ffffff12,
+    0 0 0 0.5px #000c,
+    0 2px 4px #0009;
   padding: 9px 9px 0;
 }
 
 .lcd {
-  height: 34px;
+  height: 35px;
   border-radius: 4px;
-  background: linear-gradient(#aab29c, #c3cab3);
+  background: linear-gradient(#adb59f, #c3cab3);
   box-shadow:
-    inset 0 2px 5px #0009,
+    inset 0 0 0 0.5px #0009,
+    inset 0 1px 4px #0008,
     0 1px 0 #ffffff2e;
   color: #1b1f16;
   display: flex;
@@ -632,7 +636,7 @@ button.tag:hover b {
 .dots {
   display: flex;
   gap: 7px;
-  padding: 7px 2px;
+  padding: 9px 1px;
 }
 
 .dots i {
@@ -641,8 +645,8 @@ button.tag:hover b {
   border-radius: 3px;
   background: #55575a;
   box-shadow:
-    inset 0 1px 0 #ffffff4d,
-    0 1px 1px #000;
+    inset 0 0.5px 0 #ffffff59,
+    0 0 0 0.5px #0009;
 }
 
 .dots i:first-child {
