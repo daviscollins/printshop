@@ -85,6 +85,7 @@ Prints worth making again. `"favorite": true` in `project.json`, on the project 
 
 The printer and AMS units (`kind` gear, shown on the Equipment desk), build plates, hotends and spares (the pegboard) live in `data/library.json` under `parts` (`kind`, `name`, `detail`, `qty`, `state` here/ordered/wishlist (sparkles on the pegboard, gear included), `on` = on the printer, `low`). They're imported with the same order reader as filament: `PRODUCTS` in `order_parts.py` is the list of product names it knows, and that's the place to add one it misses. Unknown products are offered with a quantity of 0. Importing an order takes what was bought off the wishlist (`grants` in `accessories.py`).
 "Add accessory" (`AddPart.svelte`) offers Bambu's hardware for the P2S, listed in `web/src/equipment/bambu.ts`; the names there must match `PRODUCTS`, so an import and a hand-added one count together. Other brands go through `PartEditor.svelte`.
+An AMS that's plugged into the printer is added by itself (`Accessories.connected`): from storage, then one on the way or wished for, then as new. Which model it is comes from the last hex digit of the unit's `info` (`AMS_MODELS` in `printer.py`, from Bambu Studio, not documented by Bambu). `connected` in `library.json` is what was there last, so only a newly connected one changes anything.
 Nozzles have `size` (mm, as text) and `material`; plates have `surface` (smooth, textured, holographic) and `finish`, a free description used with textured and holographic.
 
 ## iPhone Duo and Home Screen

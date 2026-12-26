@@ -2,8 +2,9 @@
 
 import copy
 import re
+from collections import Counter
 
-from .common import check_link, new_id, number, text, today
+from .common import check_link, log, new_id, number, text, today
 
 KINDS = ("gear", "plate", "nozzle", "care", "other")
 STATES = ("here", "ordered", "wishlist")
@@ -58,6 +59,16 @@ def identity(part):
     """Two parts with the same identity are the same product."""
     fields = ("kind", "name", "detail", "size", "material", "surface", "finish")
     return tuple(re.sub(r"[^a-z0-9.]+", " ", str(part.get(f) or "").lower()).strip() for f in fields)
+
+
+def ams_model(name):
+    """Which AMS something is by its name: "" if the name doesn't say, None if it isn't one."""
+    found = re.search(r"(?i)\bAMS\b(?:\s?(2\s?Pro|HT|lite)\b)?", name)
+    if not found:
+        return None
+    if found[1]:
+        return {"2": "AMS 2 Pro", "h": "AMS HT", "l": "AMS lite"}[found[1][0].lower()]
+    return "AMS" if re.fullmatch(r"(?i)\s*(?:bambu(?:\s+lab)?\s+)?AMS\s*", name) else ""
 
 
 def grants(part, wish):
@@ -240,6 +251,45 @@ class Accessories:
             for other in self.parts:
                 if other is not part and other["kind"] == part["kind"]:
                     other["on"] = False
+
+    def connected(self, models):
+        """
+        Keeps up with the AMS units the printer reports. Only one that wasn't connected before changes anything,
+        so putting one in storage or deleting it here isn't undone by the next report.
+        """
+        now = {model: count for model, count in Counter(models).items() if model}
+        with self.lock:
+            before = self.library.data.get("connected") or {}
+            if now == before:
+                return
+            for model, count in now.items():
+                if count > before.get(model, 0):
+                    self.set_up(model, count)
+            self.library.data["connected"] = now
+            self.library.save()
+
+    def set_up(self, model, count):
+        """Makes sure `count` of an AMS are set up: from storage, then what was on the way or wished for, then new."""
+        units = [p for p in self.parts if p["kind"] == "gear" and ams_model(p["name"]) in (model, "")]
+        missing = count - sum(p["qty"] for p in units if p["state"] == "here" and p["on"])
+        for part in units:
+            if missing > 0 and part["state"] == "here" and part["qty"] and not part["on"]:
+                part["on"] = True
+                missing -= part["qty"]
+        for state in ("ordered", "wishlist"):
+            for part in units:
+                taken = min(missing, part["qty"])
+                if part["state"] != state or taken <= 0:
+                    continue
+                part["qty"] -= taken
+                if not part["qty"]:
+                    self.parts.remove(part)
+                self.stock(part | {"id": new_id(), "state": "here", "qty": taken, "on": True})
+                missing -= taken
+        if missing > 0:
+            note = f"Found on the printer, {today()}."
+            self.stock(new_part(kind="gear", name=model, qty=missing, on=True, note=note))
+            log(f"accessories: found {missing} new {model} on the printer")
 
     def use(self, body):
         with self.lock:

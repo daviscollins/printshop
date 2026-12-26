@@ -14,6 +14,7 @@ FULL_STATUS_EVERY = 600
 READ_TIMEOUT = 4
 QUIET_READS = 20  # this many timeouts in a row and the printer is gone
 FIRST_AMS_HT = 128  # AMS HT units are numbered from here
+AMS_MODELS = {1: "AMS", 2: "AMS lite", 3: "AMS 2 Pro", 4: "AMS HT", 5: "AMS lite"}  # as Bambu Studio numbers them
 
 PRINTING = ("RUNNING", "PAUSE", "PREPARE", "SLICING")
 NOZZLES = {"hardened": "hardened steel", "stainless": "stainless steel", "tungsten": "tungsten carbide"}
@@ -83,6 +84,16 @@ def grams_left(tray, total):
     return None
 
 
+def model_of(unit_id, unit):
+    """Which AMS it is, from the last hex digit of its `info`, or "" if it doesn't say."""
+    try:
+        kind = int(str(unit.get("info")), 16) & 0xF
+    except ValueError:
+        kind = 0
+    is_ht = number(unit_id, 0) >= FIRST_AMS_HT
+    return AMS_MODELS.get(kind, "AMS HT" if is_ht else "")
+
+
 def is_occupied(bits, unit, tray):
     """Reads one slot from the AMS's bit field: four bits to a unit, then one for each AMS HT."""
     if bits is None or not unit.isdigit() or not tray.isdigit():
@@ -109,10 +120,11 @@ def explain(error, ip):
 class Printer(threading.Thread):
     """Keeps a connection open and passes on what the printer says."""
 
-    def __init__(self, folder, library, projects, care):
+    def __init__(self, folder, library, accessories, projects, care):
         super().__init__(daemon=True)
         self.settings_file = folder / "printer.json"
-        self.library, self.projects, self.care = library, projects, care
+        self.library, self.accessories = library, accessories
+        self.projects, self.care = projects, care
         self.lock = threading.Lock()  # for `state`
         self.state = {}
         self.serial = ""
@@ -207,9 +219,16 @@ class Printer(threading.Thread):
         trays = self.trays()
         if "ams" in report:
             spool_sync.from_printer(self.library, trays)
+            self.accessories.connected(self.models())
         with self.lock:
             job = {k: self.state.get(k) for k in ("gcode_state", "subtask_name", "subtask_id", "task_id")}
         self.projects.prints.track(job, self.weights(trays))
+
+    def models(self):
+        """Which AMS units are connected."""
+        with self.lock:
+            units = (self.state.get("ams") or {}).get("ams") or {}
+            return [model_of(unit_id, unit) for unit_id, unit in units.items()]
 
     def weights(self, trays):
         """{spool id: grams left} for the tagged spools now loaded."""
@@ -273,6 +292,7 @@ def view_unit(unit_id, unit, trays):
         slots.append(trays[slot] | {"id": slot, "n": int(number(tray_id, 0)) + 1})
     return {
         "id": unit_id,
+        "model": model_of(unit_id, unit),
         "name": name,
         "humidity": number(unit.get("humidity_raw")) or None,
         "temp": number(unit.get("temp")) or None,

@@ -31,7 +31,7 @@ def serve(auth):
     accessories = Accessories(library)
     projects = Projects(PRINTS, DATA)
     care = Maintenance(DATA)
-    printer = Printer(DATA, library, projects, care)
+    printer = Printer(DATA, library, accessories, projects, care)
     account = BambuAccount(DATA, library, care, Ideas(DATA, projects))
     for thread in (projects, printer, account):
         thread.start()

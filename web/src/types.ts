@@ -89,6 +89,8 @@ export type Slot = EmptySlot | LoadedSlot;
 export interface AmsUnit {
   id: string;
   name: string;
+  /** "AMS 2 Pro", "AMS HT" and so on, or "" if it didn't say. */
+  model?: string;
   humidity: number | null;
   temp: number | null;
   drying: number;

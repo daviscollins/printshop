@@ -90,6 +90,58 @@ class AccessoriesTest(support.TestInFolder):
         self.assertEqual([(p["state"], p["qty"]) for p in self.accessories.parts], [("ordered", 2)])
 
 
+class ConnectedAmsTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.accessories = Accessories(Library(self.folder))
+
+    def add(self, name, **fields):
+        return self.accessories.edit({"kind": "gear", "name": name, "qty": 1} | fields)
+
+    @property
+    def gear(self):
+        return [(p["name"], p["state"], p["qty"], p["on"]) for p in self.accessories.parts]
+
+    def test_a_new_one_is_added_once(self):
+        self.accessories.connected(["AMS 2 Pro", ""])
+        self.assertEqual(self.gear, [("AMS 2 Pro", "here", 1, True)])
+        self.accessories.delete({"id": self.accessories.parts[0]["id"]})
+        self.accessories.connected(["AMS 2 Pro", ""])
+        self.assertEqual(self.gear, [])
+
+    def test_one_that_is_listed_already_changes_nothing(self):
+        self.add("Bambu Lab AMS 2 Pro", on=True)
+        self.add("My upstairs AMS", on=True)
+        self.accessories.connected(["AMS 2 Pro"])
+        self.accessories.connected(["AMS 2 Pro", "AMS"])
+        self.assertEqual(len(self.gear), 2)
+
+    def test_it_comes_out_of_storage(self):
+        self.add("AMS HT")
+        self.accessories.connected(["AMS HT"])
+        self.assertEqual(self.gear, [("AMS HT", "here", 1, True)])
+
+    def test_one_on_the_way_has_arrived(self):
+        self.add("AMS 2 Pro", on=True)
+        self.add("AMS HT", state="wishlist")
+        self.add("AMS HT", state="ordered", qty=2)
+        self.accessories.connected(["AMS 2 Pro", "AMS HT"])
+        self.assertEqual(
+            sorted(self.gear),
+            [
+                ("AMS 2 Pro", "here", 1, True),
+                ("AMS HT", "here", 1, True),
+                ("AMS HT", "ordered", 1, False),
+                ("AMS HT", "wishlist", 1, False),
+            ],
+        )
+
+    def test_a_second_one_of_the_same_model(self):
+        self.accessories.connected(["AMS 2 Pro"])
+        self.accessories.connected(["AMS 2 Pro", "AMS 2 Pro"])
+        self.assertEqual(sum(qty for _, _, qty, _ in self.gear), 2)
+
+
 class OrderImportTest(support.TestInFolder):
     def setUp(self):
         super().setUp()

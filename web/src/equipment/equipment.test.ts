@@ -104,6 +104,23 @@ test("the AMS in use goes on the printer and the rest beside it", () => {
   expect(arrange([], { status: "off" }).empty).toBe(true);
 });
 
+test("each AMS shows the readings of its own model", () => {
+  const units = [
+    { ...unit("AMS"), model: "AMS 2 Pro" },
+    { ...unit("AMS 2"), model: "AMS" },
+  ];
+  const setup = arrange(
+    ["AMS", "AMS 2 Pro", "AMS lite"].map(name => part({ kind: "gear", name, on: true })),
+    { status: "online", units },
+  );
+  const matched = [setup.top!, ...setup.rest].map(x => [x.part.name, x.unit?.name]);
+  expect(matched).toEqual([
+    ["AMS", "AMS 2"],
+    ["AMS 2 Pro", "AMS"],
+    ["AMS lite", undefined],
+  ]);
+});
+
 test("only a second big AMS, a third AMS HT or another printer takes the wall above the desk", () => {
   const from = (...more: Partial<Part>[]) =>
     wallFrom(

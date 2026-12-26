@@ -11,6 +11,20 @@ export interface AmsOnDesk {
   unit: AmsUnit | null;
 }
 
+/** Which AMS it is by its name, or "" if the name doesn't say. Like `ams_model` in accessories.py. */
+function modelOf(name: string): string {
+  const specific = /\bAMS\s?(2\s?Pro|HT|lite)\b/i.exec(name)?.[1][0].toLowerCase();
+  if (specific) return { 2: "AMS 2 Pro", h: "AMS HT", l: "AMS lite" }[specific] ?? "";
+  return /^\s*(bambu(\s+lab)?\s+)?AMS\s*$/i.test(name) ? "AMS" : "";
+}
+
+/** Takes the reported unit that is this model, or else one that could be. */
+function take(units: AmsUnit[], model: string): AmsUnit | null {
+  const exact = units.findIndex(u => u.model === model);
+  const index = exact >= 0 ? exact : units.findIndex(u => !u.model || !model);
+  return index >= 0 ? units.splice(index, 1)[0] : null;
+}
+
 /** Decides what stands where: the printer, the AMS on top of it, and everything beside it. */
 export function arrange(parts: Part[], printer: Printer) {
   const gear = parts.filter(p => p.kind === "gear" && p.state !== "wishlist"); // wishes are on the pegboard
@@ -27,7 +41,7 @@ export function arrange(parts: Part[], printer: Printer) {
     .map(x => {
       const isHt = /\bHT\b/i.test(x.part.name);
       const usable = x.part.state === "here" && x.part.qty > 0;
-      return { ...x, ht: isHt, unit: (usable && (isHt ? ht : big).shift()) || null };
+      return { ...x, ht: isHt, unit: usable ? take(isHt ? ht : big, modelOf(x.part.name)) : null };
     });
 
   const top = units.find(x => !x.ht && (x.part.on || x.unit) && x.part.state === "here" && x.part.qty) ?? null;

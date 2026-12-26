@@ -47,6 +47,11 @@ class ReportTest(unittest.TestCase):
         printer.merge_report(self.state, {"ams": "odd"})
         self.assertEqual(self.trays["0"], self.tray(0))
 
+    def test_which_ams_it_is(self):
+        units = [("0", "1003"), ("1", "2001"), ("128", "4"), ("129", None), ("2", None), ("3", "odd")]
+        found = [printer.model_of(unit, {"info": info} if info else {}) for unit, info in units]
+        self.assertEqual(found, ["AMS 2 Pro", "AMS", "AMS HT", "AMS HT", "", ""])
+
     def test_occupied_slots(self):
         bits = 0b1_0000_0000_0010_0001
         slots = [("0", "0"), ("0", "1"), ("1", "1"), ("128", "0"), ("129", "0"), ("9", "0")]
