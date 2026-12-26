@@ -63,6 +63,25 @@ class OrdersTest(unittest.TestCase):
         items = orders.parse(f"PLA Basic\nPack ({BLACK['sku']}, {WHITE['sku']}) 1 kg*3 x1")["items"]
         self.assertEqual([i["qty"] for i in items], [2, 1])
 
+    def test_a_set_of_hotends_is_one_of_each_size(self):
+        steel, hard = "Stainless steel", "Hardened steel"
+        for option, materials in (
+            ("0.2mm + 0.4mm", ("", "")),
+            ("0.2 / 0.4 mm Combo", ("", "")),
+            ("0.2mm Stainless Steel / 0.4mm Hardened Steel", (steel, hard)),
+            ("Stainless Steel 0.2mm + Hardened Steel 0.4mm", (steel, hard)),
+            ("Hardened Steel 0.2mm & 0.4mm", (hard, hard)),
+        ):
+            with self.subTest(option):
+                self.assertEqual(
+                    summary(f"Bambu Hotend - H2/P2S/X2D\n{option}\n$39.98 x2"),
+                    [("0.2 mm hotend", materials[0], 2, False), ("0.4 mm hotend", materials[1], 2, False)],
+                )
+
+    def test_the_size_picked_counts_over_the_ones_in_the_title(self):
+        text = "Bambu Hotend 0.2mm/0.4mm/0.6mm - P2S\n0.6mm Hardened Steel\n$19.99 x1"
+        self.assertEqual([i[0] for i in summary(text)][:2], ["0.6 mm hotend"])
+
     def test_an_email(self):
         email = f"Subject: Order US998877\nFrom: a@example.com\nDate: Tue, 03 Feb 2026 10:00:00 +0000\n\n{ORDER}"
         order = orders.read(email.encode())

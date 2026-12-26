@@ -89,6 +89,9 @@ PRODUCTS = [
     )
 ]
 MATERIALS = {"h": "Hardened steel", "s": "Stainless steel", "t": "Tungsten carbide"}
+NOZZLE_MATERIAL = re.compile(r"(?:hardened|stainless)(?:\s+steel)?|tungsten(?:\s+carbide)?", re.IGNORECASE)
+# In "0.2 / 0.4 mm" only the last one has its unit
+NOZZLE_SIZE = re.compile(r"(?<![\d.])(0\.[2-8])0?(?:\s?mm|(?=\s*(?:[+/&,]|and\b)\s*0\.[2-8]))", re.IGNORECASE)
 
 # Capitals only: "x1" is a quantity
 PRINTER = re.compile(
@@ -165,7 +168,7 @@ def find_parts(rows, taken):
         block = rows[head.row : min(limits)]
         quantity = find_quantity(rows, head.row, block, is_above)
         if quantity or has_price(block):  # or else it's only mentioned in passing
-            items.append(make_item(head, block, quantity))
+            items += split_set(make_item(head, block, quantity), block)
     return items[:MOST_PARTS]
 
 
@@ -295,6 +298,32 @@ def make_item(head, block, quantity):
     }
 
 
+def split_set(item, block):
+    """A set of hotends, like "0.2mm + 0.4mm", is one of each size. -> items"""
+    if item["part"] != "nozzle":
+        return [item]
+    title, *options = map(clean, block[: end_of_description(block) + 1])
+    # A title can list every size it's sold in, so what was picked under it counts first
+    text = next((t for t in (" ".join(options), title) if NOZZLE_SIZE.search(t)), "")
+    found = list(NOZZLE_SIZE.finditer(text))
+    if {size[1] for size in found} <= {item["size"]}:
+        return [item]
+    # Each size's material is written after it, or before it if the first one's is
+    before = NOZZLE_MATERIAL.search(text[: found[0].start()])
+    edges = [0, *(size.end() for size in found)] if before else [*(size.start() for size in found), len(text)]
+    name = re.sub(r"^0\.\d mm ", "", item["line"])
+    named = NOZZLE_MATERIAL.findall(text) or NOZZLE_MATERIAL.findall(title)
+    items = {}
+    for i, size in enumerate(found):
+        material = NOZZLE_MATERIAL.search(text[edges[i] : edges[i + 1]])
+        word = material[0] if material else named[0] if len(named) == 1 else ""
+        detail = MATERIALS[word[0].lower()] if word else ""
+        line = f"{size[1]} mm {name}"
+        sku = "p:" + normalize(f"{line} {detail}")
+        items.setdefault(size[1], item | {"line": line, "color": detail, "size": size[1], "sku": sku})
+    return list(items.values())
+
+
 def end_of_description(block):
     """The price ends it, but it can sit beside the title with the option under it."""
     end = next((k for k, row in enumerate(block) if PRICE.search(row)), len(block) - 1)
@@ -323,7 +352,7 @@ def describe(kind, name, title, option, text):
     if name and not option and normalize(title) != normalize(name):
         detail = title
     if kind == "nozzle":
-        material = re.search(r"(?i)hardened(?:\s+steel)?|stainless(?:\s+steel)?|tungsten(?:\s+carbide)?", text)
+        material = NOZZLE_MATERIAL.search(text)
         if material:
             detail = MATERIALS[material[0][0].lower()]
     if name and normalize(detail).startswith(normalize(name)):
