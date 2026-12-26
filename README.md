@@ -16,8 +16,6 @@ A filament and print library for a Bambu Lab P2S 3D printer. It's self-hosted, a
 | <a href="docs/screenshots/filament.jpg"><img src="docs/screenshots/filament.jpg" alt="The desk, with the spools loaded in the AMS and the print that's running"></a> | <a href="docs/screenshots/equipment.jpg"><img src="docs/screenshots/equipment.jpg" alt="The printer and AMS units on a desk, with hours printed and maintenance"></a> |
 | <a href="docs/screenshots/projects.jpg"><img src="docs/screenshots/projects.jpg" alt="Projects as drawers in a cart, each with a photo and its 3D model"></a> | <a href="docs/screenshots/project.jpg"><img src="docs/screenshots/project.jpg" alt="A project opened to its 3D view, with a layer slider and filament colors"></a> |
 
-The screenshots are from the demo.
-
 ## How it's built
 
 | | |
