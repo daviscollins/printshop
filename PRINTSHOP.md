@@ -28,7 +28,8 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
   - `App.svelte` puts the page together and `store.svelte.ts` holds what the server sent; `types.ts` describes it.
   - One folder for each part of the page: `desk/` (lamp, mat, tools, cats), `printer/` (the panel on the desk), `filament/`, `equipment/`, `projects/`, `orders/` (importing), `guests/`, `shell/` (header, tabs, footer, folding phones).
   - `viewer/` is the 3D view and `lib/` is what they all share. `styles/` loads in the order `index.css` lists.
-- `data/saves/`: a copy of every save of every model file (15 per file, 2 GB in all), listed in `data/saves.json`.
+- `data/saves/`: a copy of every save of every model file (15 per file, 2 GB in all), listed in `data/saves.json`. Only copies that are taken off that list are ever deleted.
+- `data/*.unreadable-*.json`: a data file that couldn't be read (`load_json` in `common.py`). It's set aside and a new one started, so put right what's wrong in it and rename it back while printshop is stopped. `library.json` is the exception: printshop won't start with a damaged one.
 - `docker/Dockerfile`: Python plus the two tools that read screenshots and PDFs.
 - `data/library.json`: every spool. **Read this first when planning a print.** Daily copies in `data/backups/` (30 kept).
 - `data/printer.json`, `data/bambu.json`, `data/auth.json`: printer access code, Bambu login token, sign-ins. Secrets: don't open, print or copy them.
@@ -47,7 +48,7 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 ## Where numbers come from
 - Printer over the LAN (MQTT 8883): read-only, the only message sent is a status request. Works with LAN Only off.
 - Bambu's Filament Manager (unofficial cloud API), every 15 minutes: read-only. Changes made here never go to Bambu.
-- A spool weighed by hand keeps that weight; later usage is subtracted from it.
+- A spool weighed by hand keeps that weight; later usage is subtracted from it. The printer's estimate going up by 10 g or less is ignored; more counts as a refill.
 - Ideas: with the same sync, models in the account's MakerWorld collection called `Ideas` become projects with the status
   idea, their 3MF, cover picture and a `link` in `project.json` (`ideas.py`). Each is added once: `data/ideas.json` remembers
   them, so renaming or deleting the project, or taking the model out of the collection, changes nothing. "Sync now" on the

@@ -1,11 +1,16 @@
 import json
+import shutil
+import threading
+import time
 import unittest
+from unittest import mock
 
 import support
 from printshop import threemf
 from printshop.model_names import group, version_label
-from printshop.project_folder import Problem
+from printshop.project_folder import Problem, put_in
 from printshop.projects import Projects
+from printshop.saves import SAVES_PER_FILE
 
 ROLLER, FLAT = "Roller/roller_v1.3mf", "Roller/roller_flat_side.3mf"
 
@@ -111,6 +116,72 @@ class ProjectsTest(support.TestInFolder):
         source = self.folder / "upload"
         source.write_bytes(b"new")
         self.assertEqual(self.projects.add_file(source, "Roller", "ROLLER_v1.3mf"), {"name": "ROLLER_v1 2.3mf"})
+
+    def test_a_file_that_appears_while_one_is_added_is_not_replaced(self):
+        source = self.folder / "upload"
+        source.write_bytes(b"mine")
+        copy = shutil.copyfile
+
+        def slow_copy(*args):
+            copy(*args)
+            (self.root / "Roller/new.stl").write_bytes(b"theirs")
+
+        with mock.patch("printshop.project_folder.shutil.copyfile", slow_copy):
+            added = self.projects.add_file(source, "Roller", "new.stl")
+        self.assertEqual(added, {"name": "new 2.stl"})
+        self.assertEqual((self.root / "Roller/new.stl").read_bytes(), b"theirs")
+        self.assertEqual((self.root / "Roller/new 2.stl").read_bytes(), b"mine")
+
+    def test_a_name_taken_at_the_last_moment_is_not_replaced(self):
+        source = self.folder / "upload"
+        source.write_bytes(b"mine")
+        (self.root / "Roller/new.stl").write_bytes(b"theirs")
+        with mock.patch("printshop.project_folder.free_name", side_effect=["new.stl", "new 2.stl"]):
+            self.assertEqual(put_in(source, self.root / "Roller", "new.stl"), "new 2.stl")
+        self.assertEqual((self.root / "Roller/new.stl").read_bytes(), b"theirs")
+
+    def test_losing_the_history_never_deletes_copies(self):
+        for damage in ("{ typo", "[]", None):
+            with self.subTest(damage):
+                index = self.data / "saves.json"
+                copies = {f.name for f in (self.data / "saves").iterdir()}
+                self.assertTrue(copies)
+                index.unlink() if damage is None else index.write_text(damage)
+                for i in range(2):  # the second time, the new history is one that loads
+                    projects = Projects(self.root, self.data)
+                    support.write_file(self.root / ROLLER, f"save {damage} {i}".encode(), age=-10 * (i + 1))
+                    projects.scan()
+                self.assertLessEqual(copies, {f.name for f in (self.data / "saves").iterdir()})
+                kept = [f.read_text() for f in self.data.glob("saves.unreadable-*.json")]
+                self.assertEqual(damage is None or damage in kept, True)
+
+    def test_scans_take_turns(self):
+        """A second scan could otherwise delete a copy the first just made and hasn't listed yet."""
+        inside, most = [], []
+        read = self.projects.folder.list_files
+
+        def slow_read():
+            inside.append(1)
+            most.append(len(inside))
+            time.sleep(0.02)
+            inside.pop()
+            return read()
+
+        with mock.patch.object(self.projects.folder, "list_files", slow_read):
+            scans = [threading.Thread(target=self.projects.scan) for _ in range(4)]
+            for scan in scans:
+                scan.start()
+            for scan in scans:
+                scan.join()
+        self.assertEqual(most, [1, 1, 1, 1])
+
+    def test_old_copies_are_still_cleared_out(self):
+        for i in range(SAVES_PER_FILE + 3):
+            support.write_file(self.root / ROLLER, f"save {i}".encode(), age=-10 * (i + 1))
+            self.projects.scan()
+        listed = self.projects.saves.listed()
+        self.assertEqual(len(self.projects.saves.history[ROLLER]), SAVES_PER_FILE)
+        self.assertEqual({f.name for f in (self.data / "saves").iterdir()}, listed)
 
     def test_renaming_a_project_keeps_its_history(self):
         self.projects.edit({"project": "Roller", "name": "Squeezer", "notes": "Works"})

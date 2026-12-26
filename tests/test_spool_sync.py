@@ -43,6 +43,12 @@ class SpoolSyncTest(support.TestInFolder):
             spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=reported)})
             self.assertEqual(spool["left"], left)
 
+    def test_a_wobbling_estimate_leaves_a_weighed_spool_alone(self):
+        spool = self.add(rfid="AA", left=640, weighed="2026-01-01", seen={"printer": 700})
+        for reported, left in ((690, 630), (700, 630), (690, 630), (700, 630), (670, 610)):
+            spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=reported)})
+            self.assertEqual((spool["left"], spool["weighed"]), (left, "2026-01-01"))
+
     def test_a_brief_zero_is_ignored(self):
         spool = self.add(rfid="AA", left=640)
         spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=0)})

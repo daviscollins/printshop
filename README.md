@@ -34,7 +34,7 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 **Optional:**
 
-- [ ] **A folder of projects**, with a folder in it for each one. It's `3D Prints` in iCloud Drive unless you set `PRINTS`.
+- [ ] **A folder of projects**, with a folder in it for each one. It's `3D Prints` in iCloud Drive unless you set `PRINTS`, which is remembered.
 - [ ] **A domain name** that points to the computer, with ports 80 and 443 reachable, to open it from anywhere with a passkey, and to invite guests. At home you don't need one.
 
 Then run setup, which asks for the printer and Bambu details:
@@ -53,7 +53,7 @@ LOCAL_HTTPS=1 ./setup.sh
 
 Then open http://printshop.local/https on each device, which shows how to trust printshop's certificate, once. That certificate can only vouch for `printshop.local`, not for any other website, and its key never leaves the computer.
 
-Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. To change the printer or Bambu details later, run `./connect.sh`. Setup also asks whether to show what the filament for each print cost; that can be changed any time in Settings, at the bottom of the page.
+Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. **If yours can be reached from the internet, it has to send the header `X-Printshop-Public: 1`** (and `PUBLIC_HOST` has to be set): printshop asks for a passkey only on requests that carry it or that arrive under that name, and treats all others as you, at home. To change the printer or Bambu details later, run `./connect.sh`. Setup also asks whether to show what the filament for each print cost; that can be changed any time in Settings, at the bottom of the page.
 
 ## What's modern about it
 

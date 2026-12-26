@@ -8,7 +8,7 @@ import os
 import time
 
 from . import threemf
-from .common import log, new_id, read_json, write_json
+from .common import load_json, log, new_id, write_json
 
 LARGEST_FILE = 300 * 2**20
 LARGEST_STORE = 2 * 2**30
@@ -21,8 +21,8 @@ class SaveStore:
         self.lock = lock
         self.saves, self.thumbs = folder / "saves", folder / "thumbs"
         self.index_file, self.models_file = folder / "saves.json", folder / "models.json"
-        self.history = (load(self.index_file) or {}).get("files", {})  # path: [{sha, size, mtime, at}], newest last
-        self.models = load(self.models_file) or {}  # sha: what threemf.read() found
+        self.history = load_json(self.index_file, dict).get("files", {})  # path: [{sha, size, mtime, at}], newest last
+        self.models = load_json(self.models_file, dict)  # sha: what threemf.read() found
 
     def write(self):
         write_json(self.index_file, {"files": self.history})
@@ -137,35 +137,36 @@ class SaveStore:
 
     # ── making room ──
 
+    def listed(self):
+        """The copies that are in the history."""
+        return {s["sha"] for saves in self.history.values() for s in saves}
+
     def prune(self):
-        """Keeps the newest copies of each file. If that's still too much, the oldest go, but never a file's latest."""
+        """
+        Keeps the newest copies of each file. If that's still too much, the oldest go, but never a file's latest.
+        Only deletes what it takes out of the history here. A copy that isn't in there stays: the history itself
+        may have been lost.
+        """
         with self.lock:
+            before = self.listed()
             for saves in self.history.values():
                 del saves[:-SAVES_PER_FILE]
             self.drop_oldest()
-            kept = {s["sha"] for saves in self.history.values() for s in saves}
-            for file in [*self.saves.glob("*"), *self.thumbs.glob("*.png")]:
-                if file.name[0] != "." and file.stem not in kept:
-                    file.unlink()
+            kept = self.listed()
+            for sha in before - kept:
+                (self.saves / sha).unlink(missing_ok=True)
+                (self.thumbs / f"{sha}.png").unlink(missing_ok=True)
             self.models = {sha: info for sha, info in self.models.items() if sha in kept}
 
     def drop_oldest(self):
-        sizes = {f.name: f.stat().st_size for f in self.saves.glob("*") if f.name[0] != "."}
+        listed = self.listed()
+        sizes = {f.name: f.stat().st_size for f in self.saves.glob("*") if f.name in listed}
         total = sum(sizes.values())
-        latest = {saves[-1]["sha"] for saves in self.history.values() if saves}
         older = [(s["at"], s["sha"], path) for path, saves in self.history.items() for s in saves[:-1]]
         for _, sha, path in sorted(older):
             if total <= LARGEST_STORE:
                 return
             saves = self.history[path]
             self.history[path] = [s for s in saves if s["sha"] != sha or s is saves[-1]]
-            if sha not in latest and sha in sizes:
-                (self.saves / sha).unlink()
+            if sha in sizes and sha not in self.listed():
                 total -= sizes.pop(sha)
-
-
-def load(file):
-    try:
-        return read_json(file)
-    except ValueError:
-        return None

@@ -12,6 +12,7 @@ from .catalog import find_color, hex_colors
 from .common import number, today
 from .library import mark_open, new_spool, same_filament, tray_key
 
+WOBBLE = 10  # grams; the printer's estimate can go up by this much without the spool being refilled
 BAMBU_NAMES = ("bambu", "bambulab", "bambu lab")
 
 
@@ -62,6 +63,8 @@ def take_reading(spool, source, grams):
     last = spool["seen"].get(source)
     if grams is None or grams == last:
         return False
+    if spool["weighed"] and last is not None and last < grams <= last + WOBBLE:
+        return False  # and the lower reading stays the one to subtract from, or the same grams would come off twice
     spool["seen"][source] = grams
     went_up = last is not None and grams > last
     printer_reports_it = source == "cloud" and "printer" in spool["seen"]

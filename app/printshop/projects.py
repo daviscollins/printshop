@@ -12,7 +12,7 @@ import threading
 import time
 
 from . import project_view
-from .common import log, today, write_json
+from .common import load_json, log, today, write_json
 from .model_names import nfc
 from .pictures import SmallPictures
 from .print_log import PrintLog
@@ -28,10 +28,11 @@ from .project_folder import (
     free_name,
     is_video,
     join_path,
+    put_in,
     set_file_note,
     split_path,
 )
-from .saves import SaveStore, load
+from .saves import SaveStore
 
 SCAN_EVERY = 15  # seconds
 STATUSES = ("idea", "active", "done", "paused")
@@ -52,12 +53,13 @@ class Projects(threading.Thread):
         self.connected = bool(root)
         self._folder = ProjectFolder(root) if root else None
         self.lock = threading.RLock()
+        self.scanning = threading.Lock()  # one scan at a time. Taken before `lock`, never while holding it
         self.saves = SaveStore(data, self.lock)
         self.prints = PrintLog(data, self.lock, self.changed)
         self.pictures = SmallPictures(data)
         # Favorites outside any project, as {name: sha}. The rest are in project.json.
         self.favorites_file = data / "favorites.json"
-        self.favorites = load(self.favorites_file) or {}
+        self.favorites = load_json(self.favorites_file, dict)
         self.tree = {}  # {project: [files]}, from the last scan
         self.notes = {}  # {project: project.json}, from the last scan
         self.rev = 1  # goes up whenever the page would look different
@@ -92,6 +94,10 @@ class Projects(threading.Thread):
             self.asked.clear()
 
     def scan(self):
+        with self.scanning:
+            self.read_folder()
+
+    def read_folder(self):
         tree = self.folder.list_files()
         files = {join_path(project, f["name"]): f for project, inside in tree.items() for f in inside}
         copied = self.saves.update(self.folder.root, files, self.carry_notes)
@@ -281,8 +287,7 @@ class Projects(threading.Thread):
         if not file.is_file():
             raise Problem("That file no longer exists")
         with self.lock:
-            name = free_name(folder, file.name)
-            file.rename(folder / name)
+            name = put_in(file, folder, file.name)
             old_name = nfc(file.name)
             was_favorite = file.parent == self.folder.root and old_name in self.favorites
             if was_favorite and not self.folder.read_notes(folder).get("_bad"):

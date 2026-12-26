@@ -68,6 +68,21 @@ def free_name(folder, name):
     return candidate
 
 
+def put_in(file, folder, name):
+    """
+    Moves a file into a folder, under a name that isn't taken. Returns the name. Other programs save here too, so the
+    name is claimed first: that fails if one of them just took it, where a plain rename would replace their file.
+    """
+    while True:
+        free = free_name(folder, name)
+        try:
+            (folder / free).touch(exist_ok=False)
+        except FileExistsError:
+            continue
+        os.replace(file, folder / free)
+        return free
+
+
 def file_notes(notes):
     """What's written about each file, as {file name: {…}}."""
     files = notes.get("files")
@@ -171,14 +186,12 @@ class ProjectFolder:
 
     def add_file(self, source, folder, name):
         """Copies a file in under a name that isn't taken. Returns the name."""
-        name = free_name(folder, name)
         hidden = folder / f".printshop-{new_id()}"
         try:
             shutil.copyfile(source, hidden)
-            hidden.rename(folder / name)
+            return put_in(hidden, folder, name)
         finally:
             hidden.unlink(missing_ok=True)
-        return name
 
     # ── listing ──
 

@@ -10,7 +10,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta
 
-from .common import number, read_json, write_json
+from .common import load_json, number, write_json
 
 HOUR, DAY = 3600, 86400
 MONTH_OF_DAYS = 30
@@ -202,8 +202,8 @@ class Maintenance:
     def __init__(self, folder):
         self.lock = threading.RLock()
         self.file, self.history_file = folder / "care.json", folder / "history.json"
-        self.data = load(self.file)
-        self.history = load(self.history_file)  # {Bambu's task id: what parse_task() returns}
+        self.data = load_json(self.file, dict)
+        self.history = load_json(self.history_file, dict)  # {Bambu's task id: what parse_task() returns}
         self.data.setdefault("done", {})  # {task: {"at": when, "before": the time before that}}
         self.data.setdefault("since", time.time())
         self.counters_saved = 0
@@ -334,14 +334,6 @@ class Maintenance:
             else:
                 done.pop(task, None)
             write_json(self.file, self.data)
-
-
-def load(file):
-    try:
-        data = read_json(file)
-    except ValueError:
-        data = None
-    return data if isinstance(data, dict) else {}
 
 
 def spares_for(task, parts):

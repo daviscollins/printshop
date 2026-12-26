@@ -1,6 +1,7 @@
 import hashlib
 import json
 import time
+from unittest import mock
 
 import support
 from cryptography.hazmat.primitives import hashes, serialization
@@ -86,6 +87,27 @@ class AuthTest(support.TestInFolder):
         self.auth.invite_file.write_text(json.dumps(invite | {"until": time.time() - 1}))
         with self.assertRaises(Denied):
             self.auth.check_invite("any")
+
+    def test_strangers_cannot_block_signing_in(self):
+        self.add(self.passkey)
+        for _ in range(2000):
+            self.auth.new_challenge("login")
+        for _ in range(50):
+            with self.assertRaises(Denied):
+                self.auth.check_invite("wrong")
+        self.assertTrue(self.sign_in())
+        invite = self.auth.new_invite().split("#add=")[1]
+        self.auth.check_invite(invite)
+
+    def test_an_old_or_changed_challenge_is_refused(self):
+        self.add(self.passkey)
+        with mock.patch("printshop.auth.time.time", return_value=time.time() - 301):
+            old = self.auth.new_challenge("login")
+        fresh = self.auth.new_challenge("login")
+        changed = ("A" if fresh[0] != "A" else "B") + fresh[1:]
+        for challenge in (old, changed, "", "AAAA"):
+            with self.subTest(challenge), self.assertRaises(Denied):
+                self.auth.sign_in(self.passkey.sign(challenge))
 
     def test_a_challenge_works_once(self):
         self.add(self.passkey)

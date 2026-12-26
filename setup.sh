@@ -18,7 +18,14 @@ if [ ! -f data/settings.json ] && [ -t 0 ]; then
   case "$COST" in [Yy]*) COST=true ;; *) COST=false ;; esac
   printf '{"cost": %s}\n' "$COST" > data/settings.json
 fi
-PRINTS="${PRINTS:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/3D Prints}"; ON=1
+# The folder of projects is kept from last time too. PRINTS= ./setup.sh goes back to the one in iCloud Drive.
+ICLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs/3D Prints"; ON=1
+PRINTS="${PRINTS-$(sed -n 's/^PRINTS_DIR="\(.*\)"$/\1/p' .env 2>/dev/null || true)}"
+if [ -z "$PRINTS" ] || [ "$PRINTS" = "$DIR/data/no-prints" ]; then PRINTS="$ICLOUD"; fi
+if [ "$PRINTS" != "$ICLOUD" ] && [ ! -d "$PRINTS" ]; then
+  echo "The folder of projects isn't there: $PRINTS"
+  echo "Connect its disk and run this again, or choose another with PRINTS=/path/to/folder ./setup.sh"; exit 1
+fi
 [ -d "$PRINTS" ] || { ON=0; PRINTS="$DIR/data/no-prints"; echo "   no \"3D Prints\" folder in iCloud Drive, so projects are off"; }
 TZV="$(readlink /etc/localtime 2>/dev/null | sed 's|.*zoneinfo/||')"
 # The web address and the demo link are kept from last time unless new ones are given

@@ -4,9 +4,8 @@ import os
 import re
 import time
 
-from .common import new_id, write_json
+from .common import load_json, new_id, write_json
 from .model_names import simplify
-from .saves import load
 
 MOST_PRINTS = 500
 LEAST_USED = 10  # grams; the printer's own estimate moves by less than this without a print
@@ -15,7 +14,7 @@ LEAST_USED = 10  # grams; the printer's own estimate moves by less than this wit
 class PrintLog:
     def __init__(self, folder, lock, on_change):
         self.file, self.lock, self.on_change = folder / "prints.json", lock, on_change
-        self.prints = load(self.file) or []  # oldest first
+        self.prints = load_json(self.file, list)  # oldest first
 
     def write(self):
         write_json(self.file, self.prints)

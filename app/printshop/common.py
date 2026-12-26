@@ -19,6 +19,24 @@ def read_json(path, default=None):
         return default
 
 
+def load_json(path, kind):
+    """
+    What's in one of printshop's own files, or an empty `kind` (dict or list) if there isn't one. A file that
+    can't be read is renamed, never replaced, so what was in it can still be put right by hand.
+    """
+    path = Path(path)
+    try:
+        value = read_json(path)
+        if value is None or isinstance(value, kind):
+            return kind() if value is None else value
+    except ValueError:
+        pass
+    aside = path.with_name(f"{path.stem}.unreadable-{datetime.now():%Y%m%d-%H%M%S}{path.suffix}")
+    path.rename(aside)
+    log(f"{path.name} couldn't be read, so it's now {aside.name} and a new one was started")
+    return kind()
+
+
 def write_json(path, value, mode=0o644):
     """Replaces the file in one step, so a crash or power cut never leaves half of one."""
     path = Path(path)

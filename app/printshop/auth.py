@@ -26,8 +26,7 @@ OWNER_SESSION, GUEST_SESSION = 60 * DAY, 30 * DAY
 INVITE_LASTS = 15 * MINUTE
 CHALLENGE_LASTS = 5 * MINUTE
 FILE_LINK_LASTS = 5 * MINUTE
-MOST_SESSIONS, MOST_GUESTS, MOST_CHALLENGES = 50, 30, 500
-WRONG_INVITES, WRONG_INVITES_WITHIN = 20, 10 * MINUTE
+MOST_SESSIONS, MOST_GUESTS = 50, 30
 
 COOKIE = "__Host-printshop"
 COOKIE_RULES = "Path=/; Secure; HttpOnly; SameSite=Lax"
@@ -37,6 +36,7 @@ USER_PRESENT, USER_VERIFIED, HAS_CREDENTIAL = 1, 4, 64
 HASH_BYTES, HEADER_BYTES = 32, 37
 CREDENTIAL_LENGTH_AT, CREDENTIAL_AT = 53, 55
 
+TOO_LATE = "That took too long. Try again."
 FAILED = "That sign-in didn't check out"
 BAD_PASSKEY = "That passkey didn't check out"
 
@@ -106,9 +106,9 @@ class Auth:
         self.file, self.invite_file = folder / "auth.json", folder / "invite.json"
         self.host, self.origin = host, "https://" + host
         self.lock = threading.RLock()
-        self.challenges = {}  # challenge: (what for, until)
+        self.challenge_key = secrets.token_bytes(32)
+        self.used_challenges = {}  # challenge: until
         self.file_links = {}  # token: (path, until)
-        self.wrong_invites = []  # when
 
     def load(self):
         """Read every time, so a reset from Terminal takes effect at once."""
@@ -206,30 +206,42 @@ class Auth:
     # ── WebAuthn ──
 
     def new_challenge(self, purpose):
+        """Signed instead of remembered, so a flood of strangers asking for them can't use anything up."""
+        until = int(time.time() + CHALLENGE_LASTS)
+        made = secrets.token_bytes(24) + until.to_bytes(8)
+        return encode(made + self.mark(made, purpose))
+
+    def mark(self, made, purpose):
+        return hmac.digest(self.challenge_key, made + purpose.encode(), "sha256")
+
+    def is_fresh(self, challenge, purpose):
+        raw = decode(challenge)
+        made, mark = raw[:32], raw[32:]
+        in_time = int.from_bytes(made[24:]) > time.time()
+        return in_time and hmac.compare_digest(mark, self.mark(made, purpose))
+
+    def use_up(self, challenge):
+        """Each works once. Only called when the rest checks out, so strangers can't fill the list either."""
         now = time.time()
-        with self.lock:
-            self.challenges = {c: asked for c, asked in self.challenges.items() if asked[1] > now}
-            if len(self.challenges) > MOST_CHALLENGES:
-                raise Denied("Too many sign-in attempts. Try again in a few minutes.")
-            challenge = encode(secrets.token_bytes(32))
-            self.challenges[challenge] = (purpose, now + CHALLENGE_LASTS)
-            return challenge
+        self.used_challenges = {c: until for c, until in self.used_challenges.items() if until > now}
+        raw = decode(challenge)
+        if raw in self.used_challenges:
+            raise Denied(TOO_LATE)
+        self.used_challenges[raw] = now + CHALLENGE_LASTS
 
     def check_client(self, body, purpose, kind):
-        """The browser's part: it was on this site, and it answers a challenge from here. Returns the raw data."""
+        """The browser's part: it was on this site, and it answers a challenge from here. Returns the raw data and
+        the challenge, for use_up()."""
         raw = decode(body.get("client"))
         try:
             client = json.loads(raw)
+            challenge = str(client["challenge"])
             genuine = client["type"] == kind and client["origin"] == self.origin and not client.get("crossOrigin")
         except (ValueError, KeyError, TypeError):
             genuine = False
-        asked = None
-        if genuine:
-            with self.lock:
-                asked = self.challenges.pop(str(client.get("challenge")), None)  # each works once
-        if not asked or asked[0] != purpose or asked[1] < time.time():
-            raise Denied("That took too long. Try again.")
-        return raw
+        if not genuine or not self.is_fresh(challenge, purpose):
+            raise Denied(TOO_LATE)
+        return raw, challenge
 
     def check_authenticator(self, data):
         """The device's part: the passkey is for this site, and it checked Face ID, Touch ID or the passcode."""
@@ -242,7 +254,7 @@ class Auth:
         return flags, uses
 
     def sign_in(self, body):
-        client = self.check_client(body, "login", "webauthn.get")
+        client, challenge = self.check_client(body, "login", "webauthn.get")
         authenticator = decode(body.get("data"))
         _, uses = self.check_authenticator(authenticator)
         with self.lock:
@@ -254,6 +266,7 @@ class Auth:
             check_signature(decode(key["public"]), decode(body.get("sig")), signed)
             if (uses or key["count"]) and uses <= key["count"]:  # a copied passkey would fall behind
                 raise Denied(FAILED)
+            self.use_up(challenge)
             key["count"] = uses
             cookie = self.new_session(data, OWNER_SESSION, key=key["id"])
             self.store(data)
@@ -268,25 +281,20 @@ class Auth:
         return f"{self.origin}/#add={code}"
 
     def check_invite(self, code):
-        now = time.time()
-        with self.lock:
-            self.wrong_invites = [t for t in self.wrong_invites if t > now - WRONG_INVITES_WITHIN]
-            if len(self.wrong_invites) >= WRONG_INVITES:
-                raise Denied("Too many tries. Wait a few minutes.")
-            try:
-                invite = read_json(self.invite_file, {})
-                right = hmac.compare_digest(invite["hash"], fingerprint(str(code or "")))
-                if right and invite["until"] > now:
-                    return
-            except (ValueError, KeyError):
-                pass
-            self.wrong_invites.append(now)
+        """Wrong codes aren't counted: they're too long to guess, and a limit would let strangers block a right one."""
+        try:
+            invite = read_json(self.invite_file, {})
+            right = hmac.compare_digest(invite["hash"], fingerprint(str(code or "")))
+            if right and invite["until"] > time.time():
+                return
+        except (ValueError, KeyError):
+            pass
         raise Denied(
             "That link has expired or was already used. Run ~/printshop/passkey.sh on the server for a new one."
         )
 
     def add_passkey(self, body):
-        self.check_client(body, "add", "webauthn.create")
+        _, challenge = self.check_client(body, "add", "webauthn.create")
         authenticator = decode(body.get("data"))
         flags, uses = self.check_authenticator(authenticator)
         key_id = str(body.get("id"))
@@ -298,6 +306,7 @@ class Auth:
         load_key(public_key)
         with self.lock:
             self.check_invite(body.get("invite"))
+            self.use_up(challenge)
             data = self.load()
             data["keys"] = [k for k in data["keys"] if k["id"] != key_id]
             data["keys"].append({"id": key_id, "public": encode(public_key), "count": uses, "added": today()})
