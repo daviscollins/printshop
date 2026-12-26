@@ -48,9 +48,11 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 - Bambu's Filament Manager (unofficial cloud API), every 15 minutes: read-only. Changes made here never go to Bambu.
 - A spool weighed by hand keeps that weight; later usage is subtracted from it.
 - Ideas: with the same sync, models in the account's MakerWorld collection called `Ideas` become projects with the status
-  idea, their cover picture and a `link` in `project.json` (`ideas.py`). Each is added once: `data/ideas.json` remembers
+  idea, their 3MF, cover picture and a `link` in `project.json` (`ideas.py`). Each is added once: `data/ideas.json` remembers
   them, so renaming or deleting the project, or taking the model out of the collection, changes nothing. "Sync now" on the
-  Filament tab does it at once.
+  Filament tab does it at once. The 3MF of the designer's default print profile follows once, unless the project already
+  has a model: 5 per sync, 3 s apart, and after a failure that one waits an hour, doubling to a day. Bambu blocks
+  addresses that ask too fast, so keep it slow.
 - Orders: Bambu has no order API, so they are imported by hand. When a spool first shows up with a tag, it takes over a matching
   untagged spool (same material and color) instead of being listed twice.
 
