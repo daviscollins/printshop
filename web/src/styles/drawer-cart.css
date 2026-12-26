@@ -3,30 +3,50 @@
   --post: 10px;
   --lip: 12px; /* the worktop and the casters reach this far past the posts, to the edges of the page */
   position: relative;
-  padding: 24px var(--post) 0;
+  padding: 47px var(--post) 0;
   margin: 24px var(--lip) 8px;
 }
 
-/* the worktop */
-.cart::before {
+/* the top, like a craft cart's: a sheet of punched steel seen at an angle, and the rolled edge at its front */
+.cart::before,
+.cart::after {
   content: "";
   position: absolute;
   z-index: 2;
-  inset: 0 calc(var(--lip) * -1) auto;
-  height: 22px;
-  border-radius: 6px 6px 3px 3px;
+}
+
+.cart::before {
+  --hole: radial-gradient(circle, #29323d 0 3.3px, #48535f 3.9px, #ffffffd9 4.5px 5px, #fff0 5.6px);
+  inset: -46px calc(var(--lip) * -1 + 3px) auto;
+  height: 80px;
+  transform: perspective(1500px) rotateX(64deg);
+  transform-origin: 50% 100%;
+  border-radius: 12px 12px 0 0;
   background:
-    radial-gradient(circle, #3f4a57a6 0 1.2px, #0000 1.7px) 50% 7px/10px 8px repeat-x,
-    linear-gradient(#fbfcfd, #dde3e9 68%, #f4f6f8 72%, #a9b3be 78%, #8f9aa7);
+    linear-gradient(#0000 70%, #1c263530) padding-box,
+    var(--hole) 50% 7px/14px 24px,
+    var(--hole) calc(50% + 7px) 19px/14px 24px,
+    linear-gradient(100deg, #b9c2cc, #e9edf1 30%, #c9d0d8 55%, #eef1f4 80%, #bcc5cf);
   box-shadow:
-    0 0 0 0.5px #46505c73,
-    0 6px 9px -4px #0006;
+    inset 0 0 0 3px #e6eaee,
+    inset 0 0 0 4px #6d788566,
+    0 0 0 1px #56616e80;
+}
+
+.cart::after {
+  inset: 33px calc(var(--lip) * -1) auto;
+  height: 13px;
+  border-radius: 4px;
+  background: linear-gradient(#a9b3be, #fcfdfe 22%, #dfe4e9 48%, #aab4bf 78%, #7f8a97);
+  box-shadow:
+    0 0 0 0.5px #46505c80,
+    0 7px 9px -4px #0006;
 }
 
 /* the frame: the shaded inside of the cart, with a post on each side of every column */
 .posts {
   position: absolute;
-  inset: 12px 0 46px;
+  inset: 38px 0 46px;
   display: flex;
   justify-content: space-between;
   background: linear-gradient(#36415061, #3641502e 90px, #36415038);
@@ -121,6 +141,7 @@ html[data-lamp="off"] .smoke i {
 }
 
 html[data-lamp="off"] .cart::before,
+html[data-lamp="off"] .cart::after,
 html[data-lamp="off"] .feet {
   filter: brightness(0.52);
 }
