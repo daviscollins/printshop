@@ -264,6 +264,9 @@ handled, and do not call for structure that only an unsupported model would use.
 
 ## Assumptions
 
+- Which parts are on the printer only records where things are, and the printer can't be relied
+  on to detect them. Moving parts off and back on at a model change (FR-021) is kept, at the
+  lowest priority: it comes last and may follow the rest of the feature.
 - One printer per installation. Workflows for several wait until there are users who need them,
   and nothing is built for them now.
 - "Setup process" means the steps run on the computer.
