@@ -15,6 +15,9 @@ it into a setup wizard that lives in the app. That's where we should collect the
 info to connect and define the 'default' printer (we're only supporting one printer for now, multi
 printer workflows will wait until there's an actual user base for that use case)"
 
+**Later input**: "In the demo we'll want to add the ability to trigger the fresh start state of the
+app"
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Set up the printer in the app (Priority: P1)
@@ -111,6 +114,31 @@ look at the desk and the Equipment tab.
 
 ---
 
+### User Story 5 - Try a fresh start in the demo (Priority: P3)
+
+A demo visitor switches the demo to how printshop looks right after installing, walks through
+the setup wizard, and can go back to the filled demo.
+
+**Why this priority**: it shows newcomers what setting up involves, and is a way to look at the
+first-run experience and the P1S without a new installation or a P1S.
+
+**Independent Test**: open the demo, trigger the fresh start, finish the wizard for each model,
+and return to the filled demo.
+
+**Acceptance Scenarios**:
+
+1. **Given** the filled demo, **When** the visitor triggers the fresh start, **Then** there is no
+   printer, spool, project, equipment or history, and the wizard offers itself.
+2. **Given** the demo's wizard, **When** the visitor picks a model and continues, **Then** it
+   succeeds with made-up details, contacting no printer, and shows that model with a few
+   made-up loaded spools, as after a first connection.
+3. **Given** a fresh start, **When** the visitor goes back to the filled demo or reloads,
+   **Then** the usual demo returns.
+4. **Given** a real installation, **When** the owner uses it, **Then** there is no control that
+   empties it.
+
+---
+
 ### Edge Cases
 
 - The owner has a printer that is neither a P2S nor a P1S: the wizard says only those two are
@@ -154,6 +182,11 @@ look at the desk and the Equipment tab.
   MUST be available later to change the printer.
 - **FR-013**: Only the owner MUST be able to use the wizard. A saved access code MUST NOT be
   sent back to any browser, logged or shown to guests.
+- **FR-014**: The demo MUST offer a fresh start showing the app as newly installed, including
+  the wizard, and a way back to the filled demo.
+- **FR-015**: The demo's wizard MUST NOT need real connection details or send anything typed
+  into it anywhere.
+- **FR-016**: A real installation MUST NOT have the fresh start control.
 
 ### Key Entities
 
@@ -188,7 +221,7 @@ look at the desk and the Equipment tab.
   reports, and documented as not yet tried on hardware until someone confirms it.
 - Printing on the P1S uses the same 0.4 mm project files workflow; slicing settings are not
   converted between printers.
-- The demo stays a P2S.
+- The filled demo stays a P2S. A P1S is seen in it by way of the fresh start.
 - The differences from the P2S are larger than convenience features: rods and their upkeep,
   the hotend, readings, screens and appearance. Details come from public sources and are to be
   confirmed against Bambu's documentation during planning.
