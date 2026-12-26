@@ -33,6 +33,8 @@ models that we'll add later" "To the extent that it makes sense that is"
   are kept and taken off the printer, and the new printer is added in their place.
 - Q: Should the app say that P1S support is untried on real hardware? → A: No, only the manual and
   README say so.
+- Q: May the owner save a model that the connected printer evidently is not? → A: No, the wizard
+  says what it found and saves only the matching model.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -162,8 +164,9 @@ and return to the filled demo.
 
 - The owner has a printer that is neither a P2S nor a P1S: the wizard says only those two are
   supported.
-- The connected printer is evidently not the model that was picked: the wizard says so and lets
-  the owner correct it.
+- The connected printer is evidently not the model that was picked: the wizard says what it
+  found and saves the matching model, never the mismatched one. When it can't tell, the owner's
+  pick stands.
 - The printer is off: the default printer is still shown.
 - The computer blocks printshop from the home network: the wizard says how to allow it.
 - The owner changes the printer's address or access code: they fix it in the wizard.
@@ -221,6 +224,8 @@ and return to the filled demo.
   code MUST be protected as the access code is.
 - **FR-021**: Changing the model MUST NOT delete equipment or records. The old printer and the
   parts installed on it MUST be kept as not on the printer, and the new printer added.
+- **FR-022**: When the connected printer is evidently another model than the one picked, the
+  wizard MUST say so and MUST NOT save the connection under the picked model.
 
 FR-017 to FR-019 apply as far as they make sense: they shape how the P2S and P1S differences are
 handled, and do not call for structure that only an unsupported model would use.
