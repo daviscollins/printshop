@@ -174,14 +174,29 @@ html[data-pose="laptop"] {
 
 html[data-pose="laptop"] .bench {
   flex-wrap: nowrap;
+  gap: 14px;
 }
 
+/* gives up far less room than the rest of the row, so the filaments' names fit */
 html[data-pose="laptop"] .ams:not(.one) {
-  flex: 0 1 57%;
+  flex: 0 0.3 57%;
+}
+
+html[data-pose="laptop"] .ams:not(.one) .face {
+  padding-inline: 2px;
+  gap: 2px;
+}
+
+html[data-pose="laptop"] .ams:not(.one) .tag {
+  padding-inline: 0;
 }
 
 html[data-pose="laptop"] .gauge {
   flex: 1 1 40%;
+}
+
+html[data-pose="laptop"] .tape {
+  padding-inline: 12px;
 }
 
 html[data-pose="laptop"] .cal {
