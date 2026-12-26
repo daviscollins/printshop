@@ -10,22 +10,56 @@
 should be really easy because the P2S is largely the same exact printer but with a few QOL
 features"
 
+**Later input**: "we'll want to remove any printer specific config from the setup process and move
+it into a setup wizard that lives in the app. That's where we should collect the printer model and
+info to connect and define the 'default' printer (we're only supporting one printer for now, multi
+printer workflows will wait until there's an actual user base for that use case)"
+
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Connect a P1S and track it (Priority: P1)
+### User Story 1 - Set up the printer in the app (Priority: P1)
 
-A P1S owner sets up printshop, is told where to find the connection details on their own printer,
-and then sees the loaded spools and the running print, as a P2S owner does.
+A new owner installs printshop without being asked anything about a printer, opens it, and a
+setup wizard asks which printer they have and how to connect to it. That printer becomes their
+default printer.
 
-**Why this priority**: without this a P1S owner gets nothing. With it alone, printshop is useful.
+**Why this priority**: it is the only way a printer gets connected, and where its model is known.
 
-**Independent Test**: set up from nothing against a P1S (or a recording of what one reports) and
-check the loaded slots, remaining filament, print progress and time left.
+**Independent Test**: install from nothing, open the page, and finish the wizard for a P2S.
 
 **Acceptance Scenarios**:
 
-1. **Given** a new installation, **When** the owner runs setup with a P1S, **Then** the
-   instructions match the P1S's own screens and the printer connects.
+1. **Given** a new installation, **When** the owner runs the install, **Then** it asks nothing
+   about a printer.
+2. **Given** no printer is set up, **When** the owner opens printshop, **Then** the wizard offers
+   itself and asks for the model, then that model's connection details.
+3. **Given** the details are right, **When** the wizard tries them, **Then** it says the printer
+   connected and saves it as the default printer.
+4. **Given** the details are wrong or the printer is off, **When** the wizard tries them, **Then**
+   it says what to check, keeps what was typed, and saves no broken connection.
+5. **Given** the owner skips the wizard, **When** they use printshop, **Then** everything that
+   needs no printer works, and the wizard can be opened again later.
+6. **Given** a saved printer, **When** the owner opens the wizard again, **Then** they can change
+   its model or connection details, and the access code is never shown back.
+7. **Given** a guest, **When** they use printshop, **Then** they see neither the wizard nor any
+   connection detail.
+
+---
+
+### User Story 2 - Connect a P1S and track it (Priority: P1)
+
+A P1S owner picks P1S in the wizard, is told where to find the connection details on their own
+printer, and then sees the loaded spools and the running print, as a P2S owner does.
+
+**Why this priority**: without this a P1S owner gets nothing. With it, printshop is useful.
+
+**Independent Test**: set up against a P1S (or a recording of what one reports) and check the
+loaded slots, remaining filament, print progress and time left.
+
+**Acceptance Scenarios**:
+
+1. **Given** the wizard, **When** the owner picks P1S, **Then** the instructions match the P1S's
+   own screens and the printer connects.
 2. **Given** a connected P1S with an AMS or AMS 2 Pro, **When** a print runs, **Then** its name,
    progress, layers and time left show, and filament used comes off the right spools.
 3. **Given** a reading the P1S doesn't report, **When** the page shows the printer, **Then** that
@@ -33,7 +67,7 @@ check the loaded slots, remaining filament, print progress and time left.
 
 ---
 
-### User Story 2 - Upkeep that is right for a P1S (Priority: P2)
+### User Story 3 - Upkeep that is right for a P1S (Priority: P2)
 
 The maintenance list gives a P1S owner the P1S's jobs, intervals and instructions.
 
@@ -54,7 +88,7 @@ guidance for the P1 series.
 
 ---
 
-### User Story 3 - Equipment and pictures that are a P1S (Priority: P3)
+### User Story 4 - Equipment and pictures that are a P1S (Priority: P3)
 
 The desk, the Equipment tab, the accessory list and order import show a P1S and the things that
 fit it.
@@ -79,10 +113,13 @@ look at the desk and the Equipment tab.
 
 ### Edge Cases
 
-- A printer that is neither a P2S nor a P1S is connected: printshop says it is untested, and
-  does not present another printer's maintenance as fact.
-- The printer can't be identified: the owner can say which one it is.
-- The printer is off, or was never connected: the printer already chosen is still shown.
+- The owner has a printer that is neither a P2S nor a P1S: the wizard says only those two are
+  supported.
+- The connected printer is evidently not the model that was picked: the wizard says so and lets
+  the owner correct it.
+- The printer is off: the default printer is still shown.
+- The computer blocks printshop from the home network: the wizard says how to allow it.
+- The owner changes the printer's address or access code: they fix it in the wizard.
 - The owner replaces a P2S with a P1S: spools, projects and print history stay; upkeep done on
   the old machine does not count for the new one.
 - The P1S reports only what changed since its last report: nothing already known is lost.
@@ -95,9 +132,10 @@ look at the desk and the Equipment tab.
 ### Functional Requirements
 
 - **FR-001**: printshop MUST support an installation with one P2S or one P1S.
-- **FR-002**: printshop MUST work out which of the two is connected without being told, and let
-  the owner set it when it can't.
-- **FR-003**: Setup and connection help MUST describe the screens of the owner's printer.
+- **FR-002**: The install and connect steps run on the computer MUST NOT ask for anything about
+  the printer.
+- **FR-003**: A setup wizard in the app MUST collect the printer model and connection details,
+  try them, and save the printer as the default. Its help MUST describe that model's screens.
 - **FR-004**: Loaded spools, remaining filament, the running print, print history and printer
   hours MUST work on a P1S as they do on a P2S, with an AMS or AMS 2 Pro.
 - **FR-005**: Readings a printer does not report MUST be left out.
@@ -108,15 +146,20 @@ look at the desk and the Equipment tab.
 - **FR-008**: The starter kit, the accessory list, nozzle and hotend wording and order import
   MUST follow the owner's printer.
 - **FR-009**: An existing P2S installation MUST keep working after the update with nothing to do
-  and nothing lost.
+  and nothing lost. Its saved printer becomes the default printer, as a P2S.
 - **FR-010**: printshop MUST only read from a P1S, as from a P2S.
 - **FR-011**: The manual, the README and setup requirements MUST say which printers are
   supported and whether each has been tried on real hardware.
+- **FR-012**: The wizard MUST offer itself while no printer is set up, MUST be skippable, and
+  MUST be available later to change the printer.
+- **FR-013**: Only the owner MUST be able to use the wizard. A saved access code MUST NOT be
+  sent back to any browser, logged or shown to guests.
 
 ### Key Entities
 
-- **Printer model**: which printer an installation has, P2S or P1S. It decides the name,
-  picture, maintenance list, box contents, accessories and connection help.
+- **Default printer**: the one printer of an installation: its model (P2S or P1S) and how to
+  connect to it. The model decides the name, picture, maintenance list, box contents,
+  accessories and connection help.
 - **Maintenance record**: what was done and when, belonging to one physical printer.
 
 ## Success Criteria *(mandatory)*
@@ -124,7 +167,8 @@ look at the desk and the Equipment tab.
 ### Measurable Outcomes
 
 - **SC-001**: A P1S owner gets from a fresh install to seeing loaded spools in under 10 minutes,
-  using only the on-screen instructions.
+  using only the
+  wizard's instructions, and types no printer detail into a terminal.
 - **SC-002**: On a P1S installation, no screen or message calls the printer or its parts a P2S.
 - **SC-003**: Every P1S maintenance job agrees with Bambu's published guidance, with none
   telling the owner to lubricate the carbon rods.
@@ -133,7 +177,12 @@ look at the desk and the Equipment tab.
 
 ## Assumptions
 
-- One printer per installation. Several at once is a later feature.
+- One printer per installation. Workflows for several wait until there are users who need them,
+  and nothing is built for them now.
+- "Setup process" means the steps run on the computer. Signing in to the Bambu account is not
+  printer configuration and stays where it is.
+- As with other changes, anyone at home counts as the owner. Without https at home, the access
+  code typed in the wizard crosses the home network unencrypted.
 - The other printers Bambu sells are out of scope.
 - There is no P1S to test with (confirmed by the owner, 2026-12-26), so P1S behavior is checked against made-up and published
   reports, and documented as not yet tried on hardware until someone confirms it.
