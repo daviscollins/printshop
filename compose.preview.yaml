@@ -1,0 +1,21 @@
+# What preview.sh changes about compose.yaml, to run a second printshop beside the live one. Not used on its own.
+name: printshop-preview
+services:
+  net:
+    image: printshop-net-preview:local
+    container_name: printshop-preview-net
+    ports: !override
+      - "127.0.0.1:8097:8080"
+    restart: "no"
+  printshop:
+    image: printshop-preview:local
+    container_name: printshop-preview
+    restart: "no"
+    volumes: !override
+      - ./app:/app:ro
+      - ./preview/dist:/app/dist:ro
+      - ./preview/data:/data
+      - type: bind                 # the real projects, but nothing in the preview can change them
+        source: ${PRINTS_DIR:-./preview/data/no-prints}
+        target: /prints
+        read_only: true

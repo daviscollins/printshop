@@ -83,8 +83,12 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 
 ## Development Workflow
 
-- Work goes straight to `main`; there are no branches or pull requests. Published history MUST
-  NOT be rewritten without the owner's approval.
+- A change to what printshop does or how it looks MUST be tried by the owner in a local preview
+  (`preview.sh`) and approved before it is pushed or deployed. The repository is public. Changes
+  to documents alone need no preview.
+- Unfinished work MUST NOT be made in the live installation's folder. It is made in the local
+  `dev` worktree, which is never pushed; approved work moves to `main`. There are no pull
+  requests. Published history MUST NOT be rewritten without the owner's approval.
 - Page changes: `npm run check` and `npm test` in `web/`.
 - Server changes: the unit tests, run in the `printshop:local` image as the manual shows.
 - `npm run build` deploys the page at once. A change to both page and server MUST be built and
@@ -102,4 +106,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
+**Version**: 1.1.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26

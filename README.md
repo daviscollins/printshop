@@ -112,6 +112,8 @@ npm test
 npm run build    # writes app/dist, which the server serves right away
 ```
 
+To try a change to the server or the page without touching a running printshop, `./preview.sh` starts a second one at http://localhost:8097, with a copy of your data.
+
 The server's tests run in its own image, so there's nothing to install:
 
 ```sh

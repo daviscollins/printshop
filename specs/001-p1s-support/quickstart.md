@@ -1,7 +1,7 @@
 # Checking the feature
 
-Never test against the real `data/`: run a second copy with its own `DATA_DIR`, or use the tests
-and the demo.
+Never test against the real `data/`: use `./preview.sh` (`fresh` for a new install), the tests and
+the demo.
 
 ## Automatic
 

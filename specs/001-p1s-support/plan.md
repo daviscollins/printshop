@@ -1,6 +1,6 @@
 # Implementation Plan: Bambu Lab P1S Support
 
-**Branch**: `001-p1s-support` (work goes to `main`) | **Date**: 2026-12-26 | **Spec**: [spec.md](./spec.md)
+**Branch**: `001-p1s-support` (built in the `dev` worktree) | **Date**: 2026-12-26 | **Spec**: [spec.md](./spec.md)
 
 ## Summary
 

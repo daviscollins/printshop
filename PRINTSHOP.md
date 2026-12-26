@@ -59,6 +59,7 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
   untagged spool (same material and color) instead of being listed twice.
 
 ## Changing it
+- **Try it before it's deployed or pushed.** The live printshop runs straight from `~/printshop`: `npm run build` there deploys the page, and a restart (or a reboot) picks up whatever `app/` holds. So unfinished work belongs in the development copy, the git worktree `.claude/worktrees/dev` (branch `dev`, never pushed). `./preview.sh` there runs it at http://localhost:8097 with a copy of the library (`reset` for a new copy, `fresh` for a new install, `stop` when done). The preview has no printer or Bambu account and only reads the projects. For a made-up printer that's printing, use the demo (`npm run dev:demo`). Once the owner is happy with it: in `~/printshop`, `git merge --ff-only dev`, `git push`, then build or restart.
 - The page: in `web/`, run `npm ci` once, then `npm run dev` and open http://localhost:5173. **It uses the real printshop's data, so saving there saves for real.** Set `PRINTSHOP_API` to use another server.
 - **`npm run build` deploys the page at once**; reload to see it.
 - Checks: `npm run check` and `npm test` in `web/` (`npm run format` fixes the formatting). For the server, in the project folder: `docker run --rm -v "$PWD:/src:ro" -w /src printshop:local python -B -m unittest discover tests`. `ruff.toml` has the Python style.
