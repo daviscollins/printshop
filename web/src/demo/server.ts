@@ -353,7 +353,7 @@ const actions: Record<string, (body: Body) => object | void> = {
     parts = parts.filter(p => p.id !== body.id);
   },
   "/api/part/arrived": body => {
-    for (const part of body.id ? [findPart(body.id)] : parts) part.state = "here";
+    for (const part of body.id ? [findPart(body.id)] : parts.filter(p => p.state === "ordered")) part.state = "here";
   },
   "/api/care": body => {
     tasks = tasks.map(t => {

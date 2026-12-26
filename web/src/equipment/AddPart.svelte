@@ -65,7 +65,7 @@
   let picked = $state<Product>();
   let qty = $state<number | null>(1);
   /** "on" is in use: on the printer, or set up if it's an AMS. */
-  let where = $state<"here" | "on" | "ordered">("here");
+  let where = $state<Part["state"] | "on">("here");
   let heading = $state<HTMLElement>();
   const saver = new Saver();
 
@@ -75,7 +75,11 @@
   const there = $derived(shown ? owned(shop.data?.parts ?? [], shown) : []);
   const count = (state: Part["state"]) => there.filter(p => p.state === state).reduce((n, p) => n + p.qty, 0);
   const already = $derived(
-    [count("here") && `${count("here")} on hand`, count("ordered") && `${count("ordered")} on the way`]
+    [
+      count("here") && `${count("here")} on hand`,
+      count("ordered") && `${count("ordered")} on the way`,
+      count("wishlist") && `${count("wishlist")} on the wishlist`,
+    ]
       .filter(Boolean)
       .join(", "),
   );
@@ -83,6 +87,7 @@
     ["here", kind === "gear" ? "In storage" : kind === "care" ? "Here" : "On the board"],
     ...(kind === "care" ? [] : [["on", kind === "gear" ? "Set up" : "On the printer"] as [typeof where, string]]),
     ["ordered", "On the way"],
+    ["wishlist", "In my dreams"],
   ]);
 
   /** Changes the step, and tells a screen reader what's on it. */
@@ -104,7 +109,7 @@
   function save(e: SubmitEvent) {
     e.preventDefault();
     if (!picked) return;
-    const state = where === "ordered" ? "ordered" : "here";
+    const state = where === "on" ? "here" : where;
     const body = {
       ...Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement)),
       ...fieldsOf(shop.data?.parts ?? [], picked, state),
@@ -112,11 +117,14 @@
       on: where === "on",
       qty,
     };
-    saver.run(async () => {
-      await post("/api/part", body);
-      await load();
-      dialog.close();
-    }, "Accessory added");
+    saver.run(
+      async () => {
+        await post("/api/part", body);
+        await load();
+        dialog.close();
+      },
+      state === "wishlist" ? "Added to the wishlist" : "Accessory added",
+    );
   }
 </script>
 
@@ -130,13 +138,13 @@
 {/snippet}
 
 <div class="dh">
-  {#if shown}<span style="line-height:0"><PartArt part={shown} /></span>{/if}
+  {#if shown}<span style="line-height:0"><PartArt part={shown} wish={!!picked && where === "wishlist"} /></span>{/if}
   <div>
     <!-- svelte-ignore a11y_autofocus -->
     <h2 id="dt" tabindex="-1" autofocus bind:this={heading}>{title}</h2>
     <div class="muted num" aria-live="polite">
       {#if shown}
-        {[shown.material, already && `You have ${already}`].filter(Boolean).join(" · ")}
+        {[shown.material, already && `Already ${already}`].filter(Boolean).join(" · ")}
       {:else if !kind}Bambu Lab hardware for your P2S{/if}
     </div>
   </div>
@@ -231,7 +239,7 @@
       <div>
         <label>Where it's kept<input name="place" list="places" maxlength="60" placeholder="Rack, bin 1" /></label>
         <label>Running low at<input name="low" type="number" min="0" max="999" placeholder="Never" /></label>
-        <label class="full">Link to buy again<input name="link" type="url" placeholder="https://" /></label>
+        <label class="full">Link to buy it<input name="link" type="url" placeholder="https://" /></label>
         <label class="full">Notes<textarea name="note"></textarea></label>
       </div>
     </details>

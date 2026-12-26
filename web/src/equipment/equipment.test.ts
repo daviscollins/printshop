@@ -75,6 +75,16 @@ test("the pegboard is grouped, with orders last and sizes in order", () => {
   ]);
 });
 
+test("wishes come last, and a wished-for AMS is on the pegboard and not the desk", () => {
+  const wish = part({ id: "w", name: "Plate", state: "wishlist" });
+  const ams = part({ id: "g", kind: "gear", name: "AMS HT", state: "wishlist" });
+  const board = parts.pegboard([wish, ams, part({ id: "o", name: "Plate", state: "ordered" }), part({ id: "h" })]);
+  expect(board.map(s => s.parts.map(p => p.id).join(""))).toEqual(["how", "g"]);
+  expect(parts.partState(wish)).toBe("On the wishlist");
+  expect(parts.isOut(wish)).toBe(true);
+  expect(arrange([ams], { status: "off" }).empty).toBe(true);
+});
+
 test("the AMS in use goes on the printer and the rest beside it", () => {
   const printer: Printer = { status: "online", units: [unit("AMS"), unit("AMS HT")] };
   const setup = arrange(

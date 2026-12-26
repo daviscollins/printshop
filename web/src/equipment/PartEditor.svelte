@@ -43,8 +43,8 @@
     ? listed(
         madeOf(p),
         p.detail,
-        p.qty + (p.state === "ordered" ? " on the way" : " on hand"),
-        p.state !== "ordered" && status.toLowerCase(),
+        p.qty + { here: " on hand", ordered: " on the way", wishlist: " on the wishlist" }[p.state],
+        p.state === "here" && status.toLowerCase(),
       )
     : "";
   const sizes = [...new Set(["0.2", "0.4", "0.6", "0.8", "1", ...(p.size ? [p.size] : [])])];
@@ -61,6 +61,7 @@
     material: p.material,
     surface: p.surface,
   });
+  let standing = $state(p.state);
   const saver = new Saver();
   let sure = $state(false);
   const nozzle = $derived(draft.kind === "nozzle");
@@ -91,7 +92,7 @@
 </script>
 
 <div class="dh">
-  <span style="line-height:0"><PartArt part={draft} /></span>
+  <span style="line-height:0"><PartArt part={draft} wish={standing === "wishlist"} /></span>
   <div>
     <!-- svelte-ignore a11y_autofocus -->
     <h2 id="dt" tabindex="-1" autofocus>{old ? partName(p) : "Add accessory"}</h2>
@@ -116,6 +117,9 @@
     <div class="quick" style="display:flex;flex-wrap:wrap;gap:9px">
       {#if p.state === "ordered"}
         <button class="btn go" onclick={() => run("/api/part/arrived", { id }, "Marked arrived")}>It arrived</button>
+      {:else if p.state === "wishlist"}
+        <button class="btn go" onclick={() => change({ state: "ordered" }, "On the way")}>I ordered it</button>
+        <button class="btn" onclick={() => run("/api/part/arrived", { id }, "Added to the board")}>I have it</button>
       {:else}
         {#if p.qty}<button class="btn" onclick={() => run("/api/part/use", { id }, "Used one")}>Used one</button>{/if}
         <button class="btn" onclick={() => change({ qty: p.qty + 1 }, "Added one")}>Got another</button>
@@ -130,7 +134,7 @@
         {/if}
       {/if}
       {#if /^https?:/.test(p.link)}<a class="btn" href={p.link} target="_blank" rel="noreferrer noopener">
-          Buy again
+          {p.state === "wishlist" ? "Buy it" : "Buy again"}
         </a>{/if}
     </div>
   {/if}
@@ -189,8 +193,10 @@
     </label>
     <label>How many<input name="qty" type="number" min="0" max="999" required value={p.qty} /></label>
     <label>
-      Status<select name="state" value={p.state}>
-        <option value="here">Here</option><option value="ordered">On the way</option>
+      Status<select name="state" bind:value={standing}>
+        <option value="here">Here</option><option value="ordered">On the way</option><option value="wishlist">
+          Wishlist
+        </option>
       </select>
     </label>
     <label>
@@ -198,7 +204,7 @@
     </label>
     <label>Where it's kept<input name="place" list="places" placeholder="Rack, bin 1" value={p.place} /></label>
     <label>Price ($)<input name="price" type="number" min="0" step="0.01" value={p.price ?? ""} /></label>
-    <label class="full">Link to buy again<input name="link" type="url" placeholder="https://" value={p.link} /></label>
+    <label class="full">Link to buy it<input name="link" type="url" placeholder="https://" value={p.link} /></label>
     <label class="full">Notes<textarea name="note" value={p.note}></textarea></label>
     <ErrorLine {saver} />
     <div class="acts">

@@ -16,7 +16,7 @@ export interface Part {
   finish: string;
   qty: number;
   low: number | null;
-  state: "here" | "ordered";
+  state: "here" | "ordered" | "wishlist";
   on: boolean;
   place: string;
   link: string;

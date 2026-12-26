@@ -13,7 +13,7 @@ export interface AmsOnDesk {
 
 /** Decides what stands where: the printer, the AMS on top of it, and everything beside it. */
 export function arrange(parts: Part[], printer: Printer) {
-  const gear = parts.filter(p => p.kind === "gear");
+  const gear = parts.filter(p => p.kind === "gear" && p.state !== "wishlist"); // wishes are on the pegboard
   const here = gear.filter(p => isPrinter(p) && p.state === "here");
   const main = here.find(p => p.on) ?? here[0];
 

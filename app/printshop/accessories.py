@@ -6,6 +6,7 @@ import re
 from .common import check_link, new_id, number, text, today
 
 KINDS = ("gear", "plate", "nozzle", "care", "other")
+STATES = ("here", "ordered", "wishlist")
 SURFACES = ("smooth", "textured", "holographic")
 MATERIALS = {  # word to look for in a name: material
     "harden": "Hardened steel",
@@ -103,7 +104,7 @@ def apply_edit(part, body):
     check_link(part["link"])
     if body.get("kind") in KINDS:
         part["kind"] = body["kind"]
-    if body.get("state") in ("here", "ordered"):
+    if body.get("state") in STATES:
         part["state"] = body["state"]
     for field in ("qty", "low", "price"):
         if field in body:
@@ -195,8 +196,11 @@ class Accessories:
             old = self.require(body) if body.get("id") else None
             part = copy.deepcopy(old) if old else new_part()
             apply_edit(part, body)
-            if old:
+            if old and old["state"] == part["state"]:
                 self.parts[self.parts.index(old)] = part
+            elif old:  # a wish that was ordered joins any that are on the way already
+                self.parts.remove(old)
+                part = self.stock(part)
             else:
                 part = self.stock(part)
             self.take_off_others(part)
@@ -226,10 +230,13 @@ class Accessories:
             return {"qty": part["qty"]}
 
     def arrived(self, body):
-        """One ordered part has come, or all of them if no id is given."""
+        """One part has come, even off the wishlist, or everything on the way if no id is given."""
         with self.lock:
             wanted = body.get("id")
-            arrived = [p for p in self.parts if p["state"] == "ordered" and (not wanted or p["id"] == wanted)]
+            if wanted:
+                arrived = [p for p in self.parts if p["id"] == wanted and p["state"] != "here"]
+            else:
+                arrived = [p for p in self.parts if p["state"] == "ordered"]
             for part in arrived:
                 self.parts.remove(part)
                 self.stock(part | {"state": "here"})

@@ -8,11 +8,13 @@ export const SURFACES: Record<Exclude<Surface, "">, string> = {
 };
 
 /** Section headings on the pegboard, in the order they're shown. */
+/** "gear" is only for wishes: what's here or on the way stands on the desk. */
 export const SECTIONS: Partial<Record<PartKind, string>> = {
   plate: "Build plates",
   nozzle: "Hotends and nozzles",
   care: "Spares and care",
   other: "Everything else",
+  gear: "Printers and AMS",
 };
 /** What one of each is called. */
 export const KINDS: Record<PartKind, string> = {
@@ -48,14 +50,17 @@ export const isPrinter = (p: Part) => p.kind === "gear" && !/\bams\b/i.test(p.na
 
 export function partState(p: Part): string {
   if (p.state === "ordered") return "On the way";
+  if (p.state === "wishlist") return "On the wishlist";
   if (!p.qty) return "None left";
   if (p.kind === "gear") return p.on ? "" : "In storage";
   if (p.on && p.qty === 1) return "On the printer";
   return p.low != null && p.qty <= p.low ? "Running low" : "";
 }
 
-/** Not on the board: on the way, used up, or the only one is in the printer. */
-export const isOut = (p: Part) => p.state === "ordered" || !p.qty || (p.on && p.qty === 1);
+/** Not on the board: wished for, on the way, used up, or the only one is in the printer. */
+export const isOut = (p: Part) => p.state !== "here" || !p.qty || (p.on && p.qty === 1);
+
+const ORDER: Part["state"][] = ["here", "ordered", "wishlist"];
 
 export function pegboard(parts: Part[]) {
   return (Object.keys(SECTIONS) as PartKind[])
@@ -63,10 +68,10 @@ export function pegboard(parts: Part[]) {
       kind,
       title: SECTIONS[kind]!,
       parts: parts
-        .filter(p => p.kind === kind)
+        .filter(p => p.kind === kind && (kind !== "gear" || p.state === "wishlist"))
         .sort(
           (x, y) =>
-            Number(x.state === "ordered") - Number(y.state === "ordered") ||
+            ORDER.indexOf(x.state) - ORDER.indexOf(y.state) ||
             x.name.localeCompare(y.name, undefined, { numeric: true }) ||
             (+x.size || 0) - (+y.size || 0),
         ),

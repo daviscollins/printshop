@@ -71,6 +71,25 @@ class AccessoriesTest(support.TestInFolder):
         self.assertEqual([(p["state"], p["qty"]) for p in self.accessories.parts], [("here", 2)])
 
 
+    def test_a_wish_is_only_here_once_it_comes(self):
+        sock = {"kind": "care", "name": "Silicone sock", "qty": 1}
+        self.accessories.edit(sock)
+        wish = self.accessories.edit(sock | {"state": "wishlist", "on": True})
+        self.assertEqual(self.accessories.owned("care", "Silicone sock", "", ""), {"have": 1, "coming": 0})
+        self.assertEqual(self.accessories.arrived({}), {"arrived": 0})
+        self.assertEqual([p["state"] for p in self.accessories.parts], ["here", "wishlist"])
+        self.assertFalse(any(p["on"] for p in self.accessories.parts))
+        self.accessories.arrived(wish)
+        self.assertEqual([(p["state"], p["qty"]) for p in self.accessories.parts], [("here", 2)])
+
+    def test_an_ordered_wish_joins_the_ones_on_the_way(self):
+        sock = {"kind": "care", "name": "Silicone sock", "qty": 1}
+        self.accessories.edit(sock | {"state": "ordered"})
+        wish = self.accessories.edit(sock | {"state": "wishlist"})
+        self.accessories.edit(wish | {"state": "ordered"})
+        self.assertEqual([(p["state"], p["qty"]) for p in self.accessories.parts], [("ordered", 2)])
+
+
 class OrderImportTest(support.TestInFolder):
     def setUp(self):
         super().setUp()

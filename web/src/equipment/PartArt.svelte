@@ -35,6 +35,24 @@
     return kind === "care" ? "bag" : "box";
   }
 
+  // Something on the wishlist is an outline made of these
+  const SPARKLE = "M0-6Q.9-.9 6 0Q.9.9 0 6Q-.9.9-6 0Q-.9-.9 0-6z";
+  const SPARKLES = [
+    { size: 1.5, color: "#f0ae0c" },
+    { size: 0.8, color: "#e8659f" },
+    { size: 1.15, color: "#f5c02e" },
+    { size: 0.75, color: "#7d72e6" },
+  ];
+
+  /** Points along an outline, evenly spaced all the way round. */
+  function along(outline: string) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", outline);
+    const length = path.getTotalLength();
+    const count = Math.round(length / 11 / SPARKLES.length) * SPARKLES.length;
+    return Array.from({ length: count }, (_, i) => path.getPointAtLength((i / count) * length));
+  }
+
   /** The first color whose words are in the name. */
   const pick = <T,>(words: string, choices: [RegExp, T][], otherwise: T) =>
     choices.find(([pattern]) => pattern.test(words))?.[1] ?? otherwise;
@@ -44,7 +62,7 @@
   // A drawing of an accessory, going by its kind and what its name says
   import { shop } from "../store.svelte";
 
-  let { part: p }: { part: PartLook } = $props();
+  let { part: p, wish = false }: { part: PartLook; wish?: boolean } = $props();
   const id = $props.id();
   const body = `url(#${id})`;
   const holo = id + "holo";
@@ -112,9 +130,16 @@
   </defs>
 {/snippet}
 
-<svg class="pic3" viewBox="0 0 120 120" aria-hidden="true">
+<svg class={["pic3", wish && "wish"]} viewBox="0 0 120 120" aria-hidden="true">
   <path class="sil" fill-rule={drawing === "tube" ? "evenodd" : undefined} d={outline} />
-  {#if drawing === "plate"}
+  {#if wish}
+    {#each along(outline) as { x, y }, i}
+      {const { size, color } = $derived(SPARKLES[i % SPARKLES.length])}
+      <g transform="translate({x} {y}) scale({size})">
+        <path d={SPARKLE} fill={color} style:animation-delay="{((i * 7) % 12) * -0.3}s" />
+      </g>
+    {/each}
+  {:else if drawing === "plate"}
     {@render shade(plate[0], plate[1])}
     <path d={outline} fill={body} />
     {#if p.surface === "holographic"}

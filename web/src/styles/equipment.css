@@ -206,7 +206,38 @@ html[data-lamp="off"] .pgi .lb {
   stroke-dasharray: 6 5;
 }
 
-.pgi.gone3::before {
+/* on the wishlist: an outline of sparkles */
+.wish .sil {
+  fill: #ffffff2e;
+}
+
+.wish g path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 3.6s ease-in-out infinite;
+}
+
+/* a shadow would have to be drawn again for every twinkle */
+.pgi .pic3.wish,
+.dh .pic3.wish,
+html[data-lamp="off"] .pgi .pic3.wish {
+  filter: none;
+}
+
+@keyframes twinkle {
+  50% {
+    scale: 0.6;
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wish g path {
+    animation: none;
+  }
+}
+
+.pgi:is(.gone3, .wish3)::before {
   height: 11px;
 }
 

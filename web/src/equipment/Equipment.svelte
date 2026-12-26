@@ -45,10 +45,10 @@
         {#each section.parts as p (p.id)}
           {const status = $derived(partState(p))}
           <button
-            class={["pgi", isOut(p) && "gone3", p.state === "ordered" && "way3"]}
+            class={["pgi", p.state === "wishlist" ? "wish3" : isOut(p) && "gone3", p.state === "ordered" && "way3"]}
             onclick={() => dialog.open(PartEditor, { id: p.id })}
           >
-            <PartArt part={p} />
+            <PartArt part={p} wish={p.state === "wishlist"} />
             {#if p.qty > 1}<span class="n" aria-label="{p.qty} of them">{p.qty}</span>{/if}
             <span class="lb">
               <b>{partName(p)}</b>{#if madeOf(p)}<small class={["mt", p.kind === "nozzle" && !p.material && "warn"]}>
