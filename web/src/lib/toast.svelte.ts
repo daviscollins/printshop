@@ -2,11 +2,14 @@
 class Toast {
   text = $state("");
   showing = $state(false);
+  /** How many there have been. */
+  count = $state(0);
   #timer: ReturnType<typeof setTimeout> | undefined;
 
   show(text: string) {
     this.text = text;
     this.showing = true;
+    this.count++;
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => (this.showing = false), 2600);
   }

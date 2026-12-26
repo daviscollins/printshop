@@ -4,6 +4,7 @@ import { dialog } from "../lib/dialog.svelte";
 import { morph } from "../lib/morph";
 import { toast } from "../lib/toast.svelte";
 import type { Spool } from "../types";
+import AddSpool from "./AddSpool.svelte";
 import SpoolCard from "./SpoolCard.svelte";
 import SpoolFacts from "./SpoolFacts.svelte";
 
@@ -35,4 +36,6 @@ export function pickUp(spool: Spool) {
   );
 }
 
-export const addSpool = (from?: Partial<Spool>) => dialog.open(SpoolCard, { from });
+/** Step by step, or on one card if it's known what it is, like a spool the AMS just read. */
+export const addSpool = (from?: Partial<Spool>) =>
+  from ? dialog.open(SpoolCard, { from }) : dialog.open(AddSpool, {});

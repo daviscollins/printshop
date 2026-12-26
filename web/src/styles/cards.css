@@ -1,5 +1,6 @@
 /* ───── cards you pick up ───── */
 dialog {
+  --focus: var(--teal);
   --ink2: #4f5a69;
   --bad: #a83215;
   background: var(--plaster, none), linear-gradient(#fafbfc, #e1e6ec);
@@ -25,6 +26,11 @@ dialog {
     border-radius: 17px;
     corner-shape: squircle;
   }
+}
+
+/* with the lamp off, a card is the same paper in less light */
+html[data-lamp="off"] :is(#dlg, .pop) {
+  filter: brightness(0.76);
 }
 
 dialog::backdrop {
@@ -155,26 +161,45 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
 }
 
 .quick form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  font-size: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 104px;
+  gap: 7px 12px;
+  align-items: end;
 }
 
-.quick form :is(label, .lbl) {
-  flex: 0 0 118px;
+.quick form label {
+  display: grid;
+  gap: 5px;
+  font-size: 13.5px;
   color: var(--ink2);
 }
 
 .quick form input {
-  width: 94px;
+  width: 100%;
+  height: 42px;
+}
+
+.quick form .btn {
+  height: 42px;
+}
+
+.quick form:has(.dry) .btn {
+  justify-self: start;
+}
+
+.quick form .btn.dry {
+  justify-self: end;
 }
 
 .quick form .hint {
-  flex-basis: 100%;
+  grid-column: 1/-1;
   color: var(--ink2);
   font-size: 13px;
+}
+
+.quick form .hint.bad {
+  color: var(--bad);
+  font-weight: 600;
 }
 
 #ed {
@@ -213,15 +238,53 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
 }
 
 #ed input[type="color"] {
+  height: 42px;
+  padding: 5px;
   border: 1px solid #5a677a80;
+  border-top-color: #3b4657a6;
   border-radius: 8px;
   background: #ffffff;
+  box-shadow: 0 1px 0 #fff;
+}
+
+#ed input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+#ed input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #0003;
+}
+
+#ed input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #0003;
+}
+
+/* a date that isn't filled in looks like any other empty field */
+#ed input.unset:not(:focus) {
+  color: #5d6876;
+}
+
+/* between groups of fields */
+#ed hr {
+  grid-column: 1/-1;
+  width: 100%;
+  margin: 4px 0 1px;
+  border: 0;
+  border-top: 1px solid #5a677a38;
+  box-shadow: inset 0 1px 0 #fff;
+  height: 2px;
 }
 
 .sw {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 33px);
+  justify-content: space-between;
+  gap: 9px 8px;
+  margin: 0 -5px; /* the first and last line up with the fields */
   max-height: 166px;
   overflow: auto;
   padding: 5px;
@@ -251,6 +314,17 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* stays in view while the fields scroll under it */
+.acts.stay {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 5px -24px -22px;
+  padding: 12px 24px 16px;
+  border-top: 1px solid #5a677a40;
+  background: #e5e9ee;
 }
 
 .acts .sp {
@@ -324,7 +398,7 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
 }
 
 .drop:focus-within {
-  outline: 3px solid #58b7c6;
+  outline: 3px solid var(--focus);
 }
 
 .drop input {
@@ -433,6 +507,7 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   padding: 13px 24px;
   background: #fdfeff;
@@ -441,14 +516,15 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
 }
 
 .ask span {
-  flex: 1 1 180px;
+  flex: 1 1 120px;
   font-weight: 600;
 }
 
 #toast {
   position: fixed;
-  left: 50%;
-  bottom: 28px;
+  inset: auto auto 28px 50%;
+  margin: 0;
+  border: 0;
   translate: -50% 20px;
   background: linear-gradient(#3b3836, #1d1b1a);
   color: #fff6e4;
@@ -473,6 +549,7 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
 
 /* a small card that opens under what was tapped */
 .pop {
+  --focus: var(--teal);
   --ink2: #4f5a69;
   --bad: #a83215;
   position-area: bottom;

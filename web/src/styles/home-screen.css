@@ -85,6 +85,7 @@ html[data-column] .gauge:has(.live3) .live3 {
 
 /* the big print: it fills whichever part of the screen is free, and stays off the fold and out of the clock column */
 html #look#look {
+  --focus: #58b7c6;
   container: look/size;
   position: fixed;
   inset: 0;

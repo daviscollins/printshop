@@ -1,6 +1,7 @@
 <script lang="ts">
   // The one dialog that every card opens in. See dialog.svelte.ts.
   import { dialog } from "./dialog.svelte";
+  import { toaster } from "./toast.svelte";
 
   function onkeydown(e: KeyboardEvent & { currentTarget: HTMLDialogElement }) {
     // The browser only does this for modal ones
@@ -11,6 +12,10 @@
   }
   function oninput(e: Event) {
     if ((e.target as Element).closest("#ed")) dialog.dirty = true;
+  }
+  function answer(act: () => void) {
+    dialog.question = null;
+    act();
   }
 </script>
 
@@ -32,11 +37,14 @@
       <Card {...dialog.card.props} />
     {/if}
   {/key}
-  {#if dialog.asking}
+  <!-- The page's own announcements aren't read out while a card is open -->
+  <div class="sr" role="status">{toaster.showing ? toaster.text : ""}</div>
+  {#if dialog.question}
+    {const { text, yes, no, act } = dialog.question}
     <div class="ask" role="alert">
-      <span>You have unsaved changes.</span>
-      <button class="btn quiet danger" onclick={dialog.close}>Discard them</button>
-      <button class="btn go" onclick={() => (dialog.asking = false)}>Keep editing</button>
+      <span>{text}</span>
+      <button class="btn quiet danger" onclick={() => answer(act)}>{yes}</button>
+      <button class="btn go" onclick={() => (dialog.question = null)}>{no}</button>
     </div>
   {/if}
 </dialog>

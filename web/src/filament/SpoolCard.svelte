@@ -9,7 +9,8 @@
   import { Saver } from "../lib/save.svelte";
   import { load, shop } from "../store.svelte";
   import type { CatalogColor, Spool } from "../types";
-  import { swatch } from "./paint";
+  import { isBambu, typeFromLine } from "./materials";
+  import { NO_COLOR, swatch } from "./paint";
   import SpoolArt from "./SpoolArt.svelte";
   import SpoolCard from "./SpoolCard.svelte";
   import { newSpool, spoolName, STATES } from "./spools";
@@ -17,8 +18,8 @@
   let { spool, from }: { spool?: Spool; from?: Partial<Spool> } = $props();
 
   // A copy from the moment it was opened, so a refresh in the background can't change what's being typed
-  const old = untrack(() => spool);
-  const s: Partial<Spool> = untrack(() => spool ?? from ?? newSpool());
+  let old = $state.raw(untrack(() => spool));
+  const s: Partial<Spool> = untrack(() => old ?? from ?? newSpool());
   const saver = new Saver();
 
   let draft = $state({
@@ -29,18 +30,18 @@
     total: s.total ?? 1000,
     hex: s.hex ?? [],
     clear: !!s.clear,
+    opened: s.opened ?? "",
+    dried: s.dried ?? "",
+    state: s.state ?? "sealed",
   });
   /** What the material is made of. Worked out from its name again once that changes. */
   let type = s.type ?? "";
   let onScale = $state<number | null>(null);
   let tare = $state(s.tare ?? null);
   let used = $state<number | null>(null);
-  let sure = $state(false);
 
   const bambuColors = $derived(
-    /^bambu/i.test(draft.brand.trim())
-      ? shop.catalog.filter(c => c.line.toLowerCase() === draft.line.trim().toLowerCase())
-      : [],
+    isBambu(draft.brand) ? shop.catalog.filter(c => c.line.toLowerCase() === draft.line.trim().toLowerCase()) : [],
   );
   const weighed = $derived(onScale && tare != null ? onScale - tare : null);
   const badWeight = $derived(weighed != null && (weighed < 0 || weighed > s.total!));
@@ -58,22 +59,34 @@
     draft.color = c.name;
     draft.hex = c.hex;
     draft.clear = !!c.clear;
+    dialog.dirty = true;
   }
   function mixColor(hex: string) {
     draft.hex = [hex.toUpperCase()];
     draft.clear = false;
   }
-  function typeFromLine(line: string) {
-    const known = line.match(/^(PLA|PETG|PET|ABS|ASA|TPU|PC|PVA|PA6|PA|PAHT|PPA|PPS|Support)\b/i);
-    return known ? known[0] : line.split(" ")[0];
-  }
-
   /** Saves, and closes the card if it worked. */
   const run = (path: string, body: object, message: string) =>
     saver.run(async () => {
       await post(path, body);
       await load();
       dialog.close();
+    }, message);
+
+  /** The buttons at the top. They save at once, but leave the card open if there's something typed below. */
+  const quick = (path: string, body: object, message: string) =>
+    saver.run(async () => {
+      const before = old!;
+      await post(path, { id: before.id, ...body });
+      await load();
+      const now = shop.data?.spools.find(x => x.id === before.id);
+      if (!dialog.dirty || !now) return dialog.close();
+      if (now.left !== before.left) draft.left = now.left;
+      if (now.opened !== before.opened) draft.opened = now.opened;
+      if (now.dried !== before.dried) draft.dried = now.dried;
+      if (now.state !== before.state) draft.state = now.state;
+      old = now;
+      onScale = used = null;
     }, message);
 
   function save(e: SubmitEvent) {
@@ -96,21 +109,20 @@
   function weigh(e: SubmitEvent) {
     e.preventDefault();
     if (weighed == null || badWeight) return;
-    run("/api/spool", { id: old!.id, left: Math.round(weighed * 10) / 10, tare }, grams(weighed) + " left");
+    quick("/api/spool", { left: Math.round(weighed * 10) / 10, tare }, grams(weighed) + " left");
   }
   function subtract(e: SubmitEvent) {
     e.preventDefault();
-    run("/api/use", { id: old!.id, grams: used }, "Subtracted " + grams(used ?? 0));
+    quick("/api/use", { grams: used }, "Subtracted " + grams(used ?? 0));
   }
-  function markDried(e: SubmitEvent) {
-    e.preventDefault();
-    run("/api/spool", { id: old!.id, dried: today() }, "Marked dried today");
+  function markDried() {
+    quick("/api/spool", { dried: today() }, "Marked dried today");
   }
   function remove() {
-    if (sure) run("/api/delete", { id: old!.id }, "Spool deleted");
-    else sure = true;
+    dialog.confirm("Delete this spool?", "Delete", () => run("/api/delete", { id: old!.id }, "Spool deleted"));
   }
   const another = () =>
+    dialog.mayClose() &&
     dialog.open(SpoolCard, {
       from: { ...s, left: s.total, state: "sealed", opened: "", dried: "", note: "", place: "", tagged: false },
     });
@@ -126,46 +138,32 @@
   <div>
     <!-- svelte-ignore a11y_autofocus -->
     <h2 id="dt" tabindex="-1" autofocus>{old ? spoolName(old) : "Add spool"}</h2>
-    <div class="muted num">{old ? listed(old.line, `${grams(old.left)} of ${grams(old.total)}`, old.loaded) : ""}</div>
-    <div class="muted" style="font-size:13.5px">
-      {old
-        ? [old.tagged && "Bambu tag", old.in_bambu && "In your Bambu library", old.dried && "Dried " + ago(old.dried)]
-            .filter(Boolean)
-            .join(". ")
-        : ""}
-    </div>
+    {#if old}
+      <div class="muted num">{listed(old.line, `${grams(old.left)} of ${grams(old.total)}`, old.loaded)}</div>
+      <div class="muted" style="font-size:13.5px">
+        {[old.tagged && "Bambu tag", old.in_bambu && "In your Bambu library", old.dried && "Dried " + ago(old.dried)]
+          .filter(Boolean)
+          .join(". ")}
+      </div>
+    {:else}
+      <div class="muted">{listed(draft.line, draft.color) || "Enter a material to see Bambu's colors for it"}</div>
+    {/if}
   </div>
 </div>
 
 {#if old}
   <div class="quick">
-    <form id="weigh" onsubmit={weigh}>
-      <label for="wg">Weigh it</label><input
-        id="wg"
-        type="number"
-        min="1"
-        step="any"
-        placeholder="On scale"
-        required
-        bind:value={onScale}
-      />
-      g, empty spool
-      <input
-        aria-label="Empty spool weight"
-        type="number"
-        min="0"
-        step="any"
-        placeholder="Weight"
-        required
-        bind:value={tare}
-      />
-      g<button class="btn">Update</button><span class="hint">{weighHint}</span>
+    <form onsubmit={weigh}>
+      <label>On the scale (g)<input type="number" min="1" step="any" required bind:value={onScale} /></label>
+      <label>Empty spool (g)<input type="number" min="0" step="any" required bind:value={tare} /></label>
+      <button class="btn" disabled={badWeight}>Update</button>
+      <span class={["hint", { bad: badWeight }]} aria-live="polite">{weighHint}</span>
     </form>
     <form onsubmit={subtract}>
-      <label for="ug">Used some</label><input id="ug" type="number" min="0.1" step="any" required bind:value={used} />
-      g<button class="btn">Subtract</button>
+      <label>Used some (g)<input type="number" min="0.1" step="any" required bind:value={used} /></label>
+      <button class="btn">Subtract</button>
+      <button type="button" class="btn dry" onclick={markDried}>Mark dried today</button>
     </form>
-    <form onsubmit={markDried}><span class="lbl">Dried it</span><button class="btn">Mark dried today</button></form>
   </div>
 {/if}
 
@@ -201,21 +199,26 @@
   <label>
     Color<input
       type="color"
-      value={isHex(draft.hex[0] ?? "") ? draft.hex[0] : "#808080"}
+      value={isHex(draft.hex[0] ?? "") ? draft.hex[0] : NO_COLOR}
       oninput={e => mixColor(e.currentTarget.value)}
-      style="height:42px;padding:4px"
     />
   </label>
+  <hr />
   <label>Left (g)<input name="left" type="number" min="0" step="any" bind:value={draft.left} /></label>
   <label>Full spool (g)<input name="total" type="number" min="1" step="any" bind:value={draft.total} /></label>
   <label>
-    Status<select name="state" value={s.state}>
+    Status<select name="state" bind:value={draft.state}>
       {#each Object.entries(STATES) as [value, name] (value)}<option {value}>{name}</option>{/each}
     </select>
   </label>
   <label>Where it's kept<input name="place" list="places" placeholder="Rack, bin 1" value={s.place ?? ""} /></label>
-  <label>Opened<input name="opened" type="date" value={s.opened ?? ""} /></label>
-  <label>Last dried<input name="dried" type="date" value={s.dried ?? ""} /></label>
+  <label>
+    Opened<input name="opened" type="date" class={{ unset: !draft.opened }} bind:value={draft.opened} />
+  </label>
+  <label>
+    Last dried<input name="dried" type="date" class={{ unset: !draft.dried }} bind:value={draft.dried} />
+  </label>
+  <hr />
   <label>Price ($)<input name="price" type="number" min="0" step="0.01" value={s.price ?? ""} /></label>
   <label>Link to buy again<input name="link" type="url" placeholder="https://" value={s.link ?? ""} /></label>
   <label class="full">Notes<textarea name="note" value={s.note ?? ""}></textarea></label>
@@ -229,9 +232,9 @@
       Buy again
     </a>{/if}
   <ErrorLine {saver} />
-  <div class="acts">
+  <div class="acts stay">
     {#if old}
-      <button type="button" class="btn quiet danger" onclick={remove}>{sure ? "Delete for good?" : "Delete"}</button>
+      <button type="button" class="btn quiet danger" onclick={remove}>Delete</button>
       <button type="button" class="btn quiet" onclick={another}>Add another like this</button>
     {/if}
     <span class="sp"></span>

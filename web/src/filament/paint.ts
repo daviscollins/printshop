@@ -1,7 +1,8 @@
 import { brightness, isHex } from "../lib/color";
 import type { Look } from "../types";
 
-const DEFAULT = "#8a8378";
+/** For a spool whose color isn't known. */
+export const NO_COLOR = "#8a8378";
 const HUB = 17;
 const RIM = 45; // a spool's radius, empty and full, out of 50
 
@@ -20,7 +21,7 @@ function finish(line: string): { shine: number; className: string } {
 export function paint({ hex, line, clear }: Partial<Look>, full = 1) {
   // Clear filament is listed as black
   const colors = (hex ?? []).filter(isHex).map(c => (clear && c === "#000000" ? "#E3ECF6" : c));
-  const [first = DEFAULT] = colors;
+  const [first = NO_COLOR] = colors;
   const amount = Math.max(0, Math.min(1, full));
   return {
     css: colors.length > 1 ? `linear-gradient(135deg,${colors.join()})` : `linear-gradient(${first},${first})`,

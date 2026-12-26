@@ -15,55 +15,54 @@
   let { id, fresh = {} }: { id?: string; fresh?: Partial<Part> } = $props();
 
   // A copy from the moment it was opened, so a refresh in the background can't change what's being typed
-  const old = untrack(() => shop.data?.parts.find(p => p.id === id));
-  const p: Part = untrack(
-    () =>
-      old ?? {
-        id: "",
-        kind: "plate",
-        name: "",
-        detail: "",
-        size: "",
-        material: "",
-        surface: "",
-        finish: "",
-        qty: 1,
-        low: null,
-        state: "here",
-        on: false,
-        place: "",
-        link: "",
-        price: null,
-        note: "",
-        ...fresh,
-      },
+  let old = $state.raw(untrack(() => shop.data?.parts.find(p => p.id === id)));
+  const blank = untrack((): Part => ({
+    id: "",
+    kind: "plate",
+    name: "",
+    detail: "",
+    size: "",
+    material: "",
+    surface: "",
+    finish: "",
+    qty: 1,
+    low: null,
+    state: "here",
+    on: false,
+    place: "",
+    link: "",
+    price: null,
+    note: "",
+    ...fresh,
+  }));
+  const p = $derived(old ?? blank);
+  const summary = $derived(
+    old
+      ? listed(
+          madeOf(old),
+          old.detail,
+          old.qty + { here: " on hand", ordered: " on the way", wishlist: " on the wishlist" }[old.state],
+          old.state === "here" && partState(old).toLowerCase(),
+        )
+      : "",
   );
-  const status = old ? partState(old) : "";
-  const summary = old
-    ? listed(
-        madeOf(p),
-        p.detail,
-        p.qty + { here: " on hand", ordered: " on the way", wishlist: " on the wishlist" }[p.state],
-        p.state === "here" && status.toLowerCase(),
-      )
-    : "";
-  const sizes = [...new Set(["0.2", "0.4", "0.6", "0.8", "1", ...(p.size ? [p.size] : [])])];
+  const first = untrack(() => p);
+  const sizes = [...new Set(["0.2", "0.4", "0.6", "0.8", "1", ...(first.size ? [first.size] : [])])];
   const NAMES: Partial<Record<Part["kind"], string>> = {
     gear: "AMS HT",
     care: "Silicone sock",
   };
 
   let draft = $state({
-    kind: p.kind,
-    name: p.name,
-    detail: p.detail,
-    size: p.size,
-    material: p.material,
-    surface: p.surface,
+    kind: first.kind,
+    name: first.name,
+    detail: first.detail,
+    size: first.size,
+    material: first.material,
+    surface: first.surface,
   });
-  let standing = $state(p.state);
+  let standing = $state(first.state);
   const saver = new Saver();
-  let sure = $state(false);
   const nozzle = $derived(draft.kind === "nozzle");
   const plate = $derived(draft.kind === "plate");
   const fallback = $derived(nameFor(draft));
@@ -76,7 +75,18 @@
       await load();
       dialog.close();
     }, message);
-  const change = (body: Partial<Part>, message: string) => run("/api/part", { id, ...body }, message);
+  /** The buttons at the top. They save at once, but leave the card open if there's something typed below. */
+  const quick = (path: string, body: object, message: string) =>
+    saver.run(async () => {
+      const before = p;
+      await post(path, { id, ...body });
+      await load();
+      const now = shop.data?.parts.find(x => x.id === id);
+      if (!dialog.dirty || !now) return dialog.close();
+      if (now.state !== before.state) standing = now.state;
+      old = now;
+    }, message);
+  const change = (body: Partial<Part>, message: string) => quick("/api/part", body, message);
 
   function save(e: SubmitEvent) {
     e.preventDefault();
@@ -86,8 +96,7 @@
     run("/api/part", { ...fields, name, ...(old ? { id } : { on: p.on }) }, old ? "Saved" : "Accessory added");
   }
   function remove() {
-    if (sure) run("/api/part/delete", { id }, "Deleted");
-    else sure = true;
+    dialog.confirm("Delete this accessory?", "Delete", () => run("/api/part/delete", { id }, "Deleted"));
   }
 </script>
 
@@ -116,12 +125,12 @@
   {#if old}
     <div class="quick" style="display:flex;flex-wrap:wrap;gap:9px">
       {#if p.state === "ordered"}
-        <button class="btn go" onclick={() => run("/api/part/arrived", { id }, "Marked arrived")}>It arrived</button>
+        <button class="btn go" onclick={() => quick("/api/part/arrived", {}, "Marked arrived")}>It arrived</button>
       {:else if p.state === "wishlist"}
         <button class="btn go" onclick={() => change({ state: "ordered" }, "On the way")}>I ordered it</button>
-        <button class="btn" onclick={() => run("/api/part/arrived", { id }, "Added to the board")}>I have it</button>
+        <button class="btn" onclick={() => quick("/api/part/arrived", {}, "Added to the board")}>I have it</button>
       {:else}
-        {#if p.qty}<button class="btn" onclick={() => run("/api/part/use", { id }, "Used one")}>Used one</button>{/if}
+        {#if p.qty}<button class="btn" onclick={() => quick("/api/part/use", {}, "Used one")}>Used one</button>{/if}
         <button class="btn" onclick={() => change({ qty: p.qty + 1 }, "Added one")}>Got another</button>
         {#if p.qty && p.kind === "gear"}
           <button class="btn" onclick={() => change({ on: !p.on }, "Saved")}>
@@ -208,9 +217,7 @@
     <label class="full">Notes<textarea name="note" value={p.note}></textarea></label>
     <ErrorLine {saver} />
     <div class="acts">
-      {#if old}<button type="button" class="btn quiet danger" onclick={remove}>
-          {sure ? "Delete for good?" : "Delete"}
-        </button>{/if}
+      {#if old}<button type="button" class="btn quiet danger" onclick={remove}>Delete</button>{/if}
       <span class="sp"></span>
       <button type="button" class="btn quiet" onclick={dialog.close}>Cancel</button>
       <button class="btn go">{old ? "Save" : "Add accessory"}</button>

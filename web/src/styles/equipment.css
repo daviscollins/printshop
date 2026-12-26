@@ -669,6 +669,87 @@ html[data-lamp="off"] .eq {
   padding: 0 24px 22px;
 }
 
+.acts.foot.stay {
+  padding: 12px 24px 16px;
+}
+
+/* adding a spool */
+.pick.whose button {
+  padding: 16px;
+  gap: 15px;
+}
+
+.pick.whose .spool {
+  --d: 60px;
+}
+
+.mats {
+  display: grid;
+  gap: 15px;
+  padding: 0 24px 18px;
+}
+
+.mats section {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+}
+
+.mats h3 {
+  font: 600 14px/1.2 var(--din);
+  color: var(--ink2);
+  padding-top: 9px;
+}
+
+.sug {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.sug .btn {
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.sug .btn[aria-pressed="true"] {
+  color: #fff;
+  border-color: #0d4650;
+  background: linear-gradient(#17606c, #23818f);
+  box-shadow: inset 0 2px 5px #0007;
+}
+
+#ed label + .sug {
+  margin-top: 9px;
+}
+
+.pick.hues {
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  padding-bottom: 18px;
+}
+
+.hues button {
+  gap: 10px;
+  padding: 7px 10px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.hues button[aria-pressed="true"] {
+  outline: 2.5px solid var(--teal);
+}
+
+.hues i {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 2px 3px #fff6,
+    inset 0 -3px 5px #0003,
+    0 0 0 1px #0004;
+}
+
 .more summary {
   width: fit-content;
   font-size: 14px;
@@ -690,7 +771,21 @@ html[data-lamp="off"] .eq {
   .opts label {
     padding: 8px 10px;
   }
-  .acts.foot > .btn.quiet:not(:last-child) {
+  .mats section {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .mats h3 {
+    padding: 0;
+  }
+  .pick.hues {
+    grid-template-columns: 1fr 1fr;
+  }
+  /* four buttons take two rows here, which is too much to keep in view */
+  .acts.stay:has(.danger) {
+    position: static;
+  }
+  .acts.foot:not(.stay) > .btn.quiet:not(:last-child) {
     order: 1;
     flex: 1 0 100%;
   }

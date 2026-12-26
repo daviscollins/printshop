@@ -811,8 +811,15 @@ dialog {
   #ed {
     grid-template-columns: 1fr;
   }
-  .quick form :is(label, .lbl) {
-    flex-basis: 100%;
+  .quick form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .quick form:first-child .btn,
+  .quick form .btn.dry {
+    grid-column: 1/-1;
+  }
+  .quick form:has(.dry) .btn {
+    justify-self: stretch;
   }
 }
 
@@ -921,6 +928,10 @@ dialog {
   #lib {
     gap: 26px 0;
   }
+  /* shelves touch here, so they run on into each other */
+  .item .board {
+    border-radius: 0;
+  }
   .tools input,
   .tools select,
   dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, textarea) {
@@ -929,8 +940,15 @@ dialog {
   #ed {
     grid-template-columns: 1fr;
   }
-  .quick form :is(label, .lbl) {
-    flex-basis: 100%;
+  .quick form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .quick form:first-child .btn,
+  .quick form .btn.dry {
+    grid-column: 1/-1;
+  }
+  .quick form:has(.dry) .btn {
+    justify-self: stretch;
   }
 }
 

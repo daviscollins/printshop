@@ -1,6 +1,7 @@
 /* Colors sampled from the workbench: warm painted wall, black mat and shelving, yellow laptop, teal planter, kraft boxes. */
 :root {
   --teal: #1b7f8e;
+  --focus: var(--teal);
   --orange: #ff7a2b;
   --ink: #1b222b;
   --ink2: #465160;
@@ -48,6 +49,7 @@
 }
 
 html[data-lamp="off"] {
+  --focus: #58b7c6;
   --wall: #222c3b;
   --wall2: #0e141e;
   --ink: #e9edf3;
@@ -117,12 +119,21 @@ p {
   margin: 0;
 }
 
+/* only for screen readers */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .num {
   font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
-  outline: 3px solid #58b7c6;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 

@@ -13,6 +13,14 @@ interface Options {
   beside?: HTMLElement | null;
 }
 
+/** Asked at the bottom of the open card. */
+interface Question {
+  text: string;
+  yes: string;
+  no: string;
+  act: () => void;
+}
+
 interface Card extends Options {
   component: Component<any>;
   props: object;
@@ -22,8 +30,7 @@ class Dialog {
   card = $state.raw<Card | null>(null);
   /** Something was typed into the open card and not saved. */
   dirty = false;
-  /** Asking whether to throw away what was typed. */
-  asking = $state(false);
+  question = $state.raw<Question | null>(null);
   /** Set by DialogHost.svelte. */
   element: HTMLDialogElement | undefined;
   #anchor: HTMLElement | null = null;
@@ -41,7 +48,8 @@ class Dialog {
   /** Opens a card, in place of the one that's open if there is one. */
   open<C extends Component<any>>(component: C, props: ComponentProps<C>, options: Options = {}) {
     this.card?.onclose?.();
-    this.dirty = this.asking = false;
+    this.dirty = false;
+    this.question = null;
     this.#anchorTo(options.beside ?? null);
     flushSync(() => (this.card = { component, props, ...options }));
     entered(this, options.url ?? tabUrl(location.pathname));
@@ -59,8 +67,15 @@ class Dialog {
 
   /** Whether it can close without losing anything. If not, the card asks first. */
   mayClose() {
-    this.asking = this.dirty;
+    this.question = this.dirty
+      ? { text: "You have unsaved changes.", yes: "Discard them", no: "Keep editing", act: this.close }
+      : null;
     return !this.dirty;
+  }
+
+  /** Asks before something that can't be undone. It's asked away from the button, so a double-click can't answer it. */
+  confirm(text: string, yes: string, act: () => void) {
+    this.question = { text, yes, no: "Keep it", act };
   }
 
   /** For ways to close it that are easy to do by accident. */
@@ -85,7 +100,8 @@ class Dialog {
     if (this.isOpen) return; // it was only reopened, or another card has opened since
     const card = this.card;
     this.card = null;
-    this.dirty = this.asking = false;
+    this.dirty = false;
+    this.question = null;
     left(this);
     this.#anchorTo(null);
     card?.onclose?.();

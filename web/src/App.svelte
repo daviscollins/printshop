@@ -7,7 +7,7 @@
   import { dialog } from "./lib/dialog.svelte";
   import DialogHost from "./lib/DialogHost.svelte";
   import { ignoreDrop } from "./lib/drop";
-  import { toaster } from "./lib/toast.svelte";
+  import ToastHost from "./lib/ToastHost.svelte";
   import { titleOf } from "./printer/progress";
   import PrinterPanel from "./printer/PrinterPanel.svelte";
   import { lightbox } from "./projects/lightbox.svelte";
@@ -145,4 +145,4 @@
     {#each values as value (value)}<option {value}></option>{/each}
   </datalist>
 {/each}
-<div id="toast" role="status" class={{ on: toaster.showing }}>{toaster.text}</div>
+<ToastHost />
