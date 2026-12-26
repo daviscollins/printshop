@@ -20,6 +20,7 @@ A filament and print library for a Bambu Lab P2S 3D printer. It's self-hosted, a
 
 - **3D on WebGPU.** Compute shaders smooth the shading and work out walls and infill for any layer you cut to. Files are unzipped and read in a worker, with no 3D or zip library.
 - **A desk that's really lit.** WebGL shaders draw the wood and the mat, and everything on them casts a shadow away from a lamp you can move. On a phone, tilting it shifts the light.
+- **Layouts for the iPhone Duo's poses.** Folded like a book, it shows two pages side by side; folded like a laptop, one above the other. This needs Safari's Device Posture and Viewport Segments feature flags turned on.
 - **The browser instead of packages.** View transitions, anchor positioning, popovers, container queries, scroll-driven animations and `Temporal`. Besides Svelte, the page's only package is a `Temporal` polyfill, loaded where it's missing.
 
 ## How it's built
