@@ -50,9 +50,9 @@ tried it (`./dev-site.sh`, or `./preview.sh` for server behavior) and approved i
 - [ ] T015 [US1] Create `web/src/setup/Wizard.svelte`: model, then that model's connection help and fields, then the Bambu step; every step skippable; starts from current choices; an empty code keeps the saved one; on a mismatch, say what was found and offer to switch
 - [ ] T016 [US1] Put connection help per model (where to find IP, serial and access code, and that OrbStack needs Local Network access) in `web/src/lib/models.ts`
 - [ ] T017 [US1] Open the wizard from `web/src/App.svelte` while no model is set (never for guests), and add "Set up printer again" to `web/src/shell/Settings.svelte`
-- [ ] T018 [US1] Replace the "run connect.sh" card in `web/src/printer/PrinterPanel.svelte` (and `web/src/printer/Ams.svelte` if it repeats it) with one that opens the wizard
+- [ ] T018 [US1] Replace the "run connect.sh" card in `web/src/printer/PrinterPanel.svelte` with one that opens the wizard
 - [ ] T019 [US1] Answer the setup routes in `web/src/demo/server.ts` without sending anything, with the made-up values for wrong code, printer off and mismatch (FR-024) and their hint shown in the wizard only in the demo
-- [ ] T020 [US1] Remove `connect.sh`, `app/printshop/connect.py` and the `connect` command in `app/server.py`; drop the connect step from `setup.sh`; reword messages that name `connect.sh` in `app/printshop/bambu.py` and `app/printshop/mqtt.py`
+- [ ] T020 [US1] Remove `connect.sh`, `app/printshop/connect.py` and the `connect` command in `app/server.py`; drop the connect step from `setup.sh`; reword messages that name `connect.sh` in `app/printshop/bambu.py`, `app/printshop/mqtt.py` and `app/printshop/printer.py`
 - [ ] T021 [US1] Show the owner the wizard before and after in the chat and the dev site; make their changes; land on `dev` once approved
 
 **Checkpoint**: a new install is set up entirely in the app. This is the MVP.
