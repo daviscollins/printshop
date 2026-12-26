@@ -83,16 +83,17 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 
 ## Development Workflow
 
-- A change to what printshop does or how it looks MUST be tried by the owner in a local preview
-  (`preview.sh`) and approved before it is pushed or deployed. The repository is public. Changes
-  to documents alone need no preview.
-- Work lands on the `dev` branch. `main` holds releases only: it moves forward to what is on
-  `dev` when the owner releases, and each release is tagged `vMAJOR.MINOR.PATCH`. MAJOR: an
-  update needs the owner to do something, or saved data no longer works with the old version.
-  MINOR: something new. PATCH: fixes only. Published tags MUST NOT be moved.
-- Unfinished work MUST NOT be made in the live installation's folder, which follows `main`. It
-  is made in the `dev` worktree. There are no pull requests. Published history MUST NOT be
-  rewritten without the owner's approval.
+- A change to what printshop does or how it looks MUST be tried by the owner in a dev site (the
+  demo at `printshop-dev.local`, or `preview.sh` for server code) and approved before it is
+  pushed or deployed. The repository is public. Changes to documents alone need no trial.
+- Approved work lands on `dev`, which the owner's own installation runs. `main` holds releases
+  only: it moves forward to `dev` when the owner releases, and each release is tagged
+  `vMAJOR.MINOR.PATCH`. MAJOR: an update needs the owner to do something, or saved data no
+  longer works with the old version. MINOR: something new. PATCH: fixes only. Published tags
+  MUST NOT be moved.
+- Unfinished work MUST NOT be made in the live installation's folder. It is made in the `next`
+  worktree branch, which is never pushed. There are no pull requests. Published history MUST
+  NOT be rewritten without the owner's approval.
 - Page changes: `npm run check` and `npm test` in `web/`.
 - Server changes: the unit tests, run in the `printshop:local` image as the manual shows.
 - `npm run build` deploys the page at once. A change to both page and server MUST be built and
@@ -110,4 +111,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
+**Version**: 1.3.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
