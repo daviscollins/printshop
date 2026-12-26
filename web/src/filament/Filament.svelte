@@ -67,11 +67,6 @@
       setTimeout(load, 2500);
       return "Syncing with Bambu";
     });
-  const setLow = (low: string) =>
-    attempt(async () => {
-      await post("/api/low", { low });
-      await load();
-    });
 </script>
 
 <div class="tools" hidden={!data.spools.length}>
@@ -131,14 +126,5 @@
       {:else}<span class="warn">{cloud.error}</span>{/if}
     </span>
     {#if cloud.status !== "off"}<button class="linkish etch" onclick={sync}>Sync now</button>{/if}
-    <label>
-      Low means under<input
-        type="number"
-        id="low"
-        min="0"
-        value={data.low}
-        onchange={e => setLow(e.currentTarget.value)}
-      />g per color
-    </label>
   </footer>
 {/if}

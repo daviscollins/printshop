@@ -78,7 +78,7 @@ Project cards draw the .3mf or .stl itself with WebGPU, on the device showing th
 - The rule is enforced in `web.py` (only the owner gets past the role check in `do_POST`), `state.py` (`guest_state`) and `projects.py` (`guest_view`, `guest_files`). Any new page data or POST route has to go through them.
 
 ## Settings
-`data/settings.json` (`settings.py`), changed with the Settings button at the bottom of the page. `setup.sh` asks the first time and writes it. `cost` shows what the filament in each print cost: the grams used from each spool times its `price`, or else times `kg_price`. If a price is missing the cost is left out, and guests never get it. On in the demo.
+`data/settings.json` (`settings.py`), changed with the Settings button at the bottom of the page. `setup.sh` asks the first time and writes it. `cost` shows what the filament in each print cost: the grams used from each spool times its `price`, or else times `kg_price`. If a price is missing the cost is left out, and guests never get it. On in the demo. The running-low weight is in the same dialog but is kept in `data/library.json` as `low`.
 
 ## Favorites
 
