@@ -33,7 +33,7 @@ A filament and print library for a Bambu Lab P2S 3D printer. It's self-hosted, a
 **Optional:**
 
 - [ ] **A folder of projects**, with a folder in it for each one. It's `3D Prints` in iCloud Drive unless you set `PRINTS`.
-- [ ] **A domain name** that points to the computer, with ports 80 and 443 reachable, to open it from anywhere with a passkey. The 3D view needs this too, except on the computer itself, because browsers only allow WebGPU over https.
+- [ ] **A domain name** that points to the computer, with ports 80 and 443 reachable, to open it from anywhere with a passkey, and to invite guests. At home you don't need one.
 
 Then run setup, which asks for the printer and Bambu details:
 
@@ -43,7 +43,15 @@ cd printshop
 ./setup.sh       # with a domain: PUBLIC_HOST=printshop.example.com ./setup.sh
 ```
 
-On a Mac, open http://printshop.local. Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. To change the printer or Bambu details later, run `./connect.sh`.
+On a Mac, open http://printshop.local. Browsers only allow WebGPU over https, so without a domain the 3D view works just on the computer itself. To have it on your other devices too, turn on https at home (on a Mac for now):
+
+```sh
+LOCAL_HTTPS=1 ./setup.sh
+```
+
+Then open http://printshop.local/https on each device, which shows how to trust printshop's certificate, once. That certificate can only vouch for `printshop.local`, not for any other website, and its key never leaves the computer.
+
+Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. To change the printer or Bambu details later, run `./connect.sh`.
 
 ## What's modern about it
 

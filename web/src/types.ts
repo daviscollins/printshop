@@ -150,6 +150,8 @@ export interface State {
   rev: number;
   low: number;
   site: string;
+  /** Whether https://printshop.local is set up, for devices that trust its certificate. */
+  local_https: boolean;
   spools: Spool[];
   parts: Part[];
   printer: Printer;

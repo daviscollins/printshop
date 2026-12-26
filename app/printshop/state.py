@@ -2,7 +2,7 @@
 
 import copy
 
-from .config import PUBLIC_HOST
+from .config import LOCAL_HTTPS, PUBLIC_HOST
 
 BOOKKEEPING = ("rfid", "seen", "bambu", "mount", "cloud_id")  # for syncing, not for the page
 
@@ -31,6 +31,7 @@ class Shop:
             "cloud": self.account.view(),
             "care": self.printer.care_view(parts),
             "site": PUBLIC_HOST,
+            "local_https": LOCAL_HTTPS,
         }
 
     def guest_state(self):

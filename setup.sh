@@ -1,6 +1,7 @@
 #!/bin/bash
 # Installs or updates printshop. Safe to run again; the library in data/ is never touched.
 # To open it from anywhere, with a passkey, give it a web address once: PUBLIC_HOST=printshop.example.com ./setup.sh
+# For the 3D view without a web address: LOCAL_HTTPS=1 ./setup.sh   Each device then has to trust it once.
 # To link to a demo from the sign-in page, do the same with DEMO_URL=https://demo.example.com
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.orbstack/bin:$PATH"
@@ -19,7 +20,12 @@ PUBLIC_HOST="${PUBLIC_HOST-$(sed -n 's/^PUBLIC_HOST=//p' .env 2>/dev/null || tru
 [[ "$PUBLIC_HOST" =~ ^[A-Za-z0-9.-]*$ ]] || { echo "PUBLIC_HOST should be just a name, like printshop.example.com"; exit 1; }
 DEMO_URL="${DEMO_URL-$(sed -n 's/^DEMO_URL=//p' .env 2>/dev/null || true)}"
 [[ "$DEMO_URL" =~ ^(https?://[A-Za-z0-9./:_-]+)?$ ]] || { echo "DEMO_URL should be a full address, like https://demo.example.com"; exit 1; }
-printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\nDEMO_URL=%s\n' "$(id -u)" "$(id -g)" "${TZV:-UTC}" "$ON" "$PRINTS" "$PUBLIC_HOST" "$DEMO_URL" > .env
+LOCAL_HTTPS="${LOCAL_HTTPS-$(sed -n 's/^LOCAL_HTTPS=//p' .env 2>/dev/null || true)}"
+[[ "$LOCAL_HTTPS" =~ ^[01]?$ ]] || { echo "LOCAL_HTTPS should be 1 or 0"; exit 1; }
+if [ "$LOCAL_HTTPS" = 1 ] && [ "$(uname)" != Darwin ]; then echo "LOCAL_HTTPS only works on a Mac so far."; exit 1; fi
+if [ "$LOCAL_HTTPS" = 1 ] && [ -n "$PUBLIC_HOST" ]; then echo "https://$PUBLIC_HOST already has https, so LOCAL_HTTPS isn't needed."; LOCAL_HTTPS=0; fi
+printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\nDEMO_URL=%s\nLOCAL_HTTPS=%s\n' "$(id -u)" "$(id -g)" "${TZV:-UTC}" "$ON" "$PRINTS" "$PUBLIC_HOST" "$DEMO_URL" "$LOCAL_HTTPS" > .env
+if [ "$LOCAL_HTTPS" = 1 ]; then ./https.sh; fi
 if ! docker image inspect printshop:local >/dev/null 2>&1; then echo "   building it, which takes a minute or two the first time"; fi
 docker compose build --quiet
 docker compose up -d --force-recreate
@@ -32,7 +38,7 @@ if [ "$(uname)" = Darwin ]; then
   add_site() {   # $1 = text that shows it's already there, $2 = the block, $3 = name to print
     if grep -qF "$1" "$CADDYFILE"; then echo "   $3: already there"; return; fi
     BK="$CADDYFILE.bak-printshop-$(date +%Y%m%d-%H%M%S)-$RANDOM"; cp "$CADDYFILE" "$BK"
-    printf "$2" >> "$CADDYFILE"
+    printf '%b' "$2" >> "$CADDYFILE"
     if caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1 && caddy reload --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1; then
       echo "   $3: added (backup: $BK)"
     else
@@ -40,6 +46,10 @@ if [ "$(uname)" = Darwin ]; then
     fi
   }
   add_site 'http://printshop.local' '\nhttp://printshop.local {\n\t@outside not remote_ip private_ranges\n\tabort @outside\n\treverse_proxy 127.0.0.1:8098\n}\n' printshop.local
+  # At home with https, using the certificate from https.sh
+  if [ "$LOCAL_HTTPS" = 1 ]; then
+    add_site 'https://printshop.local' "\nhttps://printshop.local {\n\ttls \"$DIR/https/site.crt\" \"$DIR/https/site.key\"\n\t@outside not remote_ip private_ranges\n\tabort @outside\n\treverse_proxy 127.0.0.1:8098\n}\n" "https://printshop.local"
+  fi
   # From anywhere, with a passkey. The mark tells printshop to ask for one; Caddy overwrites it, so it can't be faked.
   if [ -n "$PUBLIC_HOST" ]; then
     add_site "$PUBLIC_HOST" "\n$PUBLIC_HOST {\n\theader Strict-Transport-Security max-age=31536000\n\treverse_proxy 127.0.0.1:8098 {\n\t\theader_up X-Printshop-Public 1\n\t}\n}\n" "$PUBLIC_HOST"
@@ -80,6 +90,7 @@ if [ "$ON" = 1 ]; then
     || echo "   macOS is blocking it. In System Settings > Privacy & Security > Files & Folders, turn on iCloud Drive for OrbStack, then run this again."
 fi
 echo; echo "Done."
-if [ -z "$PUBLIC_HOST" ]; then echo "Open http://printshop.local"
+if [ "$LOCAL_HTTPS" = 1 ]; then echo "Open http://printshop.local/https on each device, to turn on the 3D view there"
+elif [ -z "$PUBLIC_HOST" ]; then echo "Open http://printshop.local"
 elif ! grep -q '"public"' data/auth.json 2>/dev/null && [ -t 0 ]; then echo "Next, set up sign-in for https://$PUBLIC_HOST:"; ./passkey.sh
 else echo "Open https://$PUBLIC_HOST (printshop.local sends you there)"; fi

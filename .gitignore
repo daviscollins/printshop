@@ -6,6 +6,9 @@
 .env
 .env.*
 
+# Keys and certificates made by https.sh
+/https/
+
 # Notes about one installation: its address, DNS and neighbors
 *.local.md
 

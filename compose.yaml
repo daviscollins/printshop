@@ -29,6 +29,7 @@ services:
       OMP_THREAD_LIMIT: "2"
       PRINTS_DIR: /prints
       PUBLIC_HOST: "${PUBLIC_HOST:-}"   # the address that needs a passkey; empty means home network only
+      LOCAL_HTTPS: "${LOCAL_HTTPS:-}"   # 1 when Caddy serves https://printshop.local with the certificate from https.sh
       DEMO_URL: "${DEMO_URL:-}"         # linked from the sign-in page; empty means no link
       PRINTS_ON: "${PRINTS_ON:-0}"
     volumes:

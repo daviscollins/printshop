@@ -348,6 +348,14 @@
       </p>
     {/if}
   </section>
+{:else if current && !isSecureContext && shop.data && !shop.data.site}
+  <p class="muted" style="font-size:14px">
+    {#if shop.data.local_https}
+      The 3D view needs https. <a class="lnk" href="/https">Turn it on for this device</a>
+    {:else}
+      The 3D view needs https. To turn it on, run <code>LOCAL_HTTPS=1 ./setup.sh</code> on the server.
+    {/if}
+  </p>
 {:else if current && !isSecureContext && shop.data?.site}
   <p class="muted" style="font-size:14px">
     The 3D view needs the secure address: <a class="lnk" href="https://{shop.data.site}/projects">

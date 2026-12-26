@@ -19,7 +19,17 @@ from pathlib import Path
 from . import orders, spool_sync
 from .catalog import CATALOG
 from .common import log, new_id
-from .config import BUILT_PAGE, DATA, DEMO_URL, HOSTS, MOVED_HOST, PUBLIC_HOST, STATIC
+from .config import (
+    BUILT_PAGE,
+    DATA,
+    DEMO_URL,
+    HOSTS,
+    LOCAL_CERTIFICATE,
+    LOCAL_HTTPS,
+    MOVED_HOST,
+    PUBLIC_HOST,
+    STATIC,
+)
 from .model_names import nfc
 from .saves import LARGEST_FILE
 
@@ -239,6 +249,10 @@ class Handler(BaseHTTPRequestHandler):
         if path in ICONS:
             name, kind = ICONS[path]
             return self.reply((STATIC / name).read_bytes(), kind=kind)
+        if LOCAL_HTTPS and path == "/https":
+            return self.reply((STATIC / "https.html").read_bytes(), kind=HTML)
+        if LOCAL_HTTPS and path == "/printshop-local.crt":
+            return self.send_certificate()
         if path.startswith("/get/"):
             return self.send_linked_file(path.split("/")[2])
 
@@ -272,6 +286,11 @@ class Handler(BaseHTTPRequestHandler):
         if is_guest:
             page = page.replace(b'<html lang="en">', b'<html lang="en" data-guest>', 1)
         self.reply(page, kind=HTML)
+
+    def send_certificate(self):
+        if not LOCAL_CERTIFICATE.is_file():
+            raise Refuse(503, "There's no certificate yet. Run setup.sh again.")
+        self.reply(LOCAL_CERTIFICATE.read_bytes(), kind="application/x-x509-ca-cert")
 
     def send_built_file(self, name):
         file = BUILT_PAGE / "assets" / name

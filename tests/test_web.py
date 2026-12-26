@@ -234,3 +234,51 @@ class WebTest(unittest.TestCase):
     def test_nothing_new(self):
         rev = self.get_json("/api/projects")["rev"]
         self.assertEqual(self.get_json(f"/api/projects?rev={rev}"), {"same": True})
+
+    def test_no_certificate_with_a_public_address(self):
+        self.assertFalse(self.get_json("/api/state")["local_https"])
+        for path in ("/https", "/printshop-local.crt"):
+            self.assertEqual(self.get(path)[0], 404, path)
+
+
+class LocalHttpsTest(unittest.TestCase):
+    """A server at home, without a public address."""
+
+    ask = WebTest.request.__func__
+
+    @classmethod
+    def setUpClass(cls):
+        folder = Path(tempfile.mkdtemp())
+        cls.addClassCleanup(shutil.rmtree, folder)
+        cls.certificate = folder / "printshop-local.crt"
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            cls.port = s.getsockname()[1]
+        changes = {"DATA_DIR": str(folder), "PRINTS_ON": "0", "PORT": str(cls.port), "PUBLIC_HOST": "", "LOCAL_HTTPS": "1"}
+        server = subprocess.Popen(
+            [sys.executable, "-B", support.ROOT / "app/server.py"],
+            env=os.environ | changes,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        cls.addClassCleanup(server.wait)
+        cls.addClassCleanup(server.terminate)
+        for _ in range(200):
+            try:
+                cls.ask(cls, "GET", "/api/ping")
+                return
+            except OSError:
+                time.sleep(0.05)
+        raise RuntimeError("The server didn't start")
+
+    def get(self, path):
+        return self.ask("GET", path, host="printshop.local")
+
+    def test_a_device_can_get_the_certificate(self):
+        self.assertTrue(json.loads(self.get("/api/state")[1])["local_https"])
+        self.assertIn(b"/printshop-local.crt", self.get("/https")[1])
+        self.assertEqual(self.get("/printshop-local.crt")[0], 503)
+        self.certificate.write_bytes(b"certificate")
+        status, body, headers = self.get("/printshop-local.crt")
+        self.assertEqual((status, body), (200, b"certificate"))
+        self.assertEqual(headers["Content-Type"], "application/x-x509-ca-cert")

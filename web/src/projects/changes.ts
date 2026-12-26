@@ -41,5 +41,7 @@ export const opensInStudio = (f: ProjectFile) => ON_MAC && !f.cloud && f.ext ===
 export const openInStudio = (f: ProjectFile) =>
   attempt(async () => {
     const { url } = await post<{ url: string }>("/api/project/link", { path: f.path });
-    location.href = "bambustudioopen://" + encodeURIComponent(location.origin + url);
+    // Bambu Studio may not trust the certificate made for the home network, and plain http always works there
+    const origin = location.origin.replace(/^https:(?=\/\/printshop\.local$)/, "http:");
+    location.href = "bambustudioopen://" + encodeURIComponent(origin + url);
   });

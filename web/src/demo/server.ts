@@ -154,6 +154,7 @@ function state(): State {
     rev,
     low,
     site: "",
+    local_https: false,
     spools: shown,
     parts,
     printer: {

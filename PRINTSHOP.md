@@ -35,6 +35,7 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 - `connect.sh`: connect or reconnect the printer and Bambu account.
 - `bonjour.sh` + LaunchAgent `local.printshop-bonjour`: announces printshop.local to the network.
 - Caddy: `http://printshop.local` and `PUBLIC_HOST` blocks in `/opt/homebrew/etc/Caddyfile`, added by `setup.sh`. The first allows private IPs only.
+- `LOCAL_HTTPS=1` in `.env`: https://printshop.local, for the 3D view without a public address. Off when empty, and when `PUBLIC_HOST` is set. `https.sh` makes a certificate authority limited to printshop.local and the site's certificate, in `https/` (secret, and not visible to the container). `bonjour.sh` runs it once a day, and it renews the certificate when 60 days are left. Each device trusts the authority once, at http://printshop.local/https. If `https/ca.key` is lost, they all have to do it again. Turning it off leaves its block in the Caddyfile.
 - `DEMO_URL` in `.env`: a demo to link to under the sign-in button. Off when empty. `setup.sh` keeps it.
 
 ## Spool fields in library.json
@@ -67,7 +68,7 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 
 ## 3D view
 
-Project cards draw the .3mf or .stl itself with WebGPU, on the device showing the page. It needs https, so `PUBLIC_HOST`. Layer height, walls, infill, plates and colors come from the file, so new files should keep `Metadata/project_settings.config` and `Metadata/model_settings.config` intact. STEP files have no 3D view.
+Project cards draw the .3mf or .stl itself with WebGPU, on the device showing the page. It needs https: `PUBLIC_HOST`, or `LOCAL_HTTPS` at home (below). Layer height, walls, infill, plates and colors come from the file, so new files should keep `Metadata/project_settings.config` and `Metadata/model_settings.config` intact. STEP files have no 3D view.
 
 ## Guests and secret projects
 
