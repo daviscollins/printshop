@@ -9,8 +9,8 @@
   const open = (f: Favorite) => (f.project ? openProject(f.project, { version: f.path }) : openLoose(f.path!));
 </script>
 
-<section style="margin-top:20px">
-  <h2 class="etch" style="font:700 19px var(--din)">Favorites</h2>
+<section class="favs">
+  <h2 class="etch">Favorites</h2>
   <div class="gts">
     {#each favorites as f (f.path ?? f.project)}
       <button class="gt" onclick={() => open(f)}>

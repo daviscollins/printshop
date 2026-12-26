@@ -65,19 +65,23 @@
   };
 </script>
 
-<div class="tools">
-  <input
-    type="search"
-    placeholder="Search projects, files, notes or filament"
-    aria-label="Search projects"
-    bind:value={search}
-    oninput={() => (at = 0)}
-  />
-</div>
-<div class="chips">
-  {#each filters as f (f.id)}<button class="chip" aria-pressed={f.id === filter} onclick={() => pick(f.id)}>
-      {f.label}
-    </button>{/each}
+<div class="finder">
+  <div class="tools">
+    <input
+      type="search"
+      placeholder="Search projects, files, notes or filament"
+      aria-label="Search projects"
+      bind:value={search}
+      oninput={() => (at = 0)}
+    />
+  </div>
+  {#if filters.length}
+    <div class="chips">
+      {#each filters as f (f.id)}<button class="chip" aria-pressed={f.id === filter} onclick={() => pick(f.id)}>
+          {f.label}
+        </button>{/each}
+    </div>
+  {/if}
 </div>
 
 <div id="plist" bind:this={results}>

@@ -187,7 +187,6 @@ dialog .rail input {
 .opt select {
   flex: none;
   max-width: 172px;
-  padding-block: 7px !important;
 }
 
 .sw3 {

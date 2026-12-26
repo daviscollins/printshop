@@ -70,31 +70,23 @@ html[data-lamp="off"] .tape {
   opacity: 1;
 }
 
-.bay2::before,
-.bay2::after {
-  width: 8px;
-  background: linear-gradient(90deg, #737d89, #f6f8fa 34%, #b4bdc7 62%, #e3e8ec 78%, #7b8591);
-  box-shadow: none;
-}
-
-html[data-lamp="off"] .bay2::before,
-html[data-lamp="off"] .bay2::after {
-  background: linear-gradient(90deg, #39444f, #66717f 45%, #39424e);
-}
-
-.bay2 {
-  padding-inline: 9px;
-}
-
+/* a finger notch in the lip, clear of the photo and the model */
 .dw .ft::before {
-  width: 46px;
-  height: 9px;
-  top: 86px;
-  border-radius: 5px;
-  background: linear-gradient(#5c6673, #8a95a3);
+  width: 58px;
+  height: 11px;
+  top: 0;
+  border-radius: 0 0 9px 9px;
+  background: linear-gradient(#5f6a78, #909ba8);
   box-shadow:
-    inset 0 1px 2px #0006,
-    0 1px 0 #ffffffa6;
+    inset 0 2px 3px #0005,
+    0 1px 0 #ffffffb3;
+}
+
+html[data-lamp="off"] .dw .ft::before {
+  background: linear-gradient(#141b26, #2f3a4a);
+  box-shadow:
+    inset 0 2px 3px #0008,
+    0 1px 0 #ffffff2e;
 }
 
 dialog .rail input::-webkit-slider-runnable-track {
@@ -130,10 +122,4 @@ dialog .rail input::-moz-range-thumb {
   box-shadow:
     0 0 0 1px #0003,
     0 2px 6px #0005;
-}
-
-@media (max-width: 760px), (max-height: 640px) {
-  .dw .ft::before {
-    top: 84px;
-  }
 }

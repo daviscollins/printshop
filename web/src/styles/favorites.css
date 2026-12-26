@@ -92,10 +92,19 @@
   top: 0;
 }
 
+.favs {
+  margin-top: 24px;
+}
+
+.favs h2 {
+  font: 700 19px var(--din);
+}
+
+/* the same columns as the drawers below */
 .gts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
-  gap: 11px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 298px), 1fr));
+  gap: 14px;
   margin-top: 10px;
 }
 
@@ -106,7 +115,7 @@
   gap: 13px;
   text-align: left;
   border: 0;
-  border-radius: 12px;
+  border-radius: 9px;
   padding: 9px 46px 9px 9px;
   min-width: 0;
   color: #1f2731;

@@ -31,9 +31,8 @@
 }
 
 .tools input,
-.tools select,
-footer input {
-  background: #fdfeffeb;
+.tools select {
+  background-color: #fdfeffeb;
   border: 1px solid #5a677a66;
   border-top-color: #3b465799;
   border-radius: 10px;
@@ -45,8 +44,8 @@ footer input {
     0 1px 0 var(--emboss);
 }
 
-html[data-lamp="off"] :is(.tools input, .tools select, footer input) {
-  background: #0b1019;
+html[data-lamp="off"] :is(.tools input, .tools select) {
+  background-color: #0b1019;
   color: #e9edf3;
   border-color: #ffffff24;
   border-top-color: #000;
@@ -54,6 +53,14 @@ html[data-lamp="off"] :is(.tools input, .tools select, footer input) {
     inset 0 2px 5px #000,
     0 1px 0 #ffffff17;
   color-scheme: dark;
+}
+
+html[data-lamp="off"] .tools select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2397a3b5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+}
+
+.tools input {
+  height: 42px;
 }
 
 html[data-lamp="off"] .tools ::placeholder {
@@ -530,12 +537,6 @@ footer {
   flex-wrap: wrap;
   gap: 8px 24px;
   align-items: center;
-}
-
-footer input {
-  width: 72px;
-  padding: 4px 8px;
-  margin: 0 5px;
 }
 
 .linkish {

@@ -54,35 +54,33 @@ html[data-lamp="off"] .tabs::before {
     0 1px 3px #000;
 }
 
+/* search and the filters share a line when there's room */
+@media (min-width: 900px) {
+  html:not([data-pose]) .finder {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  html:not([data-pose]) .finder .tools {
+    flex: 1;
+  }
+
+  html:not([data-pose]) .finder .chips {
+    margin: 0;
+  }
+}
+
 .cart {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 0 34px;
-  margin-top: 22px;
+  gap: 0 var(--post);
+  margin-top: 24px;
 }
 
 .bay2 {
   position: relative;
-  padding: 5px 13px;
-}
-
-.bay2::before,
-.bay2::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 11px;
-  background: linear-gradient(90deg, #6d747d, #f6f8fa 32%, #aab2bb 55%, #e8ecf0 74%, #5c636c);
-  box-shadow: 3px 2px 6px var(--drop);
-}
-
-.bay2::before {
-  left: 0;
-}
-
-.bay2::after {
-  right: 0;
+  padding: 4px 3px;
 }
 
 .dw {
@@ -262,12 +260,30 @@ html[data-lamp="off"] .dw .ft {
 
 .row select {
   max-width: 230px;
-  background: #fff;
+  background-color: #fff;
   border: 1px solid #5a677a80;
   border-radius: 8px;
-  padding: 7px 9px;
+  padding: 7px 11px;
   color: #1b222b;
   color-scheme: light;
+}
+
+/* on a phone the menu gives way, so the buttons stay on its line */
+@media (max-width: 620px) {
+  .row {
+    column-gap: 8px;
+  }
+
+  .row select {
+    flex: 1 1 130px;
+    min-width: 0;
+    padding: 7px 28px 7px 9px !important;
+    background-position: right 9px center;
+  }
+
+  .row .bm {
+    margin-right: -8px;
+  }
 }
 
 .mat {

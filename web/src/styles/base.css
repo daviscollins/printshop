@@ -94,6 +94,17 @@ textarea {
   color: inherit;
 }
 
+/* every menu is as tall as a text field, with the same arrow in every browser. Set only its background-color elsewhere. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 42px;
+  padding-right: 32px !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%234f5a69' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  text-overflow: ellipsis;
+}
+
 button {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

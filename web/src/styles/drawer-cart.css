@@ -1,27 +1,41 @@
-/* ───── the drawer cart: perforated top, chrome uprights, casters ───── */
+/* ───── the drawer cart: one steel frame, a worktop, and a caster under every post ───── */
 .cart {
+  --post: 10px;
+  --lip: 12px; /* the worktop and the casters reach this far past the posts, to the edges of the page */
   position: relative;
-  padding-top: 27px;
-  margin-bottom: 8px;
+  padding: 24px var(--post) 0;
+  margin: 24px var(--lip) 8px;
 }
 
+/* the worktop */
 .cart::before {
   content: "";
   position: absolute;
   z-index: 2;
-  left: -9px;
-  right: -9px;
-  top: 0;
-  height: 25px;
+  inset: 0 calc(var(--lip) * -1) auto;
+  height: 22px;
   border-radius: 6px 6px 3px 3px;
   background:
-    radial-gradient(circle, #2f3843 0 1.7px, #ffffff80 1.9px 2.3px, #0000 2.6px) 50% 5px/9px 7.5px repeat-x,
-    radial-gradient(circle, #2f3843 0 1.7px, #ffffff80 1.9px 2.3px, #0000 2.6px) calc(50% + 4.5px) 11.5px/9px 7.5px
-      repeat-x,
-    linear-gradient(#f8fafb, #cfd6dd 45%, #aab3bd 74%, #eef1f4 78%, #8d97a3);
+    radial-gradient(circle, #3f4a57a6 0 1.2px, #0000 1.7px) 50% 7px/10px 8px repeat-x,
+    linear-gradient(#fbfcfd, #dde3e9 68%, #f4f6f8 72%, #a9b3be 78%, #8f9aa7);
   box-shadow:
-    0 0 0 0.5px #46505c80,
-    0 5px 8px -3px #0006;
+    0 0 0 0.5px #46505c73,
+    0 6px 9px -4px #0006;
+}
+
+/* the frame: the shaded inside of the cart, with a post on each side of every column */
+.posts {
+  position: absolute;
+  inset: 12px 0 46px;
+  display: flex;
+  justify-content: space-between;
+  background: linear-gradient(#36415061, #3641502e 90px, #36415038);
+}
+
+.posts i {
+  width: var(--post);
+  background: linear-gradient(90deg, #7f8995, #f3f5f7 32%, #c5ccd4 64%, #87919d);
+  box-shadow: 0 0 5px #1c263547;
 }
 
 .feet {
@@ -29,28 +43,38 @@
   position: relative;
   display: flex;
   justify-content: space-between;
-  margin: 0 -13px;
+  margin: 0 calc((var(--post) + var(--lip)) * -1);
   padding-top: 9px;
-  height: 52px;
+  height: 54px;
 }
 
+/* the bottom rail */
 .feet::before {
   content: "";
   position: absolute;
-  left: 10px;
-  right: 10px;
-  top: 2px;
-  height: 9px;
-  border-radius: 5px;
-  background: linear-gradient(#8a94a0, #f7f9fa 35%, #c2cad2 60%, #76808c);
-  box-shadow: 0 3px 5px -1px #0005;
+  inset: 2px 4px auto;
+  height: 11px;
+  border-radius: 3px;
+  background: linear-gradient(#f4f6f8, #ccd3da 55%, #8f9aa7);
+  box-shadow:
+    0 0 0 0.5px #46505c73,
+    0 4px 6px -2px #0005;
+}
+
+/* its shadow on the floor */
+.feet::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto -8px -7px;
+  height: 17px;
+  background: radial-gradient(closest-side, #1c263570, #1c263538 65%, #0000);
 }
 
 .feet svg {
   position: relative;
   display: block;
   flex: none;
-  filter: drop-shadow(0 4px 3px #0005);
 }
 
 html[data-lamp="off"] .cart::before,
@@ -58,24 +82,31 @@ html[data-lamp="off"] .feet {
   filter: brightness(0.52);
 }
 
+html[data-lamp="off"] .posts i {
+  background: linear-gradient(90deg, #39444f, #66717f 45%, #39424e);
+}
+
+html[data-lamp="off"] .posts {
+  background: #05080e73;
+}
+
 html[data-lamp="off"] .dw:not(:hover, :focus-visible, .over, .open) .in img {
   filter: brightness(1.25) drop-shadow(0 0 1px #05080e) drop-shadow(0 5px 4px #05080eb3) blur(1.1px);
 }
 
-/* more than three rows of projects: one cart at a time, with a button on each side and the page underneath */
+/* more than three rows of projects: one cart at a time, with the page and its buttons underneath */
 .carts {
   position: relative;
-  /* there's always room for the buttons, so the cart is the same size without them */
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 48px;
-  column-gap: 26px;
+  grid-template-columns: 1fr auto 1fr;
+  column-gap: 14px;
 }
 
 .cart {
   grid-template-rows: repeat(3, 1fr); /* ROWS in paging.ts; every row is the same height */
   scroll-margin-top: 16px;
   touch-action: pan-y pinch-zoom; /* sideways turns the page */
-  grid-area: 1/2;
+  grid-area: 1/1/2/-1;
 }
 
 /* a blank drawer: nothing in it, so it doesn't open */
@@ -93,11 +124,9 @@ html[data-lamp="off"] .dw:not(:hover, :focus-visible, .over, .open) .in img {
 
 .pgb {
   z-index: 3;
-  grid-area: 1/1;
-  position: sticky;
-  top: calc(50vh - 24px);
-  align-self: start;
-  margin: 110px 0 100px;
+  grid-area: 2/1;
+  justify-self: end;
+  margin: 0 0 18px;
   width: 48px;
   height: 48px;
   padding: 0;
@@ -114,6 +143,7 @@ html[data-lamp="off"] .dw:not(:hover, :focus-visible, .over, .open) .in img {
 
 .pgb[data-pg="1"] {
   grid-column: 3;
+  justify-self: start;
 }
 
 .pgb svg {
@@ -141,7 +171,9 @@ html[data-lamp="off"] .dw:not(:hover, :focus-visible, .over, .open) .in img {
   display: grid;
   justify-items: center;
   align-content: center;
-  margin: 2px 0 18px;
+  margin: 0 0 18px;
+  min-width: 150px; /* so the buttons stay put from page to page */
+  min-height: 48px;
   font-size: 14px;
   line-height: 1.35;
 }
@@ -150,20 +182,20 @@ html[data-lamp="off"] .dw:not(:hover, :focus-visible, .over, .open) .in img {
   font: 700 17px var(--din);
 }
 
-/* no room beside the cart on a phone, so the buttons go on either side of the page number */
-@media (max-width: 760px) {
-  .carts {
-    column-gap: 0;
+/* with room beside the page, the buttons hang there instead, and follow along */
+@media (min-width: 1360px) {
+  html:not([data-pose]) .pgb {
+    grid-row: 1;
+    position: sticky;
+    top: calc(50vh - 24px);
+    align-self: start;
+    justify-self: start;
+    margin: 110px 0 100px -70px;
   }
 
-  .cart {
-    grid-column: 1/-1;
-  }
-
-  .pgb {
-    position: static;
-    grid-row: 2;
-    margin: 0 0 18px;
+  html:not([data-pose]) .pgb[data-pg="1"] {
+    justify-self: end;
+    margin-inline: 0 -70px;
   }
 }
 

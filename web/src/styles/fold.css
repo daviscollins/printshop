@@ -234,7 +234,6 @@ html[data-pose="book"] .rack {
 }
 
 html[data-pose] .cart {
-  gap: 0 20px;
   margin-top: 16px;
 }
 
@@ -463,7 +462,6 @@ html[data-pose="book"] #toast {
   }
   html:not([data-pose]) .cart {
     grid-template-columns: 1fr 1fr;
-    gap: 0 22px;
   }
   html:not([data-pose]) .item {
     width: calc((100vw - 60px) / 5);

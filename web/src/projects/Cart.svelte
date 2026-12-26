@@ -143,6 +143,9 @@
     onpointercancel={letGo}
     {onclickcapture}
   >
+    <div class="posts" aria-hidden="true">
+      {#each { length: columns + 1 } as _}<i></i>{/each}
+    </div>
     <!-- The other carts' drawers stay on the page, so their pictures are ready -->
     {#each projects as project, i (project.id)}
       <div class="bay2" hidden={i < shown.start || i >= shown.end}><Drawer {project} /></div>
