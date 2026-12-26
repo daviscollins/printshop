@@ -23,6 +23,8 @@ const float BEZEL = 21.; // how far in from the edge the plastic curves
 const float BEND = 28.;  // how far the very edge bends the view
 const float BULGE = .04; // the flat part bends a little too, more toward the sides
 
+const float BLUR = .7;   // the plastic is a little cloudy: a Gaussian blur's sigma
+
 /** How far outside a box with the drawer's corners a point is. */
 float outside(vec2 p, vec2 half_) {
   float r = p.y < 0. ? 7. : 13.;
@@ -32,8 +34,14 @@ float outside(vec2 p, vec2 half_) {
 
 vec4 over(vec4 top, vec4 under) { return top + under * (1. - top.a); }
 
-/** What's at a point in the drawer. */
-vec4 drawer(vec2 p) {
+vec4 modelAt(vec2 p) {
+  vec2 at = (p - model.xy) / model.zw * .5 + .5;
+  vec2 on = step(abs(at - .5), vec2(.5));
+  return texture(picture, at) * on.x * on.y;
+}
+
+/** What's at a point in the drawer. The blur looks around it, each time at another angle. */
+vec4 drawer(vec2 p, float turn) {
   float reach = length((p - vec2(size.x * .5, 0)) / (size * vec2(.9, 1.1)));
   vec3 back = dark ? mix(vec3(.525, .584, .671), vec3(.227, .275, .349), min(reach, 1.))
                    : mix(vec3(.984, .988, .992), vec3(.725, .761, .804), min(reach, 1.));
@@ -42,12 +50,14 @@ vec4 drawer(vec2 p) {
   back = mix(back, dark ? vec3(.04, .06, .1) : vec3(.23, .29, .37), (dark ? .4 : .22) * smoothstep(2.2, .4, wall));
   vec4 seen = vec4(back, 1);
   if (model.z > 0.) {
-    vec2 at = (p - model.xy) / model.zw * .5 + .5;
     vec2 low = (p - vec2(0, 6) - model.xy) / model.zw * .5 + .5;
     vec2 on = step(abs(low - .5), vec2(.5));
     seen.rgb *= 1. - .45 * textureLod(picture, low, 4.).a * on.x * on.y;
-    on = step(abs(at - .5), vec2(.5));
-    vec4 print = texture(picture, at) * on.x * on.y;
+    // Pairs of rings: together they spread as far as the Gaussian does
+    vec2 near = vec2(cos(turn), sin(turn)) * BLUR * .9;
+    vec2 far = vec2(near.x - near.y, near.x + near.y) * 1.68;
+    vec4 print = .17 * (modelAt(p + near) + modelAt(p - near) + modelAt(p + near.yx * vec2(-1, 1)) + modelAt(p + near.yx * vec2(1, -1)))
+               + .08 * (modelAt(p + far) + modelAt(p - far) + modelAt(p + far.yx * vec2(-1, 1)) + modelAt(p + far.yx * vec2(1, -1)));
     print.rgb *= .95;
     seen = over(print, seen);
   }
@@ -72,7 +82,7 @@ void main() {
     float hue = (float(i) + .5) / ${SAMPLES}.;                              // from red to blue
     vec3 part = max(1. - abs(hue - vec3(.1, .5, .9)) * 2.4, 0.);
     vec3 through = place * vec3(p - bend * mix(.6, 1.45, hue), 1);
-    vec4 seen = drawer(through.xy / through.z);
+    vec4 seen = drawer(through.xy / through.z, float(i) * 2.4);
     light += seen.rgb * part;
     share += part;
     solid += seen.a / ${SAMPLES}.;
