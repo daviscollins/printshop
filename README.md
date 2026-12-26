@@ -4,7 +4,7 @@
 
 <p align="center"><b><a href="https://printshop.daviscollins.com">Try the live demo</a></b>, with made-up data. The 3D view needs a browser with WebGPU.</p>
 
-A filament and print library for a Bambu Lab P2S 3D printer. It runs on a Mac mini at home and shows what's on the shelf, what's in the printer, and every project with its versions and prints.
+A filament and print library for a Bambu Lab P2S 3D printer. It's self-hosted, and shows what's on the shelf, what's in the printer, and every project with its versions and prints.
 
 - **Filament.** Every spool and how much is left, kept up to date by the printer and Bambu's Filament Manager. Orders are imported from a screenshot, PDF or email.
 - **Equipment.** Build plates, hotends and spares, plus maintenance that comes due by printing hours.
@@ -26,9 +26,9 @@ The screenshots are from the demo.
 | [`app/`](app) | The server: Python's standard library, plus `cryptography` to check passkeys. |
 | [`tests/`](tests) | The server's tests. The page's tests are next to the code they test. |
 | [`docker/`](docker), [`compose.yaml`](compose.yaml) | The server's container: read-only, without any privileges. |
-| [`net/`](net) | Its firewall: at home it can reach only the printer's port. |
+| [`net/`](net) | Its firewall: on the local network it can reach only the printer's port. |
 
-There's no database and no framework on the server. It has one user, and its data is a few JSON files that are easy to read, back up and fix by hand.
+There's no database and no framework on the server. It's made for a single owner, and its data is a few JSON files that are easy to read, back up and fix by hand.
 
 The server watches the printer over the local network (MQTT) and only ever reads from it. The page asks the server for its state every few seconds, and changes go to small JSON endpoints, all listed in `actions_for` in [`web.py`](app/printshop/web.py). What the server sends is described in [`types.ts`](web/src/types.ts).
 
@@ -69,9 +69,9 @@ npm run dev:demo     # http://localhost:5173
 npm run build:demo   # writes web/dist-demo
 ```
 
-Its data is in [`web/src/demo/`](web/src/demo), and [`web/demo/generate.py`](web/demo/generate.py) draws its models and pictures, with [`photo.py`](web/demo/photo.py) for the ones that stand in for photos. Cloudflare builds and hosts it on every push to `main`, with the settings in [`web/wrangler.jsonc`](web/wrangler.jsonc). The project's root directory there is `web`.
+Its data is in [`web/src/demo/`](web/src/demo), and [`web/demo/generate.py`](web/demo/generate.py) draws its models and pictures, with [`photo.py`](web/demo/photo.py) for the ones that stand in for photos. The live demo is hosted on Cloudflare, with the settings in [`web/wrangler.jsonc`](web/wrangler.jsonc).
 
-`setup.sh` installs or updates everything on the Mac it runs on. [`PRINTSHOP.md`](PRINTSHOP.md) is the working manual: where data lives, how syncing behaves, and the rules for adding files to a project.
+`setup.sh` installs or updates everything. It needs Docker, and on a Mac it also sets up the web addresses with Caddy. [`PRINTSHOP.md`](PRINTSHOP.md) is the working manual: where data lives, how syncing behaves, and the rules for adding files to a project.
 
 ## License
 
