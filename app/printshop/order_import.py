@@ -50,7 +50,9 @@ class OrderImport:
         added = {"spools": len(spools), "parts": sum(p["qty"] for p in accessories)}
         with self.library.lock:
             self.library.spools.extend(spools)
+            wishes = 0
             for part in accessories:
+                wishes += self.accessories.grant_wishes(part)
                 self.accessories.stock(part)
             orders = self.library.data.setdefault("orders", {})
             for order_number in numbers:
@@ -59,7 +61,7 @@ class OrderImport:
                     kind: before.get(kind, 0) + count for kind, count in added.items()
                 }
             self.library.save()
-        return {"added": added["spools"], "parts": added["parts"]}
+        return {"added": added["spools"], "parts": added["parts"], "wishes": wishes}
 
     @staticmethod
     def new_accessory(item, name, detail, quantity, on_the_way, note):

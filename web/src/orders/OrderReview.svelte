@@ -9,6 +9,7 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { grams, listed, plural } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
+  import { toast } from "../lib/toast.svelte";
   import { load, shop } from "../store.svelte";
   import { partLook, quantityFor, type Arrival, type Order } from "./order";
 
@@ -32,20 +33,19 @@
   }
   async function add() {
     saving = true;
-    await saver.run(
-      async () => {
-        const added = await post<{ added: number; parts: number }>("/api/order/add", {
-          state: arrival,
-          orders: order.numbers,
-          date: order.date,
-          items: items.filter(i => i.qty),
-        });
-        await load();
-        dialog.close();
-        if (added.parts && !added.added) shop.showTab("equipment");
-      },
-      `${counted(spools, parts)} added`,
-    );
+    await saver.run(async () => {
+      const added = await post<{ added: number; parts: number; wishes: number }>("/api/order/add", {
+        state: arrival,
+        orders: order.numbers,
+        date: order.date,
+        items: items.filter(i => i.qty),
+      });
+      await load();
+      dialog.close();
+      if (added.parts && !added.added) shop.showTab("equipment");
+      const granted = added.wishes && `${added.wishes} ${added.wishes === 1 ? "wish" : "wishes"} came true`;
+      toast(listed(`${counted(spools, parts)} added`, granted));
+    });
     saving = false;
   }
 </script>

@@ -103,7 +103,7 @@ class OrderImportTest(support.TestInFolder):
             {"line": "PLA Basic", "color": "Red", "qty": 0},
         ]
         order = {"items": items, "orders": ["US123"], "date": "2026-02-03", "state": "ordered"}
-        self.assertEqual(self.orders.add(order), {"added": 2, "parts": 1})
+        self.assertEqual(self.orders.add(order), {"added": 2, "parts": 1, "wishes": 0})
         spool = self.library.spools[0]
         self.assertEqual((spool["type"], spool["state"]), ("PETG", "ordered"))
         self.assertEqual(spool["note"], "Refill. Order US123, 2026-02-03.")
@@ -111,6 +111,25 @@ class OrderImportTest(support.TestInFolder):
 
         again = self.orders.annotate({"order": "US123", "items": [items[0] | {"hex": []}]})
         self.assertEqual((again["before"]["spools"], again["items"][0]["coming"]), (2, 2))
+
+    def test_an_order_grants_wishes(self):
+        wishes = self.orders.accessories
+        plate = {"kind": "plate", "name": "3D Effect plate", "surface": "holographic", "state": "wishlist"}
+        wishes.edit(plate | {"finish": "Galaxy", "link": "https://example.com", "note": "For the lamp"})
+        wishes.edit(plate | {"finish": "Starry"})
+        wishes.edit({"kind": "care", "name": "Silicone sock", "state": "wishlist", "qty": 3})
+        hotend = {"kind": "nozzle", "name": "Hotend", "size": "0.4", "state": "wishlist"}
+        wishes.edit(hotend | {"material": "Tungsten carbide"})
+        items = [
+            {"part": "plate", "line": "3D Effect Plate", "color": "Galaxy / 256 mm", "qty": 1},
+            {"part": "care", "line": "Silicone sock", "color": "for P2S", "qty": 2},
+            {"part": "nozzle", "line": "0.4 mm hotend", "color": "Hardened steel", "qty": 1},
+        ]
+        self.assertEqual(self.orders.add({"items": items, "state": "ordered"})["wishes"], 3)
+        left = [(p["name"], p["finish"], p["qty"]) for p in wishes.parts if p["state"] == "wishlist"]
+        self.assertEqual(left, [("3D Effect plate", "Starry", 1), ("Silicone sock", "", 1), ("Hotend", "", 1)])
+        bought = next(p for p in wishes.parts if p["state"] == "ordered" and p["kind"] == "plate")
+        self.assertEqual((bought["link"], bought["note"]), ("https://example.com", "For the lamp"))
 
     def test_refuses_nothing_and_too_much(self):
         for items in ([], [{"line": "PLA Basic", "qty": 99}] * 4):

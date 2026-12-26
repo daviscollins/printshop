@@ -60,6 +60,17 @@ def identity(part):
     return tuple(re.sub(r"[^a-z0-9.]+", " ", str(part.get(f) or "").lower()).strip() for f in fields)
 
 
+def grants(part, wish):
+    """Whether a part from an order is what was wished for. An order can describe it in more words."""
+    if wish["state"] != "wishlist":
+        return False
+    if any(part[f].lower() != wish[f].lower() for f in ("kind", "name", "size", "material")):
+        return False
+    # The name of a holographic plate doesn't say which pattern it has
+    words = f"{part['name']} {part['detail']} {part['finish']}".lower()
+    return wish["surface"] != "holographic" or wish["finish"].lower() in words
+
+
 def fill_in(part):
     """Works out a nozzle's size and material, or a plate's surface, from the name on an order."""
     for field in ("size", "material", "surface", "finish"):
@@ -189,6 +200,22 @@ class Accessories:
         if part["note"] and part["note"] not in same["note"]:
             same["note"] = f"{same['note']}\n{part['note']}".strip()[:1000]
         return same
+
+    def grant_wishes(self, part):
+        """Takes what was bought off the wishlist, and keeps what was written down about it. -> how many"""
+        left = part["qty"]
+        for wish in [w for w in self.parts if grants(part, w)]:
+            granted = min(left, wish["qty"])
+            if not granted:
+                continue
+            left -= granted
+            wish["qty"] -= granted
+            for field in ("place", "link"):
+                part[field] = part[field] or wish[field]
+            if not wish["qty"]:
+                part["note"] = "\n".join(filter(None, (part["note"], wish["note"])))[:1000]
+                self.parts.remove(wish)
+        return part["qty"] - left
 
     def edit(self, body):
         """Adds a part, or changes the one with the given id."""
