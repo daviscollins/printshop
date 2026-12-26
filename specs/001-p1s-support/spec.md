@@ -206,8 +206,8 @@ and return to the filled demo.
 - **FR-005**: Readings a printer does not report MUST be left out.
 - **FR-006**: The maintenance list MUST be specific to the printer: jobs, intervals,
   instructions and the spares each job takes, following Bambu's guidance for that model.
-- **FR-007**: The printer's name and picture MUST match the connected model everywhere it is
-  shown.
+- **FR-007**: The printer's name and picture MUST match the chosen model everywhere it is
+  shown, connected or not.
 - **FR-008**: The starter kit, the accessory list, nozzle and hotend wording and order import
   MUST follow the owner's printer.
 - **FR-009**: An existing P2S installation MUST keep working after the update with nothing to do
@@ -216,8 +216,8 @@ and return to the filled demo.
 - **FR-011**: The manual, the README and setup requirements MUST say which printers are
   supported and whether each has been tried on real hardware.
 - **FR-012**: The wizard MUST offer itself while no printer is set up, MUST be skippable, and
-  MUST be available afterwards to redo
-  setup. Redoing setup MUST NOT erase spools, projects, equipment or history.
+  MUST be available afterwards to
+  redo setup. Redoing setup MUST NOT erase spools, projects, equipment or history.
 - **FR-013**: Only the owner MUST be able to use the wizard. A saved access code MUST NOT be
   sent back to any browser, logged or shown to guests.
 - **FR-014**: The demo MUST offer a fresh start showing the app as newly installed, including
@@ -259,8 +259,8 @@ handled, and do not call for structure that only an unsupported model would use.
 ### Measurable Outcomes
 
 - **SC-001**: A P1S owner gets from a fresh install to seeing loaded spools in under 10 minutes,
-  using only the wizard's
-  instructions, and types no printer detail into a terminal.
+  using only the wizard's instructions, and
+  types no printer detail into a terminal.
 - **SC-002**: On a P1S installation, no screen or message calls the printer or its parts a P2S.
 - **SC-003**: Every P1S maintenance job agrees with Bambu's published guidance, with none
   telling the owner to lubricate the carbon rods.
@@ -272,7 +272,8 @@ handled, and do not call for structure that only an unsupported model would use.
 
 - Which parts are on the printer only records where things are, and the printer can't be relied
   on to detect them. Moving parts off and back on at a model change (FR-021) and adding stock
-  parts (FR-023) are kept, at the lowest priority: they come last and may follow the rest of the feature.
+  parts (FR-023) are kept, at the lowest priority: they come last and may follow the
+  rest of the feature.
 - One printer per installation. Workflows for several wait until there are users who need them,
   and nothing is built for them now.
 - "Setup process" means the steps run on the computer.
@@ -280,8 +281,8 @@ handled, and do not call for structure that only an unsupported model would use.
   code and Bambu sign-in code typed in the wizard cross the home network unencrypted.
 - The other printers Bambu sells are out of scope for now. They are expected later, so this
   feature is made ready for them without building anything that only they would need.
-- There is no P1S to test with (confirmed by the owner, 2026-12-26), so P1S behavior is checked against made-up and published
-  reports, and documented as not yet tried on hardware until someone confirms it.
+- There is no P1S to test with (confirmed by the owner, 2026-12-26), so P1S behavior is checked
+  against made-up and published reports, and documented as not yet tried on hardware until someone confirms it.
 - Printing on the P1S uses the same 0.4 mm project files workflow; slicing settings are not
   converted between printers.
 - The filled demo stays a P2S. A P1S is seen in it by way of the fresh start.
