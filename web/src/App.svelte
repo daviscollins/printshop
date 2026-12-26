@@ -134,7 +134,7 @@
     >
       {#if shop.data}<Filament data={shop.data} />{/if}
     </div>
-    {#if shop.data && (GUEST || shop.data.site)}<Footer site={shop.data.site} />{/if}
+    {#if shop.data}<Footer site={shop.data.site} />{/if}
   </div>
 </div>
 

@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Who's here, and signing out
+  // Settings, who's here, and signing out
   import Guests from "../guests/Guests.svelte";
   import { get, post } from "../lib/api";
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
   import { attempt } from "../store.svelte";
+  import Settings from "./Settings.svelte";
   import type { Guest } from "../types";
 
   let { site }: { /** The public address, or "" if there isn't one. */ site: string } = $props();
@@ -25,6 +26,11 @@
 
 <footer id="who">
   {#if GUEST}<span>You're here as a guest, so you can look but not change anything.</span>
-  {:else if site}<button class="linkish etch" onclick={openGuests}>Guests</button>{/if}
+  {:else}<button class="linkish etch" onclick={() => dialog.open(Settings, {})}>Settings</button>{#if site}<button
+        class="linkish etch"
+        onclick={openGuests}
+      >
+        Guests
+      </button>{/if}{/if}
   {#if signedIn}<button class="linkish etch" onclick={signOut}>Sign out</button>{/if}
 </footer>

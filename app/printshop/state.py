@@ -10,10 +10,10 @@ BOOKKEEPING = ("rfid", "seen", "bambu", "mount", "cloud_id")  # for syncing, not
 class Shop:
     """Everything the page can ask for or change."""
 
-    def __init__(self, library, accessories, order_import, printer, account, projects, care, auth):
+    def __init__(self, library, accessories, order_import, printer, account, projects, care, auth, settings):
         self.library, self.accessories, self.order_import = library, accessories, order_import
         self.printer, self.account, self.care = printer, account, care
-        self.projects, self.auth = projects, auth
+        self.projects, self.auth, self.settings = projects, auth, settings
 
     def state(self):
         with self.library.lock:
@@ -25,6 +25,7 @@ class Shop:
         return {
             "rev": rev,
             "low": data["low"],
+            "settings": self.settings.view(),
             "spools": [view_spool(s, loaded.get(s["id"], "")) for s in data["spools"]],
             "parts": parts,
             "printer": printer,
@@ -46,6 +47,7 @@ class Shop:
             job["name"] = ""
         if longest:
             longest["name"] = ""
+        state["settings"] = {"cost": False, "kg_price": None}
         state["cloud"] = {"status": "off", "error": "", "last": 0, "count": None}
         return state | {"guest": True}
 

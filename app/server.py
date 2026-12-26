@@ -23,6 +23,7 @@ from printshop.maintenance import Maintenance
 from printshop.order_import import OrderImport
 from printshop.printer import Printer
 from printshop.projects import Projects
+from printshop.settings import Settings
 from printshop.state import Shop
 
 
@@ -45,6 +46,7 @@ def serve(auth):
         projects=projects,
         care=care,
         auth=auth,
+        settings=Settings(DATA),
     )
     web.serve(shop, PORT)
 

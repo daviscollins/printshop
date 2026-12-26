@@ -148,9 +148,18 @@ export interface Care {
   codes: unknown[];
 }
 
+/** What the owner chose in the Settings dialog. */
+export interface Settings {
+  /** Show what each print cost. */
+  cost: boolean;
+  /** For spools that don't have a price of their own. */
+  kg_price: number | null;
+}
+
 export interface State {
   rev: number;
   low: number;
+  settings: Settings;
   site: string;
   /** Whether https://printshop.local is set up, for devices that trust its certificate. */
   local_https: boolean;

@@ -51,7 +51,7 @@ LOCAL_HTTPS=1 ./setup.sh
 
 Then open http://printshop.local/https on each device, which shows how to trust printshop's certificate, once. That certificate can only vouch for `printshop.local`, not for any other website, and its key never leaves the computer.
 
-Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. To change the printer or Bambu details later, run `./connect.sh`.
+Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. To change the printer or Bambu details later, run `./connect.sh`. Setup also asks whether to show what the filament for each print cost; that can be changed any time in Settings, at the bottom of the page.
 
 ## What's modern about it
 

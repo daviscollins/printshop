@@ -1,7 +1,18 @@
 // Stands in for app/printshop when there's no server: it answers /api/ from data.ts and remembers changes until
 // the page is reloaded.
 import { isHex } from "../lib/color";
-import type { CatalogColor, Part, PrintRun, Project, ProjectFile, ProjectList, Spool, State, Version } from "../types";
+import type {
+  CatalogColor,
+  Part,
+  PrintRun,
+  Project,
+  ProjectFile,
+  ProjectList,
+  Settings,
+  Spool,
+  State,
+  Version,
+} from "../types";
 import assets from "./assets.json";
 import * as data from "./data";
 
@@ -17,6 +28,7 @@ let tasks = data.makeTasks();
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
+let settings: Settings = { cost: true, kg_price: 22.99 };
 let rev = 1;
 const slots = { ...data.SLOTS };
 const opened = data.now();
@@ -50,6 +62,13 @@ function fileAt(path: string, kind: ProjectFile["kind"], age: number): ProjectFi
   };
 }
 
+/** Some grams of each of its filaments that's on the shelf. */
+function usedBy({ file, filaments }: data.DemoVersion): PrintRun["used"] {
+  const grams = Math.round((30 + ((file.length * 37) % 70)) / filaments.length);
+  const from = filaments.flatMap(([line, hex]) => spools.find(s => s.line === line && s.hex[0] === hex) ?? []);
+  return from.length === filaments.length ? Object.fromEntries(from.map(s => [s.id, grams])) : null;
+}
+
 function makeProject({ id, status, notes = "", favorite = false, age, parts }: data.DemoProject): Project {
   const made = parts.map(([name, versions]) => ({
     name,
@@ -61,7 +80,10 @@ function makeProject({ id, status, notes = "", favorite = false, age, parts }: d
       by: v.by ?? "",
       settings: { layer_height: v.layer ?? "0.2", printer_model: "Bambu Lab P2S" },
       filaments: v.filaments.map(([line, hex]) => ({ line, hex, have: null })),
-      prints: (v.printed ?? []).map(ago => data.run(v.file, ago, 2.5, v.result === "failed" ? "stopped" : "finished")),
+      prints: (v.printed ?? []).map(ago => ({
+        ...data.run(v.file, ago, 2.5, v.result === "failed" ? "stopped" : "finished"),
+        used: usedBy(v),
+      })),
       label: v.label ?? "",
       current: v.current ?? versions.length === 1,
       changes: v.changes ?? [],
@@ -153,6 +175,7 @@ function state(): State {
   return {
     rev,
     low,
+    settings,
     site: "",
     local_https: false,
     spools: shown,
@@ -334,6 +357,10 @@ const actions: Record<string, (body: Body) => object | void> = {
     const spool = findSpool(body.spool);
     slots[body.slot] = spool.id;
     if (spool.state !== "open") Object.assign(spool, { state: "open", opened: today() });
+  },
+  "/api/settings": body => {
+    if ("cost" in body) settings = { ...settings, cost: body.cost === true };
+    if ("kg_price" in body) settings = { ...settings, kg_price: body.kg_price === "" ? null : Number(body.kg_price) };
   },
   "/api/low": body => {
     low = Math.max(0, Number(body.low) || 0);

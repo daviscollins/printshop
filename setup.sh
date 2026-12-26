@@ -12,6 +12,12 @@ docker info >/dev/null 2>&1 || { echo "OrbStack isn't running. Open it, then run
 
 echo "1. Container"
 mkdir -p data/no-prints && chmod 700 data
+# Asked once. After that it's in Settings, at the bottom of the page.
+if [ ! -f data/settings.json ] && [ -t 0 ]; then
+  read -r -p "   Show what the filament for each print cost? [y/N] " COST || COST=""
+  case "$COST" in [Yy]*) COST=true ;; *) COST=false ;; esac
+  printf '{"cost": %s}\n' "$COST" > data/settings.json
+fi
 PRINTS="${PRINTS:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/3D Prints}"; ON=1
 [ -d "$PRINTS" ] || { ON=0; PRINTS="$DIR/data/no-prints"; echo "   no \"3D Prints\" folder in iCloud Drive, so projects are off"; }
 TZV="$(readlink /etc/localtime 2>/dev/null | sed 's|.*zoneinfo/||')"

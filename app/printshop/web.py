@@ -124,6 +124,7 @@ def actions_for(shop):
         "/api/part/arrived": parts.arrived,
         "/api/part/kit": parts.add_starter_kit,
         "/api/care": shop.care.mark,
+        "/api/settings": shop.settings.edit,
         "/api/guest/new": lambda body: new_guest(shop.auth, body),
         "/api/guest/remove": lambda body: shop.auth.remove_guest(str(body.get("id") or "")),
         "/api/project/new": projects.create,

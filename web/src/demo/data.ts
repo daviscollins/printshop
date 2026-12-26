@@ -54,6 +54,14 @@ const SPOOLS: Row[] = [
 
 export const spoolId = (line: string, color: string) => `${line} ${color}`.toLowerCase().replace(/\W+/g, "-");
 
+/** What a spool of these costs, in dollars. */
+const PRICES: Record<string, number> = {
+  "PLA Matte": 24.99,
+  "PLA Silk+": 27.99,
+  "PLA Translucent": 26.99,
+  "PLA-CF": 34.99,
+};
+
 export function makeSpools(catalog: CatalogColor[]): Spool[] {
   return SPOOLS.map(([line, color, left, state, total = 1000]) => {
     const official = catalog.find(c => c.line === line && c.name === color);
@@ -70,7 +78,7 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
       tare: null,
       state,
       place: "",
-      price: null,
+      price: PRICES[line] ?? null, // the rest go by the usual price in Settings
       link: "",
       opened: state === "open" ? dateAgo(12) : "",
       dried: "",

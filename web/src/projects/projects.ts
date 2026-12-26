@@ -6,6 +6,7 @@ import { shop } from "../store.svelte";
 import type { PrintRating, PrintRun, Project, ProjectFile, ProjectPart, ProjectStatus, Shot, Version } from "../types";
 import { canShow3d } from "../viewer/gpu";
 import { isDrawable } from "../viewer/models";
+import { costOf, money } from "./cost";
 
 export const STATUSES: Record<ProjectStatus, string> = {
   idea: "Idea",
@@ -51,10 +52,12 @@ export function describePrint(run: PrintRun) {
     const spool = shop.data?.spools.find(s => s.id === id);
     return `about ${grams(amount)}${spool ? " of " + spoolName(spool) : ""}`;
   });
+  const cost = shop.data ? costOf(run, shop.data.spools, shop.data.settings) : null;
   return listed(
     when(run.started),
     run.ended ? ending + (took > 1 && run.result !== "unknown" ? " after " + minutes(took) : "") : "printing now",
     ...used,
+    cost !== null && money(cost),
   );
 }
 
