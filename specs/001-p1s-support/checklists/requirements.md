@@ -31,6 +31,6 @@
 
 ## Notes
 
-- Whether a real P1S is available is assumed to be no. It changes how the feature is verified,
+- There is no real P1S to test with (confirmed). That changes how the feature is verified,
   not what it does.
 - The P1S facts come from public sources and are to be confirmed during planning.

@@ -135,7 +135,7 @@ look at the desk and the Equipment tab.
 
 - One printer per installation. Several at once is a later feature.
 - The other printers Bambu sells are out of scope.
-- No P1S is available to test with, so P1S behavior is checked against made-up and published
+- There is no P1S to test with (confirmed by the owner, 2026-12-26), so P1S behavior is checked against made-up and published
   reports, and documented as not yet tried on hardware until someone confirms it.
 - Printing on the P1S uses the same 0.4 mm project files workflow; slicing settings are not
   converted between printers.
