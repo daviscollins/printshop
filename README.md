@@ -4,7 +4,7 @@
 
 <p align="center"><b><a href="https://printshop.daviscollins.com">Try the live demo</a></b>, with made-up data. The 3D view needs a browser with WebGPU.<br>Setting up your own? Here's <a href="#what-you-need-to-set-it-up">what you need</a>.</p>
 
-A filament and print library for a Bambu Lab P2S 3D printer. It's self-hosted, and shows what's on the shelf, what's in the printer, and every project with its versions and prints.
+Self-hosted filament, project and print tracker for Bambu Lab printers. It shows what's on the shelf, what's in the printer, and every project with its versions and prints.
 
 - **Filament.** Every spool and how much is left, kept up to date by the printer and Bambu's Filament Manager. Orders are imported from a screenshot, PDF or email.
 - **Equipment.** Build plates, hotends and spares, plus maintenance that comes due by printing hours.
