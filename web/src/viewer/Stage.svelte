@@ -271,7 +271,7 @@
     </div>
     <div class={["rail", { off: loading }]}>
       <button class="btn" onclick={() => (playing ? stop() : play(layers, Math.min(11_000, 3500 + layers * 22)))}>
-        {playing ? "Stop" : "Print it"}
+        {playing ? "Stop playing" : "Play layers"}
       </button>
       <input
         type="range"
