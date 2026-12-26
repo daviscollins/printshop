@@ -35,6 +35,10 @@ models that we'll add later" "To the extent that it makes sense that is"
   README say so.
 - Q: May the owner save a model that the connected printer evidently is not? → A: No, the wizard
   says what it found and saves only the matching model.
+- Q: Can the owner redo setup with the wizard? → A: Yes, the wizard can be run again at any time
+  to redo setup.
+- Q: When the owner switches back to an earlier model, do its kept parts go back on the printer?
+  → A: Yes, the kept printer and the parts taken off it go back on.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -61,12 +65,15 @@ default printer.
 5. **Given** the owner picks a model and leaves the connection for later, **When** they use
    printshop, **Then** maintenance, pictures, starter kit and hardware match that model. If they
    skip before picking one, those places offer the wizard and show no model's content.
-6. **Given** a saved printer, **When** the owner opens the wizard again, **Then** they can change
-   its model or connection details, and the access code is never shown back.
+6. **Given** a saved printer, **When** the owner redoes setup with the wizard, **Then** it starts
+   from the current choices, and they can change the model, connection details or Bambu sign-in.
+   The access code is never shown back, and leaving it empty keeps the saved one.
 7. **Given** a guest, **When** they use printshop, **Then** they see neither the wizard nor any
    connection detail.
 8. **Given** the wizard, **When** the owner reaches the Bambu account step, **Then** they can sign
    in with the emailed code, which brings in their filament library, or skip the step.
+9. **Given** the owner is redoing setup, **When** they leave the wizard before finishing a step,
+   **Then** what was saved for that step before stays as it was.
 
 ---
 
@@ -174,6 +181,8 @@ and return to the filled demo.
   parts on it, such as plate and hotend, are kept and marked as no longer on the printer, and the
   new printer is added. AMS units stay connected. Upkeep done on the old machine does not count
   for the new one.
+- The owner switches back to an earlier model: the kept printer is used again, not added twice,
+  and the parts that were taken off it go back on. Parts since removed or used up stay off.
 - The P1S reports only what changed since its last report: nothing already known is lost.
 - An original AMS says less than an AMS 2 Pro (humidity, for one): what is missing is left out.
 - A project file sliced for a P2S is opened on a P1S installation: it opens and names the
@@ -204,7 +213,8 @@ and return to the filled demo.
 - **FR-011**: The manual, the README and setup requirements MUST say which printers are
   supported and whether each has been tried on real hardware.
 - **FR-012**: The wizard MUST offer itself while no printer is set up, MUST be skippable, and
-  MUST be available later to change the printer.
+  MUST be available afterwards to redo
+  setup. Redoing setup MUST NOT erase spools, projects, equipment or history.
 - **FR-013**: Only the owner MUST be able to use the wizard. A saved access code MUST NOT be
   sent back to any browser, logged or shown to guests.
 - **FR-014**: The demo MUST offer a fresh start showing the app as newly installed, including
@@ -223,7 +233,8 @@ and return to the filled demo.
   available later. No setup step on the computer may ask for it. The sign-in token and emailed
   code MUST be protected as the access code is.
 - **FR-021**: Changing the model MUST NOT delete equipment or records. The old printer and the
-  parts installed on it MUST be kept as not on the printer, and the new printer added.
+  parts installed on it MUST be kept as not on the printer, and the new printer added. Each MUST
+  record which model it was taken off, so that switching back restores them.
 - **FR-022**: When the connected printer is evidently another model than the one picked, the
   wizard MUST say so and MUST NOT save the connection under the picked model.
 
