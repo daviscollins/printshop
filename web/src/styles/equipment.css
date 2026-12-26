@@ -206,15 +206,21 @@ html[data-lamp="off"] .pgi .lb {
   stroke-dasharray: 6 5;
 }
 
-/* on the wishlist: an outline of sparkles */
-.wish .sil {
-  fill: #ffffff2e;
+/* on the wishlist: an outline of magic sparkles */
+.wish {
+  overflow: visible;
 }
 
-.wish g path {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: twinkle 3.6s ease-in-out infinite;
+.star {
+  animation: twinkle 3s ease-in-out infinite;
+}
+
+.star.flare {
+  animation: flare 4s ease-out infinite;
+}
+
+.dust {
+  animation: dust 4.8s linear infinite;
 }
 
 /* a shadow would have to be drawn again for every twinkle */
@@ -226,13 +232,47 @@ html[data-lamp="off"] .pgi .pic3.wish {
 
 @keyframes twinkle {
   50% {
+    scale: 0.3;
+    rotate: 45deg;
+    opacity: 0.2;
+  }
+}
+
+@keyframes flare {
+  0%,
+  100% {
+    scale: 0.55;
+    opacity: 0.75;
+  }
+  9% {
+    scale: 1.45;
+    rotate: 12deg;
+    opacity: 1;
+  }
+  40% {
     scale: 0.6;
-    opacity: 0.6;
+    rotate: 0deg;
+    opacity: 0.8;
+  }
+}
+
+@keyframes dust {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    translate: 3px -20px;
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wish g path {
+  .star,
+  .star.flare,
+  .dust {
     animation: none;
   }
 }

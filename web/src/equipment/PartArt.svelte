@@ -35,22 +35,34 @@
     return kind === "care" ? "bag" : "box";
   }
 
-  // Something on the wishlist is an outline made of these
-  const SPARKLE = "M0-6Q.9-.9 6 0Q.9.9 0 6Q-.9.9-6 0Q-.9-.9 0-6z";
-  const SPARKLES = [
-    { size: 1.5, color: "#f0ae0c" },
-    { size: 0.8, color: "#e8659f" },
-    { size: 1.15, color: "#f5c02e" },
-    { size: 0.75, color: "#7d72e6" },
-  ];
+  // Something on the wishlist is an outline of magic: a glow, stars that catch the light, and dust floating off
+  const STAR = "M0-10Q.5-.5 10 0Q.5.5 0 10Q-.5.5-10 0Q-.5-.5 0-10z";
+  const MAGIC = ["#ffb300", "#ff4fa3", "#8b5cff", "#19b5ff"];
+  const SPACING = 10.5;
+  const FLARE_EVERY = 4;
 
-  /** Points along an outline, evenly spaced all the way round. */
-  function along(outline: string) {
+  /** The same scatter every time, from 0 to 1. */
+  const scatter = (i: number, salt: number) => Math.abs(Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453) % 1;
+
+  /** Stars along an outline. Every few there's a big one, and those flash one after the other, all the way round. */
+  function starsOn(outline: string) {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", outline);
     const length = path.getTotalLength();
-    const count = Math.round(length / 11 / SPARKLES.length) * SPARKLES.length;
-    return Array.from({ length: count }, (_, i) => path.getPointAtLength((i / count) * length));
+    const count = Math.round(length / SPACING / FLARE_EVERY) * FLARE_EVERY;
+    return Array.from({ length: count }, (_, i) => {
+      const { x, y } = path.getPointAtLength((i / count) * length);
+      const flare = i % FLARE_EVERY === 0;
+      const stray = flare ? 0 : 5;
+      return {
+        x: x + (scatter(i, 1) - 0.5) * stray,
+        y: y + (scatter(i, 2) - 0.5) * stray,
+        flare,
+        size: flare ? 1.15 + scatter(i, 3) * 0.35 : 0.5 + scatter(i, 3) * 0.4,
+        color: Math.floor(scatter(i, 4) * MAGIC.length),
+        delay: flare ? (i / count - 1) * 4 : -scatter(i, 5) * 3,
+      };
+    });
   }
 
   /** The first color whose words are in the name. */
@@ -77,6 +89,7 @@
       ? `M${ams.x} 42q0-24 24-24h${ams.width - 48}q24 0 24 24v52q0 8-8 8H${ams.x + 8}q-8 0-8-8z`
       : OUTLINE[drawing],
   );
+  const stars = $derived(wish ? starsOn(outline) : []);
   const loaded = $derived(
     (shop.data?.printer.units ?? []).flatMap(u => u.slots).flatMap(s => (s.loaded && s.hex.length ? [s.hex[0]] : [])),
   );
@@ -134,10 +147,40 @@
 <svg class={["pic3", wish && "wish"]} viewBox="0 0 120 120" aria-hidden="true">
   <path class="sil" fill-rule={drawing === "tube" ? "evenodd" : undefined} d={outline} />
   {#if wish}
-    {#each along(outline) as { x, y }, i}
-      {const { size, color } = $derived(SPARKLES[i % SPARKLES.length])}
+    <defs>
+      <linearGradient {id} x2="1" y2="1">
+        {#each MAGIC as color, i}<stop offset={i / 3} stop-color={color} />{/each}
+      </linearGradient>
+      {#each MAGIC as color, i}
+        <radialGradient id="{id}glow{i}">
+          <stop stop-color="#fff" /><stop offset=".22" stop-color={color} stop-opacity=".75" />
+          <stop offset="1" stop-color={color} stop-opacity="0" />
+        </radialGradient>
+      {/each}
+    </defs>
+    {#each [17, 11, 6] as width}<path
+        d={outline}
+        fill="none"
+        stroke={body}
+        stroke-width={width}
+        stroke-opacity=".09"
+        stroke-linejoin="round"
+      />{/each}
+    {#each stars as { x, y, flare, size, color, delay }, i}
+      {#if i % 3 === 1}<circle
+          class="dust"
+          cx={x}
+          cy={y}
+          r="1.3"
+          fill={MAGIC[color]}
+          style:animation-delay="{delay * 1.6}s"
+        />{/if}
       <g transform="translate({x} {y}) scale({size})">
-        <path d={SPARKLE} fill={color} style:animation-delay="{((i * 7) % 12) * -0.3}s" />
+        <g class={["star", flare && "flare"]} style:animation-delay="{delay}s">
+          <circle r="9" fill="url(#{id}glow{color})" />
+          <path d={STAR} fill={MAGIC[color]} />
+          <path d={STAR} fill="#fff" transform="scale(.64)" />
+        </g>
       </g>
     {/each}
   {:else if drawing === "plate"}
