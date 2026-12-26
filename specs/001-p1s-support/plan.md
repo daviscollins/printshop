@@ -1,6 +1,6 @@
 # Implementation Plan: Bambu Lab P1S Support
 
-**Branch**: `001-p1s-support` (built in the `dev` worktree) | **Date**: 2026-12-26 | **Spec**: [spec.md](./spec.md)
+**Branch**: `001-p1s-support` (built on `next` in the dev worktree, lands on `dev`) | **Date**: 2026-12-26 | **Spec**: [spec.md](./spec.md)
 
 ## Summary
 
@@ -85,7 +85,7 @@ for the wizard.
 3. P1S connection, report handling, readings (User Story 2).
 4. Upkeep per model (User Story 3).
 5. Equipment, drawing, order import (User Story 4).
-6. Demo fresh start (User Story 5).
+6. Demo fresh start and playable failures (User Story 5, FR-024).
 7. Restoring and stock parts (FR-021, FR-023): lowest priority.
 8. Manual and README.
 

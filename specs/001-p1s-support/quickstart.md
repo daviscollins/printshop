@@ -24,7 +24,8 @@ P2S → P1S → P2S; partial reports leaving loaded slots loaded; no P1S upkeep 
 | Pick P2S with a `01P` serial | Says it is a P1S; saves nothing under P2S |
 | Start on a copy of today's data | Same spools, equipment, upkeep and history; no wizard |
 | Open as a guest | No wizard, no connection details |
-| `npm run dev:demo`, fresh start | Empty app and wizard; finish for each model; go back |
+| Dev demo (`./dev-site.sh`), fresh start | Empty app and wizard; finish for each model; go back |
+| Dev demo wizard, the hint's made-up values | Wrong code, printer off and mismatch each shown |
 
 ## With real hardware
 
