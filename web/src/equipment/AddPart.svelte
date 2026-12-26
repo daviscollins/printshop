@@ -1,0 +1,257 @@
+<script lang="ts">
+  // Adding an accessory: what it is, which one, then how many. It offers Bambu's own hardware,
+  // and PartEditor takes over for anything else.
+  import { tick } from "svelte";
+  import { post } from "../lib/api";
+  import { dialog } from "../lib/dialog.svelte";
+  import ErrorLine from "../lib/ErrorLine.svelte";
+  import { Saver } from "../lib/save.svelte";
+  import { load, shop } from "../store.svelte";
+  import type { Part, PartKind } from "../types";
+  import {
+    EFFECT_PLATE,
+    fieldsOf,
+    FLOWS,
+    flowsFor,
+    hotend,
+    HOTEND_MATERIALS,
+    HOTEND_SIZES,
+    materialsFor,
+    owned,
+    PATTERNS,
+    PRODUCTS,
+    withSize,
+    type Flow,
+    type HotendChoice,
+    type Product,
+  } from "./bambu";
+  import PartArt, { type PartLook } from "./PartArt.svelte";
+  import PartEditor from "./PartEditor.svelte";
+  import { partName } from "./parts";
+
+  const START: { kind: PartKind; name: string; about: string; look: PartLook; title: string }[] = [
+    {
+      kind: "nozzle",
+      name: "Hotend or nozzle",
+      about: "Pick a size and material",
+      look: { kind: "nozzle", name: "Hotend", material: "Hardened steel" },
+      title: "Which hotend?",
+    },
+    {
+      kind: "plate",
+      name: "Build plate",
+      about: "PEI, SuperTack, 3D Effect",
+      look: { kind: "plate", name: "Textured PEI plate", surface: "textured" },
+      title: "Which build plate?",
+    },
+    {
+      kind: "gear",
+      name: "AMS or printer",
+      about: "AMS 2 Pro, AMS HT, P2S",
+      look: { kind: "gear", name: "AMS 2 Pro" },
+      title: "Which one?",
+    },
+    {
+      kind: "care",
+      name: "Spare or care",
+      about: "Socks, oil, tubes, glue",
+      look: { kind: "care", name: "Silicone sock" },
+      title: "Which spare?",
+    },
+  ];
+
+  let kind = $state<PartKind>();
+  let choice = $state<HotendChoice>({ size: "0.4", material: "Hardened steel", flow: "standard" });
+  let picked = $state<Product>();
+  let qty = $state<number | null>(1);
+  /** "on" is in use: on the printer, or set up if it's an AMS. */
+  let where = $state<"here" | "on" | "ordered">("here");
+  let heading = $state<HTMLElement>();
+  const saver = new Saver();
+
+  const start = $derived(START.find(s => s.kind === kind));
+  const shown = $derived(picked ?? (kind === "nozzle" ? hotend(choice) : undefined));
+  const title = $derived(shown ? partName(shown) : (start?.title ?? "Add accessory"));
+  const there = $derived(shown ? owned(shop.data?.parts ?? [], shown) : []);
+  const count = (state: Part["state"]) => there.filter(p => p.state === state).reduce((n, p) => n + p.qty, 0);
+  const already = $derived(
+    [count("here") && `${count("here")} on hand`, count("ordered") && `${count("ordered")} on the way`]
+      .filter(Boolean)
+      .join(", "),
+  );
+  const places = $derived<[typeof where, string][]>([
+    ["here", kind === "gear" ? "In storage" : kind === "care" ? "Here" : "On the board"],
+    ...(kind === "care" ? [] : [["on", kind === "gear" ? "Set up" : "On the printer"] as [typeof where, string]]),
+    ["ordered", "On the way"],
+  ]);
+
+  /** Changes the step, and tells a screen reader what's on it. */
+  async function go(change: () => void) {
+    change();
+    saver.error = "";
+    await tick();
+    heading?.focus();
+    if (dialog.element) dialog.element.scrollTop = 0;
+  }
+  const begin = (next: PartKind) =>
+    go(() => {
+      kind = next;
+      where = next === "gear" ? "on" : "here";
+    });
+  const back = () => go(() => (picked ? (picked = undefined) : (kind = undefined)));
+  const other = () => dialog.open(PartEditor, { fresh: { kind: kind ?? "other" } });
+
+  function save(e: SubmitEvent) {
+    e.preventDefault();
+    if (!picked) return;
+    const state = where === "ordered" ? "ordered" : "here";
+    const body = {
+      ...Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement)),
+      ...fieldsOf(shop.data?.parts ?? [], picked, state),
+      state,
+      on: where === "on",
+      qty,
+    };
+    saver.run(async () => {
+      await post("/api/part", body);
+      await load();
+      dialog.close();
+    }, "Accessory added");
+  }
+</script>
+
+{#snippet tile(look: PartLook, name: string, about: string, onclick: () => void)}
+  <button type="button" {onclick}>
+    <PartArt part={look} />
+    <span>
+      <b>{name}</b>{#if about}<small>{about}</small>{/if}
+    </span>
+  </button>
+{/snippet}
+
+<div class="dh">
+  {#if shown}<span style="line-height:0"><PartArt part={shown} /></span>{/if}
+  <div>
+    <!-- svelte-ignore a11y_autofocus -->
+    <h2 id="dt" tabindex="-1" autofocus bind:this={heading}>{title}</h2>
+    <div class="muted num" aria-live="polite">
+      {#if shown}
+        {[shown.material, already && `You have ${already}`].filter(Boolean).join(" · ")}
+      {:else if !kind}Bambu Lab hardware for your P2S{/if}
+    </div>
+  </div>
+</div>
+
+{#if !kind}
+  <div class="pick two">
+    {#each START as s (s.kind)}{@render tile(s.look, s.name, s.about, () => begin(s.kind))}{/each}
+  </div>
+{:else if !picked && kind === "nozzle"}
+  <div class="hot">
+    <fieldset class="sf">
+      <legend>Nozzle size</legend>
+      <div class="seg2 opts">
+        {#each Object.entries(HOTEND_SIZES) as [size, about]}<label>
+            <input
+              type="radio"
+              name="size"
+              value={size}
+              checked={choice.size === size}
+              onchange={() => (choice = withSize(choice, size))}
+            /><span><b>{size} mm</b><small>{about}</small></span>
+          </label>{/each}
+      </div>
+    </fieldset>
+    <fieldset class="sf">
+      <legend>Material</legend>
+      <div class="seg2 opts">
+        {#each Object.entries(HOTEND_MATERIALS) as [material, about]}<label>
+            <input
+              type="radio"
+              name="material"
+              value={material}
+              bind:group={choice.material}
+              disabled={!materialsFor(choice.size).includes(material)}
+            /><span><b>{material}</b><small>{about}</small></span>
+          </label>{/each}
+      </div>
+    </fieldset>
+    <fieldset class="sf">
+      <legend>Flow</legend>
+      <div class="seg2 opts">
+        {#each Object.entries(FLOWS) as [flow, name]}<label>
+            <input
+              type="radio"
+              name="flow"
+              value={flow}
+              bind:group={choice.flow}
+              disabled={!flowsFor(choice.size).includes(flow as Flow)}
+            /><span><b>{name}</b></span>
+          </label>{/each}
+      </div>
+    </fieldset>
+    <p class="muted">
+      {choice.size === "0.2"
+        ? "Bambu's 0.2 mm comes in stainless steel with standard flow only."
+        : "On the P2S the nozzle and hotend are one piece."}
+    </p>
+  </div>
+{:else if !picked}
+  <div class="pick two">
+    {#each PRODUCTS[kind] ?? [] as p (p.name)}
+      {@render tile(p, p.name, p.about, () => go(() => (picked = { ...p })))}
+    {/each}
+  </div>
+{/if}
+
+{#if picked}
+  <form id="ed" onsubmit={save}>
+    {#if picked.name === EFFECT_PLATE}
+      <fieldset class="full sf">
+        <legend>Pattern</legend>
+        <div class="seg2">
+          {#each PATTERNS as pattern}<label>
+              <input type="radio" name="finish" value={pattern} bind:group={picked.finish} />{pattern}
+            </label>{/each}
+        </div>
+      </fieldset>
+    {/if}
+    <fieldset class="full sf">
+      <legend>Where is it?</legend>
+      <div class="seg2">
+        {#each places as [value, name]}<label>
+            <input type="radio" name="where" {value} bind:group={where} />{name}
+          </label>{/each}
+      </div>
+    </fieldset>
+    <label>How many<input type="number" min="1" max="999" required bind:value={qty} /></label>
+    <label>Price ($)<input name="price" type="number" min="0" step="0.01" placeholder="Optional" /></label>
+    <details class="full more">
+      <summary>More details</summary>
+      <div>
+        <label>Where it's kept<input name="place" list="places" maxlength="60" placeholder="Rack, bin 1" /></label>
+        <label>Running low at<input name="low" type="number" min="0" max="999" placeholder="Never" /></label>
+        <label class="full">Link to buy again<input name="link" type="url" placeholder="https://" /></label>
+        <label class="full">Notes<textarea name="note"></textarea></label>
+      </div>
+    </details>
+    <ErrorLine {saver} />
+    <div class="acts">
+      <button type="button" class="btn" onclick={back}>Back</button>
+      <span class="sp"></span>
+      <button type="button" class="btn quiet" onclick={dialog.close}>Cancel</button>
+      <button class="btn go">Add accessory</button>
+    </div>
+  </form>
+{:else}
+  <div class="acts foot">
+    {#if kind}<button type="button" class="btn" onclick={back}>Back</button>{/if}
+    <button type="button" class="btn quiet" onclick={other}>Another brand or something else</button>
+    <span class="sp"></span>
+    {#if kind === "nozzle"}
+      <button type="button" class="btn go" onclick={() => go(() => (picked = hotend(choice)))}>Next</button>
+    {:else}
+      <button type="button" class="btn quiet" onclick={dialog.close}>Cancel</button>
+    {/if}
+  </div>
+{/if}

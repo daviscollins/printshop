@@ -1,7 +1,7 @@
 <script lang="ts">
   // The name, and what can be added on the open tab
   import Wordmark from "../desk/Wordmark.svelte";
-  import PartEditor from "../equipment/PartEditor.svelte";
+  import AddPart from "../equipment/AddPart.svelte";
   import { addSpool } from "../filament/pick-up.svelte";
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
@@ -21,7 +21,7 @@
           Import order
         </button>{/if}
       {#if shop.tab === "filament"}<button class="key y" onclick={() => addSpool()}>Add spool</button>
-      {:else if shop.tab === "equipment"}<button class="key y" onclick={() => dialog.open(PartEditor, {})}>
+      {:else if shop.tab === "equipment"}<button class="key y" onclick={() => dialog.open(AddPart, {})}>
           Add accessory
         </button>
       {:else}<button class="key y" onclick={() => dialog.open(NewProject, {})}>New project</button>{/if}

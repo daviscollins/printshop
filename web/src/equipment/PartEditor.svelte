@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Adding or changing an accessory. Guests get a short read-only version.
+  // Changing an accessory, or adding one that isn't Bambu's (AddPart has those). Guests get a short read-only version.
   import { untrack } from "svelte";
   import { post } from "../lib/api";
   import { GUEST } from "../lib/browser";
@@ -10,7 +10,7 @@
   import { load, shop } from "../store.svelte";
   import type { Part } from "../types";
   import PartArt from "./PartArt.svelte";
-  import { KINDS, MATERIALS, partState, madeOf, partName, SURFACES } from "./parts";
+  import { KINDS, MATERIALS, partState, madeOf, nameFor, partName, SURFACES } from "./parts";
 
   let { id, fresh = {} }: { id?: string; fresh?: Partial<Part> } = $props();
 
@@ -49,8 +49,6 @@
     : "";
   const sizes = [...new Set(["0.2", "0.4", "0.6", "0.8", "1", ...(p.size ? [p.size] : [])])];
   const NAMES: Partial<Record<Part["kind"], string>> = {
-    plate: "PEI plate",
-    nozzle: "Hotend",
     gear: "AMS HT",
     care: "Silicone sock",
   };
@@ -67,6 +65,7 @@
   let sure = $state(false);
   const nozzle = $derived(draft.kind === "nozzle");
   const plate = $derived(draft.kind === "plate");
+  const fallback = $derived(nameFor(draft));
   const holo = $derived(draft.surface === "holographic");
   const finish = $derived(plate && (holo || draft.surface === "textured"));
 
@@ -82,7 +81,8 @@
     e.preventDefault();
     // Fields that don't apply are disabled, so they aren't sent
     const fields = Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement));
-    run("/api/part", { ...fields, ...(old ? { id } : { on: p.on }) }, old ? "Saved" : "Accessory added");
+    const name = draft.name.trim() || fallback;
+    run("/api/part", { ...fields, name, ...(old ? { id } : { on: p.on }) }, old ? "Saved" : "Accessory added");
   }
   function remove() {
     if (sure) run("/api/part/delete", { id }, "Deleted");
@@ -145,9 +145,9 @@
       Name<input
         name="name"
         bind:value={draft.name}
-        required
+        required={!fallback}
         maxlength="80"
-        placeholder={NAMES[draft.kind] ?? "Name"}
+        placeholder={fallback || NAMES[draft.kind] || "Name"}
       />
     </label>
     <label hidden={!nozzle}>

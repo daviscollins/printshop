@@ -298,6 +298,15 @@ function editPart(body: Body) {
   if ("on" in body) part.on = !!body.on;
   part.on = part.on && part.state === "here" && part.qty > 0;
   if (!part.name) throw new Error("Give it a name");
+  if (part.on && (part.kind === "plate" || part.kind === "nozzle"))
+    for (const other of parts) if (other.kind === part.kind) other.on = false;
+  const alike = ["kind", "state", "name", "detail", "size", "material", "surface", "finish"] as const;
+  const same = old ? undefined : parts.find(x => alike.every(field => x[field] === part[field]));
+  if (same) {
+    same.qty += part.qty;
+    same.on ||= part.on;
+    return { id: same.id };
+  }
   if (old) parts[parts.indexOf(old)] = part;
   else parts.push(part);
   return { id: part.id };

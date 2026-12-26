@@ -26,6 +26,13 @@ export const KINDS: Record<PartKind, string> = {
 export const partName = (p: Pick<Part, "kind" | "size" | "name">) =>
   p.kind === "nozzle" && p.size ? `${p.size} mm ${p.name[0].toLowerCase()}${p.name.slice(1)}` : p.name;
 
+/** What to call something that wasn't given a name. "" if it needs one, because its kind doesn't say enough. */
+export function nameFor(p: Pick<Part, "kind" | "surface">): string {
+  if (p.kind === "nozzle") return "Hotend";
+  if (p.kind === "plate") return p.surface ? `${SURFACES[p.surface]} plate` : "Build plate";
+  return "";
+}
+
 /** What it's made of, leaving out anything the name already says. */
 export function madeOf(p: Part): string {
   if (p.kind === "nozzle") return p.material || "Material not set";

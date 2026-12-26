@@ -1,0 +1,44 @@
+import { expect, test } from "vitest";
+import type { Part } from "../types";
+import { EFFECT_PLATE, fieldsOf, flowsFor, hotend, materialsFor, owned, PRODUCTS, withSize } from "./bambu";
+import { nameFor } from "./parts";
+
+const plate = (name: string) => PRODUCTS.plate!.find(p => p.name === name)!;
+const part = (p: Partial<Part>) => ({ id: "x", detail: "", qty: 1, state: "here", ...p }) as Part;
+
+test("only hotends Bambu sells can be put together", () => {
+  expect([materialsFor("0.2"), flowsFor("0.2")]).toEqual([["Stainless steel"], ["standard"]]);
+  expect([materialsFor("0.6"), flowsFor("0.6")]).toEqual([
+    ["Hardened steel", "Tungsten carbide"],
+    ["standard", "high"],
+  ]);
+});
+
+test("changing the size keeps the rest when it can", () => {
+  const choice = { size: "0.4", material: "Tungsten carbide", flow: "high" } as const;
+  expect(withSize(choice, "0.8")).toEqual({ ...choice, size: "0.8" });
+  const fine = withSize(choice, "0.2");
+  expect(fine).toEqual({ size: "0.2", material: "Stainless steel", flow: "standard" });
+  expect(withSize(fine, "0.4").material).toBe("Hardened steel");
+});
+
+test("a product counts with the one from an order, however the order describes it", () => {
+  const ordered = part({ ...plate("Dual-texture PEI plate"), finish: "Smooth / Textured PEI", state: "ordered" });
+  expect(fieldsOf([ordered], plate("Dual-texture PEI plate"), "here").finish).toBe("Smooth / Textured PEI");
+  expect(fieldsOf([], plate("Dual-texture PEI plate"), "here").finish).toBe("Dual-texture");
+});
+
+test("other patterns, sizes and materials are other products", () => {
+  const effect = plate(EFFECT_PLATE);
+  expect(owned([part(effect)], { ...effect, finish: "Galaxy" })).toEqual([]);
+  const standard = hotend({ size: "0.4", material: "Hardened steel", flow: "standard" });
+  expect(owned([part(standard)], standard)).toHaveLength(1);
+  expect(owned([part(standard)], { ...standard, material: "Tungsten carbide" })).toEqual([]);
+  expect(owned([part(standard)], hotend({ size: "0.4", material: "Hardened steel", flow: "high" }))).toEqual([]);
+});
+
+test("a hotend or plate doesn't need a name", () => {
+  expect(nameFor({ kind: "nozzle", surface: "" })).toBe("Hotend");
+  expect(nameFor({ kind: "plate", surface: "smooth" })).toBe("Smooth plate");
+  expect(nameFor({ kind: "other", surface: "" })).toBe("");
+});
