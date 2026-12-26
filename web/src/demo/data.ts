@@ -50,16 +50,31 @@ const SPOOLS: Row[] = [
   ["ABS-GF", "Orange", 1000, "ordered"],
   ["PLA-CF", "Matcha Green", 1000, "ordered"],
   ["PLA Basic", "Turquoise", 1000, "ordered"],
+  // Used up, and what some of the projects were printed with
+  ["PLA Basic", "Red", 0, "finished"],
+  ["PLA Basic", "Cyan", 0, "finished"],
+  ["PLA Matte", "Terracotta", 0, "finished"],
+  ["PLA Matte", "Bone White", 0, "finished"],
+  ["PLA Silk+", "Gold", 0, "finished"],
 ];
 
 export const spoolId = (line: string, color: string) => `${line} ${color}`.toLowerCase().replace(/\W+/g, "-");
 
-/** What a spool of these costs, in dollars. */
+/** What a full spool costs, in dollars: about what Bambu charges in the US. */
 const PRICES: Record<string, number> = {
-  "PLA Matte": 24.99,
-  "PLA Silk+": 27.99,
-  "PLA Translucent": 26.99,
+  "PLA Basic": 22.99,
+  "PLA Matte": 22.99,
+  "PLA Silk+": 22.99,
+  "PLA Silk Multi-Color": 29.99,
+  "PLA Galaxy": 24.99,
+  "PLA Translucent": 24.99,
   "PLA-CF": 34.99,
+  "PETG Basic": 22.99,
+  "PETG Matte": 22.99,
+  "PETG Translucent": 22.99,
+  "TPU for AMS": 38.99,
+  "ABS-GF": 29.99,
+  "Support for PLA/PETG": 34.99,
 };
 
 export function makeSpools(catalog: CatalogColor[]): Spool[] {
@@ -78,14 +93,14 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
       tare: null,
       state,
       place: "",
-      price: PRICES[line] ?? null, // the rest go by the usual price in Settings
+      price: PRICES[line] ?? null,
       link: "",
-      opened: state === "open" ? dateAgo(12) : "",
+      opened: state === "open" ? dateAgo(12) : state === "finished" ? dateAgo(40) : "",
       dried: "",
       note: state === "ordered" ? "On its way." : "",
       loaded: "",
       tagged: true,
-      in_bambu: state !== "ordered",
+      in_bambu: state !== "ordered" && state !== "finished",
     };
   });
 }
@@ -307,7 +322,7 @@ export const PROJECTS: DemoProject[] = [
             file: "ripple_shade.3mf",
             note: "Vase mode, one wall.",
             result: "good",
-            filaments: [see("#FF6A13")],
+            filaments: [see("#F74E02")],
             printed: [3],
           },
         ],

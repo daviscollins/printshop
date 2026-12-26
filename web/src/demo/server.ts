@@ -219,7 +219,7 @@ function projectList(): ProjectList {
     file.prints = file.prints.filter(p => p.id !== "now");
     if (file.path === data.PRINTING.path) file.prints.unshift(running);
     for (const f of file.filaments) {
-      const spool = spools.find(s => s.line === f.line && s.hex[0] === f.hex);
+      const spool = spools.find(s => s.line === f.line && s.hex[0] === f.hex && s.state !== "finished");
       f.have = spool
         ? {
             color: spool.color,
@@ -287,7 +287,7 @@ function editSpool(body: Body) {
   const old = body.id ? findSpool(body.id) : undefined;
   const spool: Spool = old
     ? { ...old }
-    : { ...data.makeSpools(catalog)[0], id: newId(), state: "open", opened: "", note: "", tagged: false };
+    : { ...data.makeSpools(catalog)[0], id: newId(), state: "open", opened: "", note: "", price: null, tagged: false };
   assign(
     spool,
     body,
