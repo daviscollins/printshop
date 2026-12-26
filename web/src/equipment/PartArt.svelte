@@ -98,7 +98,8 @@
       p.surface ? ["#c9993f", "#94702e"] : ["#7d8896", "#535d6a"],
     ),
   );
-  const textured = $derived(p.surface ? p.surface === "textured" : /glacier/.test(words));
+  const dual = $derived(/\bdual\b/.test(words)); // drawn half and half: textured, then smooth
+  const textured = $derived(dual || (p.surface ? p.surface === "textured" : /glacier/.test(words)));
   const tip = $derived(TIPS[p.material ?? ""] ?? "#8f99a5");
   const label = $derived(
     drawing === "bottle"
@@ -165,6 +166,19 @@
         />{/each}
     {:else}
       <path d="M22 96L98 20" stroke="#fff" stroke-opacity=".13" stroke-width="17" />
+    {/if}
+    {#if dual}
+      <defs>
+        <linearGradient id="{id}smooth" x2=".35" y2="1">
+          <stop stop-color="#5a626d" /><stop offset="1" stop-color="#373d46" />
+        </linearGradient>
+        <clipPath id="{id}half"><path d="M74 0H120V120H46z" /></clipPath>
+      </defs>
+      <g clip-path="url(#{id}half)">
+        <path d={outline} fill="url(#{id}smooth)" />
+        <path d="M66.6 102L104 64.6V43.4L45.4 102z" fill="#fff" fill-opacity=".13" />
+      </g>
+      <path d="M70.3 16L48.8 108" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" />
     {/if}
     <path d={outline} fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5" /><circle
       cx="60"

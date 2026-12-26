@@ -124,6 +124,7 @@ export const makeParts = (): Part[] => [
   part("ams-ht", { kind: "gear", name: "AMS HT", on: true, note: "For drying, and the fussy filaments." }),
   plate("textured", "Textured PEI plate", { surface: "textured", on: true, note: CAME_WITH }),
   plate("smooth", "Smooth PEI plate", { surface: "smooth" }),
+  plate("dual", "Dual-texture PEI plate", { surface: "textured", finish: "Dual-texture" }),
   plate("supertack", "Cool Plate SuperTack", { surface: "smooth" }),
   plate("engineering", "Engineering plate", { surface: "smooth", place: "Drawer" }),
   plate("starry", "3D Effect plate", { surface: "holographic", finish: "Starry" }),
