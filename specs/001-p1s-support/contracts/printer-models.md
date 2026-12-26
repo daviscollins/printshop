@@ -8,6 +8,7 @@ model" as another one (FR-018).
 | Field | P2S | P1S |
 |---|---|---|
 | id, serial prefix | P2S, `22E` | P1S, `01P` |
+| offered in the wizard | yes | once its upkeep is in |
 | known unsupported prefixes | shared list, e.g. `01S`, `00M`, `039`, `030`, `094` | |
 | upkeep jobs and axis intervals | today's list | P1S list: no oil on the X rods |
 | box contents | today's kit | textured plate, 0.4 stainless hotend, spares |

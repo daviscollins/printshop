@@ -63,7 +63,7 @@ Rationale: the page runs against real data, so mistakes land immediately.
 
 - Text, edges, spacing and sizes MUST line up with their neighbors, checked by measuring or
   looking.
-- A visual change MUST be shown before and after, and approved, before it is committed or
+- A visual change MUST be shown before and after, and approved, before it lands on `dev` or is
   deployed. Refining a design keeps the design.
 - Drawings of real tools and hardware MUST be true to the real thing.
 - Anything that moves MUST follow the motion settings in `prefs`, and animate only
@@ -111,4 +111,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
+**Version**: 1.3.1 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26

@@ -236,7 +236,9 @@ and return to the filled demo.
   upkeep, box contents, hotends and fitting hardware) MUST be described per model, so a later
   model is added by describing it, without reworking the wizard or the other models.
 - **FR-018**: Nothing MUST take a printer that isn't one model to be the other, or assume that
-  what the P2S and P1S share (one nozzle, an enclosure, the same AMS types) holds for all.
+  what the P2S and P1S share (one nozzle, an enclosure, the same AMS types) holds for all. The one
+  exception: what was saved before this feature is taken as the P2S, the only model supported
+  then, including an existing installation whose printer can't be identified.
 - **FR-019**: Saved data MUST record which model it is about, so that adding a model needs no
   change to what installations have already saved.
 - **FR-020**: The wizard MUST offer signing in to the Bambu account as an optional step, also
@@ -294,5 +296,5 @@ handled, and do not call for structure that only an unsupported model would use.
   converted between printers.
 - The filled demo stays a P2S. A P1S is seen in it by way of the fresh start.
 - The differences from the P2S are larger than convenience features: rods and their upkeep,
-  the hotend, readings, screens and appearance. Details come from public sources and are to be
-  confirmed against Bambu's documentation during planning.
+  the hotend, readings, screens and appearance. Details come from public sources. Planning
+  couldn't read Bambu's documentation, so the owner checks them before they ship.

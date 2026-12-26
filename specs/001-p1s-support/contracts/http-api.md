@@ -17,7 +17,7 @@ Body `{model, ip?, serial?, code?}`. `code` empty with a saved connection keeps 
 | connects | `{saved: true, connected: true}` | model and connection |
 | no answer or wrong code | `{saved: true, connected: false, problem}` | model; no new connection |
 
-400 for an unknown model, a malformed serial or an address that is not private.
+A model not yet offered is treated as unsupported. 400 for an unknown model, a malformed serial or an address that is not private.
 A kept code is sent only if the certificate matches the saved `pin`; else ask for the code again.
 
 ## POST /api/setup/bambu/code

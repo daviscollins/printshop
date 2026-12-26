@@ -81,13 +81,14 @@ for the wizard.
 ## Order of work
 
 1. Model data, the model in `printer.json`, migration (existing installs unchanged).
-2. Wizard routes and page; remove `connect.sh` (User Story 1).
+2. Wizard routes and page; remove `connect.sh` (User Story 1). It offers only the P2S until step 4.
 3. P1S connection, report handling, readings (User Story 2).
-4. Upkeep per model (User Story 3).
+4. Upkeep per model (User Story 3); then offer the P1S.
 5. Equipment, drawing, order import (User Story 4).
 6. Demo fresh start and playable failures (User Story 5, FR-024).
 7. Restoring and stock parts (FR-021, FR-023): lowest priority.
-8. Manual and README.
+
+The manual and README change with each step, not at the end.
 
 ## Before release
 
