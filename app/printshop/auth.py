@@ -1,7 +1,7 @@
 """
 Passkey sign-in for the public address. printshop.local only redirects there.
 
-* A passkey can only be added with a one-time link made on the Mac mini (passkey.sh). There's no sign-up page.
+* A passkey can only be added with a one-time link made on the server (passkey.sh). There's no sign-up page.
 * Guests get a named link made on the page. It signs them in to look, never to change anything, until it's removed.
 * Signing in is a WebAuthn check: the browser signs a fresh challenge after Face ID or Touch ID.
 * data/auth.json holds public keys and fingerprints of session tokens, so nothing in it can be used to sign in.
@@ -282,7 +282,7 @@ class Auth:
                 pass
             self.wrong_invites.append(now)
         raise Denied(
-            "That link has expired or was already used. Run ~/printshop/passkey.sh on the Mac mini for a new one."
+            "That link has expired or was already used. Run ~/printshop/passkey.sh on the server for a new one."
         )
 
     def add_passkey(self, body):

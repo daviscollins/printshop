@@ -22,7 +22,7 @@
 
 {#if printer.status === "off"}
   <div class="note">
-    <b>Connect the printer to see what's in the AMS.</b><br />Run this in Terminal on the Mac mini. It can also import
+    <b>Connect the printer to see what's in the AMS.</b><br />Run this in Terminal on the server. It can also import
     your filament library from Bambu.<br /><code>~/printshop/connect.sh</code>
   </div>
 {:else}

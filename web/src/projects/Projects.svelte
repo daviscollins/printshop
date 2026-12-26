@@ -84,9 +84,8 @@
   {#if !list.on}
     <div class="bnr" style="margin-top:20px">
       <span>
-        Projects read the 3D Prints folder in iCloud Drive. To connect it, run this in Terminal on the Mac mini: <b>
-          ~/printshop/setup.sh
-        </b>
+        Projects read the 3D Prints folder in iCloud Drive. To connect it, run this in Terminal on the Mac running
+        printshop: <b> ~/printshop/setup.sh </b>
       </span>
     </div>
   {:else}
@@ -96,7 +95,8 @@
         <span>
           {plural(list.cloud, "file")}
           {list.cloud === 1 ? "is" : "are"} only in iCloud, so printshop can't read {list.cloud === 1 ? "it" : "them"}.
-          In Finder on the Mac mini, right-click <b>3D Prints</b> in iCloud Drive and choose <b>Keep Downloaded</b>.
+          In Finder on the Mac running printshop, right-click <b>3D Prints</b> in iCloud Drive and choose
+          <b>Keep Downloaded</b>.
         </span>
       </div>
     {/if}

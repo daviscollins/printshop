@@ -53,7 +53,7 @@ def run(command, data, what):
         result = subprocess.run(command, input=data, capture_output=True, timeout=TIMEOUT)
     except FileNotFoundError:
         raise Unreadable(
-            f"Reading {what} needs the updated container. Run ~/printshop/setup.sh on the Mac mini."
+            f"Reading {what} needs the updated container. Run ~/printshop/setup.sh on the server."
         ) from None
     except subprocess.TimeoutExpired:
         raise Unreadable("That took too long to read. Try a smaller file.") from None

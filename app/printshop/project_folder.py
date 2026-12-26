@@ -24,7 +24,7 @@ IGNORED = {NOTES, "Icon\r"}
 UNFINISHED = (".tmp", ".part", ".download", ".crdownload")
 DEEPEST = 3  # folders inside a project's folder
 
-IN_ICLOUD = "This project's notes are still in iCloud, not on the Mac mini."
+IN_ICLOUD = "This project's notes are still in iCloud, not on the Mac running printshop."
 MISTYPED = "project.json has a typo in it, so notes can't be shown or changed until it's fixed."
 
 

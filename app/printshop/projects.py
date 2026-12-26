@@ -38,7 +38,7 @@ STATUSES = ("idea", "active", "done", "paused")
 RESULTS = ("", "good", "ok", "failed")
 
 BLOCKED = (
-    "macOS is blocking access to the folder. On the Mac mini, open System Settings > Privacy & Security > "
+    "macOS is blocking access to the folder. On the Mac running printshop, open System Settings > Privacy & Security > "
     "Files & Folders and turn on iCloud Drive for OrbStack."
 )
 GONE = "The 3D Prints folder can't be found in iCloud Drive."

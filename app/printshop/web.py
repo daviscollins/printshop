@@ -338,13 +338,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             file = open(path, "rb")
         except OSError:
-            raise Refuse(409, "That file is still in iCloud, not on the Mac mini") from None
+            raise Refuse(409, "That file is still in iCloud, not on the Mac running printshop") from None
         with file:
             size = os.fstat(file.fileno()).st_size
             try:
                 file.read(1)  # fails here if iCloud has taken it back
             except OSError:
-                raise Refuse(409, "That file is still in iCloud, not on the Mac mini") from None
+                raise Refuse(409, "That file is still in iCloud, not on the Mac running printshop") from None
             self.stream(file, size, Path(name).name, cache)
 
     def stream(self, file, size, name, cache):
