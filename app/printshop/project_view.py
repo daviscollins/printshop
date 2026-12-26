@@ -120,6 +120,7 @@ class ProjectView:
             "id": name,
             "status": notes.get("status") if notes.get("status") in ("idea", "done", "paused") else "active",
             "notes": str(notes.get("notes") or ""),
+            "link": web_link(notes.get("link")),
             "bad": notes.get("_bad", ""),
             "secret": bool(notes.get("secret")),
             "favorite": bool(notes.get("favorite")),
@@ -156,6 +157,11 @@ class ProjectView:
             newest = versions[-1]
             parts.append({"name": newest["part"], "versions": versions[::-1], "mtime": newest["mtime"]})
         return sorted(parts, key=lambda p: -p["mtime"])
+
+
+def web_link(link):
+    """project.json can be edited by hand, so only a real web address gets to the page."""
+    return link if isinstance(link, str) and re.match(r"https?://", link) else ""
 
 
 def choose_current(versions):

@@ -8,7 +8,7 @@ Details of one particular installation (its address, DNS, neighbors) belong in `
 Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~apple~CloudDocs/3D Prints`), one folder each. printshop shows that folder.
 1. **Put files you make straight into the project's folder there.** Don't leave them for the owner to download and move. Start a new folder for a new project.
 2. **Never save over or delete a file. Every change is a new file**, named `<part>_<what changed>.3mf`, e.g. `toothpaste_roller_P2S_flat_side.3mf`. Keep the part's name at the start: that's how versions group.
-3. **Record it** in the folder's `project.json` (create it if missing, keep what's there): `"files": {"<file name>": {"by": "Claude", "note": "<what changed and why>"}}`. Other file fields: `part` (group name, only if the file name doesn't say it), `result` (good, ok, failed), `current` (true pins it). Top level: `status` (idea, active, done, paused) and `notes`. Read the notes first; they hold decisions like "don't change the click mechanism".
+3. **Record it** in the folder's `project.json` (create it if missing, keep what's there): `"files": {"<file name>": {"by": "Claude", "note": "<what changed and why>"}}`. Other file fields: `part` (group name, only if the file name doesn't say it), `result` (good, ok, failed), `current` (true pins it). Top level: `status` (idea, active, done, paused) `notes` and `link` (where the model came from). Read the notes first; they hold decisions like "don't change the click mechanism".
 4. Set files up for the P2S, 0.4 mm nozzle, AMS 2 Pro. Pick filament from `data/library.json`.
 5. A 3MF only gets a picture in printshop if it has `Metadata/plate_1.png`, so include one.
 6. Files that show 0 disk blocks are only in iCloud. A container or the device shell can't read them ("Resource deadlock avoided"); staging one downloads it.
@@ -19,7 +19,7 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 - `net/rules.sh`: the firewall. printshop can answer visitors, reach the internet (Bambu's cloud) and reach port 8883 at home (the printer). The rest of the Mac, other containers and the home network are blocked, so a break-in stays inside. If the rules can't be set, printshop doesn't start. Anything new it should talk to at home needs a line there.
 - `app/server.py` starts the server; the rest is in `app/printshop/`. `app/` is mounted read-only. The main modules:
   - `web.py` answers requests and decides who may do what; `state.py` puts together what the page shows; `auth.py` has the passkeys and guest links.
-  - `library.py` keeps the spools and `accessories.py` the parts. `spool_sync.py` matches them with what `printer.py` (over `mqtt.py`) and `bambu.py` (the cloud) report. `maintenance.py` has the upkeep.
+  - `library.py` keeps the spools and `accessories.py` the parts. `spool_sync.py` matches them with what `printer.py` (over `mqtt.py`) and `bambu.py` (the cloud) report. `maintenance.py` has the upkeep and `ideas.py` the MakerWorld ideas.
   - `orders.py` reads Bambu orders from screenshots (tesseract), .eml, PDF or text, with `order_text.py`, `order_lines.py` (filament) and `order_parts.py` (everything else). It matches the 5-digit color code to `sku` in the catalog.
   - `projects.py` is the 3D Prints folder: `project_folder.py` (files and `project.json`), `model_names.py` (grouping versions), `threemf.py`, `saves.py`, `print_log.py`, `pictures.py`, `project_view.py`. Never deletes or overwrites there.
   - `catalog.json`: Bambu's official filament colors, from Bambu Studio's source.
@@ -47,6 +47,10 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 - Printer over the LAN (MQTT 8883): read-only, the only message sent is a status request. Works with LAN Only off.
 - Bambu's Filament Manager (unofficial cloud API), every 15 minutes: read-only. Changes made here never go to Bambu.
 - A spool weighed by hand keeps that weight; later usage is subtracted from it.
+- Ideas: with the same sync, models in the account's MakerWorld collection called `Ideas` become projects with the status
+  idea, their cover picture and a `link` in `project.json` (`ideas.py`). Each is added once: `data/ideas.json` remembers
+  them, so renaming or deleting the project, or taking the model out of the collection, changes nothing. "Sync now" on the
+  Filament tab does it at once.
 - Orders: Bambu has no order API, so they are imported by hand. When a spool first shows up with a tag, it takes over a matching
   untagged spool (same material and color) instead of being listed twice.
 

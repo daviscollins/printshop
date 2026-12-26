@@ -244,6 +244,8 @@ export interface Project {
   id: string;
   status: ProjectStatus;
   notes: string;
+  /** Where the model came from, or "". */
+  link: string;
   /** Why project.json can't be read, or "". */
   bad: string;
   secret: boolean;

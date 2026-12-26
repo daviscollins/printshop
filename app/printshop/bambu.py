@@ -1,4 +1,4 @@
-"""The Bambu account: its filament library and past prints. Read-only, through Bambu's unofficial API."""
+"""The Bambu account: its filament library, past prints and Ideas collection. Read-only, through Bambu's unofficial API."""
 
 import json
 import threading
@@ -87,10 +87,10 @@ def is_page(reply):
 class BambuAccount(threading.Thread):
     """Copies the account's filament library every 15 minutes, or when asked."""
 
-    def __init__(self, folder, library, care):
+    def __init__(self, folder, library, care, ideas):
         super().__init__(daemon=True)
         self.settings_file = folder / "bambu.json"
-        self.library, self.care = library, care
+        self.library, self.care, self.ideas = library, care, ideas
         self.status, self.error, self.last_sync, self.count = "off", "", 0, None
         self.asked = threading.Event()
 
@@ -121,7 +121,8 @@ class BambuAccount(threading.Thread):
             spool_sync.from_cloud(self.library, entries)
             self.status, self.error = "ok", ""
             self.last_sync, self.count = time.time(), len(entries)
-            self.sync_history(token)
+            self.sync_extra("history", self.care.fetch_history, token)
+            self.sync_extra("ideas", self.ideas.sync, token)
         except LoginExpired as error:
             self.status, self.error = "expired", str(error)
         except CloudError as error:
@@ -131,13 +132,13 @@ class BambuAccount(threading.Thread):
             self.status = "error"
             self.error = f"Couldn't read Bambu's library ({type(error).__name__})"
 
-    def sync_history(self, token):
+    def sync_extra(self, name, fetch, token):
         try:
-            self.care.fetch_history(lambda path: call("GET", path, token=token))
+            fetch(lambda path: call("GET", path, token=token))
         except LoginExpired:
             raise
-        except Exception as error:  # the filament library matters more than the statistics
-            log("history:", repr(error))
+        except Exception as error:  # the filament library matters more than these
+            log(f"{name}:", repr(error))
 
     def view(self):
         return {"status": self.status, "error": self.error, "last": self.last_sync, "count": self.count}

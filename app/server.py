@@ -17,6 +17,7 @@ from printshop.auth import Auth, run_command
 from printshop.bambu import BambuAccount
 from printshop.common import log, plural
 from printshop.config import DATA, PORT, PRINTS, PUBLIC_HOST
+from printshop.ideas import Ideas
 from printshop.library import Library
 from printshop.maintenance import Maintenance
 from printshop.order_import import OrderImport
@@ -31,7 +32,7 @@ def serve(auth):
     projects = Projects(PRINTS, DATA)
     care = Maintenance(DATA)
     printer = Printer(DATA, library, projects, care)
-    account = BambuAccount(DATA, library, care)
+    account = BambuAccount(DATA, library, care, Ideas(DATA, projects))
     for thread in (projects, printer, account):
         thread.start()
     log(f"printshop on :{PORT}, {plural(len(library.spools), 'spool')}")

@@ -77,6 +77,7 @@ function makeProject({ id, status, notes = "", favorite = false, age, parts }: d
     id,
     status,
     notes,
+    link: "",
     bad: "",
     secret: false,
     favorite,

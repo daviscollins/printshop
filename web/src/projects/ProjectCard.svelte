@@ -110,6 +110,11 @@
           project.printed && "last printed " + day(project.printed),
         )}
       </div>
+      {#if project.link}
+        <a class="lnk" href={project.link} target="_blank" rel="noreferrer">
+          {project.link.startsWith("https://makerworld.com/") ? "View on MakerWorld" : "Where it's from"}
+        </a>
+      {/if}
     </div>
     <div class="phb">
       <FavoriteButton on={project.favorite} target={{ project: id }} /><button class="btn quiet" onclick={dialog.close}>

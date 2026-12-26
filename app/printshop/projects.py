@@ -159,6 +159,21 @@ class Projects(threading.Thread):
         self.scan_now()
         return {"id": name}
 
+    def add_idea(self, name, link, picture=None):
+        """Starts a project for a model from MakerWorld. `picture` is (contents, file ending). Returns its name."""
+        with self.lock:
+            name = free_name(self.folder.root, check_name(name))
+            folder = self.folder.root / name
+            folder.mkdir()
+            write_json(folder / NOTES, {"status": "idea", "created": today(), "link": link})
+            if picture:
+                contents, extension = picture
+                hidden = folder / ".makerworld.tmp"
+                hidden.write_bytes(contents)
+                hidden.rename(folder / f"makerworld{extension}")
+        self.scan_now()
+        return name
+
     def edit(self, body):
         """Changes a project's status, notes or secrecy, and its name last, since that changes its path."""
         with self.lock:
