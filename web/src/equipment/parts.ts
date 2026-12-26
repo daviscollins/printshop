@@ -46,7 +46,7 @@ export function madeOf(p: Part): string {
   return [surface, finish && name.includes(finish) ? "" : p.finish].filter(Boolean).join(", ");
 }
 
-export const isPrinter = (p: Part) => p.kind === "gear" && !/\bams\b/i.test(p.name);
+export const isPrinter = (p: Pick<Part, "kind" | "name">) => p.kind === "gear" && !/\bams\b/i.test(p.name);
 
 export function partState(p: Part): string {
   if (p.state === "ordered") return "On the way";

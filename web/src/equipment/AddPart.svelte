@@ -27,7 +27,7 @@
   } from "./bambu";
   import PartArt, { type PartLook } from "./PartArt.svelte";
   import PartEditor from "./PartEditor.svelte";
-  import { partName } from "./parts";
+  import { isPrinter, partName } from "./parts";
 
   const START: { kind: PartKind; name: string; about: string; look: PartLook; title: string }[] = [
     {
@@ -69,6 +69,8 @@
   let heading = $state<HTMLElement>();
   const saver = new Saver();
 
+  /** printshop follows one printer, so there's no adding another. */
+  const hasPrinter = $derived(!!shop.data?.parts.some(isPrinter));
   const start = $derived(START.find(s => s.kind === kind));
   const shown = $derived(picked ?? (kind === "nozzle" ? hotend(choice) : undefined));
   const title = $derived(shown ? partName(shown) : (start?.title ?? "Add accessory"));
@@ -128,8 +130,8 @@
   }
 </script>
 
-{#snippet tile(look: PartLook, name: string, about: string, onclick: () => void)}
-  <button type="button" {onclick}>
+{#snippet tile(look: PartLook, name: string, about: string, onclick: () => void, disabled = false)}
+  <button type="button" {onclick} {disabled}>
     <PartArt part={look} />
     <span>
       <b>{name}</b>{#if about}<small>{about}</small>{/if}
@@ -207,7 +209,8 @@
 {:else if !picked}
   <div class="pick two">
     {#each PRODUCTS[kind] ?? [] as p (p.name)}
-      {@render tile(p, p.name, p.about, () => go(() => (picked = { ...p })))}
+      {const off = $derived(isPrinter(p) && hasPrinter)}
+      {@render tile(p, p.name, off ? "One printer for now" : p.about, () => go(() => (picked = { ...p })), off)}
     {/each}
   </div>
 {/if}
