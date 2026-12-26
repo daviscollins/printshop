@@ -21,6 +21,19 @@ app"
 **Later input**: "Anything done to support the P1S should be forwards compatible with future printer
 models that we'll add later" "To the extent that it makes sense that is"
 
+## Clarifications
+
+### Session 2026-12-26
+
+- Q: Should the setup wizard also handle signing in to the Bambu account? → A: Yes, as an optional
+  step in the wizard.
+- Q: What shows for the printer when the wizard is skipped or the printer can't be reached? → A:
+  The model can be picked and saved on its own; connection details can be added later.
+- Q: What happens to the old printer and its installed parts when the model is changed? → A: They
+  are kept and taken off the printer, and the new printer is added in their place.
+- Q: Should the app say that P1S support is untried on real hardware? → A: No, only the manual and
+  README say so.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Set up the printer in the app (Priority: P1)
@@ -42,13 +55,16 @@ default printer.
 3. **Given** the details are right, **When** the wizard tries them, **Then** it says the printer
    connected and saves it as the default printer.
 4. **Given** the details are wrong or the printer is off, **When** the wizard tries them, **Then**
-   it says what to check, keeps what was typed, and saves no broken connection.
-5. **Given** the owner skips the wizard, **When** they use printshop, **Then** everything that
-   needs no printer works, and the wizard can be opened again later.
+   it says what to check, keeps what was typed, saves the model but no broken connection.
+5. **Given** the owner picks a model and leaves the connection for later, **When** they use
+   printshop, **Then** maintenance, pictures, starter kit and hardware match that model. If they
+   skip before picking one, those places offer the wizard and show no model's content.
 6. **Given** a saved printer, **When** the owner opens the wizard again, **Then** they can change
    its model or connection details, and the access code is never shown back.
 7. **Given** a guest, **When** they use printshop, **Then** they see neither the wizard nor any
    connection detail.
+8. **Given** the wizard, **When** the owner reaches the Bambu account step, **Then** they can sign
+   in with the emailed code, which brings in their filament library, or skip the step.
 
 ---
 
@@ -151,8 +167,10 @@ and return to the filled demo.
 - The printer is off: the default printer is still shown.
 - The computer blocks printshop from the home network: the wizard says how to allow it.
 - The owner changes the printer's address or access code: they fix it in the wizard.
-- The owner replaces a P2S with a P1S: spools, projects and print history stay; upkeep done on
-  the old machine does not count for the new one.
+- The owner changes the model: spools, projects and print history stay. The old printer and the
+  parts on it, such as plate and hotend, are kept and marked as no longer on the printer, and the
+  new printer is added. AMS units stay connected. Upkeep done on the old machine does not count
+  for the new one.
 - The P1S reports only what changed since its last report: nothing already known is lost.
 - An original AMS says less than an AMS 2 Pro (humidity, for one): what is missing is left out.
 - A project file sliced for a P2S is opened on a P1S installation: it opens and names the
@@ -164,9 +182,10 @@ and return to the filled demo.
 
 - **FR-001**: printshop MUST support an installation with one P2S or one P1S.
 - **FR-002**: The install and connect steps run on the computer MUST NOT ask for anything about
-  the printer.
+  the printer or the Bambu account.
 - **FR-003**: A setup wizard in the app MUST collect the printer model and connection details,
-  try them, and save the printer as the default. Its help MUST describe that model's screens.
+  try them, and save the printer as the default. The model MUST be savable without a working
+  connection. Its help MUST describe that model's screens.
 - **FR-004**: Loaded spools, remaining filament, the running print, print history and printer
   hours MUST work on a P1S as they do on a P2S, with an AMS or AMS 2 Pro.
 - **FR-005**: Readings a printer does not report MUST be left out.
@@ -190,9 +209,6 @@ and return to the filled demo.
 - **FR-015**: The demo's wizard MUST NOT need real connection details or send anything typed
   into it anywhere.
 - **FR-016**: A real installation MUST NOT have the fresh start control.
-FR-017 to FR-019 apply as far as they make sense: they shape how the P2S and P1S differences are
-handled, and do not call for structure that only an unsupported model would use.
-
 - **FR-017**: Everything that differs between models (name, picture, connection help, readings,
   upkeep, box contents, hotends and fitting hardware) MUST be described per model, so a later
   model is added by describing it, without reworking the wizard or the other models.
@@ -200,11 +216,19 @@ handled, and do not call for structure that only an unsupported model would use.
   what the P2S and P1S share (one nozzle, an enclosure, the same AMS types) holds for all.
 - **FR-019**: Saved data MUST record which model it is about, so that adding a model needs no
   change to what installations have already saved.
+- **FR-020**: The wizard MUST offer signing in to the Bambu account as an optional step, also
+  available later. No setup step on the computer may ask for it. The sign-in token and emailed
+  code MUST be protected as the access code is.
+- **FR-021**: Changing the model MUST NOT delete equipment or records. The old printer and the
+  parts installed on it MUST be kept as not on the printer, and the new printer added.
+
+FR-017 to FR-019 apply as far as they make sense: they shape how the P2S and P1S differences are
+handled, and do not call for structure that only an unsupported model would use.
 
 ### Key Entities
 
-- **Default printer**: the one printer of an installation: its model (P2S or P1S) and how to
-  connect to it. The model decides the name, picture, maintenance list, box contents,
+- **Default printer**: the one printer of an installation: its model (P2S or P1S) and, once
+  connected, how to reach it. The model decides the name, picture, maintenance list, box contents,
   accessories and connection help.
 - **Maintenance record**: what was done and when, belonging to one physical printer.
 
@@ -213,8 +237,8 @@ handled, and do not call for structure that only an unsupported model would use.
 ### Measurable Outcomes
 
 - **SC-001**: A P1S owner gets from a fresh install to seeing loaded spools in under 10 minutes,
-  using only the
-  wizard's instructions, and types no printer detail into a terminal.
+  using only the wizard's
+  instructions, and types no printer detail into a terminal.
 - **SC-002**: On a P1S installation, no screen or message calls the printer or its parts a P2S.
 - **SC-003**: Every P1S maintenance job agrees with Bambu's published guidance, with none
   telling the owner to lubricate the carbon rods.
@@ -226,10 +250,9 @@ handled, and do not call for structure that only an unsupported model would use.
 
 - One printer per installation. Workflows for several wait until there are users who need them,
   and nothing is built for them now.
-- "Setup process" means the steps run on the computer. Signing in to the Bambu account is not
-  printer configuration and stays where it is.
+- "Setup process" means the steps run on the computer.
 - As with other changes, anyone at home counts as the owner. Without https at home, the access
-  code typed in the wizard crosses the home network unencrypted.
+  code and Bambu sign-in code typed in the wizard cross the home network unencrypted.
 - The other printers Bambu sells are out of scope for now. They are expected later, so this
   feature is made ready for them without building anything that only they would need.
 - There is no P1S to test with (confirmed by the owner, 2026-12-26), so P1S behavior is checked against made-up and published
