@@ -1,6 +1,6 @@
 #!/bin/bash
-# For working on printshop, on a Mac: serves the demo built from this folder at http://printshop-dev.local, and on
-# this computer at http://localhost:8095, where the 3D view works too. Made-up data and no server. Safe to run again:
+# For working on printshop, on a Mac: serves the demo built from this folder at https://printshop-dev.local, and on
+# this computer at http://localhost:8095. Made-up data and no server. Safe to run again:
 # each run rebuilds the demo.
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -11,10 +11,23 @@ CADDYFILE="${CADDYFILE:-/opt/homebrew/etc/Caddyfile}"
 [ -d web/node_modules ] || (cd web && npm ci --silent)
 (cd web && npm run build:demo --silent -- --logLevel warn)
 
-if ! grep -qF 'http://printshop-dev.local' "$CADDYFILE"; then
+# The folder this git worktree belongs to, which stays put
+LIVE="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
+# https is what lets the 3D view run on other devices. The certificate stays with the live folder.
+"$LIVE/https.sh" printshop-dev.local
+CERTS="$LIVE/https/printshop-dev"
+
+if ! grep -qF '# printshop-dev begin' "$CADDYFILE"; then
   BK="$CADDYFILE.bak-printshop-$(date +%Y%m%d-%H%M%S)"; cp "$CADDYFILE" "$BK"
-  FILES="\troot * $DIR/web/dist-demo\n\ttry_files {path} /index.html\n\tfile_server\n}\n"
-  printf '%b' "\nhttp://printshop-dev.local {\n\t@outside not remote_ip private_ranges\n\tabort @outside\n$FILES\nhttp://localhost:8095 {\n\tbind 127.0.0.1\n$FILES" >> "$CADDYFILE"
+  HOME_ONLY="\t@outside not remote_ip private_ranges\n\tabort @outside\n"
+  FILES="\troot * $DIR/web/dist-demo\n\ttry_files {path} /index.html\n\tfile_server\n"
+  # Devices fetch the certificate over http, before they trust it
+  CERT="\thandle /ca.crt {\n\t\troot * $CERTS/public\n\t\theader Content-Type application/x-x509-ca-cert\n\t\tfile_server\n\t}\n"
+  {
+    printf '%b' "\n# printshop-dev begin\nhttp://printshop-dev.local {\n$HOME_ONLY$CERT\thandle {\n$FILES\t}\n}\n"
+    printf '%b' "\nhttps://printshop-dev.local {\n\ttls \"$CERTS/site.crt\" \"$CERTS/site.key\"\n$HOME_ONLY$FILES}\n"
+    printf '%b' "\nhttp://localhost:8095 {\n\tbind 127.0.0.1\n$FILES}\n# printshop-dev end\n"
+  } >> "$CADDYFILE"
   if caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1 && caddy reload --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1; then
     echo "Caddy: added (backup: $BK)"
   else
@@ -24,8 +37,6 @@ fi
 
 L=local.printshop-dev-bonjour; P="$HOME/Library/LaunchAgents/$L.plist"
 if [ ! -f "$P" ]; then
-  # The script of the folder this git worktree belongs to, which stays put
-  LIVE="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
   SCRIPT="$LIVE/bonjour.sh"; grep -q 'NAME=' "$SCRIPT" || SCRIPT="$DIR/bonjour.sh"
   cat > "$P" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
@@ -39,4 +50,4 @@ if [ ! -f "$P" ]; then
 PL
   launchctl bootstrap "gui/$(id -u)" "$P"
 fi
-echo "Dev demo: http://printshop-dev.local"
+echo "Dev demo: https://printshop-dev.local (each device trusts http://printshop-dev.local/ca.crt once)"

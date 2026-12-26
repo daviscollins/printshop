@@ -14,9 +14,11 @@ while true; do
     pid=$!; cur="$ip"
   fi
   # Once a day, renew the certificate for https://printshop.local if it's about to run out
-  if [ "$NAME" = printshop ] && [ "$checked" != "$(date +%F)" ]; then
+  if [ "$checked" != "$(date +%F)" ]; then
     checked="$(date +%F)"
-    if grep -qsx 'LOCAL_HTTPS=1' "$DIR/.env"; then "$DIR/https.sh" || true; fi
+    if [ "$NAME" = printshop ]; then
+      if grep -qsx 'LOCAL_HTTPS=1' "$DIR/.env"; then "$DIR/https.sh" || true; fi
+    elif [ -d "$DIR/https/$NAME" ]; then "$DIR/https.sh" "$NAME.local" || true; fi
   fi
   sleep 60 & wait $!
 done
