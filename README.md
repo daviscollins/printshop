@@ -2,7 +2,7 @@
   <a href="https://printshop.daviscollins.com"><img src="docs/logo.svg" alt="printshop" width="420"></a>
 </h1>
 
-<p align="center"><b><a href="https://printshop.daviscollins.com">Try the live demo</a></b>, with made-up data. The 3D view needs a browser with WebGPU.</p>
+<p align="center"><b><a href="https://printshop.daviscollins.com">Try the live demo</a></b>, with made-up data. The 3D view needs a browser with WebGPU.<br>Setting up your own? Here's <a href="#what-you-need-to-set-it-up">what you need</a>.</p>
 
 A filament and print library for a Bambu Lab P2S 3D printer. It's self-hosted, and shows what's on the shelf, what's in the printer, and every project with its versions and prints.
 
@@ -15,6 +15,35 @@ A filament and print library for a Bambu Lab P2S 3D printer. It's self-hosted, a
 | --- | --- |
 | <a href="docs/screenshots/filament.jpg"><img src="docs/screenshots/filament.jpg" alt="The desk, with the spools loaded in the AMS and the print that's running"></a> | <a href="docs/screenshots/equipment.jpg"><img src="docs/screenshots/equipment.jpg" alt="The printer and AMS units on a desk, with hours printed and maintenance"></a> |
 | <a href="docs/screenshots/projects.jpg"><img src="docs/screenshots/projects.jpg" alt="Projects as drawers in a cart, each with a photo and its 3D model"></a> | <a href="docs/screenshots/project.jpg"><img src="docs/screenshots/project.jpg" alt="A project opened to its 3D view, with a layer slider and filament colors"></a> |
+
+## What you need to set it up
+
+**A computer that stays on**, on the same network as the printer, with [Docker](https://www.docker.com). On a Mac, also install [Caddy](https://caddyserver.com) with Homebrew, for the web addresses.
+
+**From the printer**, to show what's loaded and what's printing:
+
+- [ ] **IP address**, on the LAN Only page in the printer's settings. Reserve it in your router so it doesn't change.
+- [ ] **Access code**, on the same page. Leave LAN Only itself off.
+- [ ] **Serial number**, under Device Information, and on the printer's label.
+
+**From your Bambu account**, to bring in your filament library and past prints:
+
+- [ ] **The account's email address**, and access to its inbox. Bambu emails a sign-in code, so there's no password to enter. Accounts that use an authenticator app aren't supported yet.
+
+**Optional:**
+
+- [ ] **A folder of projects**, with a folder in it for each one. It's `3D Prints` in iCloud Drive unless you set `PRINTS`.
+- [ ] **A domain name** that points to the computer, with ports 80 and 443 reachable, to open it from anywhere with a passkey. The 3D view needs this too, except on the computer itself, because browsers only allow WebGPU over https.
+
+Then run setup, which asks for the printer and Bambu details:
+
+```sh
+git clone https://github.com/daviscollins/printshop.git
+cd printshop
+./setup.sh       # with a domain: PUBLIC_HOST=printshop.example.com ./setup.sh
+```
+
+On a Mac, open http://printshop.local. Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. To change the printer or Bambu details later, run `./connect.sh`.
 
 ## What's modern about it
 
@@ -92,7 +121,7 @@ npm run build:demo   # writes web/dist-demo
 
 Its data is in [`web/src/demo/`](web/src/demo), and [`web/demo/generate.py`](web/demo/generate.py) draws its models and pictures, with [`photo.py`](web/demo/photo.py) for the ones that stand in for photos. The live demo is hosted on Cloudflare, with the settings in [`web/wrangler.jsonc`](web/wrangler.jsonc).
 
-`setup.sh` installs or updates everything. It needs Docker, and on a Mac it also sets up the web addresses with Caddy. [`PRINTSHOP.md`](PRINTSHOP.md) is the working manual: where data lives, how syncing behaves, and the rules for adding files to a project.
+[`PRINTSHOP.md`](PRINTSHOP.md) is the working manual: where data lives, how syncing behaves, and the rules for adding files to a project.
 
 ## License
 
