@@ -19,9 +19,9 @@ uniform bool dark;
 uniform sampler2D picture;
 out vec4 color;
 
-const float BEZEL = 30.; // how far in from the edge the plastic curves
-const float BEND = 44.;  // how far the very edge bends the view
-const float BULGE = .06; // the flat part bends a little too, more toward the sides
+const float BEZEL = 21.; // how far in from the edge the plastic curves
+const float BEND = 28.;  // how far the very edge bends the view
+const float BULGE = .04; // the flat part bends a little too, more toward the sides
 
 /** How far outside a box with the drawer's corners a point is. */
 float outside(vec2 p, vec2 half_) {
@@ -38,7 +38,7 @@ vec4 drawer(vec2 p) {
   vec3 back = dark ? mix(vec3(.525, .584, .671), vec3(.227, .275, .349), min(reach, 1.))
                    : mix(vec3(.984, .988, .992), vec3(.725, .761, .804), min(reach, 1.));
   back *= 1. - .3 * exp(-max(p.y, 0.) / 7.);                  // the shadow under the top edge
-  float wall = abs(outside(p - size * .5, size * .5 - 21.)); // where the walls meet the back
+  float wall = abs(outside(p - size * .5, size * .5 - 16.)); // where the walls meet the back
   back = mix(back, dark ? vec3(.04, .06, .1) : vec3(.23, .29, .37), (dark ? .4 : .22) * smoothstep(2.2, .4, wall));
   vec4 seen = vec4(back, 1);
   if (model.z > 0.) {
