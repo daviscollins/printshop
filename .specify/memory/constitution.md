@@ -1,50 +1,105 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# printshop Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. The Owner's Files and History Are Never Lost
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- Model, photo and video files in the projects folder MUST NOT be overwritten or deleted.
+  A changed model is a new file.
+- Writing `project.json` or a data file MUST keep what is already there, including fields the
+  code doesn't know.
+- A data file that can't be read MUST be kept aside, never silently replaced. printshop MUST NOT
+  start with a damaged filament library.
+- Weights entered by hand MUST survive syncing.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Rationale: the data is the only record of what was designed, printed and left on the shelf.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Read-Only Toward the Printer and Bambu
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- The printer MUST be sent nothing but a status request.
+- Calls to Bambu's cloud MUST NOT change anything in the account, apart from signing in.
+  Changes made in printshop stay in printshop.
+- Bambu's APIs are unofficial: requests MUST be kept slow and back off after failures, and a
+  failed or changed response MUST NOT damage local data.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Rationale: a tracker must never be able to affect a print, or get an account blocked.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Closed by Default
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Only the owner may change anything. Guests look, and never see secret projects, costs or
+  secrets. Every new route and every new piece of page data MUST enforce this, and fail toward
+  hiding.
+- The containers MUST keep their restrictions: no capabilities beyond what the firewall needs,
+  no new privileges, read-only filesystems, loopback-only ports, and network access limited to
+  what is named in the firewall rules.
+- The repository is public. Secrets, anything from `data/` and details of one installation
+  MUST NOT be committed, logged or put in documentation.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Rationale: it can be reachable from the internet and sits on a home network.
+
+### IV. Small and Built on the Platform
+
+- The server uses Python's standard library, with `cryptography` for passkeys. The page uses
+  Svelte and TypeScript, and the browser's own features before any package.
+- A new runtime dependency, framework, service or database MUST be justified in the plan by
+  what the platform can't do.
+- Data stays in JSON files that the owner can read, back up and fix by hand.
+- It is built for a single owner. Features for hypothetical users or scale MUST NOT be added.
+  New printer or AMS code MUST NOT add assumptions that hold only for one setup.
+
+Rationale: one person maintains this, and it has to keep working with little upkeep.
+
+### V. Checked Before It's Done
+
+- A change in server or page logic MUST add or update tests for that behavior. Tests MUST NOT
+  touch the real printer, Bambu account or data.
+- The checks for every part that changed MUST pass before a commit (see Development Workflow).
+- A visible change MUST be looked at as rendered, not judged from the code.
+- What could not be verified MUST be said, not implied to work.
+
+Rationale: the page runs against real data, so mistakes land immediately.
+
+### VI. A Calm, Aligned, Faithful Interface
+
+- Text, edges, spacing and sizes MUST line up with their neighbors, checked by measuring or
+  looking.
+- A visual change MUST be shown before and after, and approved, before it is committed or
+  deployed. Refining a design keeps the design.
+- Drawings of real tools and hardware MUST be true to the real thing.
+- Anything that moves MUST follow the motion settings in `prefs`, and animate only
+  `translate`, `scale`, `rotate` and `opacity`, apart from canvas and WebGL drawing and the
+  exceptions the manual lists.
+
+Rationale: how the desk looks and feels is a large part of what printshop is.
+
+## Operating Constraints
+
+- `PRINTSHOP.md` is the working manual and holds the detail this constitution leaves out. It
+  MUST be updated in the same change as the behavior it describes.
+- printshop runs as its own compose project in OrbStack, behind Caddy. On the home server, the
+  server's own guide also applies, and the manual wins where they differ for this app.
+- `PRINTSHOP.local.md` and `.env` hold what is particular to an installation.
+- The demo MUST keep building, using only made-up data.
+
+## Development Workflow
+
+- Work goes straight to `main`; there are no branches or pull requests. Published history MUST
+  NOT be rewritten without the owner's approval.
+- Page changes: `npm run check` and `npm test` in `web/`.
+- Server changes: the unit tests, run in the `printshop:local` image as the manual shows.
+- `npm run build` deploys the page at once. A change to both page and server MUST be built and
+  restarted together.
+- Before a commit, what is staged MUST be checked for anything private.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution takes precedence over other practices in this repository. Specs, plans and
+tasks MUST be checked against it; a plan that departs from a principle MUST say why, and the
+owner decides.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+The owner approves amendments. Versions follow semantic versioning: MAJOR for removing or
+redefining a principle, MINOR for a new principle or section or materially wider guidance,
+PATCH for wording. Each amendment updates the version and date below, and any conflicting text
+in the manual.
+
+**Version**: 1.0.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
