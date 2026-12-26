@@ -9,7 +9,7 @@
   <div>
     <!-- svelte-ignore a11y_autofocus -->
     <h2 id="dt" tabindex="-1" autofocus>Welcome to printshop</h2>
-    <div class="muted">A filament and print library for a Bambu Lab 3D printer</div>
+    <div class="muted">Self-hosted filament, project and print tracker for Bambu Lab printers</div>
   </div>
 </div>
 <p>
