@@ -518,31 +518,31 @@ button.tag:hover b {
 .cal {
   position: relative;
   height: 150px;
-  --w: 112px; /* the case with the display */
-  --zero: 34px; /* where the jaws meet */
-  --travel: calc(100% - var(--zero) - var(--w) - 24px); /* from there to 100 */
+  --w: 112px;
   filter: drop-shadow(var(--sx) var(--sy) 9px #000a);
 }
 
 .beam {
   position: absolute;
-  left: 20px;
+  left: 26px;
   right: 0;
   top: 50px;
   height: 36px;
-  border-radius: 3px;
-  background: linear-gradient(#e4e8ec, #c6cdd5 45%, #98a3af);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 -1px 0 #6d7885;
+  border-radius: 2px 3px 3px 2px;
+  overflow: hidden;
+  background:
+    linear-gradient(#fff8 0 1px, #0000 1px),
+    repeating-linear-gradient(90deg, #ffffff0a 0 1px, #0000000f 1px 2px, #0000 2px 5px),
+    linear-gradient(#e2dccf, #b9b2a5 30%, #cfc8ba 62%, #8c867b);
+  box-shadow: inset 0 -1px 0 #0006;
 }
 
 .scale {
   position: absolute;
-  left: var(--zero);
-  top: 51px;
-  height: 34px;
-  width: var(--travel);
+  left: 8px;
+  top: 0;
+  bottom: 0;
+  width: calc(100% - 8px - var(--w));
 }
 
 .scale svg {
@@ -551,63 +551,65 @@ button.tag:hover b {
   width: 100%;
   height: 100%;
   overflow: visible;
-  stroke: #29323d;
 }
 
 .scale b {
   position: absolute;
-  top: 17px;
+  top: 16px;
   left: calc(var(--i) * 1%);
   translate: -50%;
-  font: 700 11px/1 var(--din);
-  color: #29323d;
+  font: 700 10px/1 var(--din);
+  color: #3a352c;
 }
 
 .jaw {
   position: absolute;
   left: 0;
   top: 0;
-  width: 34px;
+  width: 60px;
   height: 150px;
-  filter: drop-shadow(0 0 1.5px #1c2635a6);
 }
 
 .slide {
   position: absolute;
   top: 0;
-  left: calc(var(--zero) + var(--travel) * var(--p));
-  width: calc(var(--w) + 18px);
+  left: calc((100% - var(--w) - 34px) * var(--p));
+  width: calc(var(--w) + 34px);
   height: 150px;
   transition: left 1.1s var(--spring);
 }
 
-.slide .jaw {
-  transform: scaleX(-1);
+.slide > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 150px;
+  overflow: visible;
 }
 
 .body {
   position: absolute;
-  left: 18px;
+  left: 30px;
   top: 34px;
   width: var(--w);
   height: 68px;
-  border-radius: 9px;
-  background: linear-gradient(#44484d, #2d3034 20%, #1f2124);
+  border-radius: 8px;
+  background: linear-gradient(#4b4c4e, #2a2b2c 14%, #1b1c1d);
   box-shadow:
-    inset 0 1px 0 #ffffff4d,
-    inset 0 0 0 1px #ffffff14,
-    0 0 0 0.5px #000c,
-    0 2px 4px #0007;
+    inset 0 1px 0 #ffffff59,
+    inset 0 -1px 0 #000,
+    0 2px 2px #0008;
   padding: 9px 9px 0;
 }
 
 .lcd {
   height: 34px;
-  border-radius: 5px;
-  background: linear-gradient(#b4bda8, #c9d1bc);
+  border-radius: 4px;
+  background: linear-gradient(#aab29c, #c3cab3);
   box-shadow:
-    inset 0 1px 3px #0008,
-    0 1px 0 #ffffff24;
+    inset 0 2px 5px #0009,
+    0 1px 0 #ffffff2e;
   color: #1b1f16;
   display: flex;
   align-items: center;
@@ -629,46 +631,22 @@ button.tag:hover b {
 
 .dots {
   display: flex;
-  justify-content: center;
-  gap: 8px;
-  padding-top: 9px;
+  gap: 7px;
+  padding: 7px 2px;
 }
 
 .dots i {
   width: 16px;
-  height: 5px;
+  height: 6px;
   border-radius: 3px;
-  background: #666c73;
+  background: #55575a;
+  box-shadow:
+    inset 0 1px 0 #ffffff4d,
+    0 1px 1px #000;
 }
 
 .dots i:first-child {
   background: var(--orange);
-}
-
-html[data-lamp="off"] .beam {
-  filter: brightness(0.55);
-}
-
-html[data-lamp="off"] .cal .jaw {
-  filter: brightness(0.55) drop-shadow(0 0 1.5px #000a);
-}
-
-html[data-lamp="off"] .lcd {
-  filter: brightness(0.8);
-}
-
-/* a short scale only has room for the tens, and every other number */
-@container gauge (max-width:300px) {
-  #printer .cal {
-    --w: 88px;
-  }
-  .scale .fine,
-  .scale b:nth-of-type(odd) {
-    display: none;
-  }
-  .lcd {
-    padding-inline: 5px;
-  }
 }
 
 /* an AMS and an AMS HT: a little smaller, so the print stays beside them */
