@@ -15,7 +15,8 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 7. What came out of the printer is in `data/prints.json`.
 
 ## Layout of ~/printshop
-- `compose.yaml`: OrbStack project `printshop`, one container, port 127.0.0.1:8098.
+- `compose.yaml`: OrbStack project `printshop`, two containers: `printshop` and `printshop-net`, which holds its network and firewall. Port 127.0.0.1:8098.
+- `net/rules.sh`: the firewall. printshop can answer visitors, reach the internet (Bambu's cloud) and reach port 8883 at home (the printer). The rest of the Mac, other containers and the home network are blocked, so a break-in stays inside. If the rules can't be set, printshop doesn't start. Anything new it should talk to at home needs a line there.
 - `app/server.py` starts the server; the rest is in `app/printshop/`. `app/` is mounted read-only. The main modules:
   - `web.py` answers requests and decides who may do what; `state.py` puts together what the page shows; `auth.py` has the passkeys and guest links.
   - `library.py` keeps the spools and `accessories.py` the parts. `spool_sync.py` matches them with what `printer.py` (over `mqtt.py`) and `bambu.py` (the cloud) report. `maintenance.py` has the upkeep.
@@ -54,7 +55,7 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 - **`npm run build` deploys the page at once**; reload to see it.
 - Checks: `npm run check` and `npm test` in `web/` (`npm run format` fixes the formatting). For the server, in the project folder: `docker run --rm -v "$PWD:/src:ro" -w /src printshop:local python -B -m unittest discover tests`. `ruff.toml` has the Python style.
 - Anything in `app/`: `cd ~/printshop && docker compose restart`. A change to both the page and the server: build and restart right after each other.
-- `docker/` or `compose.yaml`: run `setup.sh`.
+- `docker/`, `net/` or `compose.yaml`: run `setup.sh`.
 - To edit `library.json` directly, run `docker compose stop` first and `docker compose start` after, or the app will overwrite the edit.
 - Logs: `docker compose logs`.
 

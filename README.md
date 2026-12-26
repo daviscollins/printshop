@@ -25,7 +25,8 @@ The screenshots are from the demo.
 | [`web/`](web) | The page: Svelte 5 and TypeScript, built with Vite. The 3D view is WebGPU, without a 3D library. |
 | [`app/`](app) | The server: Python's standard library, plus `cryptography` to check passkeys. |
 | [`tests/`](tests) | The server's tests. The page's tests are next to the code they test. |
-| [`docker/`](docker), [`compose.yaml`](compose.yaml) | One read-only container without any privileges. |
+| [`docker/`](docker), [`compose.yaml`](compose.yaml) | The server's container: read-only, without any privileges. |
+| [`net/`](net) | Its firewall: at home it can reach only the printer's port. |
 
 There's no database and no framework on the server. It has one user, and its data is a few JSON files that are easy to read, back up and fix by hand.
 

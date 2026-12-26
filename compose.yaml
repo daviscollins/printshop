@@ -1,12 +1,28 @@
 # printshop: filament library for the P2S. What differs per machine is in .env, which setup.sh writes.
 name: printshop
 services:
+  net:                          # owns printshop's network and its firewall
+    build: ./net
+    image: printshop-net:local
+    container_name: printshop-net
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp", "/run"]
+    ports:
+      - "127.0.0.1:8098:8080"     # only this Mac; Caddy serves it to everyone else
+    healthcheck: {test: ["CMD", "test", "-f", "/tmp/ready"], interval: 5s, timeout: 3s, retries: 6}
+    restart: unless-stopped
   printshop:
     build: ./docker
     image: printshop:local
     container_name: printshop
     command: ["python", "-B", "/app/server.py"]
     user: "${PUID}:${PGID}"
+    network_mode: "service:net"
+    depends_on:
+      net: {condition: service_healthy, restart: true}
     environment:
       TZ: ${TZ}
       PYTHONUNBUFFERED: "1"
@@ -15,8 +31,6 @@ services:
       PUBLIC_HOST: "${PUBLIC_HOST:-}"   # the address that needs a passkey; empty means home network only
       DEMO_URL: "${DEMO_URL:-}"         # linked from the sign-in page; empty means no link
       PRINTS_ON: "${PRINTS_ON:-0}"
-    ports:
-      - "127.0.0.1:8098:8080"     # only this Mac; Caddy serves it to everyone else
     volumes:
       - ./app:/app:ro
       - ./data:/data
