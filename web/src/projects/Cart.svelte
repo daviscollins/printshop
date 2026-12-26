@@ -7,6 +7,7 @@
   import { peelOut, type Puff, skidIn, smokeOf } from "./burnout";
   import Caster from "./Caster.svelte";
   import Drawer from "./Drawer.svelte";
+  import Glass from "./Glass.svelte";
   import { cartPage, ROWS } from "./paging";
 
   let {
@@ -159,12 +160,14 @@
     </div>
     <!-- The other carts' drawers stay on the page, so their pictures are ready -->
     {#each projects as project, i (project.id)}
-      <div class="bay2" hidden={i < shown.start || i >= shown.end}><Drawer {project} /></div>
+      <div class="bay2" hidden={i < shown.start || i >= shown.end}>
+        <Drawer {project} near={i >= shown.start - shown.size && i < shown.end + shown.size} />
+      </div>
     {/each}
     <!-- Blank ones make every cart as tall as the others -->
     {#each { length: shown.size - (shown.end - shown.start) } as _}
       <div class="bay2 nil" aria-hidden="true">
-        <div class="dw"><span class="in"></span><span class="ft"></span></div>
+        <div class="dw"><span class="in"></span><span class="ft"><Glass /></span></div>
       </div>
     {/each}
     <div class="feet" aria-hidden="true">

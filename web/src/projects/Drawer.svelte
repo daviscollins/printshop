@@ -8,12 +8,26 @@
   import { canMorph } from "../lib/morph";
   import type { Project } from "../types";
   import { addFiles } from "./changes";
+  import Glass from "./Glass.svelte";
   import { drawers, openProject } from "./open.svelte";
   import { shotUrl, STATUSES } from "./projects";
   import Ribbon from "./Ribbon.svelte";
 
-  let { project: p }: { project: Project } = $props();
+  interface Props {
+    project: Project;
+    /** It's on this cart or one beside it, so its front has to be ready. */
+    near: boolean;
+  }
+  let { project: p, near }: Props = $props();
   let button: HTMLElement;
+  /** The picture behind the front, once it has loaded. */
+  let model = $state.raw<HTMLImageElement | null>(null);
+  let loads = $state(0);
+  const loaded = (e: Event) => {
+    model = e.currentTarget as HTMLImageElement;
+    loads++;
+  };
+  const behind = $derived(p.cover ? thumbUrl(p.cover) : p.picture && !p.photo ? fileUrl(p.picture) : null);
 
   function open() {
     const from = button.querySelector<HTMLElement>(".pol img") ?? button.querySelector<HTMLElement>(".in img");
@@ -33,12 +47,10 @@
   {@attach drop}
 >
   <span class="in">
-    {#if p.cover}<img src={thumbUrl(p.cover)} alt="" />{:else if p.picture && !p.photo}<img
-        src={fileUrl(p.picture)}
-        alt=""
-      />{/if}
+    {#if behind}<img src={behind} alt="" onload={loaded} />{/if}
   </span>
   <span class="ft">
+    {#if near}{#key loads}<Glass model={behind ? model : null} photo={!!p.photo} />{/key}{/if}
     {#if p.photo}<span class="pol"><img src={shotUrl(p.photo)} alt="" decoding="async" /></span>{/if}
     <span class="card">
       <b>

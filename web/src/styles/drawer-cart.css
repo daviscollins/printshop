@@ -133,10 +133,6 @@ html[data-lamp="off"] .posts {
   background: #05080e73;
 }
 
-html[data-lamp="off"] .dw:not(:hover, :focus-visible, .over, .open) .in img {
-  filter: brightness(1.25) drop-shadow(0 0 1px #05080e) drop-shadow(0 5px 4px #05080eb3) blur(1.1px);
-}
-
 /* more than three rows of projects: one cart at a time, with the page and its buttons underneath */
 .carts {
   position: relative;

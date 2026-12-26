@@ -80,6 +80,9 @@ Project cards draw the .3mf or .stl itself with WebGPU, on the device showing th
 ## Settings
 `data/settings.json` (`settings.py`), changed with the Settings button at the bottom of the page. `setup.sh` asks the first time and writes it. `cost` shows what the filament in each print cost: the grams used from each spool times its `price`, or else times `kg_price`. If a price is missing the cost is left out, and guests never get it. On in the demo. The running-low weight is in the same dialog but is kept in `data/library.json` as `low`.
 
+## Drawer fronts
+`glass.ts` draws the fronts of the project drawers as thick glass, with a WebGL shader that knows what's behind them: the drawer and the model, placed where `projects.css` and `photos.css` put them. So a change to where the model sits, `.dw`'s `perspective` or its corners has to be made in both. It redraws only while a drawer moves. Without WebGL the fronts are plain.
+
 ## Favorites
 
 Prints worth making again. `"favorite": true` in `project.json`, on the project or on a file under `files`. Loose files are kept in `data/favorites.json` (name and fingerprint), and the mark follows the file if it's moved into a project.

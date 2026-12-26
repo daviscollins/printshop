@@ -83,7 +83,20 @@ html[data-lamp="off"] .tabs::before {
   padding: 4px 3px;
 }
 
+/* --out is 1 while a drawer is open. Everything that moves is a transition to where that puts it, so a drawer that
+   opens again halfway just turns around. A phone has no pointer to hover with, and would leave it open after a tap. */
+.dw:is(:focus-visible, .over, .open) {
+  --out: 1;
+}
+
+@media (hover: hover) {
+  .dw:hover {
+    --out: 1;
+  }
+}
+
 .dw {
+  z-index: var(--out, 0);
   display: block;
   width: 100%;
   height: 182px;
@@ -118,12 +131,18 @@ html[data-lamp="off"] .dw .in {
   height: 84%;
   max-width: 96%;
   object-fit: contain;
-  translate: -50%;
-  filter: brightness(0.8) drop-shadow(0 0 1px #14233a) drop-shadow(0 5px 4px #14233a8c) blur(1.1px);
+  /* what's inside rises as the front slides down */
+  translate: -50% calc(var(--out, 0) * -19px);
+  scale: calc(1 + var(--out, 0) * 0.1);
+  filter: brightness(0.93) drop-shadow(0 0 0.8px #14233a) drop-shadow(0 5px 4px #14233a73);
   transition:
-    translate 0.28s ease-in,
-    rotate 0.28s,
-    scale 0.28s;
+    translate 0.5s var(--spring),
+    scale 0.5s var(--spring);
+}
+
+/* only the drawer's own place counts for the pointer. If the parts did too, they'd slip out from under it as they move */
+.dw :is(.in, .ft) {
+  pointer-events: none;
 }
 
 .dw .ft {
@@ -131,7 +150,9 @@ html[data-lamp="off"] .dw .in {
   inset: 0;
   border-radius: 7px 7px 13px 13px;
   transform-origin: 50% 100%;
-  transition: transform 0.55s var(--spring);
+  transform: translateY(calc(var(--out, 0) * 34px)) rotateX(calc(var(--out, 0) * -13deg))
+    scale(calc(1 + var(--out, 0) * 0.015));
+  transition: transform 0.5s var(--spring);
   background: linear-gradient(#ffffffb0 0 12px, #ffffff3d 13px, #f2f6fa42 60%, #dde4ec80);
   box-shadow:
     inset 0 1px 0 #fffffff2,
@@ -140,6 +161,26 @@ html[data-lamp="off"] .dw .in {
     inset 0 -9px 16px #ffffff4d,
     0 1px 0 #0000004d,
     0 9px 14px -5px var(--drop);
+}
+
+/* what glass.ts sees through the front, in place of the plain one */
+.dw .ft {
+  isolation: isolate;
+}
+
+.glass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.glass.ready {
+  opacity: 1;
 }
 
 html[data-lamp="off"] .dw .ft {
@@ -202,13 +243,6 @@ html[data-lamp="off"] .dw .ft {
 .dw .card .live {
   color: #b3430a;
   font-weight: 650;
-}
-
-.dw:hover .ft,
-.dw:focus-visible .ft,
-.dw.over .ft,
-.dw.open .ft {
-  transform: translateY(34px) rotateX(-13deg) scale(1.015);
 }
 
 .dw.over .ft {
