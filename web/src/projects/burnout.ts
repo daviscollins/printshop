@@ -75,21 +75,20 @@ export function skidIn(cart: HTMLElement, by: number) {
   return [rollIn, ...wheels];
 }
 
-/** A cloud behind the back wheel, which does the work, and a little from the others before they lift off. */
+/** A few puffs from the back two wheels. A narrow cart only has two, so there it's just the last one. */
 export function smokeOf(cart: HTMLElement, frame: HTMLElement, by: number): Puff[] {
   const box = frame.getBoundingClientRect();
   const wheels = wheelsOf(cart);
-  const back = by > 0 ? wheels.length - 1 : 0;
-  return wheels.flatMap((wheel, n) => {
+  if (by < 0) wheels.reverse(); // now the back ones are last
+  return wheels.slice(wheels.length > 2 ? -2 : -1).flatMap(wheel => {
     const tire = wheel.getBoundingClientRect();
-    const big = n === back;
-    return Array.from({ length: big ? 14 : 3 }, (_, i) => ({
-      x: tire.x + tire.width / 2 - box.x + by * 4,
-      y: tire.bottom - box.y - 8,
-      size: big ? 34 + Math.random() * 34 : 20 + Math.random() * 12,
-      dx: by * (big ? -45 + Math.random() * 110 : 10 + Math.random() * 30),
-      dy: -(big ? 4 + Math.random() * 80 : Math.random() * 16),
-      delay: i * (big ? 22 : 40),
+    return Array.from({ length: 5 }, (_, i) => ({
+      x: tire.x + tire.width / 2 - box.x + by * 6,
+      y: tire.bottom - box.y - 6,
+      size: 18 + Math.random() * 14,
+      dx: by * (4 + Math.random() * 42),
+      dy: -(2 + Math.random() * 26),
+      delay: i * 45,
     }));
   });
 }
