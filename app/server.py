@@ -3,7 +3,6 @@
 printshop: a filament and print library for a Bambu Lab printer.
 
   python server.py            serves the page
-  python server.py connect    connects the printer and the Bambu account (connect.sh)
   python server.py passkey    makes a link for adding a passkey (passkey.sh)
 
 It reads from the printer, over the home network, and from the Bambu account, and never writes to either.
@@ -11,7 +10,7 @@ It reads from the printer, over the home network, and from the Bambu account, an
 
 import sys
 
-from printshop import connect, web
+from printshop import web
 from printshop.accessories import Accessories
 from printshop.auth import Auth, run_command
 from printshop.bambu import BambuAccount
@@ -24,16 +23,20 @@ from printshop.order_import import OrderImport
 from printshop.printer import Printer
 from printshop.projects import Projects
 from printshop.settings import Settings
+from printshop.setup_wizard import Setup
 from printshop.state import Shop
 
 
 def serve(auth):
+    setup = Setup(DATA)
+    setup.migrate()  # before anything else writes to the data folder
     library = Library(DATA)
     accessories = Accessories(library)
     projects = Projects(PRINTS, DATA)
     care = Maintenance(DATA)
     printer = Printer(DATA, library, accessories, projects, care)
     account = BambuAccount(DATA, library, care, Ideas(DATA, projects))
+    setup.sync_soon = account.sync_soon
     for thread in (projects, printer, account):
         thread.start()
     log(f"printshop on :{PORT}, {plural(len(library.spools), 'spool')}")
@@ -47,6 +50,7 @@ def serve(auth):
         care=care,
         auth=auth,
         settings=Settings(DATA),
+        setup=setup,
     )
     web.serve(shop, PORT)
 
@@ -57,11 +61,6 @@ def main():
     auth = Auth(DATA, PUBLIC_HOST)
     if command == "serve":
         serve(auth)
-    elif command == "connect":
-        try:
-            connect.run(DATA)
-        except (KeyboardInterrupt, EOFError):
-            print()
     elif command == "passkey":
         run_command(auth, arguments)
     else:

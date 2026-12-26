@@ -1,0 +1,23 @@
+import { expect, test } from "vitest";
+import { connectPrinter, HINT } from "../demo/setup";
+import { modelOf } from "../lib/models";
+
+const printer = { model: "P2S", ip: "192.168.1.20", serial: "22E8AJ000000000", code: "12345678" };
+
+test("no model shows no model's details", () => {
+  expect(modelOf("")).toBeUndefined();
+  expect(modelOf("P2S")?.help).toBeDefined();
+});
+
+test("the demo plays out what its hint names, and anything else works", () => {
+  expect(connectPrinter(printer).connected).toBe(true);
+  expect(connectPrinter({ ...printer, code: "00000000" }).problem).toMatch("access code");
+  expect(connectPrinter({ ...printer, ip: "192.168.1.99" }).problem).toMatch("No answer");
+  expect(() => connectPrinter({ ...printer, serial: "01P00A000000000" })).toThrow("another printer");
+  for (const value of ["00000000", "192.168.1.99", "01P00A000000000"]) expect(HINT).toMatch(value);
+});
+
+test("a model alone is saved without connecting", () => {
+  expect(connectPrinter({ model: "P2S" })).toEqual({ saved: { model: "P2S" }, connected: false });
+  expect(() => connectPrinter({ model: "P1S" })).toThrow();
+});

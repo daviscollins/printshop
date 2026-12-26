@@ -122,7 +122,10 @@ def actions_for(shop):
         "/api/part/use": parts.use,
         "/api/part/delete": parts.delete,
         "/api/part/arrived": parts.arrived,
-        "/api/part/kit": parts.add_starter_kit,
+        "/api/part/kit": lambda body: starter_kit(shop, body),
+        "/api/setup/printer": shop.setup.set_printer,
+        "/api/setup/bambu/code": shop.setup.bambu_code,
+        "/api/setup/bambu/login": shop.setup.bambu_login,
         "/api/care": shop.care.mark,
         "/api/settings": shop.settings.edit,
         "/api/guest/new": lambda body: new_guest(shop.auth, body),
@@ -140,6 +143,12 @@ def actions_for(shop):
         "/api/project/print": projects.assign_print,
         "/api/project/link": lambda body: new_file_link(shop, body),
     }
+
+
+def starter_kit(shop, body):
+    if not shop.setup.model():
+        raise ValueError("Set up your printer first, so printshop knows what came with it")
+    return shop.accessories.add_starter_kit(body)
 
 
 def new_guest(auth, body):
@@ -277,6 +286,10 @@ class Handler(BaseHTTPRequestHandler):
             if is_guest:
                 raise Refuse(403, LOOK_ONLY)
             return self.reply(self.shop.auth.guests())
+        if path == "/api/setup":
+            if is_guest:
+                raise Refuse(403, LOOK_ONLY)
+            return self.reply(self.shop.setup.view())
         return self.send_project_file(path, is_guest)
 
     def send_page(self, is_guest):

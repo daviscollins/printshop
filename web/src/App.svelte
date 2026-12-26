@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { openSetup } from "./setup/open";
   import { onMount } from "svelte";
   import Desk from "./desk/Desk.svelte";
   import Equipment from "./equipment/Equipment.svelte";
@@ -37,6 +38,14 @@
     load();
     refreshProjects();
   }
+
+  // A new installation is offered setup, once. Skipping it leaves the way back in Settings.
+  let offered = false;
+  $effect(() => {
+    if (offered || !shop.data) return;
+    offered = true;
+    if (!shop.data.model && !GUEST) openSetup();
+  });
 
   onMount(() => {
     watchFold(wall);

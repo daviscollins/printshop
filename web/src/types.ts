@@ -163,6 +163,8 @@ export interface State {
   site: string;
   /** Whether https://printshop.local is set up, for devices that trust its certificate. */
   local_https: boolean;
+  /** The printer picked in setup, or "" if none was. */
+  model: ModelId | "";
   spools: Spool[];
   parts: Part[];
   printer: Printer;
@@ -176,6 +178,19 @@ export interface Cloud {
   error: string;
   last: number;
   count: number | null;
+}
+
+// ── Setup ──
+
+export type ModelId = "P2S" | "P1S";
+
+/** What the wizard starts from. It never holds the access code or the Bambu token. */
+export interface SetupView {
+  model: ModelId | "";
+  connection: { ip: string; serial: string; has_code: boolean } | null;
+  signed_in: boolean;
+  /** Only the demo sends this: what to type to see each thing go wrong. */
+  hint?: string;
 }
 
 // ── Projects ──

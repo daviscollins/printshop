@@ -1,7 +1,9 @@
+import threading
 import time
 
 import support
 from printshop.maintenance import DAY, GREASE_Z, HOUR, Maintenance, health_codes, live_readings
+from printshop.print_log import PrintLog
 
 
 def iso(when):
@@ -12,6 +14,7 @@ class MaintenanceTest(support.TestInFolder):
     def setUp(self):
         super().setUp()
         self.care = Maintenance(self.folder)
+        self.model = "P2S"
         self.now = time.time()
 
     def history(self, count, hours):
@@ -35,7 +38,7 @@ class MaintenanceTest(support.TestInFolder):
         return len(pages)
 
     def view(self, log=(), codes=(), parts=()):
-        view = self.care.view(list(log), "", list(codes), list(parts))
+        view = self.care.view(list(log), "", list(codes), list(parts), self.model)
         return view, {task["id"]: task for task in view["tasks"]}
 
     def test_history_is_only_read_as_far_as_it_is_new(self):
@@ -56,6 +59,15 @@ class MaintenanceTest(support.TestInFolder):
         ]
         view, tasks = self.view(log)
         self.assertEqual((view["hours"], view["prints"], view["kg"]), (2, 1, 0.04))
+
+    def test_no_printer_picked_means_no_printers_jobs(self):
+        self.model = ""
+        self.assertEqual(self.view()[0]["tasks"], [])
+
+    def test_a_print_is_logged_with_its_model(self):
+        log = PrintLog(self.folder, threading.RLock(), lambda: None)
+        log.track({"subtask_name": "ears", "gcode_state": "RUNNING", "subtask_id": "1", "model": "P2S"}, {})
+        self.assertEqual(log.prints[0]["model"], "P2S")
 
     def test_marking_and_taking_it_back(self):
         self.care.mark({"task": "plate", "date": "2026-01-05"})

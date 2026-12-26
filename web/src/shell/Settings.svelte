@@ -5,6 +5,7 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
+  import { openSetup } from "../setup/open";
   import { load, shop } from "../store.svelte";
   import type { Settings } from "../types";
 
@@ -101,6 +102,14 @@
       />
     </label>
   {/if}
+  <div class="swt">
+    <span>
+      <b>Printer and Bambu account</b><small>Change the printer, its access code or your Bambu sign-in.</small>
+    </span>
+    <button type="button" class="btn" onclick={openSetup}>
+      {shop.data?.model ? "Set up again" : "Set up"}
+    </button>
+  </div>
   <ErrorLine {saver} />
   <div class="acts"><span class="sp"></span><button class="btn quiet" onclick={dialog.close}>Close</button></div>
 </div>

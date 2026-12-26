@@ -1,0 +1,191 @@
+"""
+The printer and Bambu account, as set up from the page. web/src/setup/ is the wizard that calls this.
+
+The default printer is in data/printer.json: its model, and once connected its IP address, serial number, access code
+and certificate fingerprint. Secrets come in here and never go back out.
+"""
+
+import ipaddress
+import re
+import threading
+import time
+
+from . import bambu, models
+from .common import load_json, number, read_json, today, write_json
+from .mqtt import PrinterConnection, Refused
+from .printer import explain
+
+CONNECTION = ("ip", "serial", "code", "pin")
+HOME_NETWORKS = [ipaddress.ip_network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]  # as rules.sh
+FIRST_REPORT_WITHIN = 10  # seconds
+EMAIL_CODE_EVERY = 60
+
+
+def try_printer(ip, serial, code, pin=None):
+    """Waits for a first status. Returns the printer's certificate fingerprint. `pin` is the one it has to match."""
+    connection = PrinterConnection(ip, serial, code, pin)
+    try:
+        end = time.time() + FIRST_REPORT_WITHIN
+        while time.time() < end:
+            report = connection.next_report()
+            if report and report.get("print"):
+                return connection.fingerprint
+    finally:
+        connection.close()
+    raise Refused("The printer accepted the code but sent nothing back. Check the serial number.")
+
+
+def is_at_home(ip):
+    try:
+        address = ipaddress.IPv4Address(ip)
+    except ValueError:
+        return False
+    return any(address in net for net in HOME_NETWORKS)
+
+
+def why_not(error, ip):
+    """What to check after a try that didn't work."""
+    if isinstance(error, Refused):
+        return str(error)
+    if isinstance(error, TimeoutError):
+        return "No status arrived. Check the IP address and serial number, and that the printer is on."
+    return explain(error, ip)
+
+
+class Setup:
+    def __init__(self, folder, attempt=try_printer):
+        self.folder, self.attempt = folder, attempt
+        self.file, self.account_file = folder / "printer.json", folder / "bambu.json"
+        self.lock = threading.RLock()
+        self.code_sent = 0
+        self.sync_soon = lambda: None  # set once the account is being followed
+
+    def saved(self):
+        try:
+            saved = read_json(self.file)
+        except ValueError:  # edited by hand
+            saved = None
+        return saved if isinstance(saved, dict) else {}
+
+    def model(self):
+        """The model of the default printer, or "" if none was picked."""
+        saved = self.saved()
+        if saved.get("model") in models.MODELS:
+            return saved["model"]
+        return (models.model_of_serial(saved.get("serial")) or models.FIRST) if saved.get("ip") else ""
+
+    def migrate(self):
+        """
+        Gives an installation from before there were models its model. It has to run before anything writes to the
+        data folder, or a new install would look like an old one.
+        """
+        saved = self.saved()
+        if saved.get("model"):
+            return
+        if saved.get("ip"):
+            model = models.model_of_serial(saved.get("serial")) or models.FIRST
+        elif not self.file.exists() and self.was_in_use():
+            model = models.FIRST
+        else:
+            return
+        write_json(self.file, saved | {"model": model}, 0o600)
+
+    def was_in_use(self):
+        if (self.folder / "care.json").exists():
+            return True
+        try:
+            library = read_json(self.folder / "library.json")
+        except ValueError:
+            return True  # damaged, but something was there
+        return isinstance(library, dict) and bool(library.get("spools") or library.get("parts"))
+
+    def view(self):
+        saved = self.saved()
+        connection = None
+        if saved.get("ip"):
+            connection = {"ip": saved["ip"], "serial": saved.get("serial", ""), "has_code": bool(saved.get("code"))}
+        return {"model": self.model(), "connection": connection, "signed_in": self.account_file.exists()}
+
+    # ── the printer ──
+
+    def set_printer(self, body):
+        """Saves the model, and the connection if it works. See contracts/http-api.md in specs/001-p1s-support."""
+        model = body.get("model")
+        if not models.is_offered(model):
+            raise ValueError("Pick your printer")
+        ip, serial, code = (str(body.get(field) or "").strip() for field in ("ip", "serial", "code"))
+        serial = serial.upper()
+        if not (ip or serial or code):
+            self.save(model)
+            return {"saved": True, "connected": False}
+        if not re.fullmatch(r"[0-9A-Z]{8,24}", serial):
+            raise ValueError("Check the serial number: it's letters and digits, on the printer's label")
+        detected = models.model_of_serial(serial)
+        if detected is None or (detected and not models.is_offered(detected)):
+            names = " and ".join(name for name, m in models.MODELS.items() if m.offered)
+            raise ValueError(f"That serial number is another printer. printshop supports only the {names} so far.")
+        if detected and detected != model:
+            return {"saved": False, "mismatch": detected}
+        if not is_at_home(ip):
+            raise ValueError("Check the IP address: it should be one on your home network, like 192.168.1.20")
+        pin = None
+        if not code:
+            saved = self.saved()
+            if not saved.get("code") or saved.get("serial") != serial:
+                raise ValueError("Enter the access code")
+            code, pin = saved["code"], saved.get("pin")  # a kept code only goes to the same device
+        try:
+            fingerprint = self.attempt(ip, serial, code, pin)
+        except (Refused, OSError, ValueError) as error:
+            self.save(model)
+            return {"saved": True, "connected": False, "problem": why_not(error, ip)}
+        self.save(model, {"ip": ip, "serial": serial, "code": code, "pin": fingerprint})
+        return {"saved": True, "connected": True}
+
+    def save(self, model, connection=None):
+        """Keeps what else is in the file. A connection that's another model's goes."""
+        with self.lock:
+            saved = load_json(self.file, dict)
+            another = models.model_of_serial(saved.get("serial")) not in (model, "")
+            if connection or another:
+                saved = {key: value for key, value in saved.items() if key not in CONNECTION}
+            write_json(self.file, saved | {"model": model} | (connection or {}), 0o600)
+
+    # ── the Bambu account ──
+
+    def bambu_code(self, body):
+        """Has Bambu email a sign-in code."""
+        email = str(body.get("email") or "").strip()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise ValueError("Enter your Bambu account's email address")
+        with self.lock:
+            if time.time() - self.code_sent < EMAIL_CODE_EVERY:
+                raise ValueError("A code was just sent. Wait a minute before asking for another.")
+            self.code_sent = time.time()
+        try:
+            bambu.call("POST", "/v1/user-service/user/sendemail/code", {"email": email, "type": "codeLogin"})
+        except bambu.CloudError as error:
+            raise ValueError(str(error)) from error
+
+    def bambu_login(self, body):
+        """Signs in with the emailed code. Only the token is kept."""
+        email, code = str(body.get("email") or "").strip(), str(body.get("code") or "").strip()
+        if not email or not code:
+            raise ValueError("Enter the code from the email")
+        try:
+            login = bambu.call("POST", "/v1/user-service/user/login", {"account": email, "code": code})
+        except bambu.CloudError as error:
+            raise ValueError(str(error)) from error
+        token = login.get("accessToken")
+        if not token:
+            if login.get("loginType") == "tfa":
+                raise ValueError("This account uses an authenticator app, which printshop doesn't support yet")
+            raise ValueError("Bambu didn't accept that code")
+        write_json(self.account_file, {"token": token, "saved": today()}, 0o600)
+        self.sync_soon()
+        try:
+            count = len(bambu.fetch_spools(token))
+        except bambu.CloudError:
+            count = None  # signed in all the same; the next sync will try again
+        days = int(number(login.get("expiresIn"), 0) // 86400)
+        return {"spools": count, "days": days or None}

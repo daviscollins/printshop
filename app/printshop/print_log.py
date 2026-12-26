@@ -5,6 +5,7 @@ import re
 import time
 
 from .common import load_json, new_id, write_json
+from .models import FIRST
 from .model_names import simplify
 
 MOST_PRINTS = 500
@@ -39,7 +40,7 @@ class PrintLog:
             if stage in ("RUNNING", "PAUSE", "PREPARE") and not is_same:
                 if running:
                     running |= {"ended": time.time(), "result": "unknown"}
-                self.start(name, job_id, weights)
+                self.start(name, job_id, weights, job.get("model"))
             elif stage in ("FINISH", "FAILED") and is_same:
                 before = running.pop("left", None) or {}
                 used = {i: grams - weights[i] for i, grams in before.items() if i in weights}
@@ -52,12 +53,13 @@ class PrintLog:
                 return
             self.write()
 
-    def start(self, name, job_id, weights):
+    def start(self, name, job_id, weights, model):
         self.prints.append(
             {
                 "id": new_id(),
                 "name": name,
                 "job": job_id,
+                "model": model or FIRST,
                 "started": time.time(),
                 "ended": None,
                 "result": "",

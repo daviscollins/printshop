@@ -3,18 +3,21 @@
 import { isHex } from "../lib/color";
 import type {
   CatalogColor,
+  ModelId,
   Part,
   PrintRun,
   Project,
   ProjectFile,
   ProjectList,
   Settings,
+  SetupView,
   Spool,
   State,
   Version,
 } from "../types";
 import assets from "./assets.json";
 import * as data from "./data";
+import { connectPrinter, HINT } from "./setup";
 
 type Body = Record<string, any>;
 
@@ -30,6 +33,9 @@ let loose: ProjectFile[];
 let low = 150;
 let settings: Settings = { cost: true, kg_price: 22.99 };
 let rev = 1;
+let model: ModelId | "" = "P2S";
+let connection: SetupView["connection"] = { ip: "192.168.1.20", serial: "22E8AJ000000000", has_code: true };
+let signedIn = true;
 const slots = { ...data.SLOTS };
 const opened = data.now();
 
@@ -178,6 +184,7 @@ function state(): State {
     settings,
     site: "",
     local_https: false,
+    model,
     spools: shown,
     parts,
     printer: {
@@ -432,6 +439,20 @@ const actions: Record<string, (body: Body) => object | void> = {
   // The demo's pictures are ready-made, so there's nothing to keep
   "/api/project/small": () => {},
   "/api/project/preview": () => {},
+  // Setup is played out here: nothing typed leaves the page
+  "/api/setup/printer": body => {
+    const { saved, ...reply } = connectPrinter(body);
+    if (saved) {
+      model = saved.model;
+      connection = saved.connection ?? connection;
+    }
+    return reply;
+  },
+  "/api/setup/bambu/code": () => {},
+  "/api/setup/bambu/login": () => {
+    signedIn = true;
+    return { spools: spools.length, days: 90 };
+  },
 };
 
 /** A fetch that answers /api/ itself and passes everything else on to `load`. */
@@ -446,6 +467,7 @@ export function demoFetch(load: typeof fetch): typeof fetch {
     try {
       if ((init?.method ?? "GET") === "GET") {
         if (url.pathname === "/api/state") return reply(state());
+        if (url.pathname === "/api/setup") return reply({ model, connection, signed_in: signedIn, hint: HINT });
         if (url.pathname === "/api/catalog") return reply(catalog);
         if (url.pathname === "/api/projects") {
           return reply(url.searchParams.get("rev") === `demo-${rev}` ? { same: true } : projectList());

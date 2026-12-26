@@ -10,16 +10,18 @@ BOOKKEEPING = ("rfid", "seen", "bambu", "mount", "cloud_id")  # for syncing, not
 class Shop:
     """Everything the page can ask for or change."""
 
-    def __init__(self, library, accessories, order_import, printer, account, projects, care, auth, settings):
+    def __init__(self, library, accessories, order_import, printer, account, projects, care, auth, settings, setup):
         self.library, self.accessories, self.order_import = library, accessories, order_import
         self.printer, self.account, self.care = printer, account, care
         self.projects, self.auth, self.settings = projects, auth, settings
+        self.setup = setup
 
     def state(self):
         with self.library.lock:
             data = copy.deepcopy(self.library.data)
             rev = self.library.rev
         parts = data.get("parts") or []
+        model = self.setup.model()
         printer = self.printer.view()
         loaded = fill_slots(printer, data)
         return {
@@ -28,9 +30,10 @@ class Shop:
             "settings": self.settings.view(),
             "spools": [view_spool(s, loaded.get(s["id"], "")) for s in data["spools"]],
             "parts": parts,
+            "model": model,
             "printer": printer,
             "cloud": self.account.view(),
-            "care": self.printer.care_view(parts),
+            "care": self.printer.care_view(parts, model),
             "site": PUBLIC_HOST,
             "local_https": LOCAL_HTTPS,
         }

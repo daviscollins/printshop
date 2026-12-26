@@ -21,22 +21,22 @@ with it.
 
 ## Phase 1: Setup
 
-- [ ] T001 Run the Python tests, `npm run check` and `npm test` in `web/` to record a passing start; fix nothing unrelated
+- [X] T001 Run the Python tests, `npm run check` and `npm test` in `web/` to record a passing start; fix nothing unrelated
 - [ ] T002 Give the owner the **Confirm** rows of `specs/001-p1s-support/research.md` to check on Bambu's pages (upkeep, box contents, screen menus, serial, hotends, appearance); record the answers there. Needed by T035, T042, T052, T053 and T054, and by nothing before them
 
 ## Phase 2: Foundational (blocks every story)
 
 **Goal**: the installation knows its model, and an existing P2S one notices nothing.
 
-- [ ] T003 [P] Write `tests/test_models.py`: serial prefix to model, unsupported, unknown and not-yet-offered prefixes, and that `app/printshop/models.py` and `web/src/lib/models.ts` hold the same ids
-- [ ] T004 Create `app/printshop/models.py` as in `contracts/printer-models.md`: ids, serial prefixes, known unsupported prefixes, whether the model is offered yet (P1S: no), readings, seconds between full-report requests (upkeep and box contents arrive in T034 and T052)
-- [ ] T005 [P] Create `web/src/lib/models.ts` with each model's id, name and whether it is offered, and a lookup that returns nothing for no model; add `model` to `State` in `web/src/types.ts`
-- [ ] T006 [P] Write migration tests in `tests/test_setup.py` for every case under "Migration" in `data-model.md`, including that a new install gets no file and unknown fields are kept
-- [ ] T007 Create `app/printshop/setup_wizard.py` with reading, saving and migrating `printer.json` (`data-model.md` `printer.json.model`, `printer.json.ip/serial/code/pin`, mode 0600); run the migration in `app/server.py` before `Library` is created
-- [ ] T008 Make `app/printshop/printer.py` treat a file with a model and no connection as off, and add `model` to `app/printshop/state.py` (also for guests, with no connection detail); extend `tests/test_printer.py` and `tests/test_web.py`
-- [ ] T009 [P] Record the model on each new print in `app/printshop/print_log.py` (`data-model.md` `prints.model`), with a test in `tests/test_maintenance.py`
-- [ ] T010 [P] Keep the chosen model in the demo's memory, P2S to begin with, and send it as `model` from `web/src/demo/server.ts`
-- [ ] T011 Describe the model in `printer.json`, the migration and `prints.model` in `PRINTSHOP.md`
+- [X] T003 [P] Write `tests/test_models.py`: serial prefix to model, unsupported, unknown and not-yet-offered prefixes, and that `app/printshop/models.py` and `web/src/lib/models.ts` hold the same ids
+- [X] T004 Create `app/printshop/models.py` as in `contracts/printer-models.md`: ids, serial prefixes, known unsupported prefixes, whether the model is offered yet (P1S: no), readings, seconds between full-report requests (upkeep and box contents arrive in T034 and T052)
+- [X] T005 [P] Create `web/src/lib/models.ts` with each model's id, name and whether it is offered, and a lookup that returns nothing for no model; add `model` to `State` in `web/src/types.ts`
+- [X] T006 [P] Write migration tests in `tests/test_setup.py` for every case under "Migration" in `data-model.md`, including that a new install gets no file and unknown fields are kept
+- [X] T007 Create `app/printshop/setup_wizard.py` with reading, saving and migrating `printer.json` (`data-model.md` `printer.json.model`, `printer.json.ip/serial/code/pin`, mode 0600); run the migration in `app/server.py` before `Library` is created
+- [X] T008 Make `app/printshop/printer.py` treat a file with a model and no connection as off, and add `model` to `app/printshop/state.py` (also for guests, with no connection detail); extend `tests/test_printer.py` and `tests/test_web.py`
+- [X] T009 [P] Record the model on each new print in `app/printshop/print_log.py` (`data-model.md` `prints.model`), with a test in `tests/test_maintenance.py`
+- [X] T010 [P] Keep the chosen model in the demo's memory, P2S to begin with, and send it as `model` from `web/src/demo/server.ts`
+- [X] T011 Describe the model in `printer.json`, the migration and `prints.model` in `PRINTSHOP.md`
 - [ ] T012 Have the owner check that `./preview.sh reset` shows the same spools, equipment and upkeep as today; land on `dev` once approved
 
 **Checkpoint**: tests pass and nothing looks different.
@@ -47,18 +47,18 @@ with it.
 
 **Independent Test**: `./preview.sh fresh`, then finish the wizard for a P2S.
 
-- [ ] T013 [US1] Write tests in `tests/test_setup.py` for every row of `contracts/http-api.md`: owner only, private addresses only, serial mismatch and unsupported serial save nothing wrong, a model not yet offered is refused, a failed try keeps the model but no new connection, a kept code goes only to the matching certificate, no reply or log holds a secret
-- [ ] T014 [US1] Add to `app/printshop/setup_wizard.py` the validation and connection try from `app/printshop/connect.py` and the rules of `POST /api/setup/printer`, including dropping a connection whose serial belongs to another model
-- [ ] T015 [US1] Add Bambu email-code and sign-in steps to `app/printshop/setup_wizard.py` (at most one email a minute; save `data-model.md` `bambu.json.token` and `bambu.json.saved`, never the address or code; Bambu errors become messages)
-- [ ] T016 [US1] Add `GET /api/setup` and the three POST routes to `app/printshop/web.py`, refusing guests
-- [ ] T017 [US1] Create `web/src/setup/Wizard.svelte`: the offered models, then that model's connection help and fields, then the Bambu step; every step skippable; starts from current choices; an empty code keeps the saved one; on a mismatch, say what was found and offer to switch when that model is offered
-- [ ] T018 [US1] Put the P2S connection help (where to find IP, serial and access code, and that OrbStack needs Local Network access) in `web/src/lib/models.ts`
-- [ ] T019 [US1] Open the wizard from `web/src/App.svelte` while no model is set (never for guests), and add "Set up printer again" to `web/src/shell/Settings.svelte`
-- [ ] T020 [US1] Replace the "run connect.sh" card in `web/src/printer/PrinterPanel.svelte` with one that opens the wizard
-- [ ] T021 [US1] While no model is set, show no model's content and offer the wizard instead: upkeep (`app/printshop/maintenance.py`, `web/src/equipment/Maintenance.svelte`), the desk label (`web/src/equipment/Setup.svelte`), the starter kit (`web/src/equipment/Equipment.svelte`, `app/printshop/accessories.py`) and the hardware list (`web/src/equipment/AddPart.svelte`), with tests in `tests/test_maintenance.py` and `tests/test_library.py`
-- [ ] T022 [US1] Answer the setup routes in `web/src/demo/server.ts` without sending anything, saving the picked model, with the made-up values for wrong code, printer off and mismatch (FR-024) and their hint shown in the wizard only in the demo
-- [ ] T023 [US1] Remove `connect.sh`, `app/printshop/connect.py` and the `connect` command in `app/server.py`; drop the connect step from `setup.sh`; reword messages that name `connect.sh` in `app/printshop/bambu.py`, `app/printshop/mqtt.py` and `app/printshop/printer.py`
-- [ ] T024 [US1] Replace `connect.sh` with the wizard in `PRINTSHOP.md` and `README.md`
+- [X] T013 [US1] Write tests in `tests/test_setup.py` for every row of `contracts/http-api.md`: owner only, private addresses only, serial mismatch and unsupported serial save nothing wrong, a model not yet offered is refused, a failed try keeps the model but no new connection, a kept code goes only to the matching certificate, no reply or log holds a secret
+- [X] T014 [US1] Add to `app/printshop/setup_wizard.py` the validation and connection try from `app/printshop/connect.py` and the rules of `POST /api/setup/printer`, including dropping a connection whose serial belongs to another model
+- [X] T015 [US1] Add Bambu email-code and sign-in steps to `app/printshop/setup_wizard.py` (at most one email a minute; save `data-model.md` `bambu.json.token` and `bambu.json.saved`, never the address or code; Bambu errors become messages)
+- [X] T016 [US1] Add `GET /api/setup` and the three POST routes to `app/printshop/web.py`, refusing guests
+- [X] T017 [US1] Create `web/src/setup/Wizard.svelte`: the offered models, then that model's connection help and fields, then the Bambu step; every step skippable; starts from current choices; an empty code keeps the saved one; on a mismatch, say what was found and offer to switch when that model is offered
+- [X] T018 [US1] Put the P2S connection help (where to find IP, serial and access code, and that OrbStack needs Local Network access) in `web/src/lib/models.ts`
+- [X] T019 [US1] Open the wizard from `web/src/App.svelte` while no model is set (never for guests), and add "Set up printer again" to `web/src/shell/Settings.svelte`
+- [X] T020 [US1] Replace the "run connect.sh" card in `web/src/printer/PrinterPanel.svelte` with one that opens the wizard
+- [X] T021 [US1] While no model is set, show no model's content and offer the wizard instead: upkeep (`app/printshop/maintenance.py`, `web/src/equipment/Maintenance.svelte`), the desk label (`web/src/equipment/Setup.svelte`), the starter kit (`web/src/equipment/Equipment.svelte`, `app/printshop/accessories.py`) and the hardware list (`web/src/equipment/AddPart.svelte`), with tests in `tests/test_maintenance.py` and `tests/test_library.py`
+- [X] T022 [US1] Answer the setup routes in `web/src/demo/server.ts` without sending anything, saving the picked model, with the made-up values for wrong code, printer off and mismatch (FR-024) and their hint shown in the wizard only in the demo
+- [X] T023 [US1] Remove `connect.sh`, `app/printshop/connect.py` and the `connect` command in `app/server.py`; drop the connect step from `setup.sh`; reword messages that name `connect.sh` in `app/printshop/bambu.py`, `app/printshop/mqtt.py` and `app/printshop/printer.py`
+- [X] T024 [US1] Replace `connect.sh` with the wizard in `PRINTSHOP.md` and `README.md`
 - [ ] T025 [US1] Show the owner the wizard before and after in the chat and the dev site; make their changes; land on `dev` once approved
 
 **Checkpoint**: a new install is set up entirely in the app. This is the MVP.

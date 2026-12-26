@@ -4,7 +4,7 @@ import ssl
 import threading
 import time
 
-from . import maintenance, spool_sync
+from . import maintenance, models, spool_sync
 from .catalog import find_color, hex_colors
 from .common import log, number, read_json, write_json
 from .mqtt import PrinterConnection, Refused
@@ -127,7 +127,7 @@ class Printer(threading.Thread):
         self.projects, self.care = projects, care
         self.lock = threading.Lock()  # for `state`
         self.state = {}
-        self.serial = ""
+        self.serial = self.model = ""
         self.status, self.error, self.last_report = "off", "", 0
 
     # ── staying connected ──
@@ -138,7 +138,7 @@ class Printer(threading.Thread):
                 settings = read_json(self.settings_file)
             except ValueError:
                 settings = None
-            if not settings:
+            if not settings or not settings.get("ip"):  # none yet, or only the model was picked
                 self.status = "off"
                 time.sleep(3)
                 continue
@@ -146,7 +146,7 @@ class Printer(threading.Thread):
             self.wait_for_change(changed, self.follow(settings))
 
     def changed_at(self):
-        """When connect.sh last wrote the settings, or None if they're gone."""
+        """When setup last wrote the settings, or None if they're gone."""
         try:
             return self.settings_file.stat().st_mtime
         except FileNotFoundError:
@@ -178,6 +178,7 @@ class Printer(threading.Thread):
 
     def listen(self, settings):
         self.serial = str(settings["serial"])
+        self.model = settings.get("model") or models.model_of_serial(self.serial) or models.FIRST
         changed = self.changed_at()
         connection = PrinterConnection(settings["ip"], settings["serial"], settings["code"], settings.get("pin"))
         try:
@@ -222,6 +223,7 @@ class Printer(threading.Thread):
             self.accessories.connected(self.models())
         with self.lock:
             job = {k: self.state.get(k) for k in ("gcode_state", "subtask_name", "subtask_id", "task_id")}
+            job["model"] = self.model
         self.projects.prints.track(job, self.weights(trays))
 
     def models(self):
@@ -274,10 +276,10 @@ class Printer(threading.Thread):
                 "live": maintenance.live_readings(state) if self.status == "online" else {},
             }
 
-    def care_view(self, parts):
+    def care_view(self, parts, model):
         with self.lock:
             codes = maintenance.health_codes(self.state) if self.status == "online" else []
-        return self.care.view(self.projects.prints.copy(), self.serial, codes, parts)
+        return self.care.view(self.projects.prints.copy(), self.serial, codes, parts, model)
 
 
 def view_unit(unit_id, unit, trays):

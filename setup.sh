@@ -96,7 +96,6 @@ PL
   launchctl print "gui/$(id -u)/$L" >/dev/null 2>&1 && echo "   on" || echo "   couldn't start it; the page still works on this Mac"
 fi
 
-if [ ! -f data/printer.json ] && [ ! -f data/bambu.json ] && [ -t 0 ]; then ./connect.sh || true; fi
 if [ "$ON" = 1 ]; then
   echo "5. 3D Prints folder"
   docker compose exec -T printshop python -c "import os; print('   connected,', sum(1 for e in os.scandir('/prints') if e.is_dir() and e.name[0] != '.'), 'projects')" 2>/dev/null \

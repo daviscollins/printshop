@@ -18,6 +18,7 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 - `compose.yaml`: OrbStack project `printshop`, two containers: `printshop` and `printshop-net`, which holds its network and firewall. Port 127.0.0.1:8098.
 - `net/rules.sh`: the firewall. printshop can answer visitors, reach the internet (Bambu's cloud) and reach port 8883 at home (the printer). The rest of the Mac, other containers and the home network are blocked, so a break-in stays inside. If the rules can't be set, printshop doesn't start. Anything new it should talk to at home needs a line there.
 - `app/server.py` starts the server; the rest is in `app/printshop/`. `app/` is mounted read-only. The main modules:
+  - `setup_wizard.py` saves the printer and Bambu sign-in from the page, and `models.py` holds what differs between printer models (`web/src/lib/models.ts` has what only the page shows).
   - `web.py` answers requests and decides who may do what; `state.py` puts together what the page shows; `auth.py` has the passkeys and guest links.
   - `library.py` keeps the spools and `accessories.py` the parts. `spool_sync.py` matches them with what `printer.py` (over `mqtt.py`) and `bambu.py` (the cloud) report. `maintenance.py` has the upkeep and `ideas.py` the MakerWorld ideas.
   - `orders.py` reads Bambu orders from screenshots (tesseract), .eml, PDF or text, with `order_text.py`, `order_lines.py` (filament) and `order_parts.py` (everything else). It matches the 5-digit color code to `sku` in the catalog.
@@ -26,18 +27,25 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 - `app/static/`: the sign-in page and the icons. `passkey.sh` makes a one-time link to add a passkey; `passkey.sh reset` removes all.
 - `web/`: the page, in Svelte 5 and TypeScript. `npm run build` there writes `app/dist/`, which the server serves. In `web/src/`:
   - `App.svelte` puts the page together and `store.svelte.ts` holds what the server sent; `types.ts` describes it.
-  - One folder for each part of the page: `desk/` (lamp, mat, tools, cats), `printer/` (the panel on the desk), `filament/`, `equipment/`, `projects/`, `orders/` (importing), `guests/`, `shell/` (header, tabs, footer, folding phones).
+  - One folder for each part of the page: `desk/` (lamp, mat, tools, cats), `printer/` (the panel on the desk), `filament/`, `equipment/`, `projects/`, `orders/` (importing), `setup/` (the setup wizard), `guests/`, `shell/` (header, tabs, footer, folding phones).
   - `viewer/` is the 3D view and `lib/` is what they all share. `styles/` loads in the order `index.css` lists.
 - `data/saves/`: a copy of every save of every model file (15 per file, 2 GB in all), listed in `data/saves.json`. Only copies that are taken off that list are ever deleted.
 - `data/*.unreadable-*.json`: a data file that couldn't be read (`load_json` in `common.py`). It's set aside and a new one started, so put right what's wrong in it and rename it back while printshop is stopped. `library.json` is the exception: printshop won't start with a damaged one.
 - `docker/Dockerfile`: Python plus the two tools that read screenshots and PDFs.
 - `data/library.json`: every spool. **Read this first when planning a print.** Daily copies in `data/backups/` (30 kept).
 - `data/printer.json`, `data/bambu.json`, `data/auth.json`: printer access code, Bambu login token, sign-ins. Secrets: don't open, print or copy them.
-- `connect.sh`: connect or reconnect the printer and Bambu account.
 - `bonjour.sh` + LaunchAgent `local.printshop-bonjour`: announces printshop.local to the network.
 - Caddy: `http://printshop.local` and `PUBLIC_HOST` blocks in `/opt/homebrew/etc/Caddyfile`, added by `setup.sh`. The first allows private IPs only.
 - `LOCAL_HTTPS=1` in `.env`: https://printshop.local, for the 3D view without a public address. Off when empty, and when `PUBLIC_HOST` is set. `https.sh` makes a certificate authority limited to printshop.local and the site's certificate, in `https/` (secret, and not visible to the container). `bonjour.sh` runs it once a day, and it renews the certificate when 60 days are left. Each device trusts the authority once, at http://printshop.local/https. If `https/ca.key` is lost, they all have to do it again. Turning it off leaves its block in the Caddyfile.
 - `DEMO_URL` in `.env`: a demo to link to under the sign-in button. Off when empty. `setup.sh` keeps it.
+
+## Setting up the printer
+
+A wizard on the page (`web/src/setup/`) picks the model, connects it and optionally signs in to Bambu. It's offered while no model is picked, and again from Settings, "Printer and Bambu account". The install scripts ask nothing about either.
+
+`data/printer.json` holds `model` and, once connected, `ip`, `serial`, `code` and `pin`. A model can be saved without a connection. The wizard tries a connection before saving it, only on a private address, and never sends the code back; an empty code keeps the saved one for the same printer. The model is told from the start of the serial number, so nothing extra is sent to the printer. At start, an installation from before there were models gets `model` P2S (`migrate` in `setup_wizard.py`). While no model is picked, nothing of any model's is shown: no upkeep, starter kit or hardware list. New prints in `data/prints.json` record their `model`.
+
+Only the P2S is offered so far (`offered` in `models.py` and `models.ts`).
 
 ## Spool fields in library.json
 `line` is the material as Bambu names it (PETG Basic), `left`/`total`/`tare` are grams (`tare` is the empty spool),

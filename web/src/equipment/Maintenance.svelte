@@ -2,11 +2,13 @@
   // The hour meter and the maintenance clipboard
   import { dialog } from "../lib/dialog.svelte";
   import { day, plural } from "../lib/format";
-  import type { Care, CareTask, Printer } from "../types";
+  import { GUEST } from "../lib/browser";
+  import { openSetup } from "../setup/open";
+  import type { Care, CareTask, Printer, State } from "../types";
   import { byUrgency, careStats, dueOf, lateOf, odometer, readings } from "./care";
   import CareCard from "./CareCard.svelte";
 
-  let { care, printer }: { care: Care; printer: Printer } = $props();
+  let { care, printer, model }: { care: Care; printer: Printer; model: State["model"] } = $props();
 </script>
 
 {#snippet list(tasks: CareTask[])}
@@ -47,9 +49,14 @@
     {#if care.codes.length}<p class="hms">
         The printer has {plural(care.codes.length, "notice")}. Check its screen.
       </p>{/if}
-    <h4>Bambu's schedule</h4>
-    {@render list(care.tasks.filter(t => t.must))}
-    <h4>Suggested</h4>
-    {@render list(care.tasks.filter(t => !t.must))}
+    {#if model}
+      <h4>Bambu's schedule</h4>
+      {@render list(care.tasks.filter(t => t.must))}
+      <h4>Suggested</h4>
+      {@render list(care.tasks.filter(t => !t.must))}
+    {:else}
+      <p>Upkeep depends on the printer.</p>
+      {#if !GUEST}<button class="btn" onclick={openSetup}>Set up printer</button>{/if}
+    {/if}
   </div>
 </div>

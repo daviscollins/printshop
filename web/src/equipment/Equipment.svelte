@@ -3,6 +3,7 @@
   import { post } from "../lib/api";
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
+  import { openSetup } from "../setup/open";
   import { attempt, load } from "../store.svelte";
   import type { State } from "../types";
   import PartArt from "./PartArt.svelte";
@@ -66,10 +67,18 @@
   {:else}
     <div class="pg0">
       <p>
-        Nothing on the board yet. Import an order, add something yourself, or start with what came in the P2S Combo box.
+        {data.model
+          ? `Nothing on the board yet. Import an order, add something yourself, or start with what came in the ${data.model} Combo box.`
+          : "Nothing on the board yet. Set up your printer, import an order or add something yourself."}
       </p>
       {#if !GUEST}<div>
-          <button class="btn go" onclick={() => change("/api/part/kit", "Added")}>Add what came with the P2S</button>
+          {#if data.model}
+            <button class="btn go" onclick={() => change("/api/part/kit", "Added")}>
+              Add what came with the {data.model}
+            </button>
+          {:else}
+            <button class="btn go" onclick={openSetup}>Set up printer</button>
+          {/if}
         </div>{/if}
     </div>
   {/each}

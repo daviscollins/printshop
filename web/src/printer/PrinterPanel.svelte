@@ -1,7 +1,9 @@
 <script lang="ts">
   // What the printer and its AMS units show at the top of the page
+  import { GUEST } from "../lib/browser";
   import { openPrintingProject } from "../projects/open.svelte";
   import { livePrint, printing } from "../projects/projects";
+  import { openSetup } from "../setup/open";
   import type { Printer, Spool } from "../types";
   import Ams from "./Ams.svelte";
   import Caliper from "./Caliper.svelte";
@@ -22,8 +24,8 @@
 
 {#if printer.status === "off"}
   <div class="note">
-    <b>Connect the printer to see what's in the AMS.</b><br />Run this in Terminal on the server. It can also import
-    your filament library from Bambu.<br /><code>~/printshop/connect.sh</code>
+    <b>Connect the printer to see what's in the AMS.</b>{#if !GUEST}<br />Setup can also import your filament library
+      from Bambu.<br /><button class="btn go" onclick={openSetup}>Set up printer</button>{/if}
   </div>
 {:else}
   {#if !online}

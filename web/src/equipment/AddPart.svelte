@@ -6,6 +6,7 @@
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { Saver } from "../lib/save.svelte";
+  import { openSetup } from "../setup/open";
   import { load, shop } from "../store.svelte";
   import type { Part, PartKind } from "../types";
   import {
@@ -69,6 +70,7 @@
   let heading = $state<HTMLElement>();
   const saver = new Saver();
 
+  const model = $derived(shop.data?.model);
   /** printshop follows one printer, so there's no adding another. */
   const hasPrinter = $derived(!!shop.data?.parts.some(isPrinter));
   const start = $derived(START.find(s => s.kind === kind));
@@ -147,12 +149,18 @@
     <div class="muted num" aria-live="polite">
       {#if shown}
         {[shown.material, already && `Already ${already}`].filter(Boolean).join(" · ")}
-      {:else if !kind}Bambu Lab hardware for your P2S{/if}
+      {:else if !kind}{model ? `Bambu Lab hardware for your ${model}` : "Set up your printer to see what fits it"}{/if}
     </div>
   </div>
 </div>
 
-{#if !kind}
+{#if !model}
+  <div class="acts foot">
+    <button type="button" class="btn quiet" onclick={other}>Another brand or something else</button>
+    <span class="sp"></span>
+    <button type="button" class="btn go" onclick={openSetup}>Set up printer</button>
+  </div>
+{:else if !kind}
   <div class="pick two">
     {#each START as s (s.kind)}{@render tile(s.look, s.name, s.about, () => begin(s.kind))}{/each}
   </div>
@@ -215,7 +223,9 @@
   </div>
 {/if}
 
-{#if picked}
+{#if !model}
+  <!-- nothing of Bambu's to pick from until the printer is known -->
+{:else if picked}
   <form id="ed" onsubmit={save}>
     {#if picked.name === EFFECT_PLATE}
       <fieldset class="full sf">

@@ -196,6 +196,14 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/api/low", '{"low": 1}')[0], 403)
         self.assertEqual(self.post("/api/low", {"low": 1}, {"Origin": "https://evil"}, host=support.PUBLIC)[0], 403)
 
+    def test_setup_is_for_the_owner(self):
+        self.assertEqual(self.post("/api/setup/printer", {"model": "P2S"})[1], {"saved": True, "connected": False})
+        self.assertEqual(self.get_json("/api/state")["model"], "P2S")
+        self.assertEqual(self.get_json("/api/state")["printer"], {"status": "off"})  # picked, not connected
+        self.assertEqual(self.get_json("/api/setup")["model"], "P2S")
+        self.assertEqual(self.as_guest("/api/setup")[0], 403)
+        self.assertEqual(json.loads(self.as_guest("/api/state")[1])["model"], "P2S")
+
     def test_guests_can_look(self):
         self.assertIn(b"data-guest", self.as_guest("/")[1])
         self.assertEqual(self.as_guest(MODEL)[0], 200)

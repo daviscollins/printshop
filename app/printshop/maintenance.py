@@ -246,7 +246,7 @@ class Maintenance:
 
     # ── what the page shows ──
 
-    def view(self, log, serial, codes, parts):
+    def view(self, log, serial, codes, parts, model):
         now = time.time()
         running = next((p["started"] for p in reversed(log) if not p.get("ended")), None)
         if running and now - running >= 30 * DAY:
@@ -256,7 +256,7 @@ class Maintenance:
             done, since = dict(self.data["done"]), self.data["since"]
         tasks = [
             self.view_task(task, (done.get(task["id"]) or {}).get("at") or 0, since, usage, codes, parts)
-            for task in TASKS
+            for task in (TASKS if model else [])  # no printer picked, so no printer's jobs
         ]
         return usage.totals() | {"account": bool(self.history), "tasks": tasks, "codes": codes}
 

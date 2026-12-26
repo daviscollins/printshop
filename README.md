@@ -24,6 +24,8 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 **From the printer**, to show what's loaded and what's printing:
 
+You'll type these into the setup wizard when you first open printshop, not into a terminal.
+
 - [ ] **IP address**, on the LAN Only page in the printer's settings. Reserve it in your router so it doesn't change.
 - [ ] **Access code**, on the same page. Leave LAN Only itself off.
 - [ ] **Serial number**, under Device Information, and on the printer's label.
@@ -37,7 +39,7 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 - [ ] **A folder of projects**, with a folder in it for each one. It's `3D Prints` in iCloud Drive unless you set `PRINTS`, which is remembered.
 - [ ] **A domain name** that points to the computer, with ports 80 and 443 reachable, to open it from anywhere with a passkey, and to invite guests. At home you don't need one.
 
-Then run setup, which asks for the printer and Bambu details:
+Then run setup, and open printshop to connect the printer and your Bambu account:
 
 ```sh
 git clone https://github.com/daviscollins/printshop.git
@@ -53,7 +55,7 @@ LOCAL_HTTPS=1 ./setup.sh
 
 Then open http://printshop.local/https on each device, which shows how to trust printshop's certificate, once. That certificate can only vouch for `printshop.local`, not for any other website, and its key never leaves the computer.
 
-Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. **If yours can be reached from the internet, it has to send the header `X-Printshop-Public: 1`** (and `PUBLIC_HOST` has to be set): printshop asks for a passkey only on requests that carry it or that arrive under that name, and treats all others as you, at home. To change the printer or Bambu details later, run `./connect.sh`. Setup also asks whether to show what the filament for each print cost; that can be changed any time in Settings, at the bottom of the page.
+Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. **If yours can be reached from the internet, it has to send the header `X-Printshop-Public: 1`** (and `PUBLIC_HOST` has to be set): printshop asks for a passkey only on requests that carry it or that arrive under that name, and treats all others as you, at home. To change the printer or Bambu details later, use Settings at the bottom of the page. Setup also asks whether to show what the filament for each print cost; that can be changed any time in Settings, at the bottom of the page.
 
 ## What's modern about it
 

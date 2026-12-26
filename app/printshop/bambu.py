@@ -52,7 +52,7 @@ def explain(error, token):
     """Turns an HTTP error into one that says what to do."""
     reply = error.read(4000).decode("utf-8", "replace")
     if error.code == 401 and token:
-        return LoginExpired("Your Bambu login expired. Run connect.sh to sign in again.")
+        return LoginExpired("Your Bambu login expired. Sign in again under Settings, Set up printer again.")
     if error.code in (403, 429) and "cloudflare" in reply.lower():
         return CloudError("Bambu's servers turned the request away for now. It retries by itself.")
     try:

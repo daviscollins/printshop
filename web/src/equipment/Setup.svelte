@@ -2,6 +2,8 @@
   // The printer and its AMS units, standing on a desk
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
+  import { modelOf } from "../lib/models";
+  import { openSetup } from "../setup/open";
   import type { Part, State } from "../types";
   import AmsArt from "./AmsArt.svelte";
   import { airText, jobText, arrange, wallFrom, type AmsOnDesk } from "./setup";
@@ -65,7 +67,11 @@
   const gone = (p: Part) => p.state === "ordered" || !p.qty;
 
   const edit = (p: Part) => dialog.open(PartEditor, { id: p.id });
-  const addPrinter = () => dialog.open(PartEditor, { fresh: { kind: "gear", name: "Bambu Lab P2S", on: true } });
+  const model = $derived(modelOf(data.model));
+  const addPrinter = () =>
+    model
+      ? dialog.open(PartEditor, { fresh: { kind: "gear", name: `Bambu Lab ${model.name}`, on: true } })
+      : openSetup();
 </script>
 
 {#snippet label(name: string, sub: string, onclick: () => void, disabled = false)}
@@ -93,7 +99,7 @@
             {const main = $derived(setup.main)}
             {@render label(main.name, jobText(job, online), () => edit(main))}
           {:else}
-            {@render label("P2S", jobText(job, online), addPrinter, GUEST)}
+            {@render label(model?.name ?? "Printer", jobText(job, online), addPrinter, GUEST)}
           {/if}
           {#if setup.top}
             {const top = $derived(setup.top)}
@@ -123,6 +129,6 @@
         <div class="tags"></div>
       </div>
     </div>
-    {#if data.care}<Maintenance care={data.care} printer={data.printer} />{/if}
+    {#if data.care}<Maintenance care={data.care} printer={data.printer} model={data.model} />{/if}
   </section>
 {/if}
