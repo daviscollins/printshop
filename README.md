@@ -23,6 +23,22 @@ A filament and print library for a Bambu Lab P2S 3D printer. It's self-hosted, a
 - **Layouts for the iPhone Duo's poses.** Folded like a book, it shows two pages side by side; folded like a laptop, one above the other. This needs Safari's Device Posture and Viewport Segments feature flags turned on.
 - **The browser instead of packages.** View transitions, anchor positioning, popovers, container queries, scroll-driven animations and `Temporal`. Besides Svelte, the page's only package is a `Temporal` polyfill, loaded where it's missing.
 
+### On an iPhone Duo
+
+Added to the Home Screen, it opens as an app and fills the screen.
+
+<p align="center">
+  <a href="docs/screenshots/duo-book.jpg"><img src="docs/screenshots/duo-book.jpg" alt="Folded like a book: the desk on the left page, the shelves on the right" width="49%"></a>
+  <a href="docs/screenshots/duo-open.jpg"><img src="docs/screenshots/duo-open.jpg" alt="Open flat, sideways: the desk above the shelves" width="49%"></a>
+</p>
+<p align="center">
+  <a href="docs/screenshots/duo-laptop.jpg"><img src="docs/screenshots/duo-laptop.jpg" alt="Folded like a laptop: the shelves standing up at the back, the desk lying flat in front" width="32%"></a>
+  <a href="docs/screenshots/duo-open-tall.jpg"><img src="docs/screenshots/duo-open-tall.jpg" alt="Open flat, upright: the desk fills the screen" width="32%"></a>
+  <a href="docs/screenshots/duo-closed.jpg"><img src="docs/screenshots/duo-closed.jpg" alt="Closed: the desk on the outer screen" width="32%"></a>
+</p>
+
+Top: folded like a book, and open. Bottom: folded like a laptop, open upright, and closed.
+
 ## How it's built
 
 | | |
