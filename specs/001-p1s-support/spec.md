@@ -39,6 +39,7 @@ models that we'll add later" "To the extent that it makes sense that is"
   to redo setup.
 - Q: When the owner switches back to an earlier model, do its kept parts go back on the printer?
   → A: Yes, the kept printer and the parts taken off it go back on.
+- Q: What is on a printer of a model never used before? → A: That model's stock plate and hotend.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -183,6 +184,8 @@ and return to the filled demo.
   for the new one.
 - The owner switches back to an earlier model: the kept printer is used again, not added twice,
   and the parts that were taken off it go back on. Parts since removed or used up stay off.
+- The model is picked for the first time, at first setup or later: that model's stock plate and
+  hotend are put on it. An installation that already has parts on that printer gets nothing new.
 - The P1S reports only what changed since its last report: nothing already known is lost.
 - An original AMS says less than an AMS 2 Pro (humidity, for one): what is missing is left out.
 - A project file sliced for a P2S is opened on a P1S installation: it opens and names the
@@ -237,6 +240,9 @@ and return to the filled demo.
   record which model it was taken off, so that switching back restores them.
 - **FR-022**: When the connected printer is evidently another model than the one picked, the
   wizard MUST say so and MUST NOT save the connection under the picked model.
+- **FR-023**: A printer of a model used for the first time MUST get that model's stock plate and
+  hotend, which the owner can edit or remove. The rest of what came in the box MUST still be
+  addable afterwards, without doubling the plate or hotend.
 
 FR-017 to FR-019 apply as far as they make sense: they shape how the P2S and P1S differences are
 handled, and do not call for structure that only an unsupported model would use.
@@ -265,8 +271,8 @@ handled, and do not call for structure that only an unsupported model would use.
 ## Assumptions
 
 - Which parts are on the printer only records where things are, and the printer can't be relied
-  on to detect them. Moving parts off and back on at a model change (FR-021) is kept, at the
-  lowest priority: it comes last and may follow the rest of the feature.
+  on to detect them. Moving parts off and back on at a model change (FR-021) and adding stock
+  parts (FR-023) are kept, at the lowest priority: they come last and may follow the rest of the feature.
 - One printer per installation. Workflows for several wait until there are users who need them,
   and nothing is built for them now.
 - "Setup process" means the steps run on the computer.
