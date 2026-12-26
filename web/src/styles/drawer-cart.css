@@ -77,6 +77,49 @@
   flex: none;
 }
 
+.wheel {
+  transform-origin: 17px 30px;
+}
+
+/* what's left of it when it peels out, see burnout.ts */
+.smoke {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  pointer-events: none;
+}
+
+.smoke i {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 34%, #fff, #eef1f4 28%, #c3cbd4 54%, #98a3b0 68%, #98a3b000 71%);
+  opacity: 0;
+  animation: puff 0.8s cubic-bezier(0.15, 0.7, 0.4, 1) both;
+}
+
+html[data-lamp="off"] .smoke i {
+  background: radial-gradient(circle at 40% 34%, #a3adb9, #8a95a2 28%, #5d6875 54%, #434d59 68%, #434d5900 71%);
+}
+
+@keyframes puff {
+  from {
+    opacity: 0;
+    scale: 0.25;
+  }
+  12%,
+  50% {
+    opacity: 0.92;
+  }
+  to {
+    opacity: 0;
+    translate: var(--dx) var(--dy);
+    scale: 2.1;
+  }
+}
+
 html[data-lamp="off"] .cart::before,
 html[data-lamp="off"] .feet {
   filter: brightness(0.52);

@@ -4,6 +4,7 @@
   import type { Attachment } from "svelte/attachments";
   import { reducedMotion } from "../lib/browser";
   import type { Project } from "../types";
+  import { peelOut, type Puff, skidIn, smokeOf } from "./burnout";
   import Caster from "./Caster.svelte";
   import Drawer from "./Drawer.svelte";
   import { cartPage, ROWS } from "./paging";
@@ -18,6 +19,8 @@
   /** Where the cart that's rolling away starts. Its drawers stay until it's gone. */
   let leaving = $state<number | null>(null);
   let rolling = $state(false);
+  let smoke = $state.raw<{ puffs: Puff[] } | null>(null);
+  let moves: Animation[] = [];
   const page = $derived(cartPage(projects.length, columns, at));
   const shown = $derived(cartPage(projects.length, columns, leaving ?? at));
 
@@ -34,7 +37,7 @@
     if (at && at >= projects.length) at = page.start;
   });
 
-  /** The cart rolls off quickly, and the next one rolls in from the other side and takes its time. */
+  /** The cart burns rubber and is gone, and the next one skids in from the other side. */
   async function turn(by: number, button?: HTMLButtonElement) {
     const before = page.start;
     at = Math.max(0, Math.min(projects.length - 1, page.start + by * page.size));
@@ -44,18 +47,15 @@
     if (button?.disabled) frame.querySelector<HTMLElement>(".pgb:not(:disabled)")?.focus({ preventScroll: true });
     if (leaving != null) return; // already on its way out; the cart that comes in will be the latest one
 
-    const away = innerWidth * by;
     if (!reducedMotion.matches) {
-      const from = getComputedStyle(cart).translate; // it may still be rolling in
-      stopRolling();
       leaving = before;
       rolling = true;
-      const rollOff = cart.animate(
-        { translate: [from, `${-away}px`] },
-        { duration: 300, easing: "cubic-bezier(.55,0,.9,.55)", fill: "forwards" },
-      );
+      smoke = { puffs: smokeOf(cart, frame, by) };
+      const old = moves;
+      moves = peelOut(cart, by); // from where it is, so before the old ones stop
+      for (const move of old) move.cancel();
       cart.style.translate = "";
-      await rollOff.finished.catch(() => {});
+      await moves[0].finished.catch(() => {});
     }
     flushSync(() => (leaving = null));
     if (!cart?.isConnected) return; // a search emptied the wall meanwhile
@@ -63,12 +63,11 @@
     cart.style.translate = "";
     if (cart.getBoundingClientRect().top < 0) cart.scrollIntoView({ block: "start", behavior: "instant" });
     if (reducedMotion.matches) return;
-    cart
-      .animate({ translate: [`${away}px`, "0px"] }, { duration: 1000, easing: "cubic-bezier(.16,.84,.3,1)" })
-      .finished.then(
-        () => (rolling = false),
-        () => {},
-      );
+    moves = skidIn(cart, by);
+    moves[0].finished.then(
+      () => (rolling = false),
+      () => {},
+    );
   }
 
   // A finger can push the cart to the next one. The mouse has the buttons.
@@ -108,7 +107,8 @@
     } else {
       const from = cart.style.translate;
       cart.style.translate = "";
-      cart.animate({ translate: [from, "0px"] }, { duration: 250, easing: "ease-out" }).finished.then(
+      moves = [cart.animate({ translate: [from, "0px"] }, { duration: 250, easing: "ease-out" })];
+      moves[0].finished.then(
         () => (rolling = false),
         () => {},
       );
@@ -122,7 +122,18 @@
     e.preventDefault();
   }
 
-  const stopRolling = () => cart.getAnimations().forEach(a => a.cancel());
+  function stopRolling() {
+    for (const move of moves) move.cancel();
+    moves = [];
+  }
+  /** Takes the smoke away once it has cleared. */
+  const clears: Attachment<HTMLElement> = el => {
+    const mine = smoke;
+    Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)).then(
+      () => smoke === mine && (smoke = null),
+      () => {},
+    );
+  };
 
   // Carts roll past the edge of the page
   $effect(() => {
@@ -160,6 +171,22 @@
       {#each { length: columns + 1 } as _}<Caster />{/each}
     </div>
   </div>
+  {#key smoke}
+    {#if smoke}
+      <div class="smoke" aria-hidden="true" {@attach clears}>
+        {#each smoke.puffs as p}
+          <i
+            style:left="{p.x}px"
+            style:top="{p.y}px"
+            style:--size="{p.size}px"
+            style:--dx="{p.dx}px"
+            style:--dy="{p.dy}px"
+            style:animation-delay="{p.delay}ms"
+          ></i>
+        {/each}
+      </div>
+    {/if}
+  {/key}
   <button
     class="pgb"
     data-pg="-1"
