@@ -51,7 +51,7 @@
   {#if prefs.reduced}
     {@render toggle(
       "No animations",
-      "Nothing slides, fades or twinkles at all.",
+      "Nothing on the page moves or fades at all.",
       prefs.still,
       on => (prefs.motion = on ? "none" : "less"),
       false,
@@ -68,7 +68,7 @@
     on => prefs.show("cats", on),
     prefs.reduced,
   )}
-  {@render toggle("Sparkles", "The twinkling around wishlisted equipment.", prefs.has("sparkles"), on =>
+  {@render toggle("Sparkles", "The sparkles around wishlisted equipment.", prefs.has("sparkles"), on =>
     prefs.show("sparkles", on),
   )}
 
