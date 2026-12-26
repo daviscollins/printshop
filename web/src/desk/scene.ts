@@ -1,7 +1,7 @@
 // The desk: one WebGL picture, redrawn only when the light or the size changes.
 // The mat's printing is drawn as ink, the wood and mat are generated, and both are lit by the lamp.
-import { reducedMotion } from "../lib/browser";
 import { dialog } from "../lib/dialog.svelte";
+import { prefs } from "../lib/prefs.svelte";
 import { GRAIN, LIGHT, VERTEX } from "./desk-shaders";
 import { isNarrow, lamp, lampOver } from "./lamp.svelte";
 import { matOn, printMat, type Rect } from "./mat";
@@ -136,7 +136,7 @@ export class Scene {
     const from = this.#lit;
     const to = on ? 1 : 0;
     if (from === to) return;
-    if (reducedMotion.matches) {
+    if (prefs.still) {
       this.#lit = to;
       return this.redraw();
     }

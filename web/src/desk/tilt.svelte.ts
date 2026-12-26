@@ -1,6 +1,7 @@
 // On a phone, leaning it moves the light's reflections and the shadows a little.
-import { reducedMotion, storage } from "../lib/browser";
+import { storage } from "../lib/browser";
 import { clamp } from "../lib/math";
+import { prefs } from "../lib/prefs.svelte";
 import { toast } from "../lib/toast.svelte";
 
 type Vec2 = [number, number];
@@ -14,7 +15,6 @@ export class Tilt {
   on = $state(false);
   /** The phone is sending how it's held. */
   #sensing = $state(false);
-  #still = $state(reducedMotion.matches);
   #turnedOff = $state(storage.get("tilt") === "off");
 
   #event = matchMedia("(pointer:coarse)").matches
@@ -22,7 +22,7 @@ export class Tilt {
     : undefined;
   #asks = typeof this.#event?.requestPermission === "function";
   /** Whether to show the button. Android can only tell that there's a sensor once it sends something. */
-  available = $derived(!!this.#event && !this.#still && (this.#asks || this.#sensing || this.#turnedOff));
+  available = $derived(!!this.#event && !prefs.reduced && (this.#asks || this.#sensing || this.#turnedOff));
 
   #onlean: (x: number, y: number) => void;
   /** How it's held when it counts as level. */
@@ -40,21 +40,18 @@ export class Tilt {
     const startOver = () => (this.#level = null);
     document.addEventListener("visibilitychange", startOver, { signal });
     screen.orientation?.addEventListener("change", startOver, { signal });
-    reducedMotion.addEventListener(
-      "change",
-      () => {
-        this.#still = reducedMotion.matches;
-        if (this.#still && this.on) this.#stop();
-      },
-      { signal },
-    );
-
-    if (!this.#event || this.#still) return;
-    if (!this.#asks && !this.#turnedOff) this.#start();
+    if (!this.#event) return;
     // Once it's been switched on, the first tap of a later visit picks it up again
     if (this.#asks && storage.get("tilt") === "on") {
-      addEventListener("click", () => this.on || this.#ask(false), { once: true, signal });
+      addEventListener("click", () => this.on || prefs.reduced || this.#ask(false), { once: true, signal });
     }
+  }
+
+  /** Stops when motion is reduced, and picks up again when it isn't, where that takes no tap. */
+  follow() {
+    if (prefs.reduced) {
+      if (this.on) this.#stop();
+    } else if (this.#event && !this.#asks && !this.#turnedOff && !this.on) this.#start();
   }
 
   destroy() {

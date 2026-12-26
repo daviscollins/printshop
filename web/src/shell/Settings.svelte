@@ -1,8 +1,9 @@
 <script lang="ts">
-  // What printshop shows. Every change is saved right away.
+  // How the page looks and moves on this device, then what printshop shows everywhere. Every change is saved right away.
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
+  import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
   import { load, shop } from "../store.svelte";
   import type { Settings } from "../types";
@@ -32,7 +33,46 @@
   <!-- svelte-ignore a11y_autofocus -->
   <h2 id="dt" tabindex="-1" autofocus>Settings</h2>
 </div>
+{#snippet toggle(name: string, about: string, on: boolean, set: (on: boolean) => void, off = false, sub = false)}
+  <label class={["swt", { sub, off }]}>
+    <span><b>{name}</b><small>{about}</small></span>
+    <input type="checkbox" role="switch" checked={on} disabled={off} onchange={e => set(e.currentTarget.checked)} />
+  </label>
+{/snippet}
+
 <div class="imp">
+  <h3 class="swh">On this device</h3>
+  {@render toggle(
+    "Reduce motion",
+    "No cats or rolling carts, and cards don't fly open.",
+    prefs.reduced,
+    on => (prefs.motion = on ? "less" : "full"),
+  )}
+  {#if prefs.reduced}
+    {@render toggle(
+      "No animations",
+      "Nothing slides, fades or twinkles at all.",
+      prefs.still,
+      on => (prefs.motion = on ? "none" : "less"),
+      false,
+      true,
+    )}
+  {/if}
+  {@render toggle("Desk clutter", "The tools left lying on the desk.", prefs.has("clutter"), on =>
+    prefs.show("clutter", on),
+  )}
+  {@render toggle(
+    "Cats",
+    prefs.reduced ? "Off while motion is reduced." : "Ari and Wyatt, who swat at tools and come for treats.",
+    prefs.has("cats") && !prefs.reduced,
+    on => prefs.show("cats", on),
+    prefs.reduced,
+  )}
+  {@render toggle("Sparkles", "The twinkling around wishlisted equipment.", prefs.has("sparkles"), on =>
+    prefs.show("sparkles", on),
+  )}
+
+  <h3 class="swh">On every device</h3>
   <label class="swt">
     <span>
       <b>Running low under (g)</b><small>When a color has less than this left, counting all its spools.</small>

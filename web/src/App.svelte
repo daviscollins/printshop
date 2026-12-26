@@ -3,10 +3,11 @@
   import Desk from "./desk/Desk.svelte";
   import Equipment from "./equipment/Equipment.svelte";
   import Filament from "./filament/Filament.svelte";
-  import { GUEST, reducedMotion, replay } from "./lib/browser";
+  import { GUEST, replay } from "./lib/browser";
   import { dialog } from "./lib/dialog.svelte";
   import DialogHost from "./lib/DialogHost.svelte";
   import { ignoreDrop } from "./lib/drop";
+  import { prefs } from "./lib/prefs.svelte";
   import ToastHost from "./lib/ToastHost.svelte";
   import { titleOf } from "./printer/progress";
   import PrinterPanel from "./printer/PrinterPanel.svelte";
@@ -78,8 +79,14 @@
   let shownTab = shop.tab;
   $effect(() => {
     const panel = panels[shop.tab];
-    if (shop.tab !== shownTab && panel && !reducedMotion.matches) replay(panel, "turn");
+    if (shop.tab !== shownTab && panel && !prefs.still) replay(panel, "turn");
     shownTab = shop.tab;
+  });
+
+  // The stylesheets go by these
+  $effect.pre(() => {
+    document.documentElement.dataset.motion = prefs.motion;
+    document.documentElement.dataset.sparkles = prefs.has("sparkles") ? "on" : "off";
   });
 
   /** What the text fields suggest. */

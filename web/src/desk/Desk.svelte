@@ -1,10 +1,10 @@
 <script lang="ts">
   // The desk at the top of the page: the lamp, the name, the printer, and whatever is lying around
   import { onMount, untrack } from "svelte";
-  import { prefersReducedMotion } from "svelte/motion";
   import type { Snippet } from "svelte";
+  import { prefs } from "../lib/prefs.svelte";
   import { shop } from "../store.svelte";
-  import { Cats } from "./cats.svelte";
+  import { Cats, catsAbout } from "./cats.svelte";
   import { Clutter } from "./clutter.svelte";
   import { lamp } from "./lamp.svelte";
   import LampControls from "./LampControls.svelte";
@@ -37,8 +37,14 @@
 
   $effect(() => scene?.switchLamp(lamp.on));
   $effect(() => {
-    void [lamp.position, clutter?.bits]; // the light moved, or there's something new that needs a shadow
+    void [lamp.position, bits]; // the light moved, or there's something new that needs a shadow
     scene?.redraw();
+  });
+  const bits = $derived(prefs.has("clutter") ? (clutter?.bits ?? []) : []);
+  $effect(() => {
+    const sensor = tilt;
+    void prefs.reduced;
+    untrack(() => sensor?.follow());
   });
 
   // Tools get dealt around what's on the desk, so that has to be there first
@@ -71,8 +77,8 @@
       {/each}
     </defs>
   </svg>
-  <div id="bits" class={{ in: clutter?.bits.length }} aria-hidden="true">
-    {#each clutter?.bits ?? [] as bit (bit)}
+  <div id="bits" class={{ in: bits.length }} aria-hidden="true">
+    {#each bits as bit (bit)}
       {const art = $derived(look(bit.tool, bit.scale))}
       <div
         class="bit"
@@ -118,7 +124,7 @@
 
   <div class="wrap">{@render children()}</div>
 
-  {#if !prefersReducedMotion.current}
+  {#if catsAbout()}
     <button id="treat" aria-label="Drop a cat treat" disabled={cats?.treating} onclick={cats?.treat}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <ellipse cx="12" cy="15.8" rx="4.9" ry="3.9" /><ellipse cx="5.2" cy="11.2" rx="1.9" ry="2.5" /><ellipse

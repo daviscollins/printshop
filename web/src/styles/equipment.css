@@ -269,12 +269,8 @@ html[data-lamp="off"] .pgi .pic3.wish {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .star,
-  .star.flare,
-  .dust {
-    animation: none;
-  }
+html[data-sparkles="off"] .wish :is(.star, .dust) {
+  display: none;
 }
 
 .pgi:is(.gone3, .wish3)::before {
@@ -536,12 +532,6 @@ html[data-lamp="off"] .scn .lb {
   }
   100% {
     translate: 46px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hd {
-    animation: none;
   }
 }
 

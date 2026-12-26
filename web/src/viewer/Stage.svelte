@@ -4,7 +4,7 @@
   import SpoolArt from "../filament/SpoolArt.svelte";
   import { spoolName } from "../filament/spools";
   import { messageOf, thumbUrl } from "../lib/api";
-  import { reducedMotion } from "../lib/browser";
+  import { prefs } from "../lib/prefs.svelte";
   import { grams } from "../lib/format";
   import { isPrinting, versionName } from "../projects/projects";
   import { shop } from "../store.svelte";
@@ -127,7 +127,7 @@
       view.glow = 0;
       view.show(loaded, looks);
       const end = progress?.layer ?? layers;
-      if (isFirst && !reducedMotion.matches) {
+      if (isFirst && !prefs.reduced) {
         goTo(1);
         play(end, 1700);
       } else goTo(end);

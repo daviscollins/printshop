@@ -81,6 +81,8 @@ Project cards draw the .3mf or .stl itself with WebGPU, on the device showing th
 ## Settings
 `data/settings.json` (`settings.py`), changed with the Settings button at the bottom of the page. `setup.sh` asks the first time and writes it. `cost` shows what the filament in each print cost: the grams used from each spool times its `price`, or else times `kg_price`. If a price is missing the cost is left out, and guests never get it. On in the demo. The running-low weight is in the same dialog but is kept in `data/library.json` as `low`.
 
+The same dialog has the choices about looks and movement, which each browser keeps for itself (`web/src/lib/prefs.svelte.ts`). "Reduce motion" (`less`) stops the cats, the rolling carts, cards flying open, the name writing itself, the 3D layers building up and tilt. "No animations" (`none`), offered under it, stops all CSS transitions and animations too. Until it's chosen, the device's own reduce motion setting counts as `none`. Desk clutter, cats and sparkles can each be switched off. Anything new that moves should go by `prefs`, not by the `prefers-reduced-motion` media query.
+
 ## Drawer fronts
 `glass.ts` draws the fronts of the project drawers as thick glass, with a WebGL shader that knows what's behind them: the drawer and the model, placed where `projects.css` and `photos.css` put them. So a change to where the model sits, `.dw`'s `perspective` or its corners has to be made in both. It redraws only while a drawer moves. Without WebGL the fronts are plain.
 
@@ -100,7 +102,7 @@ Side by side only when partly folded like a book, stacked when partly folded lik
 Home Screen icon: `app/static/icon-*.png` and `app/static/app.webmanifest`, served without sign-in.
 
 ## Life on the desk
-In `web/src/desk/`: `Tilt` (phone motion moves the light, off until the button on the lamp is tapped), `Clutter` (tools dealt once per page load, or after 30 minutes away; add one by adding to `TOOLS` in `tools.ts`), and `Cats`, Ari (gray tabby, white mitt) and Wyatt (light orange, fluffy), who take turns (after 12 to 22 s without input, takes something lying at the front or a side). With reduced motion on there's no tilt and no cat.
+In `web/src/desk/`: `Tilt` (phone motion moves the light, off until the button on the lamp is tapped), `Clutter` (tools dealt once per page load, or after 30 minutes away; add one by adding to `TOOLS` in `tools.ts`), and `Cats`, Ari (gray tabby, white mitt) and Wyatt (light orange, fluffy), who take turns (after 12 to 22 s without input, takes something lying at the front or a side). With motion reduced there's no tilt and no cat.
 
 ## Pictures and speed
 A project's main picture is `photo` in its `project.json` (the file's name inside the project). It's taped to the drawer front. The owner's browser makes a small copy of every project picture, kept in `data/photos/` (safe to delete, they get remade).

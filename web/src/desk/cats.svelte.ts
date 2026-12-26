@@ -1,6 +1,6 @@
 // The cats. If nobody touches anything for a while, a paw may knock a tool off the desk. A treat brings both.
-import { reducedMotion } from "../lib/browser";
 import { about, between, clamp, coin } from "../lib/math";
+import { prefs } from "../lib/prefs.svelte";
 import type { Clutter } from "./clutter.svelte";
 import { furOf, type Cat } from "./fur";
 import { isNarrow } from "./lamp.svelte";
@@ -11,6 +11,9 @@ import { TREAT } from "./tools";
 /** How long to wait for before a cat shows up, in milliseconds. */
 const PATIENCE = { first: [12_000, 22_000], again: [35_000, 80_000], retry: 20_000 } as const;
 const TOUCHES = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"];
+
+/** Whether they're welcome: they're switched on, and big movements are. */
+export const catsAbout = () => prefs.has("cats") && !prefs.reduced;
 
 /** Moves, each at its own time in seconds. */
 class Moves {
@@ -82,7 +85,7 @@ export class Cats {
 
     // Painting the fur takes a moment, so do it while nothing else is going on
     const paint = () => {
-      if (reducedMotion.matches) return;
+      if (!catsAbout()) return;
       furOf("ari");
       furOf("wyatt");
     };
@@ -121,6 +124,7 @@ export class Cats {
 
   /** The tools that can be reached, and are on the screen. */
   #targets() {
+    if (!prefs.has("clutter")) return []; // nothing is out
     const { top, height } = this.#desk.getBoundingClientRect();
     const from = Math.max(0, -top) + 60;
     const to = Math.min(height, innerHeight - top) - 6;
@@ -133,7 +137,7 @@ export class Cats {
 
   /** Reaches up from behind the edge, taps something a few times, then sweeps it off. Says whether there was anything. */
   #swat() {
-    if (this.#clutter.busy || reducedMotion.matches || document.querySelector("dialog[open]")) return false;
+    if (this.#clutter.busy || !catsAbout() || document.querySelector("dialog[open]")) return false;
     const targets = this.#targets();
     if (!targets.length) return false;
     const {
@@ -303,7 +307,7 @@ export class Cats {
 
   /** A treat drops near the front, both cats bat it back and forth, and one of them wins. */
   treat = () => {
-    if (this.#clutter.busy || reducedMotion.matches) return;
+    if (this.#clutter.busy || !catsAbout()) return;
     const { clientWidth: width, clientHeight: height } = this.#desk;
     const narrow = isNarrow(width);
     const scale = narrow ? 0.62 : 0.85;

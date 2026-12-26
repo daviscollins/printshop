@@ -55,6 +55,34 @@ html[data-guest] dialog .pg textarea {
   flex: 1;
 }
 
+/* a heading over a group of switches */
+.swh {
+  margin: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #5a677a40;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+* ~ .swh {
+  margin-top: 8px;
+}
+
+/* one that belongs to the switch above it */
+.swt.sub {
+  padding-left: 18px;
+}
+
+.swt.off,
+dialog .swt.off input {
+  cursor: default;
+}
+
+.swt.off input {
+  opacity: 0.5;
+}
+
 .swt b {
   display: block;
   font-weight: 600;

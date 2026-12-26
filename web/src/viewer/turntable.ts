@@ -1,6 +1,6 @@
 // Turning a model by hand: drag to turn, pinch or Command-scroll to zoom, double-click to go close, or the keyboard.
 import type { Attachment } from "svelte/attachments";
-import { reducedMotion } from "../lib/browser";
+import { prefs } from "../lib/prefs.svelte";
 import { START, type ModelView } from "./view";
 
 const CLOSE_UP = 0.42;
@@ -57,7 +57,7 @@ export const turntable =
       fingers.delete(e.pointerId);
       if (!view || fingers.size) return;
       view.held = false;
-      if (reducedMotion.matches) view.spin = { yaw: 0, pitch: 0 };
+      if (prefs.reduced) view.spin = { yaw: 0, pitch: 0 };
       view.touch();
     };
 

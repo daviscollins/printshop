@@ -1,8 +1,8 @@
 // View transitions: something slides or grows into its new place while the page changes around it.
 import { flushSync } from "svelte";
-import { reducedMotion } from "./browser";
+import { prefs } from "./prefs.svelte";
 
-export const canMorph = () => !reducedMotion.matches && !!document.startViewTransition && !document.hidden;
+export const canMorph = () => !prefs.reduced && !!document.startViewTransition && !document.hidden;
 
 /** Changes the page, and makes `from` turn into whatever `to` finds afterwards. */
 export function morph(from: HTMLElement | null | undefined, to: () => HTMLElement | null, change: () => void) {

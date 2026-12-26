@@ -108,12 +108,8 @@ html[data-lamp="off"] .wm {
   filter: drop-shadow(0 0 7px color-mix(in srgb, var(--glow, #ffd24d) 55%, #0000)) drop-shadow(0 3px 3px #000);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wm.go .ln path,
-  .wm.go .dot,
-  .wm.go .turns {
-    animation: none;
-  }
+html:is([data-motion="less"], [data-motion="none"]) .wm.go :is(.ln path, .dot, .turns) {
+  animation: none;
 }
 
 /* the name gives way on a narrow phone, so the buttons stay on the screen */

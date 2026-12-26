@@ -2,7 +2,8 @@
   // The projects as drawers in a rolling cart, three rows tall. The ones that don't fit wait on the next cart.
   import { flushSync, tick } from "svelte";
   import type { Attachment } from "svelte/attachments";
-  import { reducedMotion } from "../lib/browser";
+  import { replay } from "../lib/browser";
+  import { prefs } from "../lib/prefs.svelte";
   import type { Project } from "../types";
   import { peelOut, type Puff, skidIn, smokeOf } from "./burnout";
   import Caster from "./Caster.svelte";
@@ -48,7 +49,7 @@
     if (button?.disabled) frame.querySelector<HTMLElement>(".pgb:not(:disabled)")?.focus({ preventScroll: true });
     if (leaving != null) return; // already on its way out; the cart that comes in will be the latest one
 
-    if (!reducedMotion.matches) {
+    if (!prefs.reduced) {
       leaving = before;
       rolling = true;
       smoke = { puffs: smokeOf(cart, frame, by) };
@@ -63,7 +64,11 @@
     stopRolling();
     cart.style.translate = "";
     if (cart.getBoundingClientRect().top < 0) cart.scrollIntoView({ block: "start", behavior: "instant" });
-    if (reducedMotion.matches) return;
+    if (prefs.reduced) {
+      rolling = false;
+      if (!prefs.still) replay(cart, "turn"); // the next one only fades in
+      return;
+    }
     moves = skidIn(cart, by);
     moves[0].finished.then(
       () => (rolling = false),
@@ -104,10 +109,10 @@
     if (!moving) return;
     if (e.type === "pointerup" && Math.abs(by) > FAR_ENOUGH) {
       turn(by < 0 ? 1 : -1); // it goes on from where the finger left it
-      if (reducedMotion.matches) rolling = false;
     } else {
       const from = cart.style.translate;
       cart.style.translate = "";
+      if (prefs.still) return void (rolling = false);
       moves = [cart.animate({ translate: [from, "0px"] }, { duration: 250, easing: "ease-out" })];
       moves[0].finished.then(
         () => (rolling = false),

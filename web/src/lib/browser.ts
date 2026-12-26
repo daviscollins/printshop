@@ -3,8 +3,6 @@
 /** Set by the server. A guest only looks; the server refuses their changes whatever this page does. */
 export const GUEST = "guest" in document.documentElement.dataset;
 
-export const reducedMotion = matchMedia("(prefers-reduced-motion:reduce)");
-
 /** Bambu Studio links only work on a Mac. An iPad says it's one, but has a touch screen. */
 export const ON_MAC = /Mac/.test(navigator.platform) && !navigator.maxTouchPoints;
 

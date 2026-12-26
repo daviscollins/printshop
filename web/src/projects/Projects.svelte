@@ -1,7 +1,8 @@
 <script lang="ts">
   // The Projects tab: search, favorites, the drawer cart, and whatever isn't in a project yet
   import { fileUrl } from "../lib/api";
-  import { GUEST, reducedMotion, replay } from "../lib/browser";
+  import { GUEST, replay } from "../lib/browser";
+  import { prefs } from "../lib/prefs.svelte";
   import { dialog } from "../lib/dialog.svelte";
   import { day, listed, plural, searchWords, stem } from "../lib/format";
   import { attempt } from "../store.svelte";
@@ -34,7 +35,7 @@
   function pick(id: StatusFilter) {
     picked = id;
     at = 0;
-    if (results && !reducedMotion.matches) replay(results, "turn");
+    if (results && !prefs.still) replay(results, "turn");
   }
 
   function showAll() {

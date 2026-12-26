@@ -952,14 +952,14 @@ dialog {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
-    animation: none !important;
-  }
-  ::view-transition-group(*) {
-    animation: none !important;
-  }
+/* the "No animations" setting */
+html[data-motion="none"] *,
+html[data-motion="none"] *::before,
+html[data-motion="none"] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+html[data-motion="none"]::view-transition-group(*) {
+  animation: none !important;
 }
