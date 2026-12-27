@@ -83,14 +83,15 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 
 ## Development Workflow
 
-- A change to what printshop does or how it looks MUST be tried by the owner in a dev site (the
-  demo at `printshop-dev.local`, or `preview.sh` for server code) and approved before it is
-  pushed or deployed. The repository is public. Changes to documents alone need no trial.
-- Approved work lands on `dev`, which the owner's own installation runs. `main` holds releases
-  only: it moves forward to `dev` when the owner releases, and each release is tagged
-  `vMAJOR.MINOR.PATCH`. MAJOR: an update needs the owner to do something, or saved data no
-  longer works with the old version. MINOR: something new. PATCH: fixes only. Published tags
-  MUST NOT be moved.
+- A change the owner can see or click MUST be tried by them on the dev demo at
+  `printshop-dev.local` and approved before it is pushed. The owner's own installation is not a
+  test site: the workflow MUST NOT ask them to try or check anything on it. A fault found there
+  is reproduced and its fix tried on the dev demo. A change with nothing to see there rests on
+  tests. The repository is public. Changes to documents alone need no trial.
+- Approved work lands on `dev`. `main` holds releases only: it moves forward to `dev` when the
+  owner releases, and each release is tagged `vMAJOR.MINOR.PATCH`. MAJOR: an update needs the
+  owner to do something, or saved data no longer works with the old version. MINOR: something
+  new. PATCH: fixes only. Published tags MUST NOT be moved.
 - Unfinished work MUST NOT be made in the live installation's folder. It is made in the `next`
   worktree branch, which is never pushed. There are no pull requests. Published history MUST
   NOT be rewritten without the owner's approval.
@@ -111,4 +112,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.3.1 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
+**Version**: 1.4.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26

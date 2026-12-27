@@ -29,5 +29,5 @@ P2S → P1S → P2S; partial reports leaving loaded slots loaded; no P1S upkeep 
 
 ## With real hardware
 
-Redo setup on the owner's P2S and check a print tracks as before. A P1S owner's confirmation is
-what would let the docs drop "untried".
+Not part of building the feature. A P1S owner's confirmation is what would let the docs drop
+"untried".

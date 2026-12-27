@@ -10,8 +10,8 @@ description: "Tasks for Bambu Lab P1S support"
 run in the container and web tests with `npm test`, both shown in [quickstart.md](./quickstart.md).
 
 **Where to work**: the dev worktree, on `next`. Each phase that changes the app lands on `dev`
-only after the owner has tried it (`./dev-site.sh`, or `./preview.sh` for server behavior) and
-approved it. Its checks, including `npm run build:demo`, pass first, and its manual changes land
+only after what the owner
+can see or click has been tried by them on the dev demo (`./dev-site.sh`) and approved. Its checks, including `npm run build:demo`, pass first, and its manual changes land
 with it.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -145,7 +145,7 @@ with it.
 
 - [ ] T065 Choose P1S in the dev site and search `web/src/` and `app/printshop/` for "P2S": no screen or message may call the P1S or its parts a P2S (SC-002)
 - [ ] T066 [P] Read `PRINTSHOP.md` and `README.md` through for supported printers, whether each has been tried, and project files set up for the chosen printer (FR-011)
-- [ ] T067 Run all of `quickstart.md`; then the owner redoes setup on their P2S and checks a print tracks
+- [ ] T067 Run all of `quickstart.md` on the dev demo and in the tests
 - [ ] T068 Ask the owner whether to release it as `v1.1.0`
 
 ## Dependencies
