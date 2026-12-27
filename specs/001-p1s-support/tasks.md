@@ -148,7 +148,7 @@ with it.
 - [X] T065 Choose P1S in the dev site and search `web/src/` and `app/printshop/` for "P2S": no screen or message may call the P1S or its parts a P2S (SC-002)
 - [X] T066 [P] Read `PRINTSHOP.md` and `README.md` through for supported printers, whether each has been tried, and project files set up for the chosen printer (FR-011)
 - [X] T067 Run all of `quickstart.md` on the dev demo and in the tests
-- [ ] T068 Ask the owner whether to release it as `v1.1.0`
+- [X] T068 Ask the owner whether to release it as `v1.1.0`
 
 ## Dependencies
 
