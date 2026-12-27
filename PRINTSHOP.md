@@ -1,6 +1,6 @@
 # printshop
 
-Filament library for a Bambu Lab P2S (0.4 mm nozzle, AMS 2 Pro). Open http://printshop.local, or the web address in `PUBLIC_HOST` with a passkey (then printshop.local redirects there). On the Mac it runs on, http://localhost:8098 works without signing in, which is the way in if the domain or passkey ever fails.
+Filament library for a Bambu Lab P2S or P1S with an AMS. Which one an installation has is picked in setup (`model` in `data/printer.json`). Open http://printshop.local, or the web address in `PUBLIC_HOST` with a passkey (then printshop.local redirects there). On the Mac it runs on, http://localhost:8098 works without signing in, which is the way in if the domain or passkey ever fails.
 
 Details of one particular installation (its address, DNS, neighbors) belong in `PRINTSHOP.local.md` and `.env`, which git ignores. **If `PRINTSHOP.local.md` exists, read it too.** Never put them in this file.
 
@@ -9,7 +9,7 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 1. **Put files you make straight into the project's folder there.** Don't leave them for the owner to download and move. Start a new folder for a new project.
 2. **Never save over or delete a file. Every change is a new file**, named `<part>_<what changed>.3mf`, e.g. `toothpaste_roller_P2S_flat_side.3mf`. Keep the part's name at the start: that's how versions group.
 3. **Record it** in the folder's `project.json` (create it if missing, keep what's there): `"files": {"<file name>": {"by": "Claude", "note": "<what changed and why>"}}`. Other file fields: `part` (group name, only if the file name doesn't say it), `result` (good, ok, failed), `current` (true pins it). Top level: `status` (idea, active, done, paused) `notes` and `link` (where the model came from). Read the notes first; they hold decisions like "don't change the click mechanism".
-4. Set files up for the P2S, 0.4 mm nozzle, AMS 2 Pro. Pick filament from `data/library.json`.
+4. Set files up for the installation's printer (`model` in `data/printer.json`, P2S if missing), the nozzle that's on it and its AMS. Pick filament from `data/library.json`.
 5. A 3MF only gets a picture in printshop if it has `Metadata/plate_1.png`, so include one.
 6. Files that show 0 disk blocks are only in iCloud. A container or the device shell can't read them ("Resource deadlock avoided"); staging one downloads it.
 7. What came out of the printer is in `data/prints.json`.
@@ -109,7 +109,7 @@ Prints worth making again. `"favorite": true` in `project.json`, on the project 
 ## Equipment
 
 The printer and AMS units (`kind` gear; those in use stand on the Equipment desk, the rest on the "In storage" shelf under it, `arrange` in `setup.ts`), build plates, hotends and spares (the pegboard) live in `data/library.json` under `parts` (`kind`, `name`, `detail`, `qty`, `state` here/ordered/wishlist (sparkles on the pegboard, gear included), `on` = on the printer, `low`). They're imported with the same order reader as filament: `PRODUCTS` in `order_parts.py` is the list of product names it knows, and that's the place to add one it misses. Unknown products are offered with a quantity of 0. Importing an order takes what was bought off the wishlist (`grants` in `accessories.py`).
-"Add accessory" (`AddPart.svelte`) offers Bambu's hardware for the P2S, listed in `web/src/equipment/bambu.ts`; the names there must match `PRODUCTS`, so an import and a hand-added one count together. Other brands go through `PartEditor.svelte`.
+"Add accessory" (`AddPart.svelte`) offers Bambu's hardware for the P2S (on a P1S the hotend choices are still the P2S's), listed in `web/src/equipment/bambu.ts`; the names there must match `PRODUCTS`, so an import and a hand-added one count together. Other brands go through `PartEditor.svelte`.
 An AMS that's plugged into the printer is added by itself (`Accessories.connected`): from storage, then one on the way or wished for, then as new. Which model it is comes from the last hex digit of the unit's `info` (`AMS_MODELS` in `printer.py`, from Bambu Studio, not documented by Bambu). `connected` in `library.json` is what was there last, so only a newly connected one changes anything.
 Nozzles have `size` (mm, as text) and `material`; plates have `surface` (smooth, textured, holographic) and `finish`, a free description used with textured and holographic.
 
@@ -131,7 +131,7 @@ The Projects tab shows three rows of projects to a cart, so 9, 6 or 3 depending 
 Everything that opens over the page has an entry in the browser's history (`lib/back.ts`), so Back closes it. An open project is in the address (`/projects/<folder name>`, with dashes for spaces), which works as a link. The tabs are `/`, `/equipment` and `/projects` (`lib/address.ts`, and `PAGES` in `web.py`).
 
 ## Printer hours and maintenance
-`maintenance.py`. Past prints are read from the Bambu account (`/v1/user-service/my/tasks`, read-only) into `data/history.json` and joined with printshop's own log. The list of jobs is `TASKS`; what's been done is in `data/care.json`, along with the printer's own `care` counters (first and latest seen; what they count isn't documented). The X/Y and Z intervals are Bambu's for the P2S and depend on hours printed a day.
+`maintenance.py`. Past prints are read from the Bambu account (`/v1/user-service/my/tasks`, read-only) into `data/history.json` and joined with printshop's own log. Each model's jobs are in `models.py`; what's been done is in `data/care.json`, along with the printer's own `care` counters (first and latest seen; what they count isn't documented). The X/Y and Z intervals are Bambu's for the P2S and depend on hours printed a day.
 The model inside a drawer is the file with `"drawer": true` in `files`; otherwise the newest current one with a picture. A model with no picture inside gets one drawn by the page (`previews.ts`), kept in `data/thumbs/`.
 The green paw print in the front corner of the desk drops a treat (`Cats.treat`), and both cats go for it.
 Anything that moves on the desk needs a real width and height, a painted-in or separate shadow, and only `transform` changes: Safari leaves trails otherwise.

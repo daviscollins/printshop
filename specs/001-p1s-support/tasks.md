@@ -116,8 +116,8 @@ with it.
 - [X] T052 [US4] Move box contents to `app/printshop/models.py` with the confirmed P1S list, and use the model's name in the kit's note and in `web/src/equipment/Equipment.svelte`
 - [ ] T053 [US4] Offer hotends and hardware by model from `web/src/lib/models.ts` in `web/src/equipment/AddPart.svelte` and `web/src/equipment/bambu.ts`, with confirmed P1S values
 - [X] T054 [US4] Draw the P1S in `web/src/equipment/PrinterArt.svelte`, true to Bambu's photos
-- [ ] T055 [US4] Describe `parts.fits`, the printer swap and box contents per model in `PRINTSHOP.md`
-- [ ] T056 [US4] Show the owner the desk, drawing and Equipment tab before and after; land on `dev` once approved
+- [X] T055 [US4] Describe `parts.fits`, the printer swap and box contents per model in `PRINTSHOP.md`
+- [X] T056 [US4] Show the owner the desk, drawing and Equipment tab before and after; land on `dev` once approved
 
 **Checkpoint**: the desk and Equipment tab of a P1S installation show a P1S.
 
@@ -139,15 +139,15 @@ with it.
 - [X] T061 [US4] Extend the swap in `app/printshop/accessories.py` to plates and hotends and stock parts (`data-model.md` `parts.was_on`), and clear `was_on` when a part is put on by hand
 - [X] T062 [US4] Keep "Add what came with the printer" reachable in `web/src/equipment/Equipment.svelte` when only the stock plate and hotend are on the board
 - [X] T063 [US4] Describe restoring and stock parts in `PRINTSHOP.md`
-- [ ] T064 [US4] Show the owner; land on `dev` once approved
+- [X] T064 [US4] Show the owner; land on `dev` once approved
 
 - [X] T069 [US1] Ask which AMS there is in the wizard and list it as set up (FR-025), in `app/printshop/setup_wizard.py`, `app/printshop/accessories.py` and `web/src/setup/Wizard.svelte`
 
 ## Phase 9: Polish
 
-- [ ] T065 Choose P1S in the dev site and search `web/src/` and `app/printshop/` for "P2S": no screen or message may call the P1S or its parts a P2S (SC-002)
-- [ ] T066 [P] Read `PRINTSHOP.md` and `README.md` through for supported printers, whether each has been tried, and project files set up for the chosen printer (FR-011)
-- [ ] T067 Run all of `quickstart.md` on the dev demo and in the tests
+- [X] T065 Choose P1S in the dev site and search `web/src/` and `app/printshop/` for "P2S": no screen or message may call the P1S or its parts a P2S (SC-002)
+- [X] T066 [P] Read `PRINTSHOP.md` and `README.md` through for supported printers, whether each has been tried, and project files set up for the chosen printer (FR-011)
+- [X] T067 Run all of `quickstart.md` on the dev demo and in the tests
 - [ ] T068 Ask the owner whether to release it as `v1.1.0`
 
 ## Dependencies

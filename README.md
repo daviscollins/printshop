@@ -20,15 +20,15 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 **A computer that stays on**, on the same network as the printer, with [Docker](https://www.docker.com). On a Mac, also install [Caddy](https://caddyserver.com) with Homebrew, for the web addresses.
 
-**A Bambu Lab P2S.** It's the only printer printshop has been tested with so far. P1S support is being added: connecting and upkeep are in, but it hasn't been tried on a real one, and the equipment pages don't show it yet. Support for more printers is coming.
+**A Bambu Lab P2S or P1S, with an AMS** (AMS 2 Pro, AMS or AMS HT). printshop follows what's loaded through the AMS. The P2S is what it's been tried with; **P1S support hasn't been tried on a real one**, and its list of hotends to add still shows the P2S's. Support for more printers is coming.
 
 **From the printer**, to show what's loaded and what's printing:
 
 You'll type these into the setup wizard when you first open printshop, not into a terminal.
 
-- [ ] **IP address**, on the LAN Only page in the printer's settings. Reserve it in your router so it doesn't change.
+- [ ] **IP address**, on the LAN Only page in a P2S's settings, or under WLAN on a P1S's screen. Reserve it in your router so it doesn't change.
 - [ ] **Access code**, on the same page. Leave LAN Only itself off.
-- [ ] **Serial number**, under Device Information, and on the printer's label.
+- [ ] **Serial number**, under Device Information, and on the printer's label. Its first characters tell printshop which printer it is.
 
 **From your Bambu account**, to bring in your filament library and past prints:
 
