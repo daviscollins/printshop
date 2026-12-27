@@ -114,6 +114,14 @@ class ForThePickedPrinterTest(unittest.TestCase):
     def test_nothing_is_said_without_a_printer(self):
         self.assertEqual(self.note_and_fits("Hotend - H2D", ""), ("", None))
 
+    def test_an_imported_spare_records_the_printer_its_line_names(self):
+        item = {"part": "care", "line": "Purge wiper", "printers": ["A1"], "note": ""}
+        order_import.fit_to(item, "P2S")
+        self.assertEqual(item["fits"], "A1")
+        glue = {"part": "care", "line": "Glue stick", "printers": ["A1"], "note": ""}
+        order_import.fit_to(glue, "P2S")
+        self.assertNotIn("fits", glue)
+
     def test_an_a1_mini_is_another_printer(self):
         note, _ = self.note_and_fits("Hotend - A1 mini", "A1")
         self.assertIn("not the A1", note)

@@ -5,7 +5,7 @@
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
-  import { ALL_AMS, amsOf, modelOf, MODELS } from "../lib/models";
+  import { ALL_AMS, amsOf, isBetaAms, keptAms, modelOf, MODELS } from "../lib/models";
   import { Saver } from "../lib/save.svelte";
   import { toast } from "../lib/toast.svelte";
   import { load, shop } from "../store.svelte";
@@ -42,7 +42,7 @@
   const units = $derived(amsOf(model));
   // A choice the picked printer can't take isn't one
   $effect(() => {
-    if (ams && !units.includes(ams)) ams = "";
+    if (ams) ams = keptAms(ams, model);
   });
   const hasCode = $derived(!!saved.connection?.has_code && (!saved.model || model === saved.model));
 
@@ -140,13 +140,21 @@
   <form class="setup" onsubmit={pick}>
     <div class="seg2" role="radiogroup" aria-label="Printer">
       {#each offered as m (m.id)}<label>
-          <input type="radio" name="model" value={m.id} bind:group={model} required />Bambu Lab {m.name}
+          <input type="radio" name="model" value={m.id} bind:group={model} required />Bambu Lab {m.name}{#if m.beta}<span
+              class="beta"
+            >
+              Beta
+            </span>{/if}
         </label>{/each}
     </div>
     <h3>Which AMS do you have?</h3>
     <div class="seg2" role="radiogroup" aria-label="AMS">
       {#each units as unit (unit)}<label>
-          <input type="radio" name="ams" value={unit} bind:group={ams} required />{unit}
+          <input type="radio" name="ams" value={unit} bind:group={ams} required />{unit}{#if isBetaAms(unit)}<span
+              class="beta"
+            >
+              Beta
+            </span>{/if}
         </label>{/each}
     </div>
     <p>printshop follows what's loaded through the AMS, so it needs one.</p>
@@ -244,6 +252,14 @@
     border-radius: 9px;
     background: #fff;
     color: inherit;
+  }
+  .beta {
+    border: 1px solid currentColor;
+    border-radius: 99px;
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 16px;
+    opacity: 0.75;
   }
   h3 {
     margin: 4px 0 -4px;

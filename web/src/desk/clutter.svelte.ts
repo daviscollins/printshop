@@ -116,6 +116,8 @@ export class Clutter {
     blocked.push({ left: 0, top: 0, right: width, bottom: boxes(".lamp")[0].top + (narrow ? 48 : 62) });
     const [gauge] = boxes(".gauge");
     if (gauge && shop.data?.printer.job) blocked.push(roomForPrint(gauge, width));
+    // An AMS lite has no box for a tool to slip under: it would show between the spools
+    blocked.push(...boxes(".lite", 8));
     return { width, height, narrow, blocked, covering: boxes(".ams,.cal") };
   }
 }

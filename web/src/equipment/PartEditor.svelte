@@ -11,7 +11,7 @@
   import { load, shop } from "../store.svelte";
   import type { Part } from "../types";
   import PartArt from "./PartArt.svelte";
-  import { amsKind } from "./setup";
+  import { misfits } from "./setup";
   import { KINDS, MATERIALS, partState, madeOf, nameFor, partName, SURFACES } from "./parts";
 
   let { id, fresh = {} }: { id?: string; fresh?: Partial<Part> } = $props();
@@ -73,10 +73,7 @@
 
   const model = $derived(modelOf(shop.data?.model));
   /** Whether this is an AMS the printer can't take. It's kept in storage, whatever is asked. */
-  const misfit = $derived.by(() => {
-    const kind = draft.kind === "gear" ? amsKind(draft.name) : "";
-    return !!kind && !!model && !model.ams.includes(kind);
-  });
+  const misfit = $derived(misfits(draft.kind, draft.name, shop.data?.model));
 
   const run = (path: string, body: object, message: string) =>
     saver.run(async () => {
@@ -162,6 +159,10 @@
     </div>
   {/if}
 
+  {#if old && misfit}
+    <p class="muted misfit">Your {model!.name} can't use this, so it stays in storage.</p>
+  {/if}
+
   <form id="ed" onsubmit={save}>
     <label>
       Kind<select name="kind" bind:value={draft.kind}>
@@ -238,3 +239,10 @@
     </div>
   </form>
 {/if}
+
+<style>
+  /* on the same edge as the box above it and the fields below */
+  .misfit {
+    margin: 12px 24px 14px;
+  }
+</style>

@@ -146,8 +146,14 @@ html[data-pose] .tag {
   font-size: 12.5px;
 }
 
-html[data-pose="book"] .ams:not(.one) {
+html[data-pose="book"] :is(.ams:not(.one), .lite) {
   flex: 1 1 100%;
+}
+
+/* an AMS lite's stand is as tall as it's wide, so these hold it to the other units' height */
+html[data-pose] .rig {
+  --art-max: 210px;
+  margin-bottom: 4px;
 }
 
 html[data-pose] .gauge {
@@ -178,8 +184,12 @@ html[data-pose="laptop"] .bench {
 }
 
 /* gives up far less room than the rest of the row, so the filaments' names fit */
-html[data-pose="laptop"] .ams:not(.one) {
+html[data-pose="laptop"] :is(.ams:not(.one), .lite) {
   flex: 0 0.3 57%;
+}
+
+html[data-pose="laptop"] .rig {
+  --art-max: 170px;
 }
 
 html[data-pose="laptop"] .ams:not(.one) .face {
@@ -396,6 +406,12 @@ html[data-pose="book"] #toast {
     flex-wrap: nowrap;
     gap: 18px;
   }
+  .lite {
+    flex: 0 0 56%;
+  }
+  .rig {
+    --art-max: 130px;
+  }
   .ams:not(.one) {
     flex: 0 0 56%;
     margin: 0;
@@ -439,7 +455,7 @@ html[data-pose="book"] #toast {
   html:not([data-pose]) .wrap {
     --gut: 30px;
   }
-  html:not([data-pose]) .ams:not(.one) {
+  html:not([data-pose]) :is(.ams:not(.one), .lite) {
     flex-basis: 100%;
     max-width: none;
   }

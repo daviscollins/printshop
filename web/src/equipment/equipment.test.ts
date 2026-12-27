@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { AmsUnit, CareTask, Part, Printer } from "../types";
 import * as care from "./care";
 import * as parts from "./parts";
-import { arrange, wallFrom } from "./setup";
+import { arrange, misfits, wallFrom } from "./setup";
 
 const part = (p: Partial<Part>): Part => ({
   id: p.name ?? "x",
@@ -187,4 +187,12 @@ test("an A1 carries no AMS, so the lite stands beside it and counts as wide", ()
     [["AMS lite", true, "AMS lite"]],
   ]);
   expect(wallFrom(desk)).toBe(Infinity);
+});
+
+test("an AMS the printer can't take is told apart", () => {
+  expect(misfits("gear", "AMS lite", "P2S")).toBe(true);
+  expect(misfits("gear", "AMS lite", "A1")).toBe(false);
+  expect(misfits("gear", "Bambu Lab AMS 2 Pro", "A1")).toBe(false);
+  expect(misfits("care", "AMS lite", "P2S")).toBe(false);
+  expect(misfits("gear", "AMS lite", "")).toBe(false);
 });

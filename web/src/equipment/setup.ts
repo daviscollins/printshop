@@ -21,6 +21,13 @@ export function amsKind(name: string): string {
   return /^\s*(bambu(\s+lab)?\s+)?AMS\s*$/i.test(name) ? "AMS" : "";
 }
 
+/** Whether an accessory is an AMS the printer can't take. It's kept in storage, whatever is asked. */
+export function misfits(kind: string, name: string, model: string | undefined): boolean {
+  const ams = kind === "gear" ? amsKind(name) : "";
+  const takes = printerModel(model ?? "")?.ams;
+  return !!ams && !!takes && !takes.includes(ams);
+}
+
 /** Takes the reported unit that is this model, or else one that could be. */
 function take(units: AmsUnit[], model: string): AmsUnit | null {
   const exact = units.findIndex(u => u.model === model);

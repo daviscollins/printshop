@@ -112,12 +112,12 @@ class OrderImport:
 
 
 def fit_to(item, model):
-    """Says so if an accessory is listed only for other printers than the chosen one, and which a hotend fits."""
+    """Says so if an accessory is listed only for other printers than the chosen one, and which printer it fits."""
     listed = item.get("printers") or []
     other = bool(model and listed) and model[:2] not in listed
     if other:
         item["note"] = f"This one is listed for other printers, not the {model}. {item.get('note', '')}".strip()
-    if item["part"] == "nozzle" and model:
+    if parts.differs_by_printer({"kind": item["part"], "name": item.get("line", "")}) and model:
         meant = [m for m in models.MODELS if m[:2] in listed]
         item["fits"] = meant[0] if other and len(meant) == 1 else model
 

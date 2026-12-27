@@ -60,6 +60,12 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
     parts.push(blank(`hotend-${model}`, { kind: "nozzle", name: "Hotend", size: "0.4", material, fits: model, note }));
 }
 
+/** As maintenance.py: some jobs are for the boxed units, and some for a lite. */
+export function demoJobs<T extends { id: string }>(jobs: T[], model: ModelId, ams: string): T[] {
+  const others = ams === "AMS lite" ? ["dry", ...(model === "A1" ? ["tubes"] : [])] : ["lite", "litetubes"];
+  return jobs.filter(job => !others.includes(job.id));
+}
+
 /** As Accessories.fit_to_printer does it. */
 export function fitToPrinter(parts: Part[], part: Part, model: string) {
   const kind = part.kind === "gear" && part.on ? amsKind(part.name) : "";

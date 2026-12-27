@@ -892,6 +892,9 @@ dialog {
   .ams.one {
     flex-basis: 46%;
   }
+  .lite {
+    flex-basis: 100%;
+  }
   .bays {
     padding: 10px 7px 9px;
     gap: 2px;

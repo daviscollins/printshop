@@ -209,6 +209,8 @@ filled demo.
   called "AMS".
 - **FR-018**: An AMS the printer can't take MUST be kept in storage however it was added, and
   the owner told why.
+- **FR-019**: Setup MUST say, for an A1, that the boxed AMS units need Bambu's A1 AMS Hub, and
+  tag "Beta" every printer and AMS but the P2S and AMS 2 Pro.
 - **FR-017**: A newly recorded spare that only fits certain printers MUST keep which printer it
   was recorded for. Spares are still counted by name, and nothing new is shown.
 
@@ -253,6 +255,8 @@ filled demo.
   automated reading, so the maintenance jobs and connection help are to be checked by the owner
   before they ship, as is what comes in an AMS lite's box.
 - The filled demo stays a P2S.
+- Everything beyond a P2S with an AMS 2 Pro is beta until it has been tried on real hardware.
+  Setup tags it "Beta" without saying why; the README asks owners to help test.
 - From Bambu's "What's in the box" and filament compatibility pictures, given by the owner: the
   A1 comes with a purge wiper, a spool holder, one PTFE tube, a textured PEI plate, filament
   samples and a preinstalled 0.4 mm stainless steel hotend. Its hotends include 0.2 mm

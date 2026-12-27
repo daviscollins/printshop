@@ -15,6 +15,8 @@ Nothing existing is renamed or rewritten; there is no migration.
 | ams (new, all models) | AMS lite, AMS 2 Pro, AMS, AMS HT | P2S and P1S: AMS 2 Pro, AMS, AMS HT |
 | hotends (page) | 0.2 stainless; 0.4 stainless, hardened; 0.6, 0.8 hardened | standard flow only |
 | amsOnTop (page, new) | false | true for P2S and P1S |
+| beta (page, new) | true | P1S too; P2S false. Every AMS but the 2 Pro is tagged the same way |
+| amsNote (page, new) | the hub note | none for P2S and P1S |
 
 ## What "Add accessory" offers
 

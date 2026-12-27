@@ -19,6 +19,8 @@ export interface Model {
   name: string;
   /** Whether setup lets it be picked yet. */
   offered: boolean;
+  /** Setup marks it "Beta". */
+  beta: boolean;
   /** Where to find what connecting needs, on this printer and its screen. */
   help?: { ip: string; serial: string; code: string };
   /** Which drawing of it PrinterArt.svelte has. */
@@ -46,6 +48,7 @@ export const MODELS: Model[] = [
     id: "P2S",
     name: "P2S",
     offered: true,
+    beta: false,
     art: "p2s",
     ams: ["AMS 2 Pro", "AMS", "AMS HT"],
     amsOnTop: true,
@@ -73,6 +76,7 @@ export const MODELS: Model[] = [
     id: "P1S",
     name: "P1S",
     offered: true,
+    beta: true,
     art: "p1s",
     ams: ["AMS 2 Pro", "AMS", "AMS HT"],
     amsOnTop: true,
@@ -103,11 +107,12 @@ export const MODELS: Model[] = [
     id: "A1",
     name: "A1",
     offered: true,
+    beta: true,
     art: "a1",
-    // From third-party guides, not from Bambu: to be checked before release
+    // From searches, not from Bambu's own pages, and not tried on a real A1: see research.md in specs/002-a1-support
     help: {
-      ip: "On the printer's screen, on the LAN Only page of the settings. Leave LAN Only itself off.",
-      serial: "Under Device Information in the settings.",
+      ip: "On the printer's screen, open Settings, then LAN Only Mode (on page 3). Try connecting with it off. Turn it on only if that fails: Bambu Handy then can't watch the printer from away.",
+      serial: "Under Settings, then Device.",
       code: "On the same LAN Only page. It changes if you refresh it there.",
     },
     ams: ["AMS lite", "AMS 2 Pro", "AMS", "AMS HT"],
@@ -133,6 +138,12 @@ export const MODELS: Model[] = [
 
 /** The AMS units setup offers for a model. Before one is picked, the boxed ones. */
 export const amsOf = (id: string | undefined) => modelOf(id)?.ams ?? BOXED;
+
+/** What stays picked in setup: nothing, if the printer can't take it. */
+export const keptAms = (ams: string, model: string | undefined) => (amsOf(model).includes(ams) ? ams : "");
+
+/** Setup marks every AMS but this one "Beta", as it does the printers above that aren't the P2S. */
+export const isBetaAms = (ams: string) => ams !== "AMS 2 Pro";
 
 /** Every AMS some model takes. */
 export const ALL_AMS = [...new Set(MODELS.flatMap(m => m.ams))];

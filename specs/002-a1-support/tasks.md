@@ -67,7 +67,7 @@ Phases 3 and 4 land on `dev` together: the A1 is never offered without its own u
 - [X] T018 [US1] Draw the A1 in `web/src/equipment/PrinterArt.svelte`, true to the owner's pictures: open frame, bed in front, no logo or lettering
 - [X] T019 [US1] Draw the lite stand, small, in `web/src/equipment/AmsArt.svelte`
 - [X] T020 [US1] Stand every AMS beside an A1 in `web/src/equipment/setup.ts` and `web/src/equipment/Setup.svelte` (`data-model.md` `Model.amsOnTop`), sizes in `web/src/styles/equipment.css`
-- [ ] T021 [US1] Put the confirmed A1 connection help in `web/src/lib/models.ts`, and offer the A1 in `web/src/lib/models.ts` and `app/printshop/models.py` (on `next` only until phase 4 is done)
+- [X] T021 [US1] Put the confirmed A1 connection help in `web/src/lib/models.ts`, and offer the A1 in `web/src/lib/models.ts` and `app/printshop/models.py` (on `next` only until phase 4 is done)
 - [X] T022 [US1] Show the owner the desk with the lite, the A1 drawing and the Equipment tab, before and after, on a computer, a phone and the iPhone Duo poses, measured for alignment (`contracts/desk.md`); make their changes
 
 **Checkpoint**: an A1 tracks its spools and print. This is the MVP.
@@ -165,3 +165,13 @@ Do not release without this phase: "Add accessory" would offer another printer's
 2. US1 and US2: an A1 is safe to pick and tracks.
 3. US3: it is offered what fits.
 4. US4 and US5, then polish and release.
+
+## Phase 9: Convergence
+
+- [X] T050 CRITICAL Add page tests for the logic that has none: the demo's model change and hand-added AMS (`fitToPrinter`, `swapPrinter` in `web/src/demo/setup.ts`), its job filtering in `web/src/demo/server.ts`, setup dropping an AMS the picked printer can't take and what it tags "Beta" (`web/src/setup/Wizard.svelte`, `web/src/lib/models.ts`), and the storage message in `web/src/equipment/PartEditor.svelte` per Constitution V (contradicts)
+- [X] T051 [US3] Lay out the AMS lite in the iPhone Duo's poses, on the Home Screen app and open flat upright, as the other units are in `web/src/styles/fold.css`, `web/src/styles/home-screen.css` and `web/src/styles/projects.css`, and look at each per contracts/desk.md (missing)
+- [X] T052 [US3] Keep the desk's tools and cats off the AMS lite as they are off the other units, in `web/src/desk/clutter.svelte.ts` and `web/src/desk/cats.svelte.ts` per US3/AC2 (partial)
+- [X] T053 [US3] Record on an imported spare the printer its order line names, not the owner's, in `app/printshop/order_import.py` (`fit_to`, `new_accessory`), with a test in `tests/test_orders.py` per FR-017 (partial)
+- [X] T054 Say on a stored AMS's card why it can't be set up, in `web/src/equipment/PartEditor.svelte` per FR-018 (partial)
+- [X] T055 [P] Say in `PRINTSHOP.md` that an A1 also reports only what changed, as a P1S does, per plan: manual changes with each step (partial)
+- [X] T056 [P] Record the setup screen's hub note and `beta` tags in `specs/002-a1-support/spec.md` and `data-model.md` per plan: data model (unrequested)

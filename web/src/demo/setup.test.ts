@@ -1,0 +1,41 @@
+import { expect, test } from "vitest";
+import type { Part } from "../types";
+import { demoJobs, fitToPrinter, pickAms, swapPrinter } from "./setup";
+
+const on = (parts: Part[]) =>
+  parts
+    .filter(p => p.kind === "gear" && p.on)
+    .map(p => p.name)
+    .sort();
+
+test("a change of model stores the AMS the new printer can't take, and brings it back", () => {
+  const parts: Part[] = [];
+  swapPrinter(parts, "A1");
+  pickAms(parts, "AMS lite");
+  swapPrinter(parts, "P2S", "A1");
+  pickAms(parts, "AMS 2 Pro");
+  expect(on(parts)).toEqual(["AMS 2 Pro", "Bambu Lab P2S"]);
+  swapPrinter(parts, "A1", "P2S");
+  expect(on(parts)).toContain("AMS lite");
+});
+
+test("an AMS added by hand that doesn't fit goes to storage, and a lite takes the boxed ones off", () => {
+  const parts: Part[] = [];
+  pickAms(parts, "AMS 2 Pro");
+  const add = (model: string) => {
+    const lite = { ...parts[0], id: "lite", name: "AMS lite", on: true };
+    parts.push(lite);
+    fitToPrinter(parts, lite, model);
+    parts.pop();
+    return { lite: lite.on, boxed: parts[0].on };
+  };
+  expect(add("P2S")).toEqual({ lite: false, boxed: true });
+  expect(add("A1")).toEqual({ lite: true, boxed: false });
+});
+
+test("the demo's jobs go by the AMS", () => {
+  const jobs = ["x", "tubes", "dry", "lite", "litetubes"].map(id => ({ id }));
+  const ids = (ams: string) => demoJobs(jobs, "A1", ams).map(job => job.id);
+  expect(ids("AMS lite")).toEqual(["x", "lite", "litetubes"]);
+  expect(ids("AMS 2 Pro")).toEqual(["x", "tubes", "dry"]);
+});

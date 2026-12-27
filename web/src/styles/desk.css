@@ -744,7 +744,7 @@ button.tag:hover b {
 }
 
 .rig {
-  --art: clamp(140px, 56cqi, 340px);
+  --art: clamp(110px, 56cqi, var(--art-max, 340px));
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--art) minmax(0, 1fr);
   grid-template-areas: "l art r";
@@ -819,7 +819,7 @@ button.tag:hover b {
 /* on a phone: a smaller stand and smaller words, with air between the two labels on a side */
 @container (max-width: 440px) {
   .rig {
-    --art: 42cqi;
+    --art: min(42cqi, var(--art-max, 340px));
   }
 
   .rig .side {

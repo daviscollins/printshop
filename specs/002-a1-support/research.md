@@ -16,7 +16,7 @@ owner against Bambu before release.
 | In the box | Purge wiper, spool holder, one PTFE tube, textured PEI plate, samples, 0.4 mm stainless hotend | Bambu's page, from the owner | Confirmed |
 | Hotends | 0.2 stainless; 0.4, 0.6, 0.8 hardened; 0.4 stainless in the box | Bambu's page, from the owner | Confirmed |
 | Plates and hotends | Textured, smooth, dual-texture PEI, SuperTack and Engineering plates; its own A1 hotends | Bambu's store, from the owner | Confirmed |
-| Connecting | IP and access code on the LAN Only page of the screen's settings; serial under Device Information. LAN Only stays off | third-party guides via search | **Confirm** |
+| Connecting | IP and access code under Settings, LAN Only Mode (page 3); serial under Settings, Device. Setup says to try with LAN Only off, and turn it on only if that fails, as no A1 has been tried | searches and wiki results, from the owner and the assistant | Accepted by the owner, not tried on an A1 |
 | Z screws | Grease the two every 3 months | Bambu's A1 maintenance page, from the owner | Confirmed |
 | X and Y rails | Clean and oil monthly. No grease | the same | Confirmed |
 | Idler pulleys | Oil X and Y every 3 months; the head mustn't slide off the left | the same | Confirmed |

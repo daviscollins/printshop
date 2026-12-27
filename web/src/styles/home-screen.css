@@ -225,9 +225,12 @@ html[data-pose="book"] dialog[open] {
     flex-wrap: nowrap;
     gap: 28px;
   }
-  html:not([data-pose]) .ams:not(.one) {
+  html:not([data-pose]) :is(.ams:not(.one), .lite) {
     flex: 0 1 54%;
     margin-left: 0;
+  }
+  html:not([data-pose]) .rig {
+    --art-max: 160px;
   }
   html:not([data-pose]) .bays {
     padding: 8px 8px 7px;

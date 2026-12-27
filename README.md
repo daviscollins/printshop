@@ -20,14 +20,16 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 **A computer that stays on**, on the same network as the printer, with [Docker](https://www.docker.com). On a Mac, also install [Caddy](https://caddyserver.com) with Homebrew, for the web addresses.
 
-**A Bambu Lab P2S, P1S or A1, with an AMS** (AMS 2 Pro, AMS or AMS HT, and on an A1 the AMS lite). printshop follows what's loaded through the AMS. The P2S is what it's been tried with; **P1S, A1 and AMS lite support hasn't been tried on real ones.** Support for more printers is coming.
+**A Bambu Lab P2S, P1S or A1, with an AMS** (AMS 2 Pro, AMS or AMS HT, and on an A1 the AMS lite). printshop follows what's loaded through the AMS. **The P1S, the A1, and the AMS, AMS HT and AMS lite are in beta.** Support for more printers is coming.
+
+**Help get them out of beta.** Only a P2S with an AMS 2 Pro has been tried on real hardware, so the rest needs people who own it. If that's you, try it and [open an issue](https://github.com/daviscollins/printshop/issues) saying what worked and what didn't: connecting (on an A1, whether LAN Only had to be on), the loaded spools and how much is left, a print from start to finish, and the maintenance list. Leave your access code and serial number out of it.
 
 **From the printer**, to show what's loaded and what's printing:
 
 You'll type these into the setup wizard when you first open printshop, not into a terminal.
 
 - [ ] **IP address**, on the LAN Only page in a P2S's or A1's settings, or under WLAN on a P1S's screen. Reserve it in your router so it doesn't change.
-- [ ] **Access code**, on the same page. Leave LAN Only itself off.
+- [ ] **Access code**, on the same page. Leave LAN Only off. If an A1 won't connect that way, turn LAN Only Mode on; that takes it off Bambu's cloud, so Bambu Handy can't watch it from away. No A1 has been tried yet.
 - [ ] **Serial number.** On a P2S or A1, under Device Information and on the printer's label. On a P1S, on the QR code sticker inside the printer. Its first characters tell printshop which printer it is.
 
 **From your Bambu account**, to bring in your filament library and past prints:

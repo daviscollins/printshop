@@ -290,7 +290,7 @@ export class Cats {
   /** The clearest stretch along the front of the desk, with a little luck in it. */
   #landingSpot(min: number, max: number, y: number, halfWidth: number) {
     const area = this.#desk.getBoundingClientRect();
-    const inTheWay = [...this.#desk.querySelectorAll(".cal,.ams,.tape")]
+    const inTheWay = [...this.#desk.querySelectorAll(".cal,.ams,.lite,.tape")]
       .map(el => el.getBoundingClientRect())
       .filter(box => box.bottom - area.top > y - 26);
     const covered = (x: number) =>
