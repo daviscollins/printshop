@@ -300,7 +300,7 @@ class Printer(threading.Thread):
                 "status": self.status,
                 "error": self.error,
                 "last": self.last_report,
-                "units": [view_unit(unit_id, unit, trays) for unit_id, unit in in_order],
+                "units": view_units(in_order, trays),
                 "job": view_job(state),
                 "nozzle": view_nozzle(state),
                 "live": maintenance.live_readings(state, self.model) if self.status == "online" else {},
@@ -312,12 +312,18 @@ class Printer(threading.Thread):
         return self.care.view(self.projects.prints.copy(), self.serial, codes, parts, model)
 
 
-def view_unit(unit_id, unit, trays):
-    index = int(number(unit_id, 0))
-    if index >= FIRST_AMS_HT:
-        name = "AMS HT"
-    else:
-        name = f"AMS {index + 1}" if index else "AMS"
+def unit_names(models):
+    """What each AMS is called: by what it is, numbered only to tell two of a kind apart."""
+    kinds = [model or "AMS" for model in models]
+    return [f"{kind} #{kinds[: i + 1].count(kind)}" if kinds.count(kind) > 1 else kind for i, kind in enumerate(kinds)]
+
+
+def view_units(units, trays):
+    names = unit_names([model_of(unit_id, unit) for unit_id, unit in units])
+    return [view_unit(unit_id, unit, name, trays) for (unit_id, unit), name in zip(units, names)]
+
+
+def view_unit(unit_id, unit, name, trays):
     slots = []
     for tray_id in sorted(unit["tray"], key=lambda t: number(t, 0)):
         slot = f"{unit_id}-{tray_id}"

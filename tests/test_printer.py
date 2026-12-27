@@ -53,6 +53,19 @@ class ReportTest(unittest.TestCase):
         found = [printer.model_of(unit, {"info": info} if info else {}) for unit, info in units]
         self.assertEqual(found, ["AMS 2 Pro", "AMS", "AMS HT", "AMS HT", "", ""])
 
+    def test_an_ams_is_called_what_it_is(self):
+        self.assertEqual(printer.unit_names(["AMS 2 Pro", "AMS HT"]), ["AMS 2 Pro", "AMS HT"])
+        self.assertEqual(printer.unit_names(["AMS lite"]), ["AMS lite"])
+        self.assertEqual(printer.unit_names([""]), ["AMS"])
+
+    def test_two_of_a_kind_are_numbered(self):
+        names = printer.unit_names(["AMS 2 Pro", "AMS", "AMS 2 Pro", "AMS HT", "AMS HT"])
+        self.assertEqual(names, ["AMS 2 Pro #1", "AMS", "AMS 2 Pro #2", "AMS HT #1", "AMS HT #2"])
+
+    def test_the_page_gets_each_units_name(self):
+        units = [("0", {"info": "1003", "tray": {}}), ("128", {"info": "4", "tray": {}})]
+        self.assertEqual([u["name"] for u in printer.view_units(units, {})], ["AMS 2 Pro", "AMS HT"])
+
     def test_occupied_slots(self):
         bits = 0b1_0000_0000_0010_0001
         slots = [("0", "0"), ("0", "1"), ("1", "1"), ("128", "0"), ("129", "0"), ("9", "0")]

@@ -209,10 +209,16 @@ function state(): State {
     const { line, type, hex, clear } = spool;
     return { ...base, loaded: true as const, line, type, hex, clear };
   };
+  // The demo's own shelf has an AMS HT beside the big one, so picking an HT can't turn that into a second
+  const big = ams === "AMS HT" ? "AMS 2 Pro" : ams;
+  const four = { id: "0", name: big || "AMS", model: big, humidity: 18, temp: 34, drying: 0 };
+  const ht = { id: "128", name: "AMS HT", model: "AMS HT", humidity: 9, temp: 55, drying: 140 };
   const units = [
-    { id: "0", name: "AMS", humidity: 18, temp: 34, drying: 0, slots: [0, 1, 2, 3].map(n => tray(0, n)) },
-    { id: "128", name: "AMS HT", humidity: 9, temp: 55, drying: 140, slots: [tray(128, 0)] },
-  ].slice(0, fresh ? 1 : 2);
+    { ...four, slots: [0, 1, 2, 3].map(n => tray(0, n)) },
+    { ...ht, slots: [tray(128, 0)] },
+  ];
+  // A fresh start has only the one that was picked
+  if (fresh) units.splice(0, 2, ams === "AMS HT" ? { ...ht, slots: [tray(0, 0)] } : units[0]);
   const { started: _, ...running } = job();
   return {
     rev,
