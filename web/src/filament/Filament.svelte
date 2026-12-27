@@ -7,6 +7,7 @@
   import { attempt, load, shop } from "../store.svelte";
   import type { State } from "../types";
   import { addSpool } from "./pick-up.svelte";
+  import FinishRoll from "./FinishRoll.svelte";
   import Shelf from "./Shelf.svelte";
   import { filtersFor, matches, shelvesOf, SORTS, stockOf, toggleFilter, type Sort } from "./spools";
 
@@ -93,6 +94,7 @@
 </div>
 
 <main id="lib">
+  {#if !GUEST}<FinishRoll spools={data.spools} />{/if}
   {#if picked.includes("ordered") && !GUEST}
     <div class="bnr">
       <span>Spools you load in the AMS are marked as arrived automatically.</span><button
@@ -104,7 +106,7 @@
     </div>
   {/if}
   {#each shelves as s (s.name)}
-    <Shelf {...s} {stock} need={need ?? 0} />
+    <Shelf {...s} {stock} need={need ?? 0} edge={data.settings.edge_g} />
   {:else}
     {#if data.spools.length}
       <p class="none etch">No spools match. <button class="linkish etch" onclick={showAll}>Show all</button></p>

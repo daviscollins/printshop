@@ -233,7 +233,8 @@ html[data-pose="book"] dialog[open] {
     --art-max: 160px;
   }
   html:not([data-pose]) .bays {
-    padding: 8px 8px 7px;
+    --lip: 7px;
+    padding: 8px 8px var(--lip);
   }
   html:not([data-pose]) .bay {
     height: 66px;

@@ -9,6 +9,7 @@ import support
 from printshop import threemf
 from printshop.model_names import group, version_label
 from printshop.project_folder import Problem, put_in
+from printshop.print_log import PrintLog
 from printshop.projects import Projects
 from printshop.saves import SAVES_PER_FILE
 
@@ -218,6 +219,35 @@ class ProjectsTest(support.TestInFolder):
         guest = self.projects.guest_view([])
         self.assertEqual([p["id"] for p in guest["projects"]], ["Roller"])
         self.assertEqual(self.projects.guest_files([]).paths, {ROLLER, FLAT, "loose.stl"})
+
+    def test_a_print_notes_what_fed_it_and_what_ran_out(self):
+        log = self.projects.prints
+        job = {"gcode_state": "RUNNING", "subtask_name": "roller", "subtask_id": "7"}
+        white = {"a": {"slot": "0-0", "line": "PETG Matte", "color": "White", "hex": ["#FFFFFF"]}}
+        gray = {"b": {"slot": "0-1", "line": "PETG Basic", "color": "Gray", "hex": ["#888888"]}}
+        self.assertEqual(log.track(job, {}, white, set()), [])
+        self.assertEqual(log.track(job, {}, gray, {"0-0"}), ["a"])
+        self.assertEqual(log.track(job, {}, gray, {"0-0"}), [])  # said once
+        self.assertEqual(log.in_print(), {"a", "b"})  # both, though only one is feeding now
+        entry = PrintLog(log.file.parent, log.lock, log.on_change).prints[-1]  # as after a restart
+        self.assertEqual((entry["fed"], entry["ran_out"]), (["a", "b"], ["a"]))
+        self.assertEqual(entry["rolls"]["a"], {"line": "PETG Matte", "color": "White", "hex": ["#FFFFFF"]})
+        log.track(job | {"gcode_state": "FINISH"}, {})
+        self.assertNotIn("slots", log.prints[-1])
+        self.assertEqual(log.in_print(), set())
+
+    def test_a_slot_emptied_after_the_print_is_not_a_run_out(self):
+        log = self.projects.prints
+        job = {"gcode_state": "RUNNING", "subtask_name": "roller", "subtask_id": "7"}
+        log.track(job, {}, {"a": {"slot": "0-0", "line": "", "color": "", "hex": []}}, set())
+        self.assertEqual(log.track(job | {"gcode_state": "FINISH"}, {}, {}, {"0-0"}), [])
+        self.assertEqual(log.prints[-1].get("ran_out", []), [])
+
+    def test_every_print_is_kept(self):
+        log = self.projects.prints
+        log.prints = [{"id": str(n), "name": "old", "ended": 1} for n in range(600)]
+        log.start("new", "1", {}, "P2S")
+        self.assertEqual(len(log.prints), 601)
 
     def test_prints_are_matched_to_files(self):
         job = {"gcode_state": "RUNNING", "subtask_name": "roller_flat_side_plate_1", "subtask_id": "7"}

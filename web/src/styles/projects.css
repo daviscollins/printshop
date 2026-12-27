@@ -896,7 +896,8 @@ dialog {
     flex-basis: 100%;
   }
   .bays {
-    padding: 10px 7px 9px;
+    --lip: 9px;
+    padding: 10px 7px var(--lip);
     gap: 2px;
   }
   .bay {

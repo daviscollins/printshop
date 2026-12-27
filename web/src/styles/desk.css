@@ -221,6 +221,7 @@ html[data-pose="laptop"] .lampglow {
 
 /* filament box */
 .bench {
+  position: relative; /* for the tubes */
   display: flex;
   flex-wrap: wrap;
   gap: 30px 48px;
@@ -256,11 +257,12 @@ html[data-pose="laptop"] .lampglow {
 }
 
 .bays {
+  --lip: 12px; /* from the spools to the front edge */
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--n), 1fr);
   gap: 4px;
-  padding: 14px 12px 12px;
+  padding: 14px 12px var(--lip);
   border-radius: 15px 15px 5px 5px;
   background: linear-gradient(#0b0b0c, #1c1c1d 55%, #0e0e0f);
   box-shadow:
@@ -360,6 +362,104 @@ html[data-pose="laptop"] .lampglow {
   height: 35%;
   background: linear-gradient(#17181a, #53575b 35%, #17181a);
   border-radius: 2px;
+}
+
+/* the filament on its way out: in the roll's shadow at first, then under the front edge */
+.tail {
+  position: absolute;
+  top: calc(50% + var(--h) * 0.5%);
+  bottom: calc(-1 * var(--lip));
+  left: 50%;
+  width: 4.4px;
+  margin-left: -2.2px;
+  background:
+    linear-gradient(#000b, #0003 7px, #0000 14px calc(100% - 15px), #0005 calc(100% - 7px), #000d),
+    linear-gradient(90deg, #0008, #0001 26%, #ffffff80 40%, #fff0 60%, #0007), var(--f);
+}
+
+/* a spool with nothing left that prints on: lit from behind */
+.bay.super .roll {
+  box-shadow:
+    0 0 0 1px #ffeeb8,
+    inset 0 0 9px #ffe08acc;
+}
+
+.bay.super .tail {
+  background:
+    linear-gradient(#0000 calc(100% - 9px), #0009),
+    linear-gradient(90deg, #0005, #0000 26%, #fff9 40%, #fff0 60%, #0004), var(--f);
+}
+
+.desk .aura,
+.aura {
+  position: absolute;
+  inset: auto;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.desk .aura.whole {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* PTFE tube: a milky wall that mutes the filament inside */
+.tubes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tubes path {
+  fill: none;
+}
+
+.tubes .cast {
+  stroke: #000a;
+  stroke-width: 10;
+  translate: 3px 7px;
+}
+
+.tubes .wall {
+  opacity: 0.84;
+}
+
+.tubes .rim {
+  stroke: #cdd3d6;
+  stroke-width: 9.6;
+}
+
+.tubes .bore {
+  stroke: #888f93;
+  stroke-width: 7.6;
+}
+
+.tubes .fil {
+  stroke: color-mix(in srgb, var(--f) 58%, #a4abaf);
+  stroke-width: 4.2;
+}
+
+.tubes .haze {
+  stroke: #eef2f429;
+  stroke-width: 7.6;
+}
+
+.tubes .glint {
+  stroke: #ffffffb3;
+  stroke-width: 1.2;
+  translate: -1.7px -1.7px;
+}
+
+/* where an AMS lite's tubes leave it: 31 down a drawing 380 wide */
+.port {
+  position: absolute;
+  top: calc(var(--art) * 31 / 380);
+  width: 0;
 }
 
 .face {
@@ -671,7 +771,8 @@ button.tag:hover b {
     height: 100px;
   }
   .pair .bays {
-    padding: 12px 10px 10px;
+    --lip: 10px;
+    padding: 12px 10px var(--lip);
   }
   .pair .face {
     padding-inline: 10px;
@@ -757,6 +858,16 @@ button.tag:hover b {
   position: relative;
   grid-area: art;
   filter: drop-shadow(var(--sx) var(--sy) 16px #000a);
+}
+
+/* a spool's light is behind the whole stand */
+.rig .art > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.rig .art > h2 {
+  z-index: 2;
 }
 
 /* two equal rows, centred on the back and front spools: 100 and 208 down a drawing 380 wide */

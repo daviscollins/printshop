@@ -27,7 +27,7 @@
   <button class="tag" onclick={() => pickUp(spool)}>
     <b>{spoolName(spool)}</b>{#if spool.line !== spoolName(spool)}<span>{spool.line}</span>{/if}<span class="g num">
       {grams(spool.left)}
-    </span>
+    </span>{#if slot.feeding}<span class="sr">Printing from it now</span>{/if}
   </button>
 {:else}
   <button class="tag" popovertarget={GUEST ? undefined : "slot-" + slot.id} style:anchor-name="--slot-{slot.id}">

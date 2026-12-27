@@ -127,7 +127,8 @@ html[data-pose] .bench {
 }
 
 html[data-pose] .bays {
-  padding: 9px 9px 8px;
+  --lip: 8px;
+  padding: 9px 9px var(--lip);
 }
 
 html[data-pose] .bay {

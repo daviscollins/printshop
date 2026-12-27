@@ -8,12 +8,12 @@ class SettingsTest(support.TestInFolder):
         self.settings = Settings(self.folder)
 
     def test_cost_is_off_until_its_turned_on(self):
-        self.assertEqual(self.settings.view(), {"cost": False, "kg_price": None})
+        self.assertEqual(self.settings.view(), {"cost": False, "kg_price": None, "edge_g": 30})
         self.settings.edit({"cost": True})
         self.settings.edit({"kg_price": "19.99"})
-        self.assertEqual(Settings(self.folder).view(), {"cost": True, "kg_price": 19.99})
+        self.assertEqual(Settings(self.folder).view(), {"cost": True, "kg_price": 19.99, "edge_g": 30})
         self.settings.edit({"kg_price": ""})
-        self.assertEqual(self.settings.view(), {"cost": True, "kg_price": None})
+        self.assertEqual(self.settings.view(), {"cost": True, "kg_price": None, "edge_g": 30})
 
     def test_what_setup_writes_and_what_it_cant_read(self):
         (self.folder / "settings.json").write_text('{"cost": true}\n')
@@ -26,3 +26,12 @@ class SettingsTest(support.TestInFolder):
         for price in ("cheap", -1):
             with self.assertRaises(ValueError):
                 self.settings.edit({"kg_price": price})
+
+    def test_the_edge_can_be_set_and_turned_off(self):
+        self.settings.edit({"edge_g": "45"})
+        self.assertEqual(Settings(self.folder).view()["edge_g"], 45)
+        self.settings.edit({"edge_g": 0})
+        self.assertEqual(self.settings.view()["edge_g"], 0)
+        for edge in ("", "lots", -1):
+            with self.assertRaises(ValueError):
+                self.settings.edit({"edge_g": edge})

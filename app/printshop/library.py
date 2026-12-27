@@ -48,6 +48,8 @@ def new_spool(**fields):
         "weighed": "",
         "seen": {},
         "added": today(),
+        "finished": "",  # the date it was finished
+        "empty": "",  # the date it was seen to run out, until the owner says what became of it
     }
     return spool | fields
 
@@ -55,6 +57,22 @@ def new_spool(**fields):
 def mark_open(spool):
     spool["state"] = "open"
     spool["opened"] = spool["opened"] or today()
+    unfinish(spool)
+
+
+def unfinish(spool):
+    spool["finished"] = spool["empty"] = ""
+    spool.pop("gone", None)  # it was seen in no slot after being finished
+
+
+def mark_finished(spool):
+    spool["state"], spool["finished"], spool["empty"] = "finished", today(), ""
+    spool.pop("gone", None)
+
+
+def kind_of(spool):
+    """Spools of the same filament share this, as the page counts them."""
+    return f"{spool['brand']}|{spool['line']}|{spool['color'] or ','.join(spool['hex'])}".lower()
 
 
 def same_filament(spool, line, color, hexes):
@@ -141,8 +159,12 @@ class Library:
             spool["hex"] = hex_colors((body["hex"] or [])[:8])
         if "clear" in body:
             spool["clear"] = bool(body["clear"])
-        if body.get("state") in STATES:
-            spool["state"] = body["state"]
+        if body.get("state") in STATES and body["state"] != spool["state"]:
+            if body["state"] == "finished":
+                mark_finished(spool)
+            else:
+                unfinish(spool)
+                spool["state"] = body["state"]
         for field in ("total", "tare", "price", "left"):
             if field not in body:
                 continue
@@ -153,6 +175,8 @@ class Library:
                 spool["weighed"] = today()
             if value is not None or field in ("tare", "price"):  # these two can be cleared
                 spool[field] = value
+            if field == "left" and value:
+                spool["empty"] = ""  # the owner says there's some on it
         if not spool["line"]:
             raise ValueError("Pick a material first")
         spool["total"] = spool["total"] or 1000
@@ -170,6 +194,24 @@ class Library:
             if spool["state"] in ("sealed", "ordered"):
                 spool["state"], spool["opened"] = "open", today()
             self.save()
+
+    def finish(self, body):
+        """Puts a spool away as used up. Says how many more of its filament are here and on the way."""
+        with self.lock:
+            spool = self.require(body.get("id"))
+            if spool["state"] != "finished":
+                mark_finished(spool)
+                self.data["slots"] = {slot: i for slot, i in self.data["slots"].items() if i != spool["id"]}
+                self.save()
+            states = [s["state"] for s in self.spools if s is not spool and kind_of(s) == kind_of(spool)]
+        return {"more": sum(state in ("sealed", "open") for state in states), "coming": states.count("ordered")}
+
+    def reopen(self, body):
+        with self.lock:
+            spool = self.require(body.get("id"))
+            if spool["state"] == "finished":
+                mark_open(spool)
+                self.save()
 
     def delete(self, body):
         with self.lock:

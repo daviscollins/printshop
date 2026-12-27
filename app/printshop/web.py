@@ -109,6 +109,8 @@ def actions_for(shop):
     return {
         "/api/spool": library.edit,
         "/api/use": library.use,
+        "/api/spool/finish": library.finish,
+        "/api/spool/reopen": library.reopen,
         "/api/delete": library.delete,
         "/api/slot": lambda body: library.assign_slot(
             body.get("slot"), body.get("spool"), shop.printer.trays().get(body.get("slot"))

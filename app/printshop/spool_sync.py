@@ -91,6 +91,7 @@ def from_printer(library, trays):
     """`trays` is {slot: tray} from printer.parse_tray()."""
     with library.lock:
         changes = [update_slot(library, slot, tray) for slot, tray in trays.items()]
+        changes.append(note_gone(library, trays))
         if any(changes):
             library.save()
 
@@ -122,9 +123,17 @@ def update_tagged_spool(library, tray):
             mark_open(spool)
         else:
             spool = add_from_tray(library, tray)
+    elif spool["state"] == "finished":
+        # It stays finished unless it was taken out and put back with filament on it
+        if not (spool.get("gone") and tray["left"]):
+            return changed
+        changed = True
+        mark_open(spool)
     elif spool["state"] in ("sealed", "ordered"):
         changed = True
         mark_open(spool)
+    if spool.get("empty"):  # there's filament in the slot again
+        changed, spool["empty"] = True, ""
     # A spool that was just put in can briefly report 0 before it has been read
     if tray["left"] == 0 and spool["left"] > 50:
         return changed
@@ -147,6 +156,29 @@ def add_from_tray(library, tray):
     )
     library.spools.append(spool)
     return spool
+
+
+def note_gone(library, trays):
+    """Marks finished spools that are in no slot any more. Returns whether anything changed."""
+    if not trays:
+        return False
+    loaded = {tray.get("rfid") for tray in trays.values() if tray.get("loaded")}
+    gone = [
+        s for s in library.spools if s["state"] == "finished" and s["rfid"] not in loaded and not s.get("gone")
+    ]
+    for spool in gone:
+        spool["gone"] = True
+    return bool(gone)
+
+
+def ran_out(library, spool_ids):
+    """These ran out during a print, whatever the estimate says is left on them."""
+    with library.lock:
+        found = [s for s in map(library.find, spool_ids) if s and s["state"] != "finished"]
+        for spool in found:
+            spool["empty"] = today()
+        if found:
+            library.save()
 
 
 def restore_deleted(library, slot, trays):
@@ -217,7 +249,8 @@ def update_from_entry(library, entry, tag):
         spool["clear"] = known["clear"] if known else is_see_through(entry)
     spool["cloud_id"], spool["in_bambu"] = entry["id"], True
     spool["rfid"] = spool["rfid"] or tag
-    take_reading(spool, "cloud", weight)
+    if is_new or spool["state"] != "finished":  # a finished spool keeps what was left on it
+        take_reading(spool, "cloud", weight)
     spool["left"] = min(spool["left"], spool["total"])
 
     if is_new:

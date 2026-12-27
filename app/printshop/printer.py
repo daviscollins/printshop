@@ -8,6 +8,7 @@ from . import maintenance, models, spool_sync
 from .catalog import find_color, hex_colors
 from .common import log, number, read_json, write_json
 from .mqtt import PrinterConnection, Refused
+from .state import find_loaded
 
 PING_EVERY = 25  # seconds
 FULL_STATUS_EVERY = 600
@@ -22,6 +23,25 @@ NOZZLES = {"hardened": "hardened steel", "stainless": "stainless steel", "tungst
 NOZZLE_CODES = {"00": "stainless steel", "01": "hardened steel", "05": "tungsten carbide"}
 BOTH_NOZZLES = 0xE  # in an AMS's `info`: not one nozzle
 SWITCH_BIT = 29  # in the report's `aux`: a Filament Track Switch is fitted
+
+
+def feeding(state, model=""):
+    """
+    The slots being printed from, as "<unit>-<tray>". With two nozzles it's what each one holds. Empty without a
+    print, from the spool on the side, or if the report makes no sense.
+    """
+    if str(state.get("gcode_state") or "").upper() not in PRINTING:
+        return set()
+    if models.nozzles_of(model):
+        extruders = ((state.get("device") or {}).get("extruder") or {}).get("info")
+        extruders = extruders if isinstance(extruders, list) else []
+        held = [int(number(item.get("snow"), -1)) for item in with_ids(extruders)]
+        slots = [(value >> 8, value & 0xFF) for value in held if value >= 0]
+    else:
+        now = int(number((state.get("ams") or {}).get("tray_now"), -1))
+        # 0-15 counts the slots of four units; an AMS HT goes by its own number. 254 and 255 are no AMS slot.
+        slots = [(now // 4, now % 4)] if 0 <= now < 16 else [(now, 0)] if now >= FIRST_AMS_HT else []
+    return {f"{unit}-{tray}" for unit, tray in slots if (unit < 4 or FIRST_AMS_HT <= unit < 254) and tray < 4}
 
 
 def merge_report(state, report, partial=False):
@@ -280,7 +300,24 @@ class Printer(threading.Thread):
         with self.lock:
             job = {k: self.state.get(k) for k in ("gcode_state", "subtask_name", "subtask_id", "task_id")}
             job["model"] = self.model
-        self.projects.prints.track(job, self.weights(trays))
+            fed = self.rolls(trays, feeding(self.state, self.model))
+        emptied = {slot for slot, tray in trays.items() if not tray.get("loaded")}
+        ran_out = self.projects.prints.track(job, self.weights(trays), fed, emptied)
+        if ran_out:
+            spool_sync.ran_out(self.library, ran_out)
+
+    def rolls(self, trays, slots):
+        """{spool id: its slot, material and color} for the spools in `slots`."""
+        rolls = {}
+        with self.library.lock:
+            for slot in slots & trays.keys():
+                tray = trays[slot]
+                if not tray.get("loaded"):
+                    continue
+                spool = self.library.find(find_loaded(tray | {"id": slot}, tray["rfid"], self.library.data))
+                if spool:
+                    rolls[spool["id"]] = {"slot": slot} | {key: spool[key] for key in ("line", "color", "hex")}
+        return rolls
 
     def models(self):
         """Which AMS units are connected."""
@@ -319,11 +356,16 @@ class Printer(threading.Thread):
             state = self.state
             units = (state.get("ams") or {}).get("ams") or {}
             in_order = sorted(units.items(), key=lambda item: number(item[0], 0))
+            shown = view_units(in_order, trays, self.model, self.ams, state.get("aux"))
+            in_use = feeding(state, self.model) if self.status == "online" else set()
+            for unit in shown:
+                for slot in unit["slots"]:
+                    slot["feeding"] = slot["id"] in in_use
             return {
                 "status": self.status,
                 "error": self.error,
                 "last": self.last_report,
-                "units": view_units(in_order, trays, self.model, self.ams, state.get("aux")),
+                "units": shown,
                 "job": view_job(state),
                 "nozzles": view_nozzles(state, self.model),
                 "live": maintenance.live_readings(state, self.model) if self.status == "online" else {},

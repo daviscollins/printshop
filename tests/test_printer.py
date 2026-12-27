@@ -19,6 +19,32 @@ class PacketTest(unittest.TestCase):
             mqtt.take_packet(b"\x30\xff\xff\xff\xff\xff")
 
 
+class FeedingTest(unittest.TestCase):
+    def feeding(self, *reports, model="P2S"):
+        state = {}
+        for report in reports:
+            printer.merge_report(state, report, partial=True)
+        return printer.feeding(state, model)
+
+    def test_the_slot_the_printer_says_is_in_use(self):
+        start = {"gcode_state": "RUNNING", "ams": {"tray_now": "6"}}
+        self.assertEqual(self.feeding(start), {"1-2"})
+        self.assertEqual(self.feeding(start, {"ams": {"ams": []}}), {"1-2"})  # a later report says nothing of it
+        self.assertEqual(self.feeding(start, {"ams": {"tray_now": "128"}}), {"128-0"})
+
+    def test_nothing_is_feeding_without_a_print_or_from_the_ams(self):
+        self.assertEqual(self.feeding({"gcode_state": "FINISH", "ams": {"tray_now": "0"}}), set())
+        for now in ("254", "255", "odd", None):
+            with self.subTest(now):
+                self.assertEqual(self.feeding({"gcode_state": "RUNNING", "ams": {"tray_now": now}}), set())
+
+    def test_two_nozzles_are_read_from_the_extruders(self):
+        extruders = {"extruder": {"info": [{"id": 0, "snow": 0x0102}, {"id": 1, "snow": 0xFFFF}]}}
+        report = {"gcode_state": "RUNNING", "device": extruders, "ams": {"tray_now": "0"}}
+        self.assertEqual(self.feeding(report, model="X2D"), {"1-2"})
+        self.assertEqual(self.feeding({"gcode_state": "RUNNING", "ams": {"tray_now": "0"}}, model="X2D"), set())
+
+
 class ReportTest(unittest.TestCase):
     def setUp(self):
         self.state = {}

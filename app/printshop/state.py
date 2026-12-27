@@ -4,7 +4,7 @@ import copy
 
 from .config import LOCAL_HTTPS, PUBLIC_HOST
 
-BOOKKEEPING = ("rfid", "seen", "bambu", "mount", "cloud_id")  # for syncing, not for the page
+BOOKKEEPING = ("rfid", "seen", "bambu", "mount", "cloud_id", "gone")  # for syncing, not for the page
 
 
 class Shop:
@@ -24,11 +24,13 @@ class Shop:
         model = self.setup.model()
         printer = self.printer.view()
         loaded = fill_slots(printer, data)
+        feeding = {slot["spool"] for unit in printer.get("units", []) for slot in unit["slots"] if slot["feeding"]}
+        in_print = feeding | self.projects.prints.in_print() if printer.get("job") else set()
         return {
             "rev": rev,
             "low": data["low"],
             "settings": self.settings.view(),
-            "spools": [view_spool(s, loaded.get(s["id"], "")) for s in data["spools"]],
+            "spools": [view_spool(s, loaded.get(s["id"], ""), s["id"] in in_print) for s in data["spools"]],
             "parts": parts,
             "model": model,
             "printer": printer,
@@ -50,14 +52,15 @@ class Shop:
             job["name"] = ""
         if longest:
             longest["name"] = ""
-        state["settings"] = {"cost": False, "kg_price": None}
+        state["settings"] = {"cost": False, "kg_price": None, "edge_g": state["settings"]["edge_g"]}
         state["cloud"] = {"status": "off", "error": "", "last": 0, "count": None}
         return state | {"guest": True}
 
 
-def view_spool(spool, loaded):
+def view_spool(spool, loaded, in_print=False):
     shown = {field: value for field, value in spool.items() if field not in BOOKKEEPING}
-    return shown | {"loaded": loaded, "tagged": bool(spool["rfid"])}
+    shown = {"finished": "", "empty": ""} | shown
+    return shown | {"loaded": loaded, "tagged": bool(spool["rfid"]), "in_print": in_print}
 
 
 def fill_slots(printer, data):

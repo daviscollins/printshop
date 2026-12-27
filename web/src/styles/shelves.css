@@ -193,6 +193,46 @@ html[data-lamp="off"] .chip:not([aria-pressed="true"]) {
   transform: translateY(-3px) scale(0.98);
 }
 
+/* prints on with nothing left, so it floats in its own light */
+.pic.super {
+  translate: 0 -9px;
+  animation: float 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes float {
+  from {
+    translate: 0 -7.5px;
+  }
+  to {
+    translate: 0 -12px;
+  }
+}
+
+html:is([data-motion="less"], [data-motion="none"]) .pic.super {
+  animation: none;
+}
+
+.pic.super .spool {
+  z-index: 1;
+}
+
+/* the light doesn't wash out the shelf's name */
+.shelf h2 {
+  position: relative;
+  z-index: 2;
+}
+
+.shakes {
+  position: absolute;
+  bottom: 0;
+  width: 130px;
+  height: 106px;
+  fill: none;
+  stroke: #5b6068;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
 .item::before {
   content: "";
   position: absolute;
@@ -527,6 +567,32 @@ html[data-lamp="off"] .chip:not([aria-pressed="true"]) {
 
 .none .key {
   margin-top: 14px;
+}
+
+.finish .say {
+  flex: 1;
+  min-width: 220px;
+}
+
+.finish .say b {
+  display: block;
+}
+
+.finish form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.finish input {
+  width: 90px;
+  margin-left: 6px;
+}
+
+.finish .btn {
+  min-width: 112px;
+  text-align: center;
 }
 
 .bnr {

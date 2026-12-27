@@ -9,6 +9,7 @@
   import AmsLite from "./AmsLite.svelte";
   import Caliper from "./Caliper.svelte";
   import LivePrint from "./LivePrint.svelte";
+  import Tube from "./Tube.svelte";
   import { progressOf } from "./progress";
 
   const CAMERA = { pitch: 0.72, yaw: -0.5, fov: 0.36, pad: 0.86 };
@@ -36,6 +37,7 @@
     </div>
   {/if}
   <div class={["bench", { pair }]}>
+    {#if job}<Tube {units} />{/if}
     {#each units as unit (unit.id)}
       {#if unit.model === "AMS lite"}<AmsLite {unit} {spools} />{:else}<Ams {unit} {spools} />{/if}
     {/each}

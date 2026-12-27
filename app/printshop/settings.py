@@ -4,6 +4,8 @@ import threading
 
 from .common import number, read_json, write_json
 
+EDGE = 30  # grams
+
 
 class Settings:
     def __init__(self, folder):
@@ -19,6 +21,7 @@ class Settings:
         return {
             "cost": saved.get("cost") is True,  # show what each print cost
             "kg_price": number(saved.get("kg_price")),  # for spools without a price of their own
+            "edge_g": max(0, number(saved.get("edge_g"), EDGE)),  # a spool with this much left or less gets nervous
         }
 
     def edit(self, body):
@@ -32,5 +35,10 @@ class Settings:
                 if given not in (None, "") and (price is None or not 0 <= price <= 99999):
                     raise ValueError("The price needs to be a positive number")
                 settings["kg_price"] = price
+            if "edge_g" in body:
+                edge = number(body["edge_g"])
+                if edge is None or not 0 <= edge <= 10000:
+                    raise ValueError("Enter a weight in grams")
+                settings["edge_g"] = edge
             write_json(self.file, settings)
             return settings

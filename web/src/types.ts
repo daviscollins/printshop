@@ -65,6 +65,11 @@ export interface Spool extends Look {
   /** Has a Bambu tag. */
   tagged: boolean;
   in_bambu: boolean;
+  /** The running print uses it, also while it waits for its color's next turn. */
+  in_print: boolean;
+  /** The dates it was finished, and seen to run out until the owner says what became of it. Or "". */
+  finished: string;
+  empty: string;
 }
 
 export interface CatalogColor extends Look {
@@ -79,6 +84,8 @@ interface SlotBase {
   /** The library spool that's in it. */
   spool: string | null;
   tagged: boolean;
+  /** It's being printed from right now. */
+  feeding?: boolean;
 }
 
 interface EmptySlot extends SlotBase {
@@ -165,6 +172,8 @@ export interface Settings {
   cost: boolean;
   /** For spools that don't have a price of their own. */
   kg_price: number | null;
+  /** A spool with this many grams or less is on the edge. 0 leaves its moods out. */
+  edge_g: number;
 }
 
 export interface State {

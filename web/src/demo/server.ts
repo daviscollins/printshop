@@ -19,6 +19,7 @@ import type {
 import { amsOf, modelOf } from "../lib/models";
 import assets from "./assets.json";
 import * as data from "./data";
+import { isScene, playScene } from "./scenarios";
 import { boxSpares, connectPrinter, demoJobs, HINT, fitHotends, fitToPrinter, pickAms, swapPrinter } from "./setup";
 
 type Body = Record<string, any>;
@@ -39,7 +40,7 @@ const tasks = {
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
-let settings: Settings = { cost: true, kg_price: 22.99 };
+let settings: Settings = { cost: true, kg_price: 22.99, edge_g: 30 };
 let rev = 1;
 let model: ModelId | "" = "P2S";
 let ams = "AMS 2 Pro";
@@ -50,6 +51,10 @@ let used = new Set<ModelId>(["P2S"]);
 /** Showing printshop as it is right after installing. */
 let fresh = false;
 const slots = { ...data.SLOTS };
+/** The slot that's printed from, or null without a print. */
+let feeding: string | null = "0-1";
+/** The spool the scenes are about, as it was. */
+let scenic: Spool;
 const opened = data.now();
 
 // ── Setting up ──
@@ -138,6 +143,7 @@ function makeProject({ id, status, notes = "", favorite = false, age, parts }: d
 async function setUp(load: typeof fetch) {
   catalog = await (await load("/catalog.json")).json();
   spools = data.makeSpools(catalog);
+  scenic = { ...spools.find(s => s.id === data.SLOTS["0-1"])! };
   parts = data.makeParts();
   projects = data.PROJECTS.map(makeProject);
   loose = [
@@ -207,12 +213,20 @@ function job() {
 function state(): State {
   const shown = spools.map(s => {
     const slot = loadedIn(s.id);
-    return { ...s, loaded: slot ? label(slot) : "" };
+    const in_print = !!slot && slot === feeding && !fresh;
+    return { ...s, loaded: slot ? label(slot) : "", in_print };
   });
   const tray = (unit: number, n: number) => {
     const id = `${unit}-${n}`;
     const spool = spools.find(s => s.id === slots[id]);
-    const base = { id, n: n + 1, label: label(id), spool: spool?.id ?? null, tagged: !!spool };
+    const base = {
+      id,
+      n: n + 1,
+      label: label(id),
+      spool: spool?.id ?? null,
+      tagged: !!spool,
+      feeding: id === feeding && !fresh,
+    };
     if (!spool) return { ...base, loaded: false as const, present: false };
     const { line, type, hex, clear } = spool;
     return { ...base, loaded: true as const, line, type, hex, clear };
@@ -249,7 +263,7 @@ function state(): State {
         : {
             status: "online",
             units,
-            job: fresh ? null : running,
+            job: fresh || !feeding ? null : running,
             nozzles: two
               ? [
                   { which: "main", size: "0.4", made: "hardened steel" },
@@ -300,7 +314,7 @@ function projectList(): ProjectList {
   };
   for (const file of allFiles()) {
     file.prints = file.prints.filter(p => p.id !== "now");
-    if (file.path === data.PRINTING.path) file.prints.unshift(running);
+    if (feeding && file.path === data.PRINTING.path) file.prints.unshift(running);
     for (const f of file.filaments) {
       const spool = spools.find(s => s.line === f.line && s.hex[0] === f.hex && s.state !== "finished");
       f.have = spool
@@ -319,7 +333,7 @@ function projectList(): ProjectList {
     const chosen = versions.find(v => v.drawer) ?? versions.filter(v => v.current).sort((a, b) => b.mtime - a.mtime)[0];
     p.cover = chosen?.sha ?? versions[0]?.sha ?? null;
     p.count = versions.length;
-    p.printing = versions.some(v => v.path === data.PRINTING.path);
+    p.printing = !!feeding && versions.some(v => v.path === data.PRINTING.path);
     p.printed = Math.max(0, ...versions.flatMap(v => v.prints.map(run => run.ended ?? run.started)));
   }
   return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0 };
@@ -380,7 +394,11 @@ function editSpool(body: Body) {
   for (const field of ["total", "left"] as const) if (Number(body[field]) >= 0) spool[field] = Number(body[field]);
   if (body.hex) spool.hex = (body.hex as string[]).filter(isHex);
   if ("clear" in body) spool.clear = !!body.clear;
-  if (body.state) spool.state = body.state;
+  if (body.state && body.state !== spool.state) {
+    spool.state = body.state;
+    spool.finished = body.state === "finished" ? today() : "";
+  }
+  if (Number(body.left) > 0) spool.empty = "";
   if (!spool.line) throw new Error("Pick a material first");
   spool.total ||= 1000;
   spool.left = Math.min(spool.left, spool.total);
@@ -431,6 +449,16 @@ const actions: Record<string, (body: Body) => object | void> = {
     spool.left = Math.max(0, Math.round((spool.left - grams) * 10) / 10);
     if (spool.state !== "open") Object.assign(spool, { state: "open", opened: today() });
   },
+  "/api/spool/finish": body => {
+    const spool = findSpool(body.id);
+    Object.assign(spool, { state: "finished", finished: today(), empty: "" });
+    const alike = spools.filter(s => s !== spool && s.line === spool.line && s.color === spool.color);
+    const count = (...states: Spool["state"][]) => alike.filter(s => states.includes(s.state)).length;
+    return { more: count("sealed", "open"), coming: count("ordered") };
+  },
+  "/api/spool/reopen": body => {
+    Object.assign(findSpool(body.id), { state: "open", finished: "" });
+  },
   "/api/delete": body => {
     spools = spools.filter(s => s.id !== body.id);
     const slot = loadedIn(body.id);
@@ -447,6 +475,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   },
   "/api/settings": body => {
     if ("cost" in body) settings = { ...settings, cost: body.cost === true };
+    if ("edge_g" in body) settings = { ...settings, edge_g: Math.max(0, Number(body.edge_g) || 0) };
     if ("kg_price" in body) settings = { ...settings, kg_price: body.kg_price === "" ? null : Number(body.kg_price) };
   },
   "/api/low": body => {
@@ -575,6 +604,16 @@ export function demoFetch(load: typeof fetch): typeof fetch {
       // Only the demo has this: the real server knows nothing of it
       if (url.pathname === "/api/demo/fresh") {
         startFresh();
+        rev++;
+        return reply({ ok: true });
+      }
+      if (url.pathname === "/api/demo/scene") {
+        const { scene } = JSON.parse(String(init?.body));
+        if (!isScene(scene) || fresh) return reply({ error: "Not in this demo" }, 400);
+        let spool = spools.find(s => s.id === scenic.id);
+        if (!spool) spools.push((spool = { ...scenic })); // it was deleted
+        slots["0-1"] = scenic.id;
+        feeding = playScene(scene, spool, scenic, { its: "0-1", other: "0-3" });
         rev++;
         return reply({ ok: true });
       }

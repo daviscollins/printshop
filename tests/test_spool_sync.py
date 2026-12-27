@@ -26,6 +26,32 @@ class SpoolSyncTest(support.TestInFolder):
         self.library.spools.append(spool)
         return spool
 
+    def test_syncing_never_finishes_or_reopens_a_spool(self):
+        spool = self.add(rfid="AA" * 16, left=800)
+        spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA" * 16, left=0)})
+        spool["left"] = 40
+        self.library.finish({"id": spool["id"]})
+        for left in (30, 0):  # still in the slot
+            spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA" * 16, left=left)})
+        spool_sync.from_cloud(self.library, [entry(RFID="AA" * 16, netWeight=900)])
+        self.assertEqual((spool["state"], spool["left"]), ("finished", 40))
+
+    def test_a_finished_spool_put_back_with_filament_reopens(self):
+        spool = self.add(rfid="AA" * 16, left=40)
+        self.library.finish({"id": spool["id"]})
+        spool_sync.from_printer(self.library, {"0-0": {"loaded": False}})
+        spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA" * 16, left=0)})
+        self.assertEqual(spool["state"], "finished")
+        spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA" * 16, left=40)})
+        self.assertEqual((spool["state"], spool["finished"]), ("open", ""))
+
+    def test_a_run_out_is_noted_until_it_is_loaded_again(self):
+        spool = self.add(rfid="AA" * 16, left=30)
+        spool_sync.ran_out(self.library, [spool["id"]])
+        self.assertTrue(spool["empty"])
+        spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA" * 16, left=30)})
+        self.assertEqual(spool["empty"], "")
+
     def test_filament_used_comes_off_from_what_a_p1s_reports(self):
         for ams, info in (("original AMS", {}), ("AMS 2 Pro", {"info": "1003"})):
             with self.subTest(ams):

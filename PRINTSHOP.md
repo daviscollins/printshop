@@ -63,7 +63,8 @@ The P2S, X2D, P1S, A1 and A1 mini are offered (`offered` in `models.py` and `mod
 ## Spool fields in library.json
 `line` is the material as Bambu names it (PETG Basic), `left`/`total`/`tare` are grams (`tare` is the empty spool),
 `state` is ordered (on the way), sealed, open or finished, `place` is where it's kept, `dried`/`opened`/`weighed` are dates.
-`rfid`, `cloud_id`, `bambu`, `seen` and `mount` are sync bookkeeping; leave them alone. `slots` holds hand-picked
+`finished` is the date it was finished, and `empty` the date it was seen to run out, until the owner says what became of it.
+`rfid`, `cloud_id`, `bambu`, `seen`, `mount` and `gone` are sync bookkeeping; leave them alone. `slots` holds hand-picked
 spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 
 ## Where numbers come from
@@ -71,6 +72,7 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 - A P1S, A1 or A1 mini only reports what changed after its first status, so a tray's `id` and `state` alone leave a loaded slot as it is, and the slot bits say when one empties. It's asked for a full status at most once in 5 minutes, and what's known is kept over a short reconnect. It has no chamber reading. The limit, the readings and which models report like this are in `models.py`. Made-up reports are all this has been tried with: there's no P1S.
 - Bambu's Filament Manager (unofficial cloud API), every 15 minutes: read-only. Changes made here never go to Bambu.
 - A spool weighed by hand keeps that weight; later usage is subtracted from it. The printer's estimate going up by 10 g or less is ignored; more counts as a refill.
+- Which slot is printing comes from `tray_now` in the report's `ams` (with two nozzles, `snow` of each extruder), in `feeding` in `printer.py`. A print notes the spools it used (`fed`) and those whose slot emptied during it (`ran_out`). All of this is from community notes and not yet checked against a real report.
 - Ideas: with the same sync, models in the account's MakerWorld collection called `Ideas` become projects with the status
   idea, their 3MF, cover picture and a `link` in `project.json` (`ideas.py`). Each is added once: `data/ideas.json` remembers
   them, so renaming or deleting the project, or taking the model out of the collection, changes nothing. "Sync now" on the
@@ -110,6 +112,12 @@ The same dialog has the choices about looks and movement, which each browser kee
 
 ## Drawer fronts
 `glass.ts` draws the fronts of the project drawers as thick glass, with a WebGL shader that knows what's behind them: the drawer and the model, placed where `projects.css` and `photos.css` put them. So a change to where the model sits, `.dw`'s `perspective` or its corners has to be made in both. It redraws only while a drawer moves. Without WebGL the fronts are plain.
+
+## Finishing a spool, and the last grams
+A spool that reads 0 g or ran out is asked about on the Filament tab (`FinishRoll.svelte`), but only once the print that used it is over (`in_print`), since the printer's figure is an estimate. Syncing never finishes one, and reopens one only if it was taken out and put back with filament on it.
+`moods.ts` says how a spool at or under "On the edge at" (`edge_g` in the settings) behaves on its shelf: it shivers, trembles away from the mouse if it isn't in the print, and at 0 g while still printing gets the golden light (`aura.ts`, a shader). A spool in the AMS never moves. The shiver (`nerves.ts`) is moved frame by frame, because Safari showed the same thing as a CSS animation choppily.
+The filament in use leaves the AMS in a PTFE tube (`Tube.svelte`) and takes the nearer side off the desk.
+The demo jumps to these moments with `/?scene=` and a name from `web/src/demo/scenarios.ts`; the dev site always shows the buttons.
 
 ## Favorites
 

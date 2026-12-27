@@ -121,6 +121,8 @@
   function remove() {
     dialog.confirm("Delete this spool?", "Delete", () => run("/api/delete", { id: old!.id }, "Spool deleted"));
   }
+  const finish = () => run("/api/spool/finish", { id: old!.id }, "Marked finished");
+  const reopen = () => run("/api/spool/reopen", { id: old!.id }, "Back on the shelf");
   const another = () =>
     dialog.mayClose() &&
     dialog.open(SpoolCard, {
@@ -141,7 +143,12 @@
     {#if old}
       <div class="muted num">{listed(old.line, `${grams(old.left)} of ${grams(old.total)}`, old.loaded)}</div>
       <div class="muted" style="font-size:13.5px">
-        {[old.tagged && "Bambu tag", old.in_bambu && "In your Bambu library", old.dried && "Dried " + ago(old.dried)]
+        {[
+          old.tagged && "Bambu tag",
+          old.in_bambu && "In your Bambu library",
+          old.dried && "Dried " + ago(old.dried),
+          old.finished && "Finished " + ago(old.finished),
+        ]
           .filter(Boolean)
           .join(". ")}
       </div>
@@ -236,6 +243,10 @@
     {#if old}
       <button type="button" class="btn quiet danger" onclick={remove}>Delete</button>
       <button type="button" class="btn quiet" onclick={another}>Add another like this</button>
+      {#if old.state === "finished"}<button type="button" class="btn quiet" onclick={reopen}>Reopen</button>
+      {:else if old.state !== "ordered"}<button type="button" class="btn quiet" onclick={finish}>
+          Mark finished
+        </button>{/if}
     {/if}
     <span class="sp"></span>
     <button type="button" class="btn quiet" onclick={dialog.close}>Cancel</button>

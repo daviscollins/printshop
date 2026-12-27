@@ -111,6 +111,9 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
       loaded: "",
       tagged: true,
       in_bambu: state !== "ordered" && state !== "finished",
+      in_print: false,
+      finished: state === "finished" ? dateAgo(9) : "",
+      empty: "",
     };
   });
 }

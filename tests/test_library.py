@@ -1,4 +1,5 @@
 import support
+from printshop.common import today
 from printshop.accessories import Accessories, new_part
 from printshop.library import Library
 from printshop.order_import import OrderImport
@@ -39,6 +40,40 @@ class LibraryTest(support.TestInFolder):
         self.assertEqual(self.library.data["slots"], {"0-2": spool["id"]})
         self.library.delete({"id": spool["id"]})
         self.assertEqual(self.library.data["slots"], {})
+
+    def test_a_spool_is_finished_and_reopened(self):
+        spool = self.add(color="White", left=40)
+        self.add(color="White")
+        self.add(color="White", state="ordered")
+        self.add(color="Black")
+        spool["empty"] = "2026-12-27"
+        self.library.assign_slot("0-1", spool["id"], None)
+        self.assertEqual(self.library.finish({"id": spool["id"]}), {"more": 1, "coming": 1})
+        self.assertEqual((spool["state"], spool["left"], spool["empty"]), ("finished", 40, ""))
+        self.assertEqual(spool["finished"], today())
+        self.assertEqual(self.library.data["slots"], {})
+        self.library.reopen({"id": spool["id"]})
+        self.assertEqual((spool["state"], spool["finished"]), ("open", ""))
+
+    def test_setting_the_status_dates_the_finish(self):
+        spool = self.add(left=0)
+        finished = self.library.find(self.library.edit({"id": spool["id"], "state": "finished"})["id"])
+        self.assertEqual(finished["finished"], today())
+        again = self.library.find(self.library.edit({"id": spool["id"], "state": "open"})["id"])
+        self.assertEqual(again["finished"], "")
+
+    def test_an_old_finished_spool_gets_no_made_up_date(self):
+        spool = self.add(left=0)
+        spool["state"] = "finished"
+        del spool["finished"]
+        self.library.edit({"id": spool["id"], "state": "finished", "note": "gone"})
+        self.assertNotIn("finished", self.library.find(spool["id"]))
+
+    def test_saying_some_is_left_stops_the_question(self):
+        spool = self.add(left=30)
+        spool["empty"] = "2026-12-27"
+        self.library.edit({"id": spool["id"], "left": 30})
+        self.assertEqual(self.library.find(spool["id"])["empty"], "")
 
     def test_is_saved_and_backed_up(self):
         self.add(color="Black")

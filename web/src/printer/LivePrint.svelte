@@ -18,6 +18,7 @@
   let view = $state.raw<ModelView>();
   let model = $state.raw<GpuModel>();
   let ready = $state(false);
+  let failed = $state(false);
 
   // Only what it started with: every refresh brings a new copy of the same file
   const { f, options } = untrack(() => ({ f: file, options: camera }));
@@ -34,7 +35,10 @@
       view = created;
       model = loaded;
       setTimeout(() => (ready = true), 250);
-    })().catch(e => console.warn("Live print:", e));
+    })().catch(e => {
+      failed = true;
+      console.warn("Live print:", e);
+    });
     return () => {
       closed = true;
       opened?.close();
@@ -57,6 +61,10 @@
   });
 </script>
 
-<button class={[className, ready && "in"]} aria-label="Open the project being printed" onclick={openPrintingProject}>
+<button
+  class={[className, ready && "in", failed && "failed"]}
+  aria-label="Open the project being printed"
+  onclick={openPrintingProject}
+>
   <canvas {@attach start}></canvas>
 </button>

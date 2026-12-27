@@ -131,6 +131,19 @@ class WebTest(unittest.TestCase):
     def as_guest(self, path):
         return self.get(path, headers=self.guest, host=support.PUBLIC)
 
+    def test_guests_get_the_edge_but_no_prices(self):
+        self.assertEqual(
+            json.loads(self.as_guest("/api/state")[1])["settings"], {"cost": False, "kg_price": None, "edge_g": 30}
+        )
+
+    def test_only_the_owner_finishes_a_spool(self):
+        spool = self.post("/api/spool", {"line": "PLA Basic", "color": "Only one", "left": 5})[1]["id"]
+        for path in ("/api/spool/finish", "/api/spool/reopen"):
+            status, _ = self.post(path, {"id": spool}, headers=self.guest | ORIGIN, host=support.PUBLIC)
+            self.assertEqual(status, 403)
+        self.assertEqual(self.post("/api/spool/finish", {"id": spool}), (200, {"more": 0, "coming": 0}))
+        self.assertEqual(self.post("/api/spool/reopen", {"id": spool})[0], 200)
+
     # ── the page ──
 
     def test_the_owner_gets_the_built_page(self):

@@ -24,6 +24,11 @@
     box.value = String(shop.data?.low ?? ""); // back to what it was if that didn't work
   }
 
+  async function setEdge(box: HTMLInputElement) {
+    if (box.value) await save({ edge_g: box.value });
+    box.value = String(settings?.edge_g ?? ""); // back to what it was if that didn't work
+  }
+
   async function setCost(box: HTMLInputElement) {
     await save({ cost: box.checked });
     box.checked = !!settings?.cost; // back to what it was if that didn't work
@@ -79,6 +84,12 @@
       <b>Running low under (g)</b><small>When a color has less than this left, counting all its spools.</small>
     </span>
     <input class="amount" type="number" min="0" value={shop.data?.low} onchange={e => setLow(e.currentTarget)} />
+  </label>
+  <label class="swt">
+    <span>
+      <b>On the edge at (g)</b><small>When a single spool gets nervous. 0 turns that off.</small>
+    </span>
+    <input class="amount" type="number" min="0" value={settings?.edge_g} onchange={e => setEdge(e.currentTarget)} />
   </label>
   <label class="swt">
     <span>

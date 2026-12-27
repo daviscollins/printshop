@@ -28,6 +28,17 @@ export function ago(date: string) {
   return days < 60 ? days + " days ago" : Math.round(days / 30) + " months ago";
 }
 
+/** A 2026-12-25 date as "Dec 25", with the year only if it isn't this one, or "" if it isn't a date. */
+export function dayOf(date: string) {
+  try {
+    const plain = Temporal.PlainDate.from(date);
+    const year = plain.year === Temporal.Now.plainDateISO().year ? undefined : "numeric";
+    return plain.toLocaleString([], { month: "short", day: "numeric", year });
+  } catch {
+    return "";
+  }
+}
+
 /** The date and time where the reader is, from seconds since 1970. */
 const local = (seconds: number) =>
   Temporal.Instant.fromEpochMilliseconds(Math.round(seconds * 1000)).toZonedDateTimeISO(Temporal.Now.timeZoneId());

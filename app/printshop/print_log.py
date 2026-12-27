@@ -8,7 +8,6 @@ from .common import load_json, new_id, write_json
 from .models import FIRST
 from .model_names import simplify
 
-MOST_PRINTS = 500
 LEAST_USED = 10  # grams; the printer's own estimate moves by less than this without a print
 
 
@@ -25,15 +24,20 @@ class PrintLog:
         with self.lock:
             return [dict(p) for p in self.prints]
 
-    def track(self, job, weights):
-        """Called with every report. `weights` is {spool id: grams} for the tagged spools now loaded."""
+    def track(self, job, weights, fed=None, emptied=()):
+        """
+        Called with every report. `weights` is {spool id: grams} for the tagged spools now loaded, `fed` is
+        {spool id: {slot, line, color, hex}} for those being printed from, and `emptied` the slots with nothing in
+        them. Returns the spools that have just run out.
+        """
         name = str(job.get("subtask_name") or "").strip()
         if not name:
-            return
+            return []
         job_id = str(job.get("subtask_id") or "0")
         if job_id == "0":  # it was sent over the local network
             job_id = str(job.get("task_id") or "0")
         stage = str(job.get("gcode_state") or "").upper()
+        ran_out = []
         with self.lock:
             running = self.prints[-1] if self.prints and not self.prints[-1].get("ended") else None
             is_same = running and running["name"] == name and running["job"] == job_id
@@ -41,17 +45,49 @@ class PrintLog:
                 if running:
                     running |= {"ended": time.time(), "result": "unknown"}
                 self.start(name, job_id, weights, job.get("model"))
+                if stage != "PREPARE":
+                    self.note_rolls(self.prints[-1], fed or {})
             elif stage in ("FINISH", "FAILED") and is_same:
                 before = running.pop("left", None) or {}
                 used = {i: grams - weights[i] for i, grams in before.items() if i in weights}
+                running.pop("slots", None)
                 running |= {
                     "ended": time.time(),
                     "result": "finished" if stage == "FINISH" else "stopped",
                     "used": {i: round(grams) for i, grams in used.items() if grams >= LEAST_USED},
                 }
+            elif stage in ("RUNNING", "PAUSE") and is_same:
+                ran_out = [i for i, slot in running.get("slots", {}).items() if slot in emptied]
+                ran_out = [i for i in ran_out if i not in running.get("ran_out", [])]
+                if ran_out:
+                    running["ran_out"] = running.get("ran_out", []) + ran_out
+                if not (self.note_rolls(running, fed or {}) or ran_out):
+                    return []
             else:
-                return
+                return []
             self.write()
+        return ran_out
+
+    def in_print(self):
+        """The spools the running print has used so far, also those waiting for their color's next turn."""
+        with self.lock:
+            running = self.prints[-1] if self.prints and not self.prints[-1].get("ended") else {}
+            return set(running.get("fed", []))
+
+    @staticmethod
+    def note_rolls(entry, fed):
+        """Notes the spools feeding a print. Returns whether that added anything."""
+        changed = False
+        for spool_id, roll in fed.items():
+            slots = entry.setdefault("slots", {})  # where each one is, until the print ends
+            if spool_id not in entry.setdefault("fed", []):
+                entry["fed"].append(spool_id)
+                changed = True
+            if slots.get(spool_id) != roll["slot"]:
+                slots[spool_id] = roll["slot"]
+                changed = True
+            entry.setdefault("rolls", {})[spool_id] = {key: roll[key] for key in ("line", "color", "hex")}
+        return changed
 
     def start(self, name, job_id, weights, model):
         self.prints.append(
@@ -66,7 +102,6 @@ class PrintLog:
                 "left": weights,
             }
         )
-        del self.prints[:-MOST_PRINTS]
 
     def assign(self, print_id, path):
         """Says which file a print was, or that it was none of them."""

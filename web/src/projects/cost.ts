@@ -1,7 +1,7 @@
 import type { PrintRun, Settings, Spool } from "../types";
 
 /** What the filament in a print cost, or null if that's off or a price is missing. */
-export function costOf(run: PrintRun, spools: Spool[], settings: Settings): number | null {
+export function costOf(run: PrintRun, spools: Spool[], settings: Pick<Settings, "cost" | "kg_price">): number | null {
   const used = Object.entries(run.used ?? {});
   if (!settings.cost || !used.length) return null;
   let cost = 0;

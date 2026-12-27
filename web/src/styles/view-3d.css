@@ -292,19 +292,49 @@ dialog .rail input {
   border: 0;
   padding: 0;
   background: none;
-  opacity: 0;
-  transition: opacity 0.9s;
   cursor: pointer;
-}
-
-.live3.in {
-  opacity: 1;
 }
 
 .live3 canvas {
   width: 100%;
   height: 100%;
   display: block;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+
+.live3.in canvas {
+  opacity: 1;
+}
+
+/* while it loads: a little light on the mat where it's going to stand */
+.live3::before {
+  content: "";
+  position: absolute;
+  inset: 50% 26% 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff3da, #fff3da66 45%, #fff3da00);
+  opacity: 0.1;
+  transition: opacity 0.9s;
+  animation: awaits 2.6s 0.5s ease-in-out infinite alternate backwards;
+}
+
+.live3:is(.in, .failed)::before {
+  opacity: 0;
+  animation: none;
+}
+
+html:is([data-motion="less"], [data-motion="none"]) .live3::before {
+  animation: none;
+}
+
+@keyframes awaits {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.13;
+  }
 }
 
 .live3:focus-visible {
