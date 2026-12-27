@@ -14,7 +14,7 @@ On 2026-12-26 the owner copied in Bambu's P1 series maintenance page, which conf
 | Z screws | Grease every 3 months | Bambu's P1 maintenance page | Confirmed |
 | Carbon filter | Not on the maintenance page, so no job for it | Bambu's P1 maintenance page | Confirmed |
 | Y and Z smooth rods | Clean monthly and coat again; anti-rust every 3 months; fans weekly | Bambu's P1 maintenance page | Confirmed |
-| In the box | 0.4 mm stainless steel nozzle (store's table, from the owner); textured PEI plate (third party) | [search results](https://wiki.bambulab.com/en/p1/manual/p1s-acc-in-the-box), third party | **Confirm** |
+| In the box | 0.4 mm stainless steel hotend, textured PEI plate, unclogging pin, power cable, an accessory box that isn't itemized, and a PLA spool except with the AMS 2 Pro combo (store's box pictures, from the owner) | [search results](https://wiki.bambulab.com/en/p1/manual/p1s-acc-in-the-box), third party | **Confirm** |
 | Combo AMS | Original AMS; newer bundles unknown | same | **Confirm** |
 | Access code, IP | Under WLAN on the printer's screen | third-party guides | **Confirm** |
 | Serial on screen | Not established | none | **Confirm** |

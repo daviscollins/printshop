@@ -151,6 +151,9 @@ def stock_parts(nozzle):
     )
 
 
+P2S_SPARES = ("Silicone sock", "Filament cutter", "Nozzle wiping pad", "Lubricant oil", "Lubricant grease")
+
+
 class Model(NamedTuple):
     serial: str  # what its serial numbers start with
     offered: bool  # whether setup lets it be picked yet
@@ -160,11 +163,12 @@ class Model(NamedTuple):
     tasks: list  # the upkeep jobs
     axes: dict  # how often, for the jobs that go by hours of printing a day
     stock: tuple  # the plate and hotend it comes with
+    spares: tuple  # the other things in the box that are worth keeping track of
 
 
 MODELS = {
-    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES, stock_parts("Hardened steel")),
-    "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel")),
+    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES, stock_parts("Hardened steel"), P2S_SPARES),
+    "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel"), ("Unclogging pin",)),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.

@@ -20,19 +20,6 @@ MATERIALS = {  # word to look for in a name: material
 }
 SIZE_IN_NAME = r"[01]\.\d{1,2}"
 
-STARTER_KIT = (  # what the P2S Combo comes with: kind, name, detail, on the printer
-    ("gear", "Bambu Lab P2S", "", True),
-    ("gear", "AMS 2 Pro", "", True),
-    ("plate", "Textured PEI plate", "", True),
-    ("nozzle", "Hotend", "Hardened steel", True),
-    ("care", "Silicone sock", "", False),
-    ("care", "Filament cutter", "", False),
-    ("care", "Nozzle wiping pad", "", False),
-    ("care", "Lubricant oil", "", False),
-    ("care", "Lubricant grease", "", False),
-)
-
-
 def new_part(**fields):
     part = {
         "id": new_id(),
@@ -394,18 +381,25 @@ class Accessories:
             return {"arrived": sum(p["qty"] for p in arrived)}
 
     def add_starter_kit(self, _body):
+        """What came in the printer's box. Setup asks about the AMS, and the printer reports it."""
         with self.lock:
+            name = self.model() or models.FIRST
             if any(p["kind"] in ("care", "other") for p in self.parts):
                 raise ValueError("The board already has things on it")
-            for kind, name, detail, on in STARTER_KIT:
-                part = new_part(kind=kind, name=name, detail=detail, on=on, note="Came with the P2S Combo.")
-                if kind == "nozzle":
-                    part["size"] = "0.4"
-                if any(identity(p)[:2] == identity(part)[:2] for p in self.parts):
+            model = models.MODELS[name]
+            box = [{"kind": "gear", "name": f"Bambu Lab {name}"}, *model.stock]
+            box += [{"kind": "care", "name": spare} for spare in model.spares]
+            added = 0
+            for item in box:
+                part = new_part(**item, on=item["kind"] != "care", note=f"Came with the {name}.")
+                if part["kind"] == "nozzle":
+                    part["fits"] = name
+                if any(identity(p)[:2] == identity(part)[:2] and (p["on"] or item["kind"] == "gear") for p in self.parts):
                     continue
                 self.parts.append(fill_in(part))
+                added += 1
             self.library.save()
-            return {"added": len(self.parts)}
+            return {"added": added}
 
     def owned(self, kind, name, detail, size, fits=""):
         """How many of a product are here and on the way."""

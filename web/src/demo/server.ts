@@ -501,8 +501,9 @@ const actions: Record<string, (body: Body) => object | void> = {
     return reply;
   },
   "/api/part/kit": () => {
-    const box = data.makeParts().filter(p => p.kind === "care" && p.note);
-    parts.push(...box.filter(p => !parts.some(x => x.name === p.name)));
+    const spares = model === "P1S" ? ["Unclogging pin"] : null;
+    const box = data.makeParts().filter(p => p.kind === "care" && (spares ? spares.includes(p.name) : p.note));
+    parts.push(...box.filter(p => !parts.some(x => x.name === p.name)).map(p => ({ ...p, qty: 1, low: null })));
     return { added: box.length };
   },
   "/api/setup/bambu/code": () => {},

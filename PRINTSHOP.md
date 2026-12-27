@@ -49,7 +49,7 @@ Upkeep belongs to one printer: each model's jobs are in `models.py`, and on a ch
 
 On a change of model the other printer's entry on the Equipment tab is kept, no longer in use (`was_on`), and the new one's is used again or added (`swap_printer`); AMS units stay. Its plate and hotend come off the same way, and the new model's go back on, or its stock ones are added. The wizard asks which AMS there is (`pick_ams`). Hotends carry `fits`, so P2S and P1S ones are never counted together; without it they're P2S. An imported order line listed only for other printers says so, naming the chosen one.
 
-The P2S and P1S are offered (`offered` in `models.py` and `models.ts`). The P1S hasn't been tried on a real printer. Its upkeep jobs follow Bambu's P1 series maintenance page; where its screen shows the connection details hasn't been checked, and its hardware list and spares aren't done yet (no starter kit beyond plate and hotend, and the hardware list offers P2S parts).
+The P2S and P1S are offered (`offered` in `models.py` and `models.ts`). The P1S hasn't been tried on a real printer. Its upkeep jobs follow Bambu's P1 series maintenance page; where its screen shows the connection details hasn't been checked, and its hardware list isn't done yet (it offers P2S parts). What's in each box is in `models.py`; a P1S's accessory box isn't itemized by Bambu, so only its unclogging pin is listed.
 
 ## Spool fields in library.json
 `line` is the material as Bambu names it (PETG Basic), `left`/`total`/`tare` are grams (`tare` is the empty spool),

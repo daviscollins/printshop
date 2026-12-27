@@ -156,9 +156,6 @@ class StarterKitTest(SetupTest):
         shop = mock.Mock(setup=self.setup)
         with self.assertRaisesRegex(ValueError, "Set up your printer"):
             starter_kit(shop, {})
-        self.setup.set_printer({"model": "P1S"})
-        with self.assertRaisesRegex(ValueError, "P1S"):
-            starter_kit(shop, {})
         shop.accessories.add_starter_kit.assert_not_called()
 
 

@@ -141,6 +141,19 @@ class ModelTest(support.TestInFolder):
         self.assertEqual((names.count("Textured PEI plate"), names.count("Hotend")), (1, 1))
         self.assertIn("Silicone sock", names)
 
+    def test_a_p1s_box(self):
+        self.model = "P1S"
+        self.accessories.add_starter_kit({})
+        self.assertEqual(
+            [(p["name"], p["material"], p["on"]) for p in self.accessories.parts],
+            [
+                ("Bambu Lab P1S", "", True),
+                ("Textured PEI plate", "", True),
+                ("Hotend", "Stainless steel", True),
+                ("Unclogging pin", "", False),
+            ],
+        )
+
     def test_another_ams_picked_takes_the_place_of_the_first(self):
         self.accessories.pick_ams("AMS")
         self.accessories.pick_ams("AMS 2 Pro", "AMS")

@@ -36,10 +36,10 @@
 {/if}
 <Setup {data} />
 <div class="peg">
-  {#if !GUEST && data.model === "P2S" && board.length && !data.parts.some(p => p.kind === "care" || p.kind === "other")}
+  {#if !GUEST && data.model && board.length && !data.parts.some(p => p.kind === "care" || p.kind === "other")}
     <div class="pnow">
       <button class="btn" onclick={() => change("/api/part/kit", "Added")}>
-        Add the rest of what came with the P2S
+        Add the rest of what came with the {data.model}
       </button>
     </div>
   {/if}
@@ -76,18 +76,16 @@
   {:else}
     <div class="pg0">
       <p>
-        {data.model === "P2S"
-          ? `Nothing on the board yet. Import an order, add something yourself, or start with what came in the ${data.model} Combo box.`
-          : data.model
-            ? "Nothing on the board yet. Import an order or add something yourself."
-            : "Nothing on the board yet. Set up your printer, import an order or add something yourself."}
+        {data.model
+          ? `Nothing on the board yet. Import an order, add something yourself, or start with what came with the ${data.model}.`
+          : "Nothing on the board yet. Set up your printer, import an order or add something yourself."}
       </p>
       {#if !GUEST}<div>
-          {#if data.model === "P2S"}
+          {#if data.model}
             <button class="btn go" onclick={() => change("/api/part/kit", "Added")}>
               Add what came with the {data.model}
             </button>
-          {:else if !data.model}
+          {:else}
             <button class="btn go" onclick={openSetup}>Set up printer</button>
           {/if}
         </div>{/if}
