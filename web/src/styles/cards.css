@@ -58,6 +58,7 @@ dialog[open] {
     align-self: center; /* centred on the screen, since a tall card can't also centre on its spool */
     margin: auto 14px;
     width: min(520px, calc(100% - 28px));
+    min-width: 420px; /* any narrower and it goes to the other side, where without this it would be squeezed */
   }
 }
 
