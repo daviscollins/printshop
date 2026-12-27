@@ -120,7 +120,7 @@
       {/each}
       {#each setup.others as p (p.id)}
         <div class={["stand", gone(p) && "gn"]}>
-          <div class="eq prn sm"><PrinterArt model={MODELS.find(m => p.name.includes(m.name))?.id} /></div>
+          <div class="eq prn"><PrinterArt model={MODELS.find(m => p.name.includes(m.name))?.id} /></div>
           <div class="tags">{@render label(p.name, partState(p) || "Set up", () => edit(p))}</div>
         </div>
       {/each}

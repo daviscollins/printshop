@@ -378,10 +378,6 @@ html[data-sparkles="off"] .wish :is(.star, .dust) {
   filter: drop-shadow(0 9px 7px #0009);
 }
 
-.prn.sm {
-  width: 180px;
-}
-
 .ab {
   width: 226px;
   margin-bottom: -2px;
