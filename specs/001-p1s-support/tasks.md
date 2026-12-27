@@ -114,7 +114,7 @@ with it.
 - [X] T050 [US4] Include `fits` when matching owned products in `web/src/equipment/bambu.ts`, with a test in `web/src/equipment/bambu.test.ts`
 - [X] T051 [US4] Name and draw the chosen model in `web/src/equipment/Setup.svelte` and `web/src/equipment/setup.ts`, with a test in `web/src/equipment/equipment.test.ts`
 - [X] T052 [US4] Move box contents to `app/printshop/models.py` with the confirmed P1S list, and use the model's name in the kit's note and in `web/src/equipment/Equipment.svelte`
-- [ ] T053 [US4] Offer hotends and hardware by model from `web/src/lib/models.ts` in `web/src/equipment/AddPart.svelte` and `web/src/equipment/bambu.ts`, with confirmed P1S values
+- [X] T053 [US4] Offer hotends and hardware by model from `web/src/lib/models.ts` in `web/src/equipment/AddPart.svelte` and `web/src/equipment/bambu.ts`, with confirmed P1S values
 - [X] T054 [US4] Draw the P1S in `web/src/equipment/PrinterArt.svelte`, true to Bambu's photos
 - [X] T055 [US4] Describe `parts.fits`, the printer swap and box contents per model in `PRINTSHOP.md`
 - [X] T056 [US4] Show the owner the desk, drawing and Equipment tab before and after; land on `dev` once approved

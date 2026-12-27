@@ -20,7 +20,7 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 **A computer that stays on**, on the same network as the printer, with [Docker](https://www.docker.com). On a Mac, also install [Caddy](https://caddyserver.com) with Homebrew, for the web addresses.
 
-**A Bambu Lab P2S or P1S, with an AMS** (AMS 2 Pro, AMS or AMS HT). printshop follows what's loaded through the AMS. The P2S is what it's been tried with; **P1S support hasn't been tried on a real one**, and its list of hotends to add still shows the P2S's. Support for more printers is coming.
+**A Bambu Lab P2S or P1S, with an AMS** (AMS 2 Pro, AMS or AMS HT). printshop follows what's loaded through the AMS. The P2S is what it's been tried with; **P1S support hasn't been tried on a real one.** Support for more printers is coming.
 
 **From the printer**, to show what's loaded and what's printing:
 

@@ -22,7 +22,7 @@ On 2026-12-26 the owner copied in Bambu's P1 series maintenance page, which conf
 | Chamber temperature | Not a real reading on P1 | [ha-bambulab](https://github.com/greghesp/ha-bambulab) | Good |
 | AMS `info` field | Unknown whether a P1S with an original AMS sends it | none | Unknown |
 | Front | Screen with buttons top left, name top right, glass door with a handle on the right | store photo, from the owner | Confirmed |
-| Nozzle sizes | 0.2, 0.4, 0.6, 0.8 mm; which materials are sold isn't shown | store's table, from the owner | Sizes confirmed |
+| Hotends | 0.2 mm stainless; 0.4, 0.6, 0.8 mm hardened; 0.4 mm stainless in the box | store's tables, from the owner | Confirmed |
 
 ## Decisions
 

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Part } from "../types";
-import { EFFECT_PLATE, fieldsOf, flowsFor, hotend, materialsFor, owned, PRODUCTS, withSize } from "./bambu";
+import { EFFECT_PLATE, fieldsOf, flowsFor, hotend, materialsFor, soldFor, owned, PRODUCTS, withSize } from "./bambu";
 import { nameFor } from "./parts";
 
 const plate = (name: string) => PRODUCTS.plate!.find(p => p.name === name)!;
@@ -50,4 +50,17 @@ test("a hotend for another printer isn't one that's owned", () => {
   expect(owned([mine], standard, "P1S")).toEqual([]);
   expect(owned([{ ...mine, fits: "P1S" }], standard, "P1S")).toHaveLength(1);
   expect(fieldsOf([mine], standard, "here", "P1S")).toMatchObject({ fits: "P1S" });
+});
+
+test("a P1S is offered only its own hotends", () => {
+  expect(["0.2", "0.4", "0.6", "0.8"].map(size => materialsFor(size, "P1S"))).toEqual([
+    ["Stainless steel"],
+    ["Stainless steel", "Hardened steel"],
+    ["Hardened steel"],
+    ["Hardened steel"],
+  ]);
+  expect(soldFor("P1S")).toEqual({ materials: ["Stainless steel", "Hardened steel"], flows: ["standard"] });
+  expect(flowsFor("0.4", "P1S")).toEqual(["standard"]);
+  const choice = { size: "0.4", material: "Stainless steel", flow: "standard" } as const;
+  expect(withSize(choice, "0.6", "P1S").material).toBe("Hardened steel");
 });

@@ -49,7 +49,7 @@ Upkeep belongs to one printer: each model's jobs are in `models.py`, and on a ch
 
 On a change of model the other printer's entry on the Equipment tab is kept, no longer in use (`was_on`), and the new one's is used again or added (`swap_printer`); AMS units stay. Its plate and hotend come off the same way, and the new model's go back on, or its stock ones are added. The wizard asks which AMS there is (`pick_ams`). Hotends carry `fits`, so P2S and P1S ones are never counted together; without it they're P2S. An imported order line listed only for other printers says so, naming the chosen one.
 
-The P2S and P1S are offered (`offered` in `models.py` and `models.ts`). The P1S hasn't been tried on a real printer. Its upkeep jobs follow Bambu's P1 series maintenance page; where its screen shows the connection details hasn't been checked, and its hardware list isn't done yet (it offers P2S parts). What's in each box is in `models.py`; a P1S's accessory box isn't itemized by Bambu, so only its unclogging pin is listed.
+The P2S and P1S are offered (`offered` in `models.py` and `models.ts`). The P1S hasn't been tried on a real printer. Its upkeep jobs follow Bambu's P1 series maintenance page; where its screen shows the connection details hasn't been checked, What's in each box is in `models.py`; a P1S's accessory box isn't itemized by Bambu, so only its unclogging pin is listed.
 
 ## Spool fields in library.json
 `line` is the material as Bambu names it (PETG Basic), `left`/`total`/`tare` are grams (`tare` is the empty spool),
@@ -109,7 +109,7 @@ Prints worth making again. `"favorite": true` in `project.json`, on the project 
 ## Equipment
 
 The printer and AMS units (`kind` gear; those in use stand on the Equipment desk, the rest on the "In storage" shelf under it, `arrange` in `setup.ts`), build plates, hotends and spares (the pegboard) live in `data/library.json` under `parts` (`kind`, `name`, `detail`, `qty`, `state` here/ordered/wishlist (sparkles on the pegboard, gear included), `on` = on the printer, `low`). They're imported with the same order reader as filament: `PRODUCTS` in `order_parts.py` is the list of product names it knows, and that's the place to add one it misses. Unknown products are offered with a quantity of 0. Importing an order takes what was bought off the wishlist (`grants` in `accessories.py`).
-"Add accessory" (`AddPart.svelte`) offers Bambu's hardware for the P2S (on a P1S the hotend choices are still the P2S's), listed in `web/src/equipment/bambu.ts`; the names there must match `PRODUCTS`, so an import and a hand-added one count together. Other brands go through `PartEditor.svelte`.
+"Add accessory" (`AddPart.svelte`) offers Bambu's hardware for the P2S (a P1S is offered only its own hotends, `P1S_HOTENDS`), listed in `web/src/equipment/bambu.ts`; the names there must match `PRODUCTS`, so an import and a hand-added one count together. Other brands go through `PartEditor.svelte`.
 An AMS that's plugged into the printer is added by itself (`Accessories.connected`): from storage, then one on the way or wished for, then as new. Which model it is comes from the last hex digit of the unit's `info` (`AMS_MODELS` in `printer.py`, from Bambu Studio, not documented by Bambu). `connected` in `library.json` is what was there last, so only a newly connected one changes anything.
 Nozzles have `size` (mm, as text) and `material`; plates have `surface` (smooth, textured, holographic) and `finish`, a free description used with textured and holographic.
 

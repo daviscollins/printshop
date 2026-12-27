@@ -40,18 +40,38 @@ export const HOTEND_MATERIALS: Record<string, string> = {
 };
 export const FLOWS: Record<Flow, string> = { standard: "Standard", high: "High flow" };
 
-const isSold = ({ size, material, flow }: HotendChoice) =>
-  size === "0.2" ? material === "Stainless steel" && flow === "standard" : material !== "Stainless steel";
+/** A P1S takes its own hotends: standard flow only, and no tungsten carbide. 0.4 mm in stainless comes in the box. */
+const P1S_HOTENDS: Record<string, string[]> = {
+  "0.2": ["Stainless steel"],
+  "0.4": ["Stainless steel", "Hardened steel"],
+  "0.6": ["Hardened steel"],
+  "0.8": ["Hardened steel"],
+};
 
-export const materialsFor = (size: string) =>
-  Object.keys(HOTEND_MATERIALS).filter(material => isSold({ size, material, flow: "standard" }));
-export const flowsFor = (size: string) =>
-  (Object.keys(FLOWS) as Flow[]).filter(flow => materialsFor(size).some(material => isSold({ size, material, flow })));
+const isSold = ({ size, material, flow }: HotendChoice, model: string) => {
+  if (model === "P1S") return flow === "standard" && !!P1S_HOTENDS[size]?.includes(material);
+  return size === "0.2" ? material === "Stainless steel" && flow === "standard" : material !== "Stainless steel";
+};
+
+export const materialsFor = (size: string, model = "P2S") =>
+  Object.keys(HOTEND_MATERIALS).filter(material => isSold({ size, material, flow: "standard" }, model));
+export const flowsFor = (size: string, model = "P2S") =>
+  (Object.keys(FLOWS) as Flow[]).filter(flow =>
+    materialsFor(size, model).some(material => isSold({ size, material, flow }, model)),
+  );
+/** What's worth showing at all: a material or flow that no size of this model comes in isn't. */
+export const soldFor = (model: string) => {
+  const sizes = Object.keys(HOTEND_SIZES);
+  return {
+    materials: Object.keys(HOTEND_MATERIALS).filter(m => sizes.some(size => materialsFor(size, model).includes(m))),
+    flows: (Object.keys(FLOWS) as Flow[]).filter(f => sizes.some(size => flowsFor(size, model).includes(f))),
+  };
+};
 
 /** Another size, with the rest changed only if that size isn't sold that way. */
-export function withSize(choice: HotendChoice, size: string): HotendChoice {
-  const materials = materialsFor(size);
-  const flows = flowsFor(size);
+export function withSize(choice: HotendChoice, size: string, model = "P2S"): HotendChoice {
+  const materials = materialsFor(size, model);
+  const flows = flowsFor(size, model);
   return {
     size,
     material: materials.includes(choice.material) ? choice.material : materials[0],

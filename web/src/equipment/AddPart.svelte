@@ -21,6 +21,7 @@
     owned,
     PATTERNS,
     PRODUCTS,
+    soldFor,
     withSize,
     type Flow,
     type HotendChoice,
@@ -71,6 +72,7 @@
   const saver = new Saver();
 
   const model = $derived(shop.data?.model);
+  const sold = $derived(soldFor(model || "P2S"));
   /** printshop follows one printer, so there's no adding another. */
   const hasPrinter = $derived(!!shop.data?.parts.some(isPrinter));
   const start = $derived(START.find(s => s.kind === kind));
@@ -175,7 +177,7 @@
               name="size"
               value={size}
               checked={choice.size === size}
-              onchange={() => (choice = withSize(choice, size))}
+              onchange={() => (choice = withSize(choice, size, model || "P2S"))}
             /><span><b>{size} mm</b><small>{about}</small></span>
           </label>{/each}
       </div>
@@ -183,31 +185,33 @@
     <fieldset class="sf">
       <legend>Material</legend>
       <div class="seg2 opts">
-        {#each Object.entries(HOTEND_MATERIALS) as [material, about]}<label>
+        {#each Object.entries(HOTEND_MATERIALS).filter(([m]) => sold.materials.includes(m)) as [material, about]}<label>
             <input
               type="radio"
               name="material"
               value={material}
               bind:group={choice.material}
-              disabled={!materialsFor(choice.size).includes(material)}
+              disabled={!materialsFor(choice.size, model || "P2S").includes(material)}
             /><span><b>{material}</b><small>{about}</small></span>
           </label>{/each}
       </div>
     </fieldset>
-    <fieldset class="sf">
-      <legend>Flow</legend>
-      <div class="seg2 opts">
-        {#each Object.entries(FLOWS) as [flow, name]}<label>
-            <input
-              type="radio"
-              name="flow"
-              value={flow}
-              bind:group={choice.flow}
-              disabled={!flowsFor(choice.size).includes(flow as Flow)}
-            /><span><b>{name}</b></span>
-          </label>{/each}
-      </div>
-    </fieldset>
+    {#if sold.flows.length > 1}
+      <fieldset class="sf">
+        <legend>Flow</legend>
+        <div class="seg2 opts">
+          {#each Object.entries(FLOWS).filter(([f]) => sold.flows.includes(f as Flow)) as [flow, name]}<label>
+              <input
+                type="radio"
+                name="flow"
+                value={flow}
+                bind:group={choice.flow}
+                disabled={!flowsFor(choice.size, model || "P2S").includes(flow as Flow)}
+              /><span><b>{name}</b></span>
+            </label>{/each}
+        </div>
+      </fieldset>
+    {/if}
     <p class="muted">
       {choice.size === "0.2"
         ? "Bambu's 0.2 mm comes in stainless steel with standard flow only."
