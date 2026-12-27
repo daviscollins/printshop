@@ -74,11 +74,6 @@
     </g>
     <!-- bed -->
     <path d="M46 246h188v9H46z" fill={on ? "#b9bec4" : "#34373b"} /><path d="M44 255h192v5H44z" fill="#1f2226" />
-    <!-- name -->
-    <path d="M192 26h4v15h-4zm6 0h4v5l-4 3zm0 11 4-3v7h-4z" fill="#e8edf2" />
-    <g fill="#e8edf2" font-family="system-ui, sans-serif" font-weight="700">
-      <text x="207" y="33" font-size="9">Bambu Lab</text><text x="207" y="43" font-size="9">P1S</text>
-    </g>
     <!-- the screen and its buttons, standing proud of the top left -->
     <rect x="16" y="4" width="138" height="46" rx="8" fill="#6d7176" stroke="#000" stroke-opacity=".45" />
     <circle cx="125" cy="27" r="15" fill="#8d9298" stroke="#3c4044" /><circle cx="125" cy="27" r="6" fill="#565b60" />
@@ -163,9 +158,6 @@
       />
     </g>
     <rect x="220" y="168" width="46" height="13" rx="6.5" fill="#d9dde1" />
-    <text x="243" y="177" font-size="7" font-weight="700" text-anchor="middle" fill="#24272a" font-family="system-ui">
-      Bambu Lab
-    </text>
   {:else}
     <path d="M34 80h212v200H34z" fill="#0c1a26" opacity={on ? 0.13 : 0.3} />
     <path d="M60 280L132 80h40L100 280zM114 280l72-200h14l-72 200z" fill="#fff" opacity=".1" />
