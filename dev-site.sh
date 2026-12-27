@@ -21,10 +21,11 @@ if ! grep -qF '# printshop-dev begin' "$CADDYFILE"; then
   BK="$CADDYFILE.bak-printshop-$(date +%Y%m%d-%H%M%S)"; cp "$CADDYFILE" "$BK"
   HOME_ONLY="\t@outside not remote_ip private_ranges\n\tabort @outside\n"
   FILES="\troot * $DIR/web/dist-demo\n\ttry_files {path} /index.html\n\tfile_server\n"
-  # Devices fetch the certificate over http, before they trust it
+  # http only hands out the certificate, which devices fetch before they trust it. The rest goes to https, since
+  # over http the 3D view is silently missing.
   CERT="\thandle /ca.crt {\n\t\troot * $CERTS/public\n\t\theader Content-Type application/x-x509-ca-cert\n\t\tfile_server\n\t}\n"
   {
-    printf '%b' "\n# printshop-dev begin\nhttp://printshop-dev.local {\n$HOME_ONLY$CERT\thandle {\n$FILES\t}\n}\n"
+    printf '%b' "\n# printshop-dev begin\nhttp://printshop-dev.local {\n$HOME_ONLY$CERT\thandle {\n\t\tredir https://printshop-dev.local{uri}\n\t}\n}\n"
     printf '%b' "\nhttps://printshop-dev.local {\n\ttls \"$CERTS/site.crt\" \"$CERTS/site.key\"\n$HOME_ONLY$FILES}\n"
     printf '%b' "\nhttp://localhost:8095 {\n\tbind 127.0.0.1\n$FILES}\n# printshop-dev end\n"
   } >> "$CADDYFILE"
