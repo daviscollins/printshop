@@ -342,7 +342,12 @@ const P1S_TASKS: Task[] = [
 ];
 
 export const makeTasks = (model: ModelId): CareTask[] =>
-  ({ P2S: TASKS, P1S: P1S_TASKS })[model].map(t => ({ last: 0, from: daysAgo(21), have: [], ...t }));
+  ({ P2S: TASKS, P1S: P1S_TASKS, A1: [] as typeof TASKS })[model].map(t => ({
+    last: 0,
+    from: daysAgo(21),
+    have: [],
+    ...t,
+  }));
 
 // ── Projects ──
 

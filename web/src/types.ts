@@ -186,7 +186,7 @@ export interface Cloud {
 
 // ── Setup ──
 
-export type ModelId = "P2S" | "P1S";
+export type ModelId = "P2S" | "P1S" | "A1";
 
 /** What the wizard starts from. It never holds the access code or the Bambu token. */
 export interface SetupView {

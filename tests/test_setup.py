@@ -100,6 +100,14 @@ class PrinterTest(SetupTest):
         with self.assertRaises(ValueError):
             self.setup.set_printer({"model": "P1S", "ams": "AMS lite"})
 
+    def test_an_ams_the_new_model_cannot_take_is_dropped(self):
+        self.setup.set_printer({"model": "P1S", "ams": "AMS"})
+        self.setup.save("P2S", ams="AMS lite")
+        self.assertEqual(self.saved()["ams"], "AMS")
+        self.write("printer.json", {"model": "P1S", "ams": "AMS lite"})
+        self.setup.save("P2S")
+        self.assertNotIn("ams", self.saved())
+
     def test_connecting(self):
         self.assertEqual(self.setup.set_printer(PRINTER), {"saved": True, "connected": True})
         self.assertEqual(self.saved(), PRINTER | {"pin": "fingerprint"})

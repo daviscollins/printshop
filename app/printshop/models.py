@@ -139,8 +139,9 @@ P1S_TASKS = [
 ]
 
 
-# The AMS units either printer takes
-AMS_UNITS = ("AMS 2 Pro", "AMS", "AMS HT")
+# The AMS units with a box around the spools, and the open one that only the A1 takes
+BOXED_AMS = ("AMS 2 Pro", "AMS", "AMS HT")
+AMS_LITE = "AMS lite"
 
 
 def stock_parts(nozzle):
@@ -164,15 +165,17 @@ class Model(NamedTuple):
     axes: dict  # how often, for the jobs that go by hours of printing a day
     stock: tuple  # the plate and hotend it comes with
     spares: tuple  # the other things in the box that are worth keeping track of
+    ams: tuple  # the AMS units it takes, in the order setup offers them
 
 
 MODELS = {
-    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES, stock_parts("Hardened steel"), P2S_SPARES),
-    "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel"), ("Unclogging pin",)),
+    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES, stock_parts("Hardened steel"), P2S_SPARES, BOXED_AMS),
+    "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel"), ("Unclogging pin",), BOXED_AMS),
+    "A1": Model("039", False, ("nozzle", "bed", "wifi"), 300, True, [], {}, stock_parts("Stainless steel"), ("Purge wiper", "PTFE tube"), (AMS_LITE, *BOXED_AMS)),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.
-UNSUPPORTED = ("00M", "01S", "030", "039", "094")
+UNSUPPORTED = ("00M", "01S", "030", "094")  # 030 is the A1 mini
 
 # What was saved before there was more than one model is about this one
 FIRST = "P2S"

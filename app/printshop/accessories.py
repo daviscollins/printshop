@@ -50,7 +50,8 @@ def fits_of(part):
 
 def printer_model(name):
     """Which printer something is by its name, or "" if it isn't one that's supported."""
-    return next((m for m in models.MODELS if re.search(rf"(?i)(?<![a-z0-9]){m}(?![a-z0-9])", name)), "")
+    # The A1 mini is another printer
+    return next((m for m in models.MODELS if re.search(rf"(?i)(?<![a-z0-9]){m}(?![a-z0-9]|\s*mini)", name)), "")
 
 
 def identity(part):

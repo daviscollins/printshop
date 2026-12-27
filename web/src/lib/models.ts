@@ -22,7 +22,11 @@ export interface Model {
   /** Where to find what connecting needs, on this printer and its screen. */
   help?: { ip: string; serial: string; code: string };
   /** Which drawing of it PrinterArt.svelte has. */
-  art: "p2s" | "p1s";
+  art: "p2s" | "p1s" | "a1";
+  /** The AMS units it takes, in the order setup offers them. */
+  ams: string[];
+  /** Whether an AMS can stand on top of it. */
+  amsOnTop: boolean;
   hotends: Hotends;
   // The rest is what the demo plays out, and app/printshop/models.py decides for real
   serial: string;
@@ -32,8 +36,8 @@ export interface Model {
   spares: string[];
 }
 
-/** The AMS units either printer takes. app/printshop/models.py has the same. */
-export const AMS_UNITS = ["AMS 2 Pro", "AMS", "AMS HT"];
+/** The AMS units with a box around the spools. */
+const BOXED = ["AMS 2 Pro", "AMS", "AMS HT"];
 
 export const MODELS: Model[] = [
   {
@@ -41,6 +45,8 @@ export const MODELS: Model[] = [
     name: "P2S",
     offered: true,
     art: "p2s",
+    ams: ["AMS 2 Pro", "AMS", "AMS HT"],
+    amsOnTop: true,
     hotends: {
       materials: {
         "0.2": ["Stainless steel"],
@@ -66,6 +72,8 @@ export const MODELS: Model[] = [
     name: "P1S",
     offered: true,
     art: "p1s",
+    ams: ["AMS 2 Pro", "AMS", "AMS HT"],
+    amsOnTop: true,
     // It takes its own hotends: no high flow, no tungsten carbide, and 0.4 mm stainless comes in the box
     hotends: {
       materials: {
@@ -89,7 +97,36 @@ export const MODELS: Model[] = [
       code: "On the same WLAN screen. It changes if you refresh it there.",
     },
   },
+  {
+    id: "A1",
+    name: "A1",
+    offered: false,
+    art: "a1",
+    ams: ["AMS lite", "AMS 2 Pro", "AMS", "AMS HT"],
+    amsOnTop: false,
+    // Its own hotends: no high flow, no tungsten carbide, and 0.4 mm stainless comes in the box
+    hotends: {
+      materials: {
+        "0.2": ["Stainless steel"],
+        "0.4": ["Stainless steel", "Hardened steel"],
+        "0.6": ["Hardened steel"],
+        "0.8": ["Hardened steel"],
+      },
+      highFlow: [],
+      note: "",
+    },
+    serial: "039",
+    chamber: false,
+    stockNozzle: "Stainless steel",
+    spares: ["Purge wiper", "PTFE tube"],
+  },
 ];
+
+/** The AMS units setup offers for a model. Before one is picked, the boxed ones. */
+export const amsOf = (id: string | undefined) => modelOf(id)?.ams ?? BOXED;
+
+/** Every AMS some model takes. */
+export const ALL_AMS = [...new Set(MODELS.flatMap(m => m.ams))];
 
 /** Nothing for no model: one printer's details are never shown for another. */
 export const modelOf = (id: string | undefined) => MODELS.find(m => m.id === id);

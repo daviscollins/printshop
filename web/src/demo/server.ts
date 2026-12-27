@@ -15,7 +15,7 @@ import type {
   State,
   Version,
 } from "../types";
-import { modelOf } from "../lib/models";
+import { amsOf, modelOf } from "../lib/models";
 import assets from "./assets.json";
 import * as data from "./data";
 import { connectPrinter, HINT, pickAms, swapPrinter } from "./setup";
@@ -28,7 +28,7 @@ const ASSETS: Record<string, { sha: string; size: number }> = assets;
 let catalog: CatalogColor[];
 let spools: Spool[];
 let parts: Part[];
-const tasks = { P2S: data.makeTasks("P2S"), P1S: data.makeTasks("P1S") };
+const tasks = { P2S: data.makeTasks("P2S"), P1S: data.makeTasks("P1S"), A1: data.makeTasks("A1") };
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
@@ -504,7 +504,7 @@ const actions: Record<string, (body: Body) => object | void> = {
       }
       model = saved.model;
       connection = saved.connection ?? connection;
-      if (body.ams && body.ams !== ams) pickAms(parts, (ams = body.ams));
+      if (amsOf(model).includes(body.ams) && body.ams !== ams) pickAms(parts, (ams = body.ams));
       // After a fresh start, the first connection finds what's loaded
       if (fresh && saved.connection && !spools.length) loadFirstSpools();
     }

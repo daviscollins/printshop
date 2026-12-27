@@ -136,7 +136,7 @@ class Setup:
         if not models.is_offered(model):
             raise ValueError("Pick your printer")
         ams = body.get("ams") or ""
-        if ams and ams not in models.AMS_UNITS:
+        if ams and ams not in models.MODELS[model].ams:
             raise ValueError("Pick your AMS")
         ip, serial, code = (str(body.get(field) or "").strip() for field in ("ip", "serial", "code"))
         serial = serial.upper()
@@ -147,11 +147,12 @@ class Setup:
             raise ValueError("Check the serial number: it's letters and digits, on the printer's label")
         detected = models.model_of_serial(serial)
         if detected is None or (detected and not models.is_offered(detected)):
-            names = " and ".join(name for name, m in models.MODELS.items() if m.offered)
+            *most, last = [name for name, m in models.MODELS.items() if m.offered]
+            names = f"{', '.join(most)} and {last}"
             raise ValueError(f"That serial number is another printer. printshop supports only the {names} so far.")
         if detected and detected != model:
             # Never leave the wrong one picked, whatever the owner does next: its upkeep isn't this printer's
-            self.save(detected, ams=ams)
+            self.save(detected, ams=ams if ams in models.MODELS[detected].ams else "")
             return {"saved": True, "connected": False, "mismatch": detected}
         if not is_at_home(ip):
             raise ValueError("Check the IP address: it should be one on your home network, like 192.168.1.20")
@@ -180,6 +181,10 @@ class Setup:
             if connection or another:
                 saved = {key: value for key, value in saved.items() if key not in CONNECTION}
             ams_before = saved.get("ams", "")
+            # One the model can't take is neither kept nor saved
+            if saved.get("ams") not in models.MODELS[model].ams:
+                saved.pop("ams", None)
+            ams = ams if ams in models.MODELS[model].ams else ""
             picked = {"ams": ams} if ams else {}
             write_json(self.file, saved | {"model": model} | picked | (connection or {}), 0o600)
             if model != before:

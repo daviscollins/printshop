@@ -5,7 +5,7 @@
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
-  import { AMS_UNITS, modelOf, MODELS } from "../lib/models";
+  import { ALL_AMS, amsOf, modelOf, MODELS } from "../lib/models";
   import { Saver } from "../lib/save.svelte";
   import { toast } from "../lib/toast.svelte";
   import { load, shop } from "../store.svelte";
@@ -15,11 +15,16 @@
   // svelte-ignore state_referenced_locally
   const saved = setup;
   const offered = MODELS.filter(m => m.offered);
+  /** "P2S and P1S", however many there are. */
+  const names = offered
+    .map(m => m.name)
+    .join(", ")
+    .replace(/, (?=[^,]*$)/, " and ");
 
   let step = $state<"model" | "printer" | "bambu">("model");
   let model = $state<ModelId | "">(saved.model || (offered.length === 1 ? offered[0].id : ""));
   // What was picked before, or else what the printer reports or is listed as set up
-  const listed = shop.data?.parts.find(p => p.kind === "gear" && p.on && AMS_UNITS.includes(p.name))?.name;
+  const listed = shop.data?.parts.find(p => p.kind === "gear" && p.on && ALL_AMS.includes(p.name))?.name;
   let ams = $state(saved.ams || shop.data?.printer.units?.[0]?.model || listed || "");
   let ip = $state(saved.connection?.ip ?? "");
   let serial = $state(saved.connection?.serial ?? "");
@@ -34,6 +39,11 @@
   let heading = $state<HTMLElement>();
   const saver = new Saver();
   const help = $derived(modelOf(model)?.help);
+  const units = $derived(amsOf(model));
+  // A choice the picked printer can't take isn't one
+  $effect(() => {
+    if (ams && !units.includes(ams)) ams = "";
+  });
   const hasCode = $derived(!!saved.connection?.has_code && (!saved.model || model === saved.model));
 
   const TITLES = { model: "Which printer do you have?", printer: "Connect your printer", bambu: "Your Bambu account" };
@@ -84,8 +94,10 @@
       const reply = await send({ ip, serial, code });
       if (reply.mismatch) {
         // The server has saved the one it found
-        mismatch = reply.mismatch;
         model = reply.mismatch;
+        // Back to the first step if the AMS picked doesn't go with what was found
+        if (!amsOf(model).includes(ams)) await go("model");
+        mismatch = reply.mismatch;
       } else if (!reply.connected) throw new Error(reply.problem);
       else {
         toast("Printer connected");
@@ -117,7 +129,7 @@
     <!-- svelte-ignore a11y_autofocus -->
     <h2 id="dt" tabindex="-1" autofocus bind:this={heading}>{TITLES[step]}</h2>
     <div class="muted">
-      {#if step === "model"}printshop supports the {offered.map(m => m.name).join(" and ")}.
+      {#if step === "model"}printshop supports the {names}.
       {:else if step === "printer"}printshop only reads from it, over your home network.
       {:else}Optional. It brings in your filament library and past prints.{/if}
     </div>
@@ -133,11 +145,14 @@
     </div>
     <h3>Which AMS do you have?</h3>
     <div class="seg2" role="radiogroup" aria-label="AMS">
-      {#each AMS_UNITS as unit (unit)}<label>
+      {#each units as unit (unit)}<label>
           <input type="radio" name="ams" value={unit} bind:group={ams} required />{unit}
         </label>{/each}
     </div>
     <p>printshop follows what's loaded through the AMS, so it needs one.</p>
+    {#if mismatch}
+      <p class="err" role="alert">That serial number is a {modelOf(mismatch)?.name}. Pick the AMS it has.</p>
+    {/if}
     <ErrorLine {saver} />
     <div class="acts">
       <span class="sp"></span>
