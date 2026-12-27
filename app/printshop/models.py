@@ -6,6 +6,10 @@ A model is added by describing it here and there. Nothing should take "not this 
 
 from typing import NamedTuple
 
+# The AMS units with a box around the spools, and the open one that only the A1 takes
+BOXED_AMS = ("AMS 2 Pro", "AMS", "AMS HT")
+AMS_LITE = "AMS lite"
+
 # Bambu ties the P2S axes to how much it prints: (hours a day at least, months between) for each
 P2S_AXES = {"xy": ((5, 1), (1, 2), (0, 3)), "z": ((5, 3), (1, 4), (0, 5))}
 
@@ -62,6 +66,7 @@ P2S_TASKS = [
         "name": "Check AMS desiccant",
         "days": 30,
         "uses": "desiccant",
+        "ams": BOXED_AMS,
         "how": "Orange beads are dry. Once most are dark purple, dry them at 80 to 90 °C (never above 100 °C) "
         "or swap them.",
     },
@@ -134,14 +139,132 @@ P1S_TASKS = [
         "name": "Check AMS desiccant",
         "days": 30,
         "uses": "desiccant",
+        "ams": BOXED_AMS,
         "how": "Orange beads are dry. Once most are dark purple, dry them at 80 to 90 °C (never above 100 °C) or swap them. How often is printshop's suggestion, not Bambu's.",
     },
 ]
 
 
-# The AMS units with a box around the spools, and the open one that only the A1 takes
-BOXED_AMS = ("AMS 2 Pro", "AMS", "AMS HT")
-AMS_LITE = "AMS lite"
+
+
+OURS = " How often is printshop's suggestion, not Bambu's."
+
+# From Bambu's A1 maintenance, Y-axis and AMS lite pages. An open printer with rails, not rods. The ones that say
+# they're printshop's suggestion are what Bambu does as needed or by the roll, which printshop can't count.
+A1_TASKS = [
+    {
+        "id": "x",
+        "name": "Clean and oil the X rail",
+        "must": True,
+        "days": 30,
+        "uses": "oil",
+        "how": "Pick off any stray filament with tweezers and wipe the rail with a lint-free cloth. Put on lubricant "
+        "oil, then slide the print head back and forth along all of it. Never put grease on it.",
+    },
+    {
+        "id": "y",
+        "name": "Clean and oil the Y rails",
+        "must": True,
+        "days": 30,
+        "uses": "oil",
+        "how": "Printer off. Push the bed to the front, open the rail cover, wipe both rails and put on lubricant oil, "
+        "then slide the bed back and forth. Use oil, not grease, and wipe off any grease that's already there.",
+    },
+    {
+        "id": "z",
+        "name": "Grease the Z screws",
+        "must": True,
+        "days": 90,
+        "uses": "grease",
+        "how": "Move the print head over to the purge wiper, put lubricant grease on the two lead screws, then raise "
+        "and lower the X axis by hand until it's spread along all of them.",
+    },
+    {
+        "id": "idlers",
+        "name": "Oil the idler pulleys",
+        "must": True,
+        "days": 90,
+        "uses": "oil",
+        "how": "A drop of lubricant oil on the X and Y idlers, behind their covers. Follow Bambu's wiki, and tie the "
+        "print head so it can't slide off the left end while the cover is off: the bearing balls can fall out.",
+    },
+    {
+        "id": "heater",
+        "name": "Clean the hotend's heater",
+        "must": True,
+        "days": 30,
+        "uses": "sock",
+        "how": "Take off the sock and clean the hotend, then remove it and wipe the face of the heater with alcohol "
+        "on a lint-free cloth. Put the sock back.",
+    },
+    {
+        "id": "fans",
+        "name": "Check the cooling fans",
+        "must": True,
+        "days": 7,
+        "how": "Clear any dust or stray filament from the part cooling fan's duct and the hotend fan.",
+    },
+    {
+        "id": "plate",
+        "name": "Wash the build plate",
+        "prints": 10,
+        "how": "Warm water and dish soap once it's cool, then don't touch the surface. Worth doing sooner if prints "
+        "stop sticking." + OURS,
+    },
+    {
+        "id": "tip",
+        "name": "Check sock, wipers and cutter",
+        "days": 30,
+        "uses": "sock|wip|cutter",
+        "how": "Replace a torn sock or a damaged nozzle wiper, and clear out the purge wiper. Bambu suggests checking "
+        "the cutter's blade every 3 rolls and cleaning the extruder's gear every 5, or 2 of carbon fiber." + OURS,
+    },
+    {
+        "id": "tubes",
+        "name": "Check the PTFE tubes",
+        "days": 60,
+        "uses": "ptfe|tube",
+        "ams": BOXED_AMS,
+        "how": "Replace one that's clearly worn. Bambu suggests new ones about every 6 rolls, or 2 of abrasive "
+        "filament." + OURS,
+    },
+    {
+        "id": "litetubes",
+        "name": "Replace the AMS lite's tubes",
+        "must": True,
+        "days": 60,
+        "uses": "ptfe|tube",
+        "ams": (AMS_LITE,),
+        "how": "Every two months, or monthly if it prints round the clock, and sooner if one is clearly worn. The "
+        "tubes for slots 1 and 2 are 580 mm long, and for slots 3 and 4, 700 mm.",
+    },
+    {
+        "id": "belts",
+        "name": "Check belt tension",
+        "days": 180,
+        "how": "Do it when the printer says a belt is loose. Bambu's wiki shows how for the X, Y and Z belts." + OURS,
+    },
+    {
+        "id": "dry",
+        "name": "Check AMS desiccant",
+        "days": 30,
+        "uses": "desiccant",
+        "ams": BOXED_AMS,
+        "how": "Orange beads are dry. Once most are dark purple, dry them at 80 to 90 °C (never above 100 °C) or "
+        "swap them." + OURS,
+    },
+    {
+        "id": "lite",
+        "name": "Clean the AMS lite",
+        "days": 90,
+        "ams": (AMS_LITE,),
+        "how": "Clear dust from the spool holders and the filament hub on the print head, and check that the hub is "
+        "firmly on and the three claws on each holder are tight." + OURS,
+    },
+]
+
+# Spares that aren't the same on every printer. A new one records which it was added for.
+SPECIFIC_SPARES = ("Silicone sock", "Filament cutter", "Nozzle wiping pad", "Purge wiper")
 
 
 def stock_parts(nozzle):
@@ -171,7 +294,7 @@ class Model(NamedTuple):
 MODELS = {
     "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES, stock_parts("Hardened steel"), P2S_SPARES, BOXED_AMS),
     "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel"), ("Unclogging pin",), BOXED_AMS),
-    "A1": Model("039", True, ("nozzle", "bed", "wifi"), 300, True, [], {}, stock_parts("Stainless steel"), ("Purge wiper", "PTFE tube"), (AMS_LITE, *BOXED_AMS)),
+    "A1": Model("039", True, ("nozzle", "bed", "wifi"), 300, True, A1_TASKS, {}, stock_parts("Stainless steel"), ("Purge wiper", "PTFE tube"), (AMS_LITE, *BOXED_AMS)),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.

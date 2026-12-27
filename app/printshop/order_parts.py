@@ -27,7 +27,10 @@ PRODUCTS = [
     (kind, name, re.compile(pattern, re.IGNORECASE))
     for kind, name, pattern in (
         ("care", "Silicone sock", r"silicone\s+socks?"),
-        ("care", "Nozzle wiping pad", r"nozzle\s+wip(?:ing|er)s?(?:\s+pads?)?|purge\s+wiper"),
+        ("care", "Purge wiper", r"purge\s+wiper"),
+        ("care", "Nozzle wiping pad", r"nozzle\s+wip(?:ing|er)s?(?:\s+pads?)?"),
+        ("care", "AMS lite rotary spool holder", r"rotary\s+spool\s+holder"),
+        ("care", "AMS lite feeder unit", r"AMS\s?lite\b.{0,24}\bfeeder|\bfeeder\b.{0,24}\bAMS\s?lite"),
         ("care", "Nozzle cleaning sponge", r"cleaning\s+sponge"),
         ("care", "Cleaning wipes", r"cleaning\s+wipes?"),
         ("care", "PTFE adapter cleaning pad", r"filament\s+cleaning\s+pad"),
@@ -75,7 +78,7 @@ PRODUCTS = [
         ("gear", "AMS HT", r"\bAMS\s?HT\b"),
         ("gear", "AMS lite", r"\bAMS\s?lite\b"),
         ("gear", "AMS", r"^\W*(?:bambu(?:\s+lab)?\s+)?AMS\b"),
-        ("gear", "", r"\b3D\s+printer\b(?!\s+(?:tool|part|stand|mat|accessor))|\b(?:P2S|P1S)\s+combo\b"),
+        ("gear", "", r"\b3D\s+printer\b(?!\s+(?:tool|part|stand|mat|accessor))|\b(?:P2S|P1S|A1)\s+combo\b"),
         ("nozzle", "High flow hotend", r"high[- ]flow.{0,40}(?:hot\s?end|nozzle)"),
         ("nozzle", "Hotend kit", r"hot\s?ends?\s+kit"),
         ("nozzle", "Hotend", r"hot\s?ends?\b"),
@@ -363,6 +366,7 @@ def describe(kind, name, title, option, text):
 
 def listed_printers(kind, text):
     """The printer families a product says it's for, like "P2" or "H2". None means it doesn't say, or says all."""
-    families = {re.sub(r"\s", "", printer).upper()[:2] for printer in PRINTER.findall(text)}
+    named = (re.sub(r"\s", "", printer).upper() for printer in PRINTER.findall(text))
+    families = {"AM" if "MINI" in name else name[:2] for name in named}  # an A1 mini isn't an A1
     universal = kind == "care" and re.search(r"(?i)universal|all printers", text)
     return [] if universal else sorted(families)

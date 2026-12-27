@@ -78,13 +78,13 @@ Phases 3 and 4 land on `dev` together: the A1 is never offered without its own u
 
 **Independent Test**: choose an A1 with a lite and compare every job with `data-model.md`.
 
-- [ ] T023 [US2] Test in `tests/test_maintenance.py`: A1 jobs and no desiccant with only a lite, desiccant with a boxed unit, the lite job only with a lite, P2S and P1S lists unchanged, upkeep shelved and restored over P2S → A1 → P2S, print history and hours for a `039` serial, and a P2S no longer counting an A1's prints
-- [ ] T024 [US2] Filter jobs by the AMS in use in `app/printshop/maintenance.py` (`data-model.md` `Job.ams`), passing what's in use from the parts
-- [ ] T025 [US2] Add `ams` to the desiccant jobs of the P2S and P1S in `app/printshop/models.py` (`data-model.md` `Job.ams`)
-- [ ] T026 [US2] Add the A1 jobs to `app/printshop/models.py` from `data-model.md` "Upkeep job" (`Job.ams` included), with the answers from T002; a job whose interval is printshop's says so
-- [ ] T027 [US2] Give the demo the A1 jobs and prints in `web/src/demo/data.ts` and `web/src/demo/server.ts`, filtered the same way
-- [ ] T028 [US2] Describe jobs that depend on the AMS in `PRINTSHOP.md`, and that the A1 and AMS lite are supported but untried, in `PRINTSHOP.md` and `README.md` (FR-014)
-- [ ] T029 [US2] Show the owner the A1 upkeep list; land phases 3 and 4 on `dev` once approved
+- [X] T023 [US2] Test in `tests/test_maintenance.py`: A1 jobs and no desiccant with only a lite, desiccant with a boxed unit, the lite job only with a lite, P2S and P1S lists unchanged, upkeep shelved and restored over P2S → A1 → P2S, print history and hours for a `039` serial, and a P2S no longer counting an A1's prints
+- [X] T024 [US2] Filter jobs by the AMS in use in `app/printshop/maintenance.py` (`data-model.md` `Job.ams`), passing what's in use from the parts
+- [X] T025 [US2] Add `ams` to the desiccant jobs of the P2S and P1S in `app/printshop/models.py` (`data-model.md` `Job.ams`)
+- [X] T026 [US2] Add the A1 jobs to `app/printshop/models.py` from `data-model.md` "Upkeep job" (`Job.ams` included), with the answers from T002; a job whose interval is printshop's says so
+- [X] T027 [US2] Give the demo the A1 jobs and prints in `web/src/demo/data.ts` and `web/src/demo/server.ts`, filtered the same way
+- [X] T028 [US2] Describe jobs that depend on the AMS in `PRINTSHOP.md`, and that the A1 and AMS lite are supported but untried, in `PRINTSHOP.md` and `README.md` (FR-014)
+- [X] T029 [US2] Show the owner the A1 upkeep list; land phases 3 and 4 on `dev` once approved
 
 **Checkpoint**: SC-004 holds for every job.
 
@@ -99,18 +99,18 @@ Do not release without this phase: "Add accessory" would offer another printer's
 
 ### Tests
 
-- [ ] T030 [P] [US3] Test in `web/src/equipment/bambu.test.ts` what is offered for each printer and AMS (FR-016)
-- [ ] T031 [P] [US3] Test in `tests/test_library.py` the A1 box contents and that new spares that differ by printer keep `fits` while counting by name (`data-model.md` `parts.fits`)
-- [ ] T032 [P] [US3] Test in `tests/test_orders.py`: "AMS lite", "purge wiper" and "A1 combo" lines, a purge wiper kept apart from a wiping pad, the lite spares, and "A1 mini" parts flagged as another printer's
+- [X] T030 [P] [US3] Test in `web/src/equipment/bambu.test.ts` what is offered for each printer and AMS (FR-016)
+- [X] T031 [P] [US3] Test in `tests/test_library.py` the A1 box contents and that new spares that differ by printer keep `fits` while counting by name (`data-model.md` `parts.fits`)
+- [X] T032 [P] [US3] Test in `tests/test_orders.py`: "AMS lite", "purge wiper" and "A1 combo" lines, a purge wiper kept apart from a wiping pad, the lite spares, and "A1 mini" parts flagged as another printer's
 
 ### Implementation
 
-- [ ] T033 [US3] Offer products in `web/src/equipment/bambu.ts` and `web/src/equipment/AddPart.svelte` as in `data-model.md` "What Add accessory offers", adding the purge wiper and the confirmed lite spares
-- [ ] T034 [US3] Stamp `fits` on new care parts that differ by printer in `app/printshop/accessories.py`, and keep it on edit (`data-model.md` `parts.fits`)
-- [ ] T035 [US3] In `app/printshop/order_parts.py` and `app/printshop/order_import.py`, read "purge wiper" as its own product and no longer as "Nozzle wiping pad", know the lite spares and the A1, and treat "A1 mini" as its own printer
-- [ ] T036 [US3] Add any new part drawing to `web/src/equipment/PartArt.svelte`
-- [ ] T037 [US3] Describe what "Add accessory" offers and `parts.fits` in `PRINTSHOP.md`, replacing the P2S and `P1S_HOTENDS` wording
-- [ ] T038 [US3] Show the owner "Add accessory" and an imported order before and after, including for a P1S and P2S; land on `dev` once approved
+- [X] T033 [US3] Offer products in `web/src/equipment/bambu.ts` and `web/src/equipment/AddPart.svelte` as in `data-model.md` "What Add accessory offers", adding the purge wiper and the confirmed lite spares
+- [X] T034 [US3] Stamp `fits` on new care parts that differ by printer in `app/printshop/accessories.py`, and keep it on edit (`data-model.md` `parts.fits`)
+- [X] T035 [US3] In `app/printshop/order_parts.py` and `app/printshop/order_import.py`, read "purge wiper" as its own product and no longer as "Nozzle wiping pad", know the lite spares and the A1, and treat "A1 mini" as its own printer
+- [X] T036 [US3] Add any new part drawing to `web/src/equipment/PartArt.svelte`
+- [X] T037 [US3] Describe what "Add accessory" offers and `parts.fits` in `PRINTSHOP.md`, replacing the P2S and `P1S_HOTENDS` wording
+- [X] T038 [US3] Show the owner "Add accessory" and an imported order before and after, including for a P1S and P2S; land on `dev` once approved
 
 **Checkpoint**: an A1 installation is offered only what fits it.
 
@@ -120,10 +120,10 @@ Do not release without this phase: "Add accessory" would offer another printer's
 
 **Independent Test**: made-up reports of an A1 with an AMS 2 Pro and an HT; switch models both ways.
 
-- [ ] T039 [US4] Test in `tests/test_library.py`: a unit the new model can't take goes to storage and comes back, `connected` is cleared, and others stay (`data-model.md` `parts.was_on`, `parts.connected`)
-- [ ] T040 [US4] Store and restore AMS units on a model change in `app/printshop/accessories.py` (`swap_printer`; `data-model.md` `parts.was_on`, `parts.connected`); same in `web/src/demo/setup.ts`
-- [ ] T041 [US4] Check A1 reports of boxed units in `tests/test_printer.py`, and add the hub as an accessory name in `app/printshop/order_parts.py` if T002 gives one
-- [ ] T042 [US4] Show the owner an A1 with an AMS 2 Pro in the dev demo; land on `dev` once approved
+- [X] T039 [US4] Test in `tests/test_library.py`: a unit the new model can't take goes to storage and comes back, `connected` is cleared, and others stay (`data-model.md` `parts.was_on`, `parts.connected`)
+- [X] T040 [US4] Store and restore AMS units on a model change in `app/printshop/accessories.py` (`swap_printer`; `data-model.md` `parts.was_on`, `parts.connected`); same in `web/src/demo/setup.ts`
+- [X] T041 [US4] Check A1 reports of boxed units in `tests/test_printer.py`, and add the hub as an accessory name in `app/printshop/order_parts.py` if T002 gives one
+- [X] T042 [US4] Show the owner an A1 with an AMS 2 Pro in the dev demo; land on `dev` once approved
 
 ## Phase 7: User Story 5 - See an A1 in the demo (P5)
 
@@ -131,15 +131,17 @@ Do not release without this phase: "Add accessory" would offer another printer's
 
 **Independent Test**: in the dev demo, start fresh, finish the wizard as an A1, go back.
 
-- [ ] T043 [US5] Make a fresh A1 start load a few made-up spools into the chosen AMS, in `web/src/demo/server.ts` and `web/src/demo/fresh.ts`, and check the way back leaves no A1 behind
-- [ ] T044 [US5] Show the owner; land on `dev` once approved
+- [X] T043 [US5] Make a fresh A1 start load a few made-up spools into the chosen AMS, in `web/src/demo/server.ts` and `web/src/demo/fresh.ts`, and check the way back leaves no A1 behind
+- [X] T044 [US5] Show the owner; land on `dev` once approved
 
 ## Phase 8: Polish
 
-- [ ] T045 Choose an A1 in the dev demo and search `web/src/` and `app/printshop/` for "P2S" and "P1S": nothing calls an A1 another model or shows what it lacks (SC-002)
-- [ ] T046 [P] Read `PRINTSHOP.md` and `README.md` through for supported printers and AMS units, and whether each has been tried (FR-014)
-- [ ] T047 Run all of `specs/002-a1-support/quickstart.md`, and check a P2S installation is unchanged with `./preview.sh reset` (SC-005)
+- [X] T045 Choose an A1 in the dev demo and search `web/src/` and `app/printshop/` for "P2S" and "P1S": nothing calls an A1 another model or shows what it lacks (SC-002)
+- [X] T046 [P] Read `PRINTSHOP.md` and `README.md` through for supported printers and AMS units, and whether each has been tried (FR-014)
+- [X] T047 Run all of `specs/002-a1-support/quickstart.md`, and check a P2S installation is unchanged with `./preview.sh reset` (SC-005)
 - [ ] T048 Ask the owner whether to release it as `v1.2.0`; if so, retake the README's screenshots first if a shown page changed
+
+- [X] T049 Keep an AMS the printer can't take in storage however it was added, and say why (FR-018), in `app/printshop/accessories.py`, `web/src/demo/setup.ts` and `web/src/equipment/PartEditor.svelte`
 
 ## Dependencies
 

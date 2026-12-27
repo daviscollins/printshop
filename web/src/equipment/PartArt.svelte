@@ -2,12 +2,14 @@
   import type { Part } from "../types";
 
   export type PartLook = Pick<Part, "kind" | "name"> & Partial<Pick<Part, "detail" | "size" | "material" | "surface">>;
-  type Drawing = "plate" | "nozzle" | "ams" | "printer" | "tube" | "bottle" | "tool" | "bag" | "box";
+  type Drawing = "plate" | "nozzle" | "ams" | "lite" | "printer" | "tube" | "bottle" | "tool" | "bag" | "box";
 
   /** The outlines. They're all that shows when the thing itself isn't on the board. */
   const OUTLINE: Record<Exclude<Drawing, "ams">, string> = {
     plate: "M16 22q0-6 6-6h76q6 0 6 6v74q0 6-6 6H79l-4 8H45l-4-8H22q-6 0-6-6z",
     nozzle: "M43 14h34v16h6v42H67v8h13v18H70l-6 13h-8l-6-13H40V80h13v-8H37V30h6z",
+    // an AMS lite's stand: a pair of spools to a side of its arm, on a foot
+    lite: "M52 14h16v18c4-6 11-9 18-7c12 2 18 14 15 24c10 6 13 20 6 30c-7 11-21 13-31 7c-2 6-2 8 0 10h14q6 0 6 6v4H24v-4q0-6 6-6h14c2-2 2-4 0-10c-10 6-24 4-31-7c-7-10-4-24 6-30c-3-10 3-22 15-24c7-2 14 1 18 7z",
     printer: "M20 14h80q6 0 6 6v80q0 6-6 6H20q-6 0-6-6V20q0-6 6-6z",
     tube: "M60 16a44 44 0 1 1 0 88a44 44 0 1 1 0-88zM60 38a22 22 0 1 0 0 44a22 22 0 1 0 0-44z",
     bottle: "M52 14h16v14l10 12v60q0 8-8 8H50q-8 0-8-8V40l10-12z",
@@ -28,7 +30,7 @@
 
   function drawingOf(kind: Part["kind"], words: string): Drawing {
     if (kind === "plate" || kind === "nozzle") return kind;
-    if (kind === "gear") return /\bams\b/.test(words) ? "ams" : "printer";
+    if (kind === "gear") return /\bams lite\b/.test(words) ? "lite" : /\bams\b/.test(words) ? "ams" : "printer";
     if (/ptfe|tube|belt|cable/.test(words)) return "tube";
     if (/oil|grease|glue|bottle/.test(words)) return "bottle";
     if (/scraper|cutter|unclog|\btool/.test(words)) return "tool";
@@ -276,6 +278,15 @@
       stroke-width="3"
       stroke-linecap="round"
     />
+  {:else if drawing === "lite"}
+    {@render shade("#5a6470", "#2a313a")}
+    <path d={outline} fill={body} />
+    {#each [[35, 46, 15], [85, 46, 15], [30, 73, 20], [90, 73, 20]] as [cx, cy, r], i (i)}
+      <circle {cx} {cy} {r} fill={rolls[i] ?? rolls[0]} />
+      <circle {cx} {cy} r={r * 0.38} fill="#c9cdd2" /><circle {cx} {cy} r={r * 0.18} fill="#2a2d31" />
+    {/each}
+    <rect x="53" y="17" width="14" height="86" rx="7" fill="#868d96" stroke="#565d66" stroke-width="1.5" />
+    <rect x="24" y="100" width="72" height="11" rx="4" fill="#73777d" />
   {:else if drawing === "printer"}
     {@render shade("#545c66", "#262b32")}
     <path d={outline} fill={body} /><path d="M26 38h68v58H26z" fill="#dfe9f2" /><path

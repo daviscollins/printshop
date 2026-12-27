@@ -341,8 +341,55 @@ const P1S_TASKS: Task[] = [
   },
 ];
 
+const OURS = " How often is printshop's suggestion, not Bambu's.";
+
+const job = (id: string, name: string, how: string, days: number, must = false): Task => ({
+  id,
+  name,
+  must,
+  how: must ? how : how + OURS,
+  every: days === 7 ? "week" : days === 30 ? "month" : `${days / 30} months`,
+  left: Math.round(days * 0.6),
+  unit: "days",
+});
+
+/** As A1_TASKS in app/printshop/models.py. */
+const A1_TASKS: Task[] = [
+  job("x", "Clean and oil the X rail", "Wipe the rail, oil it and slide the head along. Never grease.", 30, true),
+  job("y", "Clean and oil the Y rails", "Wipe both rails, oil them and slide the bed back and forth.", 30, true),
+  job("z", "Grease the Z screws", "Grease both lead screws and move the X axis up and down.", 90, true),
+  job(
+    "idlers",
+    "Oil the idler pulleys",
+    "A drop of oil on the X and Y idlers. Keep the head from sliding left.",
+    90,
+    true,
+  ),
+  job("heater", "Clean the hotend's heater", "Take off the sock and wipe the heater's face with alcohol.", 30, true),
+  job("fans", "Check the cooling fans", "Clear dust from the part cooling and hotend fans.", 7, true),
+  {
+    ...job("plate", "Wash the build plate", "Warm water and dish soap once it's cool.", 30),
+    every: "10 prints",
+    left: 4,
+    unit: "prints",
+    count: 6,
+  },
+  job("tip", "Check sock, wipers and cutter", "Replace a torn sock or damaged wiper, and check the cutter.", 30),
+  job("tubes", "Check the PTFE tubes", "Replace one that's clearly worn.", 60),
+  job(
+    "litetubes",
+    "Replace the AMS lite's tubes",
+    "Every two months, or monthly if it prints round the clock.",
+    60,
+    true,
+  ),
+  job("belts", "Check belt tension", "Do it when the printer says a belt is loose.", 180),
+  job("dry", "Check AMS desiccant", "Orange beads are dry. Dry or swap dark purple ones.", 30),
+  job("lite", "Clean the AMS lite", "Clear dust from the spool holders and filament hub, and tighten the claws.", 90),
+];
+
 export const makeTasks = (model: ModelId): CareTask[] =>
-  ({ P2S: TASKS, P1S: P1S_TASKS, A1: [] as typeof TASKS })[model].map(t => ({
+  ({ P2S: TASKS, P1S: P1S_TASKS, A1: A1_TASKS })[model].map(t => ({
     last: 0,
     from: daysAgo(21),
     have: [],

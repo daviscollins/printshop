@@ -11,6 +11,7 @@ import time
 from datetime import date, datetime, timedelta
 
 from . import models
+from .accessories import ams_model
 from .common import load_json, number, write_json
 
 HOUR, DAY = 3600, 86400
@@ -214,6 +215,7 @@ class Maintenance:
         tasks = [
             self.view_task(task, kind.axes, (done.get(task["id"]) or {}).get("at") or 0, since, usage, codes, parts)
             for task in (kind.tasks if kind else [])
+            if applies(task, parts)
         ]
         return usage.totals() | {"account": bool(self.history), "tasks": tasks, "codes": codes}
 
@@ -296,6 +298,16 @@ class Maintenance:
             else:
                 done.pop(task, None)
             write_json(self.file, self.data)
+
+
+def applies(task, parts):
+    """
+    Whether a job is for what's here. One may name the AMS units it's for, and is left out only if the units set up
+    are all others.
+    """
+    used = {ams_model(p["name"]) for p in parts if p["kind"] == "gear" and p.get("on") and p["state"] == "here"}
+    used -= {None, ""}
+    return "ams" not in task or not used or bool(used & set(task["ams"]))
 
 
 def spares_for(task, parts):

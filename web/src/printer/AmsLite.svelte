@@ -18,7 +18,7 @@
   );
   // The back spool's label goes above the front one's
   const SIDES = [
-    { side: "l", numbers: [2, 1] },
+    { side: "l", numbers: [1, 2] },
     { side: "r", numbers: [4, 3] },
   ];
 </script>

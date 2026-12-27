@@ -97,6 +97,44 @@ class MaintenanceTest(support.TestInFolder):
             {"x": "month", "yz": "month", "rust": "3 months", "z": "3 months", "fans": "week"},
         )
 
+    def units(self, *names):
+        return [{"kind": "gear", "name": name, "state": "here", "qty": 1, "on": True} for name in names]
+
+    def test_an_a1_has_its_own_jobs_and_no_rods(self):
+        self.model = "A1"
+        tasks = self.view(parts=self.units("AMS lite"))[1]
+        self.assertEqual(list(tasks), ["x", "y", "z", "idlers", "heater", "fans", "plate", "tip", "litetubes", "belts", "lite"])
+        self.assertEqual(
+            {i: t["every"] for i, t in tasks.items() if t["must"]},
+            {"x": "month", "y": "month", "z": "3 months", "idlers": "3 months", "heater": "month", "fans": "week",
+             "litetubes": "2 months"},
+        )
+        self.assertFalse([t for t in tasks.values() if " rods" in t["name"] or "chamber" in t["how"]])
+        for task in ("plate", "tip", "belts", "lite"):
+            self.assertIn("printshop's suggestion", tasks[task]["how"], task)
+
+    def test_desiccant_is_for_the_boxed_units(self):
+        self.model = "A1"
+        self.assertIn("dry", self.view(parts=self.units("AMS 2 Pro"))[1])
+        for task in ("lite", "litetubes"):
+            self.assertNotIn(task, self.view(parts=self.units("AMS 2 Pro"))[1])
+        self.assertIn("dry", self.view()[1])  # none listed, so nothing is ruled out
+
+    def test_a_p2s_keeps_its_jobs(self):
+        everything = ["xy", "z", "plate", "tip", "dust", "tubes", "dry"]
+        for parts in ([], self.units("AMS 2 Pro"), self.units("My upstairs AMS")):
+            self.assertEqual(list(self.view(parts=parts)[1]), everything)
+
+    def test_an_a1s_prints_are_its_own(self):
+        at = {"name": "a", "start": self.now - 2 * HOUR, "end": self.now - HOUR, "ok": True, "grams": 0, "mm": 0}
+        self.care.history = {"1": at | {"serial": "03900A000000000"}}
+        self.assertEqual(len(self.care.all_prints([], "", "A1")), 1)
+        self.assertEqual(self.care.all_prints([], "", "P2S"), [])
+        self.care.mark({"task": "plate"}, "P2S")
+        self.care.use("A1")
+        self.care.use("P2S")
+        self.assertIn("plate", self.care.data["done"])
+
     def test_no_printer_picked_means_no_printers_jobs(self):
         self.model = ""
         self.assertEqual(self.view()[0]["tasks"], [])

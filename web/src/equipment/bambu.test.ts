@@ -1,6 +1,17 @@
 import { expect, test } from "vitest";
 import type { Part } from "../types";
-import { EFFECT_PLATE, fieldsOf, flowsFor, hotend, materialsFor, soldFor, owned, PRODUCTS, withSize } from "./bambu";
+import {
+  EFFECT_PLATE,
+  fieldsOf,
+  flowsFor,
+  hotend,
+  materialsFor,
+  soldFor,
+  owned,
+  PRODUCTS,
+  productsFor,
+  withSize,
+} from "./bambu";
 import { nameFor } from "./parts";
 
 const plate = (name: string) => PRODUCTS.plate!.find(p => p.name === name)!;
@@ -63,4 +74,24 @@ test("a P1S is offered only its own hotends", () => {
   expect(flowsFor("0.4", "P1S")).toEqual(["standard"]);
   const choice = { size: "0.4", material: "Stainless steel", flow: "standard" } as const;
   expect(withSize(choice, "0.6", "P1S").material).toBe("Hardened steel");
+});
+
+const names = (kind: Parameters<typeof productsFor>[0], model: string, ...units: string[]) =>
+  productsFor(kind, model, units).map(p => p.name);
+
+test("only what fits the printer and its AMS is offered", () => {
+  expect(names("gear", "P2S")).toEqual(["AMS 2 Pro", "AMS", "AMS HT", "Bambu Lab P2S"]);
+  expect(names("gear", "P1S").at(-1)).toBe("Bambu Lab P1S");
+  expect(names("gear", "A1")).toEqual(["AMS lite", "AMS 2 Pro", "AMS", "AMS HT", "Bambu Lab A1"]);
+  expect(names("plate", "P2S")).toContain("Engineering plate");
+  expect(names("plate", "A1")).toContain("Engineering plate");
+  const lite = names("care", "A1", "AMS lite");
+  expect(lite).toEqual(expect.arrayContaining(["Purge wiper", "AMS lite feeder unit", "Silicone sock"]));
+  expect(lite).toContain("Nozzle wiping pad"); // the A1 has one as well as its purge wiper
+  expect(lite).toEqual(expect.arrayContaining(["Nozzle cleaning sponge", "Cleaning wipes"]));
+  expect(names("care", "P2S")).not.toContain("Cleaning wipes");
+  for (const other of ["Air filter", "Desiccant"]) expect(lite).not.toContain(other);
+  expect(names("care", "P2S", "AMS 2 Pro")).toContain("Desiccant");
+  expect(names("care", "P2S", "AMS 2 Pro")).not.toContain("Purge wiper");
+  expect(names("care", "A1")).toContain("Desiccant"); // none listed, so nothing is ruled out
 });

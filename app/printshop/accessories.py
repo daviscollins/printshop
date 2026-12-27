@@ -48,6 +48,11 @@ def fits_of(part):
     return part.get("fits") or models.FIRST
 
 
+def differs_by_printer(part):
+    """Whether a part records which printer it's for: hotends, and spares that aren't the same on every printer."""
+    return part["kind"] == "nozzle" or (part["kind"] == "care" and part["name"] in models.SPECIFIC_SPARES)
+
+
 def printer_model(name):
     """Which printer something is by its name, or "" if it isn't one that's supported."""
     # The A1 mini is another printer
@@ -152,7 +157,8 @@ def count_or_price(field, given):
 def edit_nozzle_fields(part, body):
     if part["kind"] != "nozzle":
         part["size"] = part["material"] = ""
-        part.pop("fits", None)
+        if not differs_by_printer(part):
+            part.pop("fits", None)
         return
     if body.get("fits") in models.MODELS:
         part["fits"] = body["fits"]
@@ -240,7 +246,7 @@ class Accessories:
             apply_edit(part, body)
             if body.get("on"):
                 part.pop("was_on", None)  # put on by hand
-            if not old and part["kind"] == "nozzle" and not part.get("fits") and self.model():
+            if not old and differs_by_printer(part) and not part.get("fits") and self.model():
                 part["fits"] = self.model()
             if old and old["state"] == part["state"]:
                 self.parts[self.parts.index(old)] = part
@@ -250,8 +256,20 @@ class Accessories:
             else:
                 part = self.stock(part)
             self.take_off_others(part)
+            self.fit_to_printer(part)
             self.library.save()
             return {"id": part["id"]}
+
+    def fit_to_printer(self, part):
+        """An AMS the printer can't take is in storage, however it was added. One it can take unplugs the other sort."""
+        kind = ams_model(part["name"]) if part["kind"] == "gear" and part["on"] else None
+        model = self.model()
+        if not kind or not model:
+            return
+        if kind in models.MODELS[model].ams:
+            self.unplug_the_other_sort(kind)
+        else:
+            part["on"] = False
 
     def swap_printer(self, model, before=""):
         """
@@ -274,7 +292,23 @@ class Accessories:
             else:
                 self.stock(new_part(kind="gear", name=f"Bambu Lab {model}", on=True))
             self.swap_fitted(model, before)
+            self.swap_units(model, before)
             self.library.save()
+
+    def swap_units(self, model, before):
+        """AMS units the new printer can't take go to storage, and come back with the one they were on."""
+        units = [(p, ams_model(p["name"])) for p in self.parts if p["kind"] == "gear"]
+        units = [(part, kind) for part, kind in units if kind]
+        for part, kind in units:
+            if before and part["on"] and kind not in models.MODELS[model].ams:
+                part["on"], part["was_on"] = False, before
+        for part, kind in units:
+            if part.get("was_on") == model and part["state"] == "here" and part["qty"]:
+                part["on"] = True
+                del part["was_on"]
+                self.unplug_the_other_sort(kind)
+        if before and before != model:
+            self.library.data.pop("connected", None)  # the new printer's report is all news
 
     def swap_fitted(self, model, before):
         """The plate and hotend, which go by printer."""
@@ -416,7 +450,7 @@ class Accessories:
             added = 0
             for item in box:
                 part = new_part(**item, on=item["kind"] != "care", note=f"Came with the {name}.")
-                if part["kind"] == "nozzle":
+                if differs_by_printer(part):
                     part["fits"] = name
                 if any(identity(p)[:2] == identity(part)[:2] and (p["on"] or item["kind"] == "gear") for p in self.parts):
                     continue

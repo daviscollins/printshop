@@ -58,7 +58,7 @@
     <rect x="62" y="34" width="160" height="14" rx="3" fill="url(#{chamber})" />
     <path d="M62 34h24v18H62zM198 34h24v18h-24z" fill="#64686d" />
     <!-- the filament's tube, up from the head and over to the right -->
-    <path d="M141 86C141-4 244-8 244 104" fill="none" stroke="#2b2e32" stroke-width="3.5" />
+    <path d="M141 86C141-4 244-8 244 104" fill="none" stroke="#6a727c" stroke-width="3.5" />
     <!-- the rail, its motor on the right and the camera's arm on the left -->
     <rect x="12" y="114" width="232" height="20" rx="3" fill="url(#{chamber})" />
     {#each [30, 48, 66, 84, 102, 174, 192, 210] as cx (cx)}<circle {cx} cy="124" r="2.2" fill="#5d6166" />{/each}

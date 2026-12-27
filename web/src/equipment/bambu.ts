@@ -1,11 +1,15 @@
-// Bambu's own hardware for the P2S, so adding some is a matter of picking it.
+// Bambu's own hardware, by what it fits, so adding some is a matter of picking it.
 // Names are the ones order_parts.py gives them, so what's added by hand and what's imported count as the same thing.
 import { FIRST, modelOf } from "../lib/models";
-import type { Part, PartKind } from "../types";
+import type { ModelId, Part, PartKind } from "../types";
 
 export type Product = Pick<Part, "kind" | "name" | "size" | "material" | "surface" | "finish"> & {
   /** What it's for, in a few words. */
   about: string;
+  /** The printers it fits, when not all of them. */
+  models?: ModelId[];
+  /** It's only for the boxed AMS units, or only for a lite. */
+  needs?: "boxed" | "lite";
 };
 
 const product = (kind: PartKind, name: string, about = "", more: Partial<Product> = {}): Product => ({
@@ -93,27 +97,50 @@ export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
     product("plate", EFFECT_PLATE, "Patterned undersides", { surface: "holographic", finish: PATTERNS[0] }),
   ],
   gear: [
+    product("gear", "AMS lite", "Four spools, open"),
     product("gear", "AMS 2 Pro", "Four spools"),
+    product("gear", "AMS", "Four spools, no drying"),
     product("gear", "AMS HT", "One spool, dries hotter"),
-    product("gear", "Bambu Lab P2S", "The printer"),
   ],
-  care: [
-    "Silicone sock",
-    "Nozzle wiping pad",
-    "Filament cutter",
-    "Unclogging pin",
-    "PTFE tube",
-    "Lubricant oil",
-    "Lubricant grease",
-    "Glue stick",
-    "Liquid glue",
-    "Scraper",
-    "Air filter",
-    "Desiccant",
-    "Silicone desiccant",
-    "Molecular sieve desiccant",
-  ].map(name => product("care", name)),
+  care: (
+    [
+      ["Silicone sock"],
+      ["Nozzle wiping pad"],
+      ["Purge wiper", { models: ["A1"] }],
+      ["Filament cutter"],
+      ["Unclogging pin"],
+      ["PTFE tube"],
+      ["Lubricant oil"],
+      ["Lubricant grease"],
+      ["Nozzle cleaning sponge", { models: ["A1"] }],
+      ["Cleaning wipes", { models: ["A1"] }],
+      ["Glue stick"],
+      ["Liquid glue"],
+      ["Scraper"],
+      ["Air filter", { models: ["P2S", "P1S"] }],
+      ["Desiccant", { needs: "boxed" }],
+      ["Silicone desiccant", { needs: "boxed" }],
+      ["Molecular sieve desiccant", { needs: "boxed" }],
+      ["AMS lite rotary spool holder", { needs: "lite" }],
+      ["AMS lite feeder unit", { needs: "lite" }],
+    ] as [string, Partial<Product>?][]
+  ).map(([name, more]) => product("care", name, "", more)),
 };
+
+/** What's offered to the owner of this printer, with these AMS units set up: only what fits. */
+export function productsFor(kind: PartKind, model: string, units: string[]): Product[] {
+  const takes = modelOf(model)?.ams ?? [];
+  const lite = units.includes("AMS lite");
+  const boxed = units.some(u => u !== "AMS lite");
+  const fits = (p: Product) =>
+    (!p.models || p.models.includes(model as ModelId)) &&
+    (p.needs !== "lite" || lite) &&
+    // With none listed, nothing says there isn't a boxed one
+    (p.needs !== "boxed" || boxed || !units.length) &&
+    (kind !== "gear" || takes.includes(p.name));
+  const found = (PRODUCTS[kind] ?? []).filter(fits);
+  return kind === "gear" ? [...found, product("gear", `Bambu Lab ${model}`, "The printer")] : found;
+}
 
 // ── What's there already ──
 
@@ -132,7 +159,12 @@ export const owned = (parts: Part[], p: Product, model: string = FIRST) =>
   );
 
 /** What to save. Described like the one that's there, if there is one, so the server counts them together. */
-export function fieldsOf(parts: Part[], { about: _, ...p }: Product, state: Part["state"], model: string = FIRST) {
+export function fieldsOf(
+  parts: Part[],
+  { about: _, models: __, needs: ___, ...p }: Product,
+  state: Part["state"],
+  model: string = FIRST,
+) {
   const there = owned(parts, { ...p, about: "" }, model);
   const like = there.find(x => x.state === state) ?? there[0];
   const fields = p.kind === "nozzle" ? { ...p, fits: model } : p;

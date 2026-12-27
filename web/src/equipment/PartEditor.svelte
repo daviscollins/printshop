@@ -7,9 +7,11 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { listed } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
+  import { modelOf } from "../lib/models";
   import { load, shop } from "../store.svelte";
   import type { Part } from "../types";
   import PartArt from "./PartArt.svelte";
+  import { amsKind } from "./setup";
   import { KINDS, MATERIALS, partState, madeOf, nameFor, partName, SURFACES } from "./parts";
 
   let { id, fresh = {} }: { id?: string; fresh?: Partial<Part> } = $props();
@@ -69,6 +71,13 @@
   const holo = $derived(draft.surface === "holographic");
   const finish = $derived(plate && (holo || draft.surface === "textured"));
 
+  const model = $derived(modelOf(shop.data?.model));
+  /** Whether this is an AMS the printer can't take. It's kept in storage, whatever is asked. */
+  const misfit = $derived.by(() => {
+    const kind = draft.kind === "gear" ? amsKind(draft.name) : "";
+    return !!kind && !!model && !model.ams.includes(kind);
+  });
+
   const run = (path: string, body: object, message: string) =>
     saver.run(async () => {
       await post(path, body);
@@ -93,7 +102,12 @@
     // Fields that don't apply are disabled, so they aren't sent
     const fields = Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement));
     const name = draft.name.trim() || fallback;
-    run("/api/part", { ...fields, name, ...(old ? { id } : { on: p.on }) }, old ? "Saved" : "Accessory added");
+    const done = old ? "Saved" : "Accessory added";
+    run(
+      "/api/part",
+      { ...fields, name, ...(old ? { id } : { on: p.on }) },
+      misfit && standing === "here" ? `${done}. Your ${model!.name} can't use it, so it's in storage.` : done,
+    );
   }
   function remove() {
     dialog.confirm("Delete this accessory?", "Delete", () => run("/api/part/delete", { id }, "Deleted"));
@@ -132,7 +146,7 @@
       {:else}
         {#if p.qty}<button class="btn" onclick={() => quick("/api/part/use", {}, "Used one")}>Used one</button>{/if}
         <button class="btn" onclick={() => change({ qty: p.qty + 1 }, "Added one")}>Got another</button>
-        {#if p.qty && p.kind === "gear"}
+        {#if p.qty && p.kind === "gear" && !misfit}
           <button class="btn" onclick={() => change({ on: !p.on }, "Saved")}>
             {p.on ? "Put it in storage" : "It's set up"}
           </button>

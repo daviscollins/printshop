@@ -207,6 +207,8 @@ filled demo.
 - **FR-015**: The desk MUST name each connected AMS by its kind, on every printer model,
   numbering them only to tell two of one kind apart. One whose kind the printer doesn't say is
   called "AMS".
+- **FR-018**: An AMS the printer can't take MUST be kept in storage however it was added, and
+  the owner told why.
 - **FR-017**: A newly recorded spare that only fits certain printers MUST keep which printer it
   was recorded for. Spares are still counted by name, and nothing new is shown.
 

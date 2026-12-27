@@ -1,6 +1,7 @@
 // The demo's stand-in for app/printshop/setup_wizard.py. It connects to nothing: certain made-up values play out
 // what can go wrong, and anything else works.
 import { isPrinter } from "../equipment/parts";
+import { amsKind } from "../equipment/setup";
 import { modelOf, MODELS } from "../lib/models";
 import type { ModelId, Part, SetupView } from "../types";
 
@@ -40,6 +41,12 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
   if (before && before !== model) for (const p of fitted) if (p.on) Object.assign(p, { on: false, was_on: before });
   for (const p of fitted)
     if (p.was_on === model && p.state === "here" && p.qty) Object.assign(p, { on: true, was_on: undefined });
+  // AMS units the new printer can't take go to storage, and come back with the one they were on
+  const units = parts.filter(p => p.kind === "gear" && !isPrinter(p));
+  const takes = modelOf(model)!.ams;
+  if (before && before !== model)
+    for (const p of units) if (p.on && !takes.includes(p.name)) Object.assign(p, { on: false, was_on: before });
+  for (const p of units) if (p.was_on === model && p.state === "here" && p.qty) p.on = true;
   const note = `Came with the ${model}.`;
   const material = modelOf(model)!.stockNozzle;
   // Only for a printer used for the first time
@@ -51,6 +58,23 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
     parts.push(blank(`plate-${model}`, { kind: "plate", name: "Textured PEI plate", surface: "textured", note }));
   if (!parts.some(p => p.kind === "nozzle" && p.on))
     parts.push(blank(`hotend-${model}`, { kind: "nozzle", name: "Hotend", size: "0.4", material, fits: model, note }));
+}
+
+/** As Accessories.fit_to_printer does it. */
+export function fitToPrinter(parts: Part[], part: Part, model: string) {
+  const kind = part.kind === "gear" && part.on ? amsKind(part.name) : "";
+  const takes = modelOf(model)?.ams;
+  if (!kind || !takes) return;
+  if (!takes.includes(kind)) part.on = false;
+  else
+    for (const p of parts)
+      if (
+        p !== part &&
+        p.kind === "gear" &&
+        amsKind(p.name) &&
+        (amsKind(p.name) === "AMS lite") !== (kind === "AMS lite")
+      )
+        p.on = false;
 }
 
 /** As Accessories.pick_ams does it. */

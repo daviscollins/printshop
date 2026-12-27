@@ -265,6 +265,65 @@ class AmsLiteTest(support.TestInFolder):
         self.assertEqual(self.gear, [("AMS", "here", False), ("AMS lite", "here", True)])
 
 
+class A1PartsTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.accessories = Accessories(Library(self.folder))
+        self.model = "A1"
+        self.accessories.model = lambda: self.model
+
+    def listed(self, *fields):
+        return [tuple(p.get(f, "") for f in fields) for p in self.accessories.parts]
+
+    def test_what_comes_in_an_a1s_box(self):
+        self.accessories.add_starter_kit({})
+        names = [p["name"] for p in self.accessories.parts]
+        expected = ["Bambu Lab A1", "Textured PEI plate", "Hotend", "Purge wiper", "PTFE tube"]
+        self.assertEqual(names, expected)
+        self.assertEqual(dict(self.listed("name", "fits"))["Purge wiper"], "A1")
+
+    def test_a_spare_that_differs_by_printer_records_which_one(self):
+        sock = {"kind": "care", "name": "Silicone sock", "qty": 1}
+        self.accessories.edit(sock)
+        self.model = "P2S"
+        self.accessories.edit(sock)  # counted together all the same
+        self.accessories.edit({"kind": "care", "name": "Glue stick", "qty": 1})
+        self.assertEqual(self.listed("name", "qty", "fits"), [("Silicone sock", 2, "A1"), ("Glue stick", 1, "")])
+        self.accessories.edit({"id": self.accessories.parts[0]["id"], "note": "spare"})
+        self.assertEqual(self.accessories.parts[0]["fits"], "A1")
+
+    def test_a_change_of_model_stores_and_restores_the_ams(self):
+        self.accessories.swap_printer("A1")
+        self.accessories.pick_ams("AMS lite")
+        self.accessories.connected(["AMS lite"])
+
+        def on():
+            return sorted(p["name"] for p in self.accessories.parts if p["kind"] == "gear" and p["on"])
+
+        self.accessories.swap_printer("P2S", "A1")
+        self.accessories.pick_ams("AMS 2 Pro", "AMS lite")
+        self.assertEqual(on(), ["AMS 2 Pro", "Bambu Lab P2S"])
+        self.assertNotIn("connected", self.accessories.library.data)
+        self.accessories.swap_printer("A1", "P2S")
+        self.assertEqual(on(), ["AMS lite", "Bambu Lab A1"])
+
+
+    def test_an_ams_the_printer_cannot_take_goes_to_storage(self):
+        self.model = "P2S"
+        self.accessories.pick_ams("AMS 2 Pro")
+        added = self.accessories.edit({"kind": "gear", "name": "AMS lite", "qty": 1, "on": True})
+        lite = self.accessories.find(added["id"])
+        self.assertFalse(lite["on"])
+        self.accessories.edit({"id": lite["id"], "on": True})  # nor can it be set up afterwards
+        self.assertFalse(self.accessories.find(lite["id"])["on"])
+        self.assertEqual([p["name"] for p in self.accessories.parts if p["on"]], ["AMS 2 Pro"])
+
+    def test_setting_up_a_lite_by_hand_takes_the_boxed_ones_off(self):
+        self.accessories.pick_ams("AMS 2 Pro")
+        self.accessories.edit({"kind": "gear", "name": "AMS lite", "qty": 1, "on": True})
+        self.assertEqual([p["name"] for p in self.accessories.parts if p["on"]], ["AMS lite"])
+
+
 class OrderImportTest(support.TestInFolder):
     def setUp(self):
         super().setUp()

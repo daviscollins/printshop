@@ -79,7 +79,7 @@ class OrderImport:
                 note=note,
             )
         )
-        if part["kind"] == "nozzle" and fits:
+        if parts.differs_by_printer(part) and fits:
             part["fits"] = fits
         return part
 

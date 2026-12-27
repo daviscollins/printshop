@@ -19,7 +19,7 @@ import type {
 import { amsOf, modelOf } from "../lib/models";
 import assets from "./assets.json";
 import * as data from "./data";
-import { connectPrinter, HINT, pickAms, swapPrinter } from "./setup";
+import { connectPrinter, HINT, fitToPrinter, pickAms, swapPrinter } from "./setup";
 
 type Body = Record<string, any>;
 
@@ -262,7 +262,14 @@ function state(): State {
             since: data.daysAgo(21),
             account: true,
           }),
-      tasks: model ? tasks[model] : [],
+      // As maintenance.py: some jobs are for the boxed units, and some for a lite
+      tasks: model
+        ? tasks[model].filter(t =>
+            ams === "AMS lite"
+              ? !["dry", ...(model === "A1" ? ["tubes"] : [])].includes(t.id)
+              : !["lite", "litetubes"].includes(t.id),
+          )
+        : [],
       codes: [],
     },
   };
@@ -396,6 +403,7 @@ function editPart(body: Body) {
   }
   if (old) parts[parts.indexOf(old)] = part;
   else parts.push(part);
+  fitToPrinter(parts, part, model);
   return { id: part.id };
 }
 

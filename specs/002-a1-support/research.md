@@ -15,16 +15,21 @@ owner against Bambu before release.
 | Chamber | None: the printer is open | the owner's pictures | Confirmed |
 | In the box | Purge wiper, spool holder, one PTFE tube, textured PEI plate, samples, 0.4 mm stainless hotend | Bambu's page, from the owner | Confirmed |
 | Hotends | 0.2 stainless; 0.4, 0.6, 0.8 hardened; 0.4 stainless in the box | Bambu's page, from the owner | Confirmed |
-| Plates | Textured, smooth, dual-texture PEI, SuperTack, 3D Effect | store listings via search | **Confirm**, above all Engineering plate (left out) |
-| Other AMS | AMS, AMS 2 Pro, AMS HT through the A1 AMS hub, never with a lite | [A1 connection guide](https://wiki.bambulab.com/en/a1/manual/ams-connection-guide) via search | **Confirm** |
+| Plates and hotends | Textured, smooth, dual-texture PEI, SuperTack and Engineering plates; its own A1 hotends | Bambu's store, from the owner | Confirmed |
 | Connecting | IP and access code on the LAN Only page of the screen's settings; serial under Device Information. LAN Only stays off | third-party guides via search | **Confirm** |
-| Z screws | Grease the two every 3 months | [A1 maintenance](https://wiki.bambulab.com/en/a1/maintenance/basic-maintenance) via search | **Confirm** |
-| X and Y rails | Oil only, monthly. No grease | the same | **Confirm** |
-| AMS lite box and spares | Body, stand, 4 rotary spool holders; the holder and the feeder unit are replaced when worn | search results | **Confirm** |
-| AMS hub | What Bambu calls it on an order | none | **Confirm** |
-| Belts | Re-tension when the printer says so; no fixed interval | the same | **Confirm** |
-| AMS lite upkeep | No fixed interval; clean dust, check rollers and tubes | [AMS lite maintenance](https://wiki.bambulab.com/en/ams-lite/maintenance/basic-maintenance) via search | **Confirm** |
-| Slot positions | 1 and 2 left, 3 and 4 right | the owner's pictures | Which is front: **Confirm** |
+| Z screws | Grease the two every 3 months | Bambu's A1 maintenance page, from the owner | Confirmed |
+| X and Y rails | Clean and oil monthly. No grease | the same | Confirmed |
+| Idler pulleys | Oil X and Y every 3 months; the head mustn't slide off the left | the same | Confirmed |
+| Fans | Check part cooling and hotend fans weekly | the same | Confirmed |
+| Hotend heater | Clean monthly | the same | Confirmed |
+| By need or by the roll | Belts when the printer says; cutter every 3 rolls; extruder gear every 5; PTFE tube every 6 | the same | Confirmed |
+| Slot positions | 1 and 2 left, 3 and 4 right; 2 and 3 are the lower pair | Bambu's AMS lite introduction, from the owner | Confirmed |
+| AMS lite upkeep | Clean the filament hub and spool holders, tighten claws; new tubes every 2 months | Bambu's AMS lite maintenance page, from the owner | Confirmed |
+| AMS lite spares | Rotary spool holder, feeder unit (replaced when worn) | the same | Confirmed |
+| AMS lite box | 4 rotary spool holders | search results | **Confirm** |
+| Other AMS | Any mix of up to 4 AMS, AMS 2 Pro and HT through the "AMS Hub - A1 Series" (firmware 01.07.00.00), never with a lite or an external spool | Bambu's A1 AMS connection guide, from the owner | Confirmed |
+| Spares sold for the A1 | Kit, sock, wipes, sponge, oil, grease, glues, desiccants, PTFE tube, scraper, cutter, purge wiper, heatbed nozzle wiper | Bambu's store, from the owner | Confirmed |
+| Wipers | A silicone nozzle wiper and a purge wiper, two different parts | the same | Confirmed |
 
 ## Decisions
 

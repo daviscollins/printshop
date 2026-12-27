@@ -1,6 +1,6 @@
 <script lang="ts">
   // An AMS lite from the front: a center arm on a foot, two spools to a side with the back pair higher, and the
-  // feeders above them. Slots 1 and 2 are on the left, 3 and 4 on the right.
+  // feeders above them. Slots 1 and 2 are on the left, 3 and 4 on the right; 2 and 3 are the lower, front pair.
   import { paint } from "../filament/paint";
   import { isHex } from "../lib/color";
   import type { Look } from "../types";
@@ -16,13 +16,13 @@
 
   // Where each slot's spool sits, by slot number
   const PLACES = [
-    { x: 98, y: 208, r: 72 },
     { x: 126, y: 100, r: 60 },
+    { x: 98, y: 208, r: 72 },
     { x: 282, y: 208, r: 72 },
     { x: 254, y: 100, r: 60 },
   ];
-  const BACK = [1, 3];
-  const FRONT = [0, 2];
+  const BACK = [0, 3];
+  const FRONT = [1, 2];
 
   /** A slice of a ring, for light catching the windings and for the hub's grips. */
   function wedge(x: number, y: number, inner: number, outer: number, from: number, to: number) {
@@ -200,7 +200,17 @@
       opacity=".55"
       filter="url(#{id}blur)"
     />{/if}
-  <rect x="172" y="30" width="36" height="246" rx="18" fill={flat ? "#c9cdd2" : `url(#${id}arm)`} />
+  <!-- flat, it stands against the pale wall, so it's darker than it is and has an edge -->
+  <rect
+    x="172"
+    y="30"
+    width="36"
+    height="246"
+    rx="18"
+    fill={flat ? "#868d96" : `url(#${id}arm)`}
+    stroke={flat ? "#565d66" : "none"}
+    stroke-width="4"
+  />
   {#if !flat}<rect x="172" y="30" width="36" height="246" rx="18" fill="url(#{id}fall)" />{/if}
   <!-- the motor blocks, their feeders and couplers -->
   {#each [124, 208] as left (left)}

@@ -20,7 +20,7 @@
     materialsFor,
     owned,
     PATTERNS,
-    PRODUCTS,
+    productsFor,
     soldFor,
     withSize,
     type Flow,
@@ -30,6 +30,7 @@
   import PartArt, { type PartLook } from "./PartArt.svelte";
   import PartEditor from "./PartEditor.svelte";
   import { isPrinter, partName } from "./parts";
+  import { amsKind } from "./setup";
   import { FIRST, modelOf } from "../lib/models";
 
   const START: { kind: PartKind; name: string; about: string; look: PartLook; title: string }[] = [
@@ -50,7 +51,7 @@
     {
       kind: "gear",
       name: "AMS or printer",
-      about: "AMS 2 Pro, AMS HT, a printer",
+      about: "An AMS, or the printer",
       look: { kind: "gear", name: "AMS 2 Pro" },
       title: "Which one?",
     },
@@ -73,6 +74,13 @@
   const saver = new Saver();
 
   const model = $derived(shop.data?.model);
+  /** The AMS units set up, which decide which spares there's a use for. */
+  const units = $derived(
+    (shop.data?.parts ?? [])
+      .filter(p => p.kind === "gear" && p.on && p.state === "here")
+      .map(p => amsKind(p.name))
+      .filter(Boolean),
+  );
   const sold = $derived(soldFor(model || FIRST));
   /** printshop follows one printer, so there's no adding another. */
   const hasPrinter = $derived(!!shop.data?.parts.some(isPrinter));
@@ -221,7 +229,7 @@
   </div>
 {:else if !picked}
   <div class="pick two">
-    {#each (PRODUCTS[kind] ?? []).map(x => (isPrinter(x) ? { ...x, name: `Bambu Lab ${model}` } : x)) as p (p.name)}
+    {#each productsFor(kind, model, units) as p (p.name)}
       {const off = $derived(isPrinter(p) && hasPrinter)}
       {@render tile(p, p.name, off ? "One printer for now" : p.about, () => go(() => (picked = { ...p })), off)}
     {/each}

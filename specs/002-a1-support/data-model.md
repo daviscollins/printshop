@@ -21,13 +21,13 @@ Nothing existing is renamed or rewritten; there is no migration.
 | Product | Offered when |
 |---|---|
 | Hotends | the model's own list (`Model.hotends`) |
-| Textured, smooth, dual-texture PEI, SuperTack, 3D Effect plates | always |
-| Engineering plate | P2S, P1S (A1: **Confirm**) |
+| Textured, smooth, dual-texture PEI, SuperTack, Engineering, 3D Effect plates | always |
 | The printer | only the owner's model |
 | AMS units | the ones in `Model.ams` |
-| Silicone sock, filament cutter, unclogging pin, PTFE tube, lubricant oil and grease, glue stick, liquid glue, scraper | always |
-| Nozzle wiping pad, air filter | P2S, P1S |
+| Nozzle wiping pad, silicone sock, filament cutter, unclogging pin, PTFE tube, lubricant oil and grease, glue stick, liquid glue, scraper | always |
+| Air filter | P2S, P1S |
 | Purge wiper (new) | A1 |
+| Nozzle cleaning sponge, cleaning wipes | A1 |
 | Desiccant, silicone desiccant, molecular sieve desiccant | a boxed AMS is in use, or none is listed |
 | AMS lite rotary spool holder, AMS lite feeder unit (new, **Confirm**) | an AMS lite is in use |
 
@@ -45,12 +45,16 @@ suggestion, said in the job's text):
 | id | Job | Every | Required | Spares (`uses`) | ams |
 |---|---|---|---|---|---|
 | x | Clean and oil the X rail, never grease | 30 | yes | oil | |
-| y | Oil the Y rail | 30 | yes | oil | |
+| y | Clean and oil the Y rails | 30 | yes | oil | |
 | z | Grease the Z screws | 90 | yes | grease | |
-| belts | Check belt tension, or when the printer asks | 180 S | | | |
+| idlers | Oil the X and Y idler pulleys | 90 | yes | oil | |
+| heater | Clean the hotend's heater | 30 | yes | sock | |
+| fans | Check the cooling fans | 7 | yes | | |
 | plate | Wash the build plate | 10 prints S | | | |
-| tip | Check hotend, sock, wiper and cutter | 30 S | | sock, wip, cutter | |
-| tubes | Check the PTFE tubes | 60 S | | ptfe, tube | |
+| tip | Check sock, wipers and cutter | 30 S | | sock, wip, cutter | |
+| tubes | Check the PTFE tubes | 60 S | | ptfe, tube | AMS 2 Pro, AMS, AMS HT |
+| litetubes | Replace the AMS lite's tubes | 60 | yes | ptfe, tube | AMS lite |
+| belts | Check belt tension, or when the printer asks | 180 S | | | |
 | dry | Check AMS desiccant | 30 S | | desiccant | AMS 2 Pro, AMS, AMS HT |
 | lite | Clean the AMS lite, check its rollers | 90 S | | | AMS lite |
 

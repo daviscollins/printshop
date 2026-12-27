@@ -163,6 +163,11 @@ class A1LiteTest(unittest.TestCase):
         state = {"nozzle_temper": 220, "chamber_temper": 5}
         self.assertEqual(maintenance.live_readings(state, "A1"), {"nozzle": 220})
 
+    def test_a_boxed_ams_on_an_a1_has_its_readings(self):
+        units = [("0", {"info": "1003", "humidity_raw": "18", "temp": "24", "tray": {}})]
+        unit = printer.view_units(units, {}, "A1", "AMS 2 Pro")[0]
+        self.assertEqual((unit["model"], unit["humidity"], unit["temp"]), ("AMS 2 Pro", 18, 24))
+
 
 class StatusRequestTest(support.TestInFolder):
     """How often a full status is asked for, and that nothing else is ever sent."""

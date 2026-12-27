@@ -151,7 +151,7 @@
     </div>
     <p>printshop follows what's loaded through the AMS, so it needs one.</p>
     {#if mismatch}
-      <p class="err" role="alert">That serial number is a {modelOf(mismatch)?.name}. Pick the AMS it has.</p>
+      <p class="err" role="alert">That serial number belongs to the {modelOf(mismatch)?.name}. Pick the AMS it has.</p>
     {/if}
     <ErrorLine {saver} />
     <div class="acts">
@@ -183,7 +183,7 @@
     {#if setup.hint}<p class="hint">{setup.hint}</p>{/if}
     {#if mismatch}
       <p class="err" role="alert">
-        That serial number is a {modelOf(mismatch)?.name}, so your printer is set to that. Press Connect.
+        That serial number belongs to the {modelOf(mismatch)?.name}, so your printer is set to that. Press Connect.
       </p>
     {/if}
     <ErrorLine {saver} />

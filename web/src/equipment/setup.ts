@@ -15,7 +15,7 @@ export interface AmsOnDesk {
 }
 
 /** Which AMS it is by its name, or "" if the name doesn't say. Like `ams_model` in accessories.py. */
-function modelOf(name: string): string {
+export function amsKind(name: string): string {
   const specific = /\bAMS\s?(2\s?Pro|HT|lite)\b/i.exec(name)?.[1][0].toLowerCase();
   if (specific) return { 2: "AMS 2 Pro", h: "AMS HT", l: "AMS lite" }[specific] ?? "";
   return /^\s*(bambu(\s+lab)?\s+)?AMS\s*$/i.test(name) ? "AMS" : "";
@@ -49,7 +49,7 @@ export function arrange(parts: Part[], printer: Printer, model = "") {
         ...x,
         ht: isHt,
         lite: /\blite\b/i.test(x.part.name),
-        unit: usable ? take(isHt ? ht : big, modelOf(x.part.name)) : null,
+        unit: usable ? take(isHt ? ht : big, amsKind(x.part.name)) : null,
       };
     });
 

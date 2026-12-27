@@ -114,6 +114,29 @@ class ForThePickedPrinterTest(unittest.TestCase):
     def test_nothing_is_said_without_a_printer(self):
         self.assertEqual(self.note_and_fits("Hotend - H2D", ""), ("", None))
 
+    def test_an_a1_mini_is_another_printer(self):
+        note, _ = self.note_and_fits("Hotend - A1 mini", "A1")
+        self.assertIn("not the A1", note)
+        self.assertEqual(self.note_and_fits("Hotend - A1", "A1"), ("", "A1"))
+
+    def test_a1_and_lite_products_are_known(self):
+        found = {title: order_parts.find_product(title) for title in (
+            "Bambu Lab A1 Combo", "AMS lite", "Purge Wiper - A1", "Nozzle Wiping Pad",
+            "AMS lite Rotary Spool Holder", "AMS lite Feeder Unit")}
+        self.assertEqual(found["Bambu Lab A1 Combo"][0], "gear")
+        self.assertEqual(found["AMS lite"], ("gear", "AMS lite"))
+        self.assertEqual(found["Purge Wiper - A1"], ("care", "Purge wiper"))
+        self.assertEqual(found["Nozzle Wiping Pad"], ("care", "Nozzle wiping pad"))
+        self.assertEqual(found["AMS lite Rotary Spool Holder"], ("care", "AMS lite rotary spool holder"))
+        self.assertEqual(found["AMS lite Feeder Unit"], ("care", "AMS lite feeder unit"))
+
+    def test_the_a1s_two_wipers_are_told_apart(self):
+        self.assertEqual(order_parts.find_product("Heatbed Nozzle Wiper - A1/A2L"), ("care", "Nozzle wiping pad"))
+        self.assertEqual(order_parts.find_product("Purge Wiper - A1 Series"), ("care", "Purge wiper"))
+
+    def test_the_a1s_ams_hub_is_an_accessory_and_not_an_ams(self):
+        self.assertEqual(order_parts.find_product("AMS Hub - A1 Series")[0], "other")
+
     def test_a_p1s_combo_is_read_as_the_printer(self):
         self.assertEqual(order_parts.find_product("Bambu Lab P1S Combo")[0], "gear")
 
