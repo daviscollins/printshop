@@ -85,7 +85,8 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 
 - A change the owner can see or click MUST be tried by them on the dev demo at
   `printshop-dev.local` and approved before it is pushed. The owner's own installation is not a
-  test site: the workflow MUST NOT ask them to try or check anything on it. A fault found there
+  test site: the workflow MUST NOT ask them to try or check anything on it without a specific
+  need. It has a real P2S, so it MAY be smoke tested by looking, without changing its data. A fault found there
   is reproduced and its fix tried on the dev demo. A change with nothing to see there rests on
   tests. The repository is public. Changes to documents alone need no trial.
 - Approved work lands on `dev`. `main` holds releases only: it moves forward to `dev` when the
@@ -112,4 +113,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
+**Version**: 1.4.1 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
