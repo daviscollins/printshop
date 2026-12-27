@@ -171,7 +171,7 @@ class Model(NamedTuple):
 MODELS = {
     "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES, stock_parts("Hardened steel"), P2S_SPARES, BOXED_AMS),
     "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel"), ("Unclogging pin",), BOXED_AMS),
-    "A1": Model("039", False, ("nozzle", "bed", "wifi"), 300, True, [], {}, stock_parts("Stainless steel"), ("Purge wiper", "PTFE tube"), (AMS_LITE, *BOXED_AMS)),
+    "A1": Model("039", True, ("nozzle", "bed", "wifi"), 300, True, [], {}, stock_parts("Stainless steel"), ("Purge wiper", "PTFE tube"), (AMS_LITE, *BOXED_AMS)),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.

@@ -113,6 +113,13 @@ def model_of(unit_id, unit):
     return AMS_MODELS.get(kind, "AMS HT" if is_ht else "")
 
 
+def unit_model(unit_id, unit, printer_model="", picked=""):
+    """As `model_of`, but a lite that doesn't say what it is goes by what was picked in setup."""
+    kind = model_of(unit_id, unit)
+    takes = models.MODELS[printer_model].ams if printer_model in models.MODELS else ()
+    return kind or (picked if picked == models.AMS_LITE and picked in takes else "")
+
+
 def is_occupied(bits, unit, tray):
     """Reads one slot from the AMS's bit field: four bits to a unit, then one for each AMS HT."""
     if bits is None or not unit.isdigit() or not tray.isdigit():
@@ -146,7 +153,7 @@ class Printer(threading.Thread):
         self.projects, self.care = projects, care
         self.lock = threading.Lock()  # for `state`
         self.state = {}
-        self.serial = self.model = ""
+        self.serial = self.model = self.ams = ""  # `ams` is the one picked in setup
         self.asked_at, self.state_of = 0, ""  # when a full status was last asked for, and whose state is kept
         self.status, self.error, self.last_report = "off", "", 0
 
@@ -206,6 +213,7 @@ class Printer(threading.Thread):
     def listen(self, settings):
         self.serial = str(settings["serial"])
         self.model = settings.get("model") or models.model_of_serial(self.serial) or models.FIRST
+        self.ams = settings.get("ams") or ""
         changed = self.changed_at()
         connection = PrinterConnection(settings["ip"], settings["serial"], settings["code"], settings.get("pin"))
         try:
@@ -263,7 +271,7 @@ class Printer(threading.Thread):
         """Which AMS units are connected."""
         with self.lock:
             units = (self.state.get("ams") or {}).get("ams") or {}
-            return [model_of(unit_id, unit) for unit_id, unit in units.items()]
+            return [unit_model(unit_id, unit, self.model, self.ams) for unit_id, unit in units.items()]
 
     def weights(self, trays):
         """{spool id: grams left} for the tagged spools now loaded."""
@@ -300,7 +308,7 @@ class Printer(threading.Thread):
                 "status": self.status,
                 "error": self.error,
                 "last": self.last_report,
-                "units": view_units(in_order, trays),
+                "units": view_units(in_order, trays, self.model, self.ams),
                 "job": view_job(state),
                 "nozzle": view_nozzle(state),
                 "live": maintenance.live_readings(state, self.model) if self.status == "online" else {},
@@ -318,23 +326,25 @@ def unit_names(models):
     return [f"{kind} #{kinds[: i + 1].count(kind)}" if kinds.count(kind) > 1 else kind for i, kind in enumerate(kinds)]
 
 
-def view_units(units, trays):
-    names = unit_names([model_of(unit_id, unit) for unit_id, unit in units])
-    return [view_unit(unit_id, unit, name, trays) for (unit_id, unit), name in zip(units, names)]
+def view_units(units, trays, printer_model="", picked=""):
+    kinds = [unit_model(unit_id, unit, printer_model, picked) for unit_id, unit in units]
+    names = unit_names(kinds)
+    return [view_unit(unit_id, unit, kind, name, trays) for (unit_id, unit), kind, name in zip(units, kinds, names)]
 
 
-def view_unit(unit_id, unit, name, trays):
+def view_unit(unit_id, unit, kind, name, trays):
     slots = []
     for tray_id in sorted(unit["tray"], key=lambda t: number(t, 0)):
         slot = f"{unit_id}-{tray_id}"
         slots.append(trays[slot] | {"id": slot, "n": int(number(tray_id, 0)) + 1})
+    boxed = kind != models.AMS_LITE  # an open one has no sensors or heater
     return {
         "id": unit_id,
-        "model": model_of(unit_id, unit),
+        "model": kind,
         "name": name,
-        "humidity": number(unit.get("humidity_raw")) or None,
-        "temp": number(unit.get("temp")) or None,
-        "drying": int(number(unit.get("dry_time"), 0)),
+        "humidity": (number(unit.get("humidity_raw")) or None) if boxed else None,
+        "temp": (number(unit.get("temp")) or None) if boxed else None,
+        "drying": int(number(unit.get("dry_time"), 0)) if boxed else 0,
         "slots": slots,
     }
 

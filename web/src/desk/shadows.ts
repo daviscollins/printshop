@@ -16,7 +16,7 @@ export class Shadows {
   /** Works out every shadow for a light at `x`, `y` on the desk. */
   measure(desk: HTMLElement, x: number, y: number) {
     const area = desk.getBoundingClientRect();
-    this.#shadows = [...desk.querySelectorAll<HTMLElement>(".ams,.cal,.wm,.note,.bit")].map(el => {
+    this.#shadows = [...desk.querySelectorAll<HTMLElement>(".ams,.lite,.cal,.wm,.note,.bit")].map(el => {
       const box = el.getBoundingClientRect();
       const dx = box.left - area.left + box.width / 2 - x;
       const dy = box.top - area.top + box.height / 2 - y;
@@ -26,7 +26,7 @@ export class Shadows {
         el,
         x: (dx / distance) * length,
         y: (dy / distance) * length + 2,
-        heavy: el.matches(".ams,.note"),
+        heavy: el.matches(".ams,.lite,.note"),
         shown: "",
       };
     });

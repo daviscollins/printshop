@@ -8,7 +8,8 @@ Reference: [mockup-c.html](../mockup-c.html), approved 2026-12-26.
 - A label does what it does on the other units: picks up the spool, or asks which spool it is.
 - Each spool shows its color (all of a multi-color one) and how full it is. An empty slot shows a
   bare hub; "present but not set" reads as today.
-- Name strip below, as on the other units, with no readings.
+- No strip below: the name is on the stand's gray foot, with no readings (changed 2026-12-26
+  from the mockup, at the owner's request).
 - Lit and shaded like the rest of the desk. No logos or lettering but the slot numbers.
 - Works at 350 px wide and in the iPhone Duo's poses.
 - On the Equipment tab: a small, simpler drawing of the same stand, beside the printer.

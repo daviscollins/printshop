@@ -55,7 +55,9 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
 
 /** As Accessories.pick_ams does it. */
 export function pickAms(parts: Part[], ams: string) {
-  for (const p of parts) if (p.kind === "gear" && !isPrinter(p) && p.name !== "AMS HT") p.on = p.name === ams;
+  // An HT stays beside another boxed unit, but never beside a lite
+  for (const p of parts)
+    if (p.kind === "gear" && !isPrinter(p) && (p.name !== "AMS HT" || ams === "AMS lite")) p.on = p.name === ams;
   const mine = parts.find(p => p.kind === "gear" && p.name === ams);
   if (mine) mine.on = true;
   else parts.push(blank(`ams-${ams}`, { kind: "gear", name: ams }));

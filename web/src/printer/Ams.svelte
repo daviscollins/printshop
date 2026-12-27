@@ -1,36 +1,16 @@
 <script lang="ts">
   // An AMS from above: its spools, their labels, and the display
-  import { pickUp } from "../filament/pick-up.svelte";
   import { paint } from "../filament/paint";
-  import SlotCard from "../filament/SlotCard.svelte";
-  import { fullness, spoolName } from "../filament/spools";
-  import { GUEST } from "../lib/browser";
-  import { entered, left } from "../lib/back";
-  import { grams, minutes } from "../lib/format";
+  import { fullness } from "../filament/spools";
+  import { minutes } from "../lib/format";
   import type { AmsUnit, LoadedSlot, Look, Spool } from "../types";
   import Digits from "./Digits.svelte";
+  import SlotLabel from "./SlotLabel.svelte";
 
   let { unit, spools }: { unit: AmsUnit; spools: Spool[] } = $props();
   const slots = $derived(
     unit.slots.map(slot => ({ slot, spool: slot.spool ? spools.find(s => s.id === slot.spool) : undefined })),
   );
-
-  /** The slot whose "Which spool?" card is open. */
-  let asking = $state<string | null>(null);
-  const layers: Record<string, { close: () => void }> = {};
-
-  /** Gives the open card its own step back, like everything else that opens over the page. */
-  function ontoggle(e: ToggleEvent, id: string) {
-    const el = e.currentTarget as HTMLElement;
-    const layer = (layers[id] ??= { close: () => el.hidePopover() });
-    if (e.newState === "open") {
-      asking = id;
-      entered(layer);
-    } else {
-      if (asking === id) asking = null;
-      left(layer);
-    }
-  }
 </script>
 
 {#snippet roll(look: Partial<Look>, full: number)}
@@ -53,41 +33,8 @@
     {/each}
   </div>
   <div class="face">
-    {#each slots as { slot, spool } (slot.id)}
-      {#if !slot.loaded}
-        <div class="tag"><span>{slot.present ? "Not set on the printer" : "Empty"}</span></div>
-      {:else if spool}
-        <button class="tag" onclick={() => pickUp(spool)}>
-          <b>{spoolName(spool)}</b>{#if spool.line !== spoolName(spool)}<span>{spool.line}</span>{/if}<span
-            class="g num"
-          >
-            {grams(spool.left)}
-          </span>
-        </button>
-      {:else}
-        <button class="tag" popovertarget={GUEST ? undefined : "slot-" + slot.id} style:anchor-name="--slot-{slot.id}">
-          <b>{slot.line}</b><span class="o">{slot.tagged ? "Not in library" : "Which spool?"}</span>
-        </button>
-      {/if}
-    {/each}
+    {#each slots as { slot, spool } (slot.id)}<SlotLabel {slot} {spool} />{/each}
   </div>
-  {#each slots as { slot, spool } (slot.id)}
-    {#if slot.loaded && !spool && !GUEST}
-      <div
-        popover="auto"
-        id="slot-{slot.id}"
-        class="pop"
-        role="dialog"
-        aria-labelledby="slot-{slot.id}-title"
-        style:position-anchor="--slot-{slot.id}"
-        ontoggle={e => ontoggle(e, slot.id)}
-      >
-        {#if asking === slot.id}
-          <SlotCard {slot} close={() => document.getElementById("slot-" + slot.id)?.hidePopover()} />
-        {/if}
-      </div>
-    {/if}
-  {/each}
   <div class="led">
     <h2>{unit.name}</h2>
     {#if unit.drying > 0}<span>Drying, {minutes(unit.drying)} left</span>{/if}

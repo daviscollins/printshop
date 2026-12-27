@@ -116,6 +116,54 @@ class PartialReportTest(unittest.TestCase):
         self.assertEqual(printer.model_of("0", {}), "")
 
 
+class A1LiteTest(unittest.TestCase):
+    """An A1 with an AMS lite. The reports are made up: there's none to record."""
+
+    def setUp(self):
+        self.state = {}
+        self.report(tray_exist_bits="3", ams=[{"id": "0", "temp": "0.0", "tray": [self.tray(0), self.tray(1)]}])
+
+    def tray(self, number):
+        return {"id": str(number), "tray_type": "PLA", "tray_color": "FF0000FF", "remain": 80}
+
+    def report(self, **ams):
+        printer.merge_report(self.state, json.loads(json.dumps({"ams": ams})), partial=models.MODELS["A1"].partial)
+
+    def units(self, info=None, picked="AMS lite"):
+        units = list(self.state["ams"]["ams"].items())
+        if info:
+            units = [(unit_id, unit | {"info": info}) for unit_id, unit in units]
+        ams = self.state["ams"]
+        bits = printer.slot_bits(ams)
+        trays = {
+            f"{u}-{t}": printer.parse_tray(tray, printer.is_occupied(bits, u, t))
+            for u, unit in units
+            for t, tray in unit["tray"].items()
+        }
+        return printer.view_units(units, trays, "A1", picked)
+
+    def test_only_changes_keep_slots_loaded_until_one_empties(self):
+        self.report(ams=[{"id": "0", "tray": [{"id": "1", "state": 11}]}])
+        self.assertEqual([slot["loaded"] for slot in self.units()[0]["slots"]], [True, True])
+        self.report(tray_exist_bits="1")
+        self.assertEqual([slot["loaded"] for slot in self.units()[0]["slots"]], [True, False])
+
+    def test_a_lite_has_no_readings(self):
+        for info in ("1002", "5", None):
+            unit = self.units(info)[0]
+            found = (unit["model"], unit["name"], unit["humidity"], unit["temp"], unit["drying"])
+            self.assertEqual(found, ("AMS lite", "AMS lite", None, None, 0), info)
+
+    def test_only_a_lite_that_was_picked_is_assumed(self):
+        self.assertEqual(self.units(picked="AMS 2 Pro")[0]["model"], "")
+        self.assertEqual(printer.unit_model("0", {}, "P2S", "AMS lite"), "")
+        self.assertEqual(printer.unit_model("0", {"info": "1003"}, "A1", "AMS lite"), "AMS 2 Pro")
+
+    def test_no_chamber_reading(self):
+        state = {"nozzle_temper": 220, "chamber_temper": 5}
+        self.assertEqual(maintenance.live_readings(state, "A1"), {"nozzle": 220})
+
+
 class StatusRequestTest(support.TestInFolder):
     """How often a full status is asked for, and that nothing else is ever sent."""
 

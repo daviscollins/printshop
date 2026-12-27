@@ -16,7 +16,8 @@
   let { data }: { data: State } = $props();
   const online = $derived(data.printer.status === "online");
   const job = $derived(online ? data.printer.job : null);
-  const setup = $derived(arrange(data.parts, data.printer));
+  const setup = $derived(arrange(data.parts, data.printer, data.model));
+  const size = (x: AmsOnDesk) => (x.lite ? "al" : x.ht ? "ah" : "ab");
   const connected = $derived(online ? "Connected" : "Not connected");
   // The hour meter and the clipboard hang on the wall above the desk when there's room beside what's standing
   // on it. The clipboard is the first to go below, then the meter, after moving things closer together.
@@ -82,7 +83,7 @@
 {#snippet amsLabel(x: AmsOnDesk)}
   {@render label(
     x.part.name,
-    airText(x.unit) || partState(x.part) || (online ? "Not reporting" : "Not connected"),
+    airText(x.unit) || partState(x.part) || (x.unit ? connected : online ? "Not reporting" : "Not connected"),
     () => edit(x.part),
   )}
 {/snippet}
@@ -113,7 +114,7 @@
       </div>
       {#each setup.rest as x (x.key)}
         <div class={["stand", gone(x.part) && "gn"]}>
-          <div class="eq {x.ht ? 'ah' : 'ab'}"><AmsArt unit={x.unit} ht={x.ht} /></div>
+          <div class={["eq", size(x)]}><AmsArt unit={x.unit} ht={x.ht} lite={x.lite} /></div>
           <div class="tags">
             {#if !wall}{@render amsLabel(x)}{/if}
           </div>
@@ -134,13 +135,15 @@
     <div class="ledge">
       {#each setup.stored.printers as p (p.id)}
         <div class={["stand", gone(p) && "gn"]}>
-          <div class="eq prn"><PrinterArt model={MODELS.find(m => p.name.includes(m.name))?.id} /></div>
+          <div class="eq prn">
+            <PrinterArt model={MODELS.find(m => p.name.includes(m.name) && !/mini/i.test(p.name))?.id} />
+          </div>
           <div class="tags">{@render label(p.name, partState(p) || "In storage", () => edit(p))}</div>
         </div>
       {/each}
       {#each setup.stored.ams as x (x.key)}
         <div class={["stand", gone(x.part) && "gn"]}>
-          <div class="eq {x.ht ? 'ah' : 'ab'}"><AmsArt unit={null} ht={x.ht} /></div>
+          <div class={["eq", size(x)]}><AmsArt unit={null} ht={x.ht} lite={x.lite} /></div>
           <div class="tags">{@render label(x.part.name, partState(x.part) || "In storage", () => edit(x.part))}</div>
         </div>
       {/each}

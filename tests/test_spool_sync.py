@@ -43,6 +43,23 @@ class SpoolSyncTest(support.TestInFolder):
                     spool_sync.from_printer(self.library, {"0-0": printer.parse_tray(tray, True)})
                 self.assertEqual(spool["left"], 750)
 
+    def test_filament_used_comes_off_from_what_an_a1_and_lite_report(self):
+        for ams, info in (("original AMS", {}), ("AMS 2 Pro", {"info": "1003"})):
+            with self.subTest(ams):
+                self.library.data["spools"].clear()
+                spool = self.add(rfid="AA" * 16, left=800)
+                state = {}
+                full = {"id": "0", "tray_type": "PLA", "tray_uuid": "AA" * 16, "tray_weight": "1000", "remain": 80}
+                changes = [
+                    {"tray_exist_bits": "1", "ams": [{"id": "0", "tray": [full]} | info]},
+                    {"ams": [{"id": "0", "tray": [{"id": "0", "remain": 75}]}]},
+                ]
+                for change in changes:
+                    printer.merge_report(state, {"ams": change}, partial=True)
+                    tray = state["ams"]["ams"]["0"]["tray"]["0"]
+                    spool_sync.from_printer(self.library, {"0-0": printer.parse_tray(tray, True)})
+                self.assertEqual(spool["left"], 750)
+
     def test_a_new_tag_takes_over_the_spool_that_was_ordered(self):
         ordered = self.add(state="ordered", note="Order US123.")
         spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=1000)})

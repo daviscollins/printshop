@@ -239,6 +239,32 @@ class ConnectedAmsTest(support.TestInFolder):
         self.assertEqual(sum(qty for _, _, qty, _ in self.gear), 2)
 
 
+class AmsLiteTest(support.TestInFolder):
+    """A lite and a boxed AMS are never connected to one printer at once."""
+
+    def setUp(self):
+        super().setUp()
+        self.accessories = Accessories(Library(self.folder))
+
+    @property
+    def gear(self):
+        return sorted((p["name"], p["state"], p["on"]) for p in self.accessories.parts)
+
+    def test_picking_a_lite_takes_the_others_off_and_the_reverse(self):
+        self.accessories.pick_ams("AMS 2 Pro")
+        self.accessories.connected(["AMS HT"])
+        self.accessories.pick_ams("AMS lite")
+        self.assertEqual([name for name, _, on in self.gear if on], ["AMS lite"])
+        self.accessories.pick_ams("AMS 2 Pro", "AMS lite")
+        self.assertEqual([name for name, _, on in self.gear if on], ["AMS 2 Pro"])
+
+    def test_a_found_lite_is_listed_using_the_one_ordered(self):
+        self.accessories.pick_ams("AMS")
+        self.accessories.edit({"kind": "gear", "name": "AMS lite", "state": "ordered", "qty": 1})
+        self.accessories.connected(["AMS lite"])
+        self.assertEqual(self.gear, [("AMS", "here", False), ("AMS lite", "here", True)])
+
+
 class OrderImportTest(support.TestInFolder):
     def setUp(self):
         super().setUp()

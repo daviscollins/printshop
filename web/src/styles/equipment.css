@@ -465,7 +465,12 @@ html[data-pose="book"] .ledge {
   width: 84px;
 }
 
+.al {
+  width: 170px;
+}
+
 .stand > .ab,
+.stand > .al,
 .stand > .ah {
   filter: drop-shadow(0 9px 6px #0009);
 }
@@ -560,6 +565,29 @@ html[data-lamp="off"] :is(.scn, .ledge) .lb {
   width: 44px;
 }
 
+/* An A1's screen sits low on the right of its base */
+.scr.a1 {
+  left: 62.5%;
+  top: 83.6%;
+  width: 24.3%;
+  height: 10.4%;
+  border-radius: 3px;
+  font-size: 12px;
+  gap: 2px;
+}
+
+.scr.a1 i {
+  width: 36px;
+  height: 3px;
+}
+
+.chm.a1 {
+  left: 31%;
+  right: 31%;
+  top: 47%;
+  height: 31.5%;
+}
+
 .chm {
   position: absolute;
   left: 15%;
@@ -643,6 +671,9 @@ html[data-lamp="off"] .eq {
   .ab {
     width: 192px;
   }
+  .al {
+    width: 146px;
+  }
   .tags {
     gap: 5px;
     flex-direction: column;
@@ -650,8 +681,19 @@ html[data-lamp="off"] .eq {
     height: 126px;
     padding-top: 12px;
   }
+  /* The row scrolls sideways here, so the desk is its background, which stays put, and not something in it */
+  .scn {
+    background:
+      linear-gradient(#ffffff2b 0 1px, #0000 1px),
+      linear-gradient(#0000 0 34px, #ffffff24 34px 35px, #0003 35px, #0008),
+      repeating-linear-gradient(90.5deg, #ffffff08 0 2px, #0000 2px 9px, #00000026 9px 11px, #0000 11px 23px),
+      linear-gradient(#35302c, #1d1a18);
+    background-size: 100% 140px;
+    background-position: bottom;
+    background-repeat: no-repeat;
+  }
   .scn::before {
-    height: 140px;
+    content: none;
   }
   .stand.pl {
     margin-left: 0;

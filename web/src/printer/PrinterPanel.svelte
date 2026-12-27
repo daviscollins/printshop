@@ -6,6 +6,7 @@
   import { openSetup } from "../setup/open";
   import type { Printer, Spool } from "../types";
   import Ams from "./Ams.svelte";
+  import AmsLite from "./AmsLite.svelte";
   import Caliper from "./Caliper.svelte";
   import LivePrint from "./LivePrint.svelte";
   import { progressOf } from "./progress";
@@ -35,7 +36,9 @@
     </div>
   {/if}
   <div class={["bench", { pair }]}>
-    {#each units as unit (unit.id)}<Ams {unit} {spools} />{/each}
+    {#each units as unit (unit.id)}
+      {#if unit.model === "AMS lite"}<AmsLite {unit} {spools} />{:else}<Ams {unit} {spools} />{/if}
+    {/each}
     {#if online && !units.length}<div class="note">Connected. Waiting for the AMS to report.</div>{/if}
     {#if online}
       <section class="gauge" aria-label="Print progress" bind:clientWidth={gaugeWidth}>

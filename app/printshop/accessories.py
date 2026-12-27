@@ -318,7 +318,15 @@ class Accessories:
                 self.stock(part | {"id": new_id(), "state": "here", "qty": 1, "on": True})
             else:
                 self.stock(new_part(kind="gear", name=ams, on=True))
+            self.unplug_the_other_sort(ams)
             self.library.save()
+
+    def unplug_the_other_sort(self, ams):
+        """A printer takes an AMS lite or boxed units, never both."""
+        for part in self.parts:
+            kind = ams_model(part["name"]) if part["kind"] == "gear" else None
+            if kind and (kind == models.AMS_LITE) != (ams == models.AMS_LITE):
+                part["on"] = False
 
     def take_off_others(self, part):
         """The printer holds one plate and one nozzle."""
@@ -327,12 +335,12 @@ class Accessories:
                 if other is not part and other["kind"] == part["kind"]:
                     other["on"] = False
 
-    def connected(self, models):
+    def connected(self, found):
         """
         Keeps up with the AMS units the printer reports. Only one that wasn't connected before changes anything,
         so putting one in storage or deleting it here isn't undone by the next report.
         """
-        now = {model: count for model, count in Counter(models).items() if model}
+        now = {model: count for model, count in Counter(found).items() if model}
         with self.lock:
             before = self.library.data.get("connected") or {}
             if now == before:
@@ -340,6 +348,7 @@ class Accessories:
             for model, count in now.items():
                 if count > before.get(model, 0):
                     self.set_up(model, count)
+                    self.unplug_the_other_sort(model)
             self.library.data["connected"] = now
             self.library.save()
 

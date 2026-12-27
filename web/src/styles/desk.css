@@ -735,3 +735,99 @@ button.tag:hover b {
     0 10px 26px var(--drop),
     0 3px 5px #0007;
 }
+
+/* An AMS lite is open: the stand, with a column of labels down each side */
+.lite {
+  flex: 0 1 620px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.rig {
+  --art: clamp(140px, 56cqi, 340px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--art) minmax(0, 1fr);
+  grid-template-areas: "l art r";
+  column-gap: clamp(0px, 2cqi, 12px);
+  align-items: start;
+  margin-bottom: 8px;
+}
+
+.rig .art {
+  position: relative;
+  grid-area: art;
+  filter: drop-shadow(var(--sx) var(--sy) 16px #000a);
+}
+
+/* two equal rows, centred on the back and front spools: 100 and 208 down a drawing 380 wide */
+.rig .side {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  margin-top: calc(var(--art) * 46 / 380);
+  min-height: calc(var(--art) * 216 / 380);
+}
+
+.rig .l {
+  grid-area: l;
+}
+
+.rig .r {
+  grid-area: r;
+}
+
+.rig .tag {
+  width: 100%;
+  /* there's no box behind these, so the mat's lines are dimmed where the words are */
+  text-shadow:
+    0 0 3px #000,
+    0 0 6px #000,
+    0 0 12px #000;
+}
+
+.rig .l .tag {
+  text-align: right;
+}
+
+.rig .l button.tag {
+  align-items: flex-end;
+}
+
+.rig .r .tag {
+  text-align: left;
+}
+
+.rig .r button.tag {
+  align-items: flex-start;
+}
+
+/* its name is on the foot: 303 down a drawing 380 by 326 */
+.rig h2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--art) * 303 / 380);
+  translate: 0 -50%;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font: 700 clamp(10px, 3cqi, 15px) / 1 var(--din);
+  color: #f2eee6;
+  text-shadow: 0 -1px 0 #0009;
+}
+
+/* on a phone: a smaller stand and smaller words, with air between the two labels on a side */
+@container (max-width: 440px) {
+  .rig {
+    --art: 42cqi;
+  }
+
+  .rig .side {
+    row-gap: 10px;
+  }
+
+  .rig .tag {
+    font-size: 12px;
+    padding-inline: 0;
+  }
+}

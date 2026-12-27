@@ -52,23 +52,23 @@ Phases 3 and 4 land on `dev` together: the A1 is never offered without its own u
 
 ### Tests
 
-- [ ] T009 [P] [US1] Add made-up A1 lite reports to `tests/test_printer.py`: only-changes reports keep loaded slots, an emptied slot empties, a lite with and without `info` (also as passed to the equipment), no humidity, temperature, drying or chamber, only the status request is sent
-- [ ] T010 [P] [US1] Test in `tests/test_library.py` that a picked or found lite takes boxed units off and the reverse, and that a found lite is listed as "AMS lite", using one that was wished for or ordered
-- [ ] T011 [P] [US1] Test in `tests/test_spool_sync.py` that hand-picked spools and used filament work with lite-shaped data
-- [ ] T012 [P] [US1] Test in `web/src/equipment/equipment.test.ts` that an A1 has no AMS on top, the lite stands beside it, and the space needed counts it as wide
+- [X] T009 [P] [US1] Add made-up A1 lite reports to `tests/test_printer.py`: only-changes reports keep loaded slots, an emptied slot empties, a lite with and without `info` (also as passed to the equipment), no humidity, temperature, drying or chamber, only the status request is sent
+- [X] T010 [P] [US1] Test in `tests/test_library.py` that a picked or found lite takes boxed units off and the reverse, and that a found lite is listed as "AMS lite", using one that was wished for or ordered
+- [X] T011 [P] [US1] Test in `tests/test_spool_sync.py` that hand-picked spools and used filament work with lite-shaped data
+- [X] T012 [P] [US1] Test in `web/src/equipment/equipment.test.ts` that an A1 has no AMS on top, the lite stands beside it, and the space needed counts it as wide
 
 ### Implementation
 
-- [ ] T013 [US1] In `app/printshop/printer.py`, treat an A1 unit with no `info` as the lite when setup picked one, both for what the page is sent and for the units passed to `accessories.connected`, and send no humidity, temperature or drying for a lite (`data-model.md` `AmsUnit.model`, `AmsUnit.humidity`, `AmsUnit.temp`, `AmsUnit.drying`)
-- [ ] T014 [US1] Keep lite and boxed units from both being in use in `app/printshop/accessories.py`, in `pick_ams` and `set_up` (`data-model.md` `Rules`); same in `web/src/demo/setup.ts`
-- [ ] T015 [US1] Move the slot labels and "Which spool?" card out of `web/src/printer/Ams.svelte` into `web/src/printer/SlotLabel.svelte`, with no visible change
-- [ ] T016 [US1] Create `web/src/printer/AmsLite.svelte` as in `contracts/desk.md`, using `SlotLabel.svelte`, and show it from `web/src/printer/PrinterPanel.svelte` for a unit whose model is "AMS lite"; styles in `web/src/styles/desk.css`
-- [ ] T017 [US1] Play an A1 with a lite in the demo: `web/src/demo/server.ts` (lite unit, A1 serial, no chamber) and `web/src/demo/setup.ts` (mismatch hint)
-- [ ] T018 [US1] Draw the A1 in `web/src/equipment/PrinterArt.svelte`, true to the owner's pictures: open frame, bed in front, no logo or lettering
-- [ ] T019 [US1] Draw the lite stand, small, in `web/src/equipment/AmsArt.svelte`
-- [ ] T020 [US1] Stand every AMS beside an A1 in `web/src/equipment/setup.ts` and `web/src/equipment/Setup.svelte` (`data-model.md` `Model.amsOnTop`), sizes in `web/src/styles/equipment.css`
+- [X] T013 [US1] In `app/printshop/printer.py`, treat an A1 unit with no `info` as the lite when setup picked one, both for what the page is sent and for the units passed to `accessories.connected`, and send no humidity, temperature or drying for a lite (`data-model.md` `AmsUnit.model`, `AmsUnit.humidity`, `AmsUnit.temp`, `AmsUnit.drying`)
+- [X] T014 [US1] Keep lite and boxed units from both being in use in `app/printshop/accessories.py`, in `pick_ams` and `set_up` (`data-model.md` `Rules`); same in `web/src/demo/setup.ts`
+- [X] T015 [US1] Move the slot labels and "Which spool?" card out of `web/src/printer/Ams.svelte` into `web/src/printer/SlotLabel.svelte`, with no visible change
+- [X] T016 [US1] Create `web/src/printer/AmsLite.svelte` as in `contracts/desk.md`, using `SlotLabel.svelte`, and show it from `web/src/printer/PrinterPanel.svelte` for a unit whose model is "AMS lite"; styles in `web/src/styles/desk.css`
+- [X] T017 [US1] Play an A1 with a lite in the demo: `web/src/demo/server.ts` (lite unit, A1 serial, no chamber) and `web/src/demo/setup.ts` (mismatch hint)
+- [X] T018 [US1] Draw the A1 in `web/src/equipment/PrinterArt.svelte`, true to the owner's pictures: open frame, bed in front, no logo or lettering
+- [X] T019 [US1] Draw the lite stand, small, in `web/src/equipment/AmsArt.svelte`
+- [X] T020 [US1] Stand every AMS beside an A1 in `web/src/equipment/setup.ts` and `web/src/equipment/Setup.svelte` (`data-model.md` `Model.amsOnTop`), sizes in `web/src/styles/equipment.css`
 - [ ] T021 [US1] Put the confirmed A1 connection help in `web/src/lib/models.ts`, and offer the A1 in `web/src/lib/models.ts` and `app/printshop/models.py` (on `next` only until phase 4 is done)
-- [ ] T022 [US1] Show the owner the desk with the lite, the A1 drawing and the Equipment tab, before and after, on a computer, a phone and the iPhone Duo poses, measured for alignment (`contracts/desk.md`); make their changes
+- [X] T022 [US1] Show the owner the desk with the lite, the A1 drawing and the Equipment tab, before and after, on a computer, a phone and the iPhone Duo poses, measured for alignment (`contracts/desk.md`); make their changes
 
 **Checkpoint**: an A1 tracks its spools and print. This is the MVP.
 

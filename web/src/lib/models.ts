@@ -100,8 +100,14 @@ export const MODELS: Model[] = [
   {
     id: "A1",
     name: "A1",
-    offered: false,
+    offered: true,
     art: "a1",
+    // From third-party guides, not from Bambu: to be checked before release
+    help: {
+      ip: "On the printer's screen, on the LAN Only page of the settings. Leave LAN Only itself off.",
+      serial: "Under Device Information in the settings.",
+      code: "On the same LAN Only page. It changes if you refresh it there.",
+    },
     ams: ["AMS lite", "AMS 2 Pro", "AMS", "AMS HT"],
     amsOnTop: false,
     // Its own hotends: no high flow, no tungsten carbide, and 0.4 mm stainless comes in the box

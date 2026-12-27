@@ -14,6 +14,7 @@ import type {
   Spool,
   State,
   Version,
+  AmsUnit,
 } from "../types";
 import { amsOf, modelOf } from "../lib/models";
 import assets from "./assets.json";
@@ -177,7 +178,8 @@ const allFiles = () => [...projects.flatMap(p => [...p.parts.flatMap(part => par
 const loadedIn = (id: string) => Object.keys(slots).find(slot => slots[slot] === id);
 const label = (slot: string) => {
   const [unit, tray] = slot.split("-").map(Number);
-  return unit >= 128 ? "AMS HT" : `AMS slot ${tray + 1}`;
+  if (unit >= 128) return ams === "AMS lite" ? "" : "AMS HT";
+  return `${ams === "AMS lite" ? ams : "AMS"} slot ${tray + 1}`;
 };
 
 /** The print that's always running: it starts a third of the way in, and begins again when it's done. */
@@ -213,12 +215,14 @@ function state(): State {
   const big = ams === "AMS HT" ? "AMS 2 Pro" : ams;
   const four = { id: "0", name: big || "AMS", model: big, humidity: 18, temp: 34, drying: 0 };
   const ht = { id: "128", name: "AMS HT", model: "AMS HT", humidity: 9, temp: 55, drying: 140 };
-  const units = [
+  const units: AmsUnit[] = [
     { ...four, slots: [0, 1, 2, 3].map(n => tray(0, n)) },
     { ...ht, slots: [tray(128, 0)] },
   ];
+  // A lite has no readings, and takes no other beside it
+  if (ams === "AMS lite") units.splice(0, 2, { ...units[0], humidity: null, temp: null });
   // A fresh start has only the one that was picked
-  if (fresh) units.splice(0, 2, ams === "AMS HT" ? { ...ht, slots: [tray(0, 0)] } : units[0]);
+  else if (fresh) units.splice(0, 2, ams === "AMS HT" ? { ...ht, slots: [tray(0, 0)] } : units[0]);
   const { started: _, ...running } = job();
   return {
     rev,

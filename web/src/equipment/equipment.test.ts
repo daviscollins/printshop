@@ -175,3 +175,16 @@ test("only what's in use stands on the desk, and the rest is in storage", () => 
   expect(desk.stored.printers.map(p => p.name)).toEqual(["Bambu Lab P2S"]);
   expect(desk.stored.ams.map(x => x.part.name)).toEqual(["AMS", "AMS HT"]);
 });
+
+test("an A1 carries no AMS, so the lite stands beside it and counts as wide", () => {
+  const gear = [
+    part({ kind: "gear", name: "Bambu Lab A1", on: true }),
+    part({ kind: "gear", name: "AMS lite", on: true }),
+  ];
+  const desk = arrange(gear, { status: "online", units: [{ ...unit("AMS lite"), model: "AMS lite" }] }, "A1");
+  expect([desk.top, desk.rest.map(x => [x.part.name, x.lite, x.unit?.name])]).toEqual([
+    null,
+    [["AMS lite", true, "AMS lite"]],
+  ]);
+  expect(wallFrom(desk)).toBe(Infinity);
+});

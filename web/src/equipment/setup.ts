@@ -1,4 +1,5 @@
 import { listed, minutes } from "../lib/format";
+import { modelOf as printerModel } from "../lib/models";
 import type { AmsUnit, Job, Part, Printer } from "../types";
 import { isPrinter } from "./parts";
 
@@ -7,6 +8,8 @@ export interface AmsOnDesk {
   key: string;
   /** An AMS HT, which holds one spool. */
   ht: boolean;
+  /** An AMS lite, the open stand. */
+  lite: boolean;
   /** What the printer reports for it, if it does. */
   unit: AmsUnit | null;
 }
@@ -26,7 +29,7 @@ function take(units: AmsUnit[], model: string): AmsUnit | null {
 }
 
 /** Decides what stands where. The desk has what's in use; everything else that's owned or coming is in storage. */
-export function arrange(parts: Part[], printer: Printer) {
+export function arrange(parts: Part[], printer: Printer, model = "") {
   const gear = parts.filter(p => p.kind === "gear" && p.state !== "wishlist"); // wishes are on the pegboard
   const here = gear.filter(p => isPrinter(p) && p.state === "here");
   // One that isn't set up only stands on the desk if a printer is connected all the same
@@ -42,10 +45,19 @@ export function arrange(parts: Part[], printer: Printer) {
     .map(x => {
       const isHt = /\bHT\b/i.test(x.part.name);
       const usable = x.part.state === "here" && x.part.qty > 0;
-      return { ...x, ht: isHt, unit: usable ? take(isHt ? ht : big, modelOf(x.part.name)) : null };
+      return {
+        ...x,
+        ht: isHt,
+        lite: /\blite\b/i.test(x.part.name),
+        unit: usable ? take(isHt ? ht : big, modelOf(x.part.name)) : null,
+      };
     });
 
-  const top = units.find(x => !x.ht && (x.part.on || x.unit) && x.part.state === "here" && x.part.qty) ?? null;
+  // Some printers have no top to put one on, and a lite stands by itself
+  const carries = printerModel(model)?.amsOnTop !== false;
+  const top =
+    units.find(x => carries && !x.ht && !x.lite && (x.part.on || x.unit) && x.part.state === "here" && x.part.qty) ??
+    null;
   const inUse = (x: AmsOnDesk) => x.part.state === "here" && x.part.qty > 0 && (x.part.on || !!x.unit);
   return {
     /** Nothing to draw: no gear, and no printer connected. */
