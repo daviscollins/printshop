@@ -12,7 +12,7 @@
   import type { Part } from "../types";
   import PartArt from "./PartArt.svelte";
   import { misfits } from "./setup";
-  import { KINDS, MATERIALS, partState, madeOf, nameFor, partName, SURFACES } from "./parts";
+  import { KINDS, MATERIALS, fittedCount, partState, madeOf, nameFor, partName, SURFACES } from "./parts";
 
   let { id, fresh = {} }: { id?: string; fresh?: Partial<Part> } = $props();
 
@@ -44,7 +44,8 @@
           madeOf(old),
           old.detail,
           old.qty + { here: " on hand", ordered: " on the way", wishlist: " on the wishlist" }[old.state],
-          old.state === "here" && partState(old).toLowerCase(),
+          old.state === "here" &&
+            partState(old, fittedCount(old, shop.data?.parts ?? [], shop.data?.model)).toLowerCase(),
         )
       : "",
   );
@@ -81,14 +82,17 @@
       await load();
       dialog.close();
     }, message);
-  /** The buttons at the top. They save at once, but leave the card open if there's something typed below. */
-  const quick = (path: string, body: object, message: string) =>
+  /**
+   * The buttons at the top. They save at once, but leave the card open if there's something typed below, or if
+   * `stay` says it's likely to be pressed again.
+   */
+  const quick = (path: string, body: object, message: string, stay = false) =>
     saver.run(async () => {
       const before = p;
       await post(path, { id, ...body });
       await load();
       const now = shop.data?.parts.find(x => x.id === id);
-      if (!dialog.dirty || !now) return dialog.close();
+      if (!now || (!stay && !dialog.dirty)) return dialog.close();
       if (now.state !== before.state) standing = now.state;
       old = now;
     }, message);
@@ -141,8 +145,24 @@
         <button class="btn go" onclick={() => change({ state: "ordered" }, "On the way")}>I ordered it</button>
         <button class="btn" onclick={() => quick("/api/part/arrived", {}, "Added to the board")}>I have it</button>
       {:else}
-        {#if p.qty}<button class="btn" onclick={() => quick("/api/part/use", {}, "Used one")}>Used one</button>{/if}
-        <button class="btn" onclick={() => change({ qty: p.qty + 1 }, "Added one")}>Got another</button>
+        <div class="count" role="group" aria-label="How many you have">
+          <button
+            class="btn"
+            aria-label="Remove one"
+            disabled={!p.qty}
+            onclick={() => quick("/api/part/use", {}, "Removed one", true)}
+          >
+            −
+          </button>
+          <span class="num">{p.qty} on hand</span>
+          <button
+            class="btn"
+            aria-label="Add one"
+            onclick={() => quick("/api/part", { qty: p.qty + 1 }, "Added one", true)}
+          >
+            +
+          </button>
+        </div>
         {#if p.qty && p.kind === "gear" && !misfit}
           <button class="btn" onclick={() => change({ on: !p.on }, "Saved")}>
             {p.on ? "Put it in storage" : "It's set up"}

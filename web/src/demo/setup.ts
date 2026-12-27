@@ -29,6 +29,18 @@ const blank = (id: string, fields: Pick<Part, "kind" | "name"> & Partial<Part>):
   ...fields,
 });
 
+/** As Accessories.fit_hotends does it. */
+export function fitHotends(parts: Part[], model: string, keep?: Part, before = "") {
+  const room = modelOf(model)?.nozzles.length || 1;
+  const age = (p: Part) => (p === keep ? Infinity : (p.on_at ?? 0));
+  const on = parts.filter(p => p.kind === "nozzle" && p.on).sort((a, b) => age(b) - age(a));
+  // Bambu prints with two nozzles of one size only
+  const size = on.find(p => p.size)?.size ?? "";
+  const fitting = on.filter(p => !p.size || p.size === size).slice(0, room);
+  for (const p of on.filter(p => !fitting.includes(p)))
+    Object.assign(p, { on: false, ...(before && before !== model && { was_on: before }) });
+}
+
 /** As Accessories.swap_printer does it: the other printer's things are kept, this one's are used or added. */
 export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" = "", used = new Set<ModelId>()) {
   const printers = parts.filter(p => isPrinter(p));
@@ -45,6 +57,7 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
   for (const p of fitted)
     if ((p.was_on === model || (p.was_on && shared(p))) && p.state === "here" && p.qty)
       Object.assign(p, { on: true, was_on: undefined });
+  fitHotends(parts, model, undefined, before);
   // AMS units the new printer can't take go to storage, and come back with the one they were on
   const units = parts.filter(p => p.kind === "gear" && !isPrinter(p));
   const takes = modelOf(model)!.ams;
@@ -69,7 +82,17 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
       }),
     );
   if (!parts.some(p => p.kind === "nozzle" && p.on))
-    parts.push(blank(`hotend-${model}`, { kind: "nozzle", name: "Hotend", size: "0.4", material, fits: group, note }));
+    parts.push(
+      blank(`hotend-${model}`, {
+        kind: "nozzle",
+        name: "Hotend",
+        size: "0.4",
+        material,
+        fits: group,
+        note,
+        qty: model === "X2D" ? 3 : 1,
+      }),
+    );
 }
 
 /** As maintenance.py: some jobs are for the boxed units, and some for a lite. */
@@ -85,9 +108,13 @@ export function demoJobs<T extends { id: string }>(jobs: T[], model: ModelId, am
 export function boxSpares(parts: Part[], model: string): Part[] {
   const found = modelOf(model);
   const lite = parts.some(p => p.kind === "gear" && amsKind(p.name) === "AMS lite");
-  return [...(found?.spares ?? []), ...((lite && found?.liteSpares) || [])]
+  const names = [...(found?.spares ?? []), ...((lite && found?.liteSpares) || [])];
+  return [...new Set(names)]
     .filter(name => !parts.some(p => p.kind === "care" && p.name === name))
-    .map(name => blank(`box-${name}`, { kind: "care", name, on: false, note: `Came with the ${model}.` }));
+    .map(name => {
+      const qty = names.filter(n => n === name).length;
+      return blank(`box-${name}`, { kind: "care", name, qty, on: false, note: `Came with the ${model}.` });
+    });
 }
 
 /** As Accessories.fit_to_printer does it. */

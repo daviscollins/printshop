@@ -96,6 +96,15 @@ test("only what fits the printer and its AMS is offered", () => {
   expect(names("care", "A1")).toContain("Desiccant"); // none listed, so nothing is ruled out
 });
 
+test("an X2D is offered its wiper, flow blocker, plates and air filter", () => {
+  expect(names("care", "X2D", "AMS 2 Pro")).toEqual(
+    expect.arrayContaining(["Purge wiper", "Flow blocker", "Air filter", "Desiccant"]),
+  );
+  expect(names("care", "P2S")).not.toContain("Flow blocker");
+  expect(names("plate", "X2D")).toEqual(expect.arrayContaining(["Cool Plate SuperTack", "Engineering plate"]));
+  expect(names("gear", "X2D")).not.toContain("AMS lite");
+});
+
 test("a mini isn't offered a SuperTack or Engineering plate", () => {
   const plates = names("plate", "A1 mini");
   expect(plates).toContain("Textured PEI plate");

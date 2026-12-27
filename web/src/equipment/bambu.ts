@@ -94,9 +94,12 @@ export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
     }),
     product("plate", "Cool Plate SuperTack", "Extra grip for PLA", {
       surface: "smooth",
-      models: ["P2S", "P1S", "A1"],
+      models: ["P2S", "P1S", "A1", "X2D"],
     }),
-    product("plate", "Engineering plate", "Hotter materials", { surface: "smooth", models: ["P2S", "P1S", "A1"] }),
+    product("plate", "Engineering plate", "Hotter materials", {
+      surface: "smooth",
+      models: ["P2S", "P1S", "A1", "X2D"],
+    }),
     product("plate", EFFECT_PLATE, "Patterned undersides", { surface: "holographic", finish: PATTERNS[0] }),
   ],
   gear: [
@@ -109,7 +112,8 @@ export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
     [
       ["Silicone sock"],
       ["Nozzle wiping pad"],
-      ["Purge wiper", { models: ["A1", "A1 mini"] }],
+      ["Purge wiper", { models: ["A1", "A1 mini", "X2D"] }],
+      ["Flow blocker", { models: ["X2D"] }],
       ["Filament cutter"],
       ["Unclogging pin"],
       ["PTFE tube"],
@@ -120,7 +124,7 @@ export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
       ["Glue stick"],
       ["Liquid glue"],
       ["Scraper"],
-      ["Air filter", { models: ["P2S", "P1S"] }],
+      ["Air filter", { models: ["P2S", "P1S", "X2D"] }],
       ["Desiccant", { needs: "boxed" }],
       ["Silicone desiccant", { needs: "boxed" }],
       ["Molecular sieve desiccant", { needs: "boxed" }],

@@ -43,6 +43,8 @@ export function readings(p: Printer): [string, string][] {
   const l = p.live ?? {};
   const rows: [string, string][] = [];
   if (l.nozzle) rows.push(["Nozzle", l.nozzle + "°"]);
+  if (l.main) rows.push(["Main nozzle", l.main + "°"]);
+  if (l.auxiliary) rows.push(["Aux nozzle", l.auxiliary + "°"]);
   if (l.bed) rows.push(["Bed", l.bed + "°"]);
   if (l.chamber) rows.push(["Chamber", l.chamber + "°"]);
   if (l.wifi) rows.push([(l.wifi >= -60 ? "Strong" : l.wifi >= -72 ? "Good" : "Weak") + " Wi-Fi", l.wifi + " dBm"]);

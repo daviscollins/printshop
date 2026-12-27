@@ -9,13 +9,13 @@
   import type { State } from "../types";
   import PartArt from "./PartArt.svelte";
   import PartEditor from "./PartEditor.svelte";
-  import { isOut, madeOf, partName, partState, pegboard } from "./parts";
+  import { isOut, fittedCount, madeOf, onNow, partName, partState, pegboard } from "./parts";
   import Setup from "./Setup.svelte";
 
   let { data }: { data: State } = $props();
   const coming = $derived(data.parts.filter(p => p.state === "ordered").reduce((n, p) => n + p.qty, 0));
   const board = $derived(pegboard(data.parts));
-  const nozzle = $derived(data.printer.nozzle);
+  const nozzles = $derived(data.printer.nozzles ?? []);
 
   const change = (path: string, message: string) =>
     attempt(async () => {
@@ -44,17 +44,22 @@
       </button>
     </div>
   {/if}
-  {#if nozzle}<div class="pnow">
-      <span>On the printer now: {nozzle.size} mm {nozzle.made ? nozzle.made + " " : ""}nozzle</span>
+  {#if nozzles.length}<div class="pnow">
+      <span>On the printer now: {onNow(nozzles)}</span>
     </div>{/if}
   {#each board as section (section.kind)}
     <section>
       <h2>{section.title}</h2>
       <div class="hang">
         {#each section.parts as p (p.id)}
-          {const status = $derived(partState(p))}
+          {const fitted = $derived(fittedCount(p, data.parts, data.model))}
+          {const status = $derived(partState(p, fitted))}
           <button
-            class={["pgi", p.state === "wishlist" ? "wish3" : isOut(p) && "gone3", p.state === "ordered" && "way3"]}
+            class={[
+              "pgi",
+              p.state === "wishlist" ? "wish3" : isOut(p, fitted) && "gone3",
+              p.state === "ordered" && "way3",
+            ]}
             onclick={() => dialog.open(PartEditor, { id: p.id })}
           >
             <PartArt part={p} wish={p.state === "wishlist"} />
@@ -67,7 +72,7 @@
                 </small>{/if}{#if p.detail}<small>{p.detail}</small>{/if}{#if status || p.on}<small
                   class={/low|None/.test(status) ? "warn" : undefined}
                 >
-                  {status || "One on the printer"}
+                  {status || `${fitted === 2 ? "Two" : "One"} on the printer`}
                 </small>{/if}
             </span>
           </button>

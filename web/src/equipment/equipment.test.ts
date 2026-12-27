@@ -58,6 +58,12 @@ test("the state of a part", () => {
   expect(parts.partState(part({ on: true }))).toBe("On the printer");
   expect(parts.partState(part({ on: true, qty: 2 }))).toBe("");
   expect(parts.partState(part({ qty: 2, low: 2 }))).toBe("Running low");
+  const hotend = part({ kind: "nozzle", on: true, qty: 2 });
+  expect(parts.fittedCount(hotend, [hotend], "X2D")).toBe(2);
+  expect(parts.fittedCount(hotend, [hotend], "P2S")).toBe(1);
+  expect(parts.fittedCount(hotend, [hotend, part({ id: "other", kind: "nozzle", on: true })], "X2D")).toBe(1);
+  expect(parts.partState(hotend, 2)).toBe("Two on the printer");
+  expect(parts.isOut(hotend, 2)).toBe(true);
   expect(parts.partState(part({ kind: "gear" }))).toBe("In storage");
 });
 
@@ -102,6 +108,24 @@ test("the AMS in use goes on the printer and the rest beside it", () => {
     ["AMS HT", undefined],
   ]);
   expect(arrange([], { status: "off" }).empty).toBe(true);
+});
+
+test("two nozzles read as main and auxiliary, and one as the nozzle", () => {
+  const two: Printer = { status: "online", live: { main: 220, auxiliary: 180 } };
+  expect(care.readings(two)).toEqual([
+    ["Main nozzle", "220°"],
+    ["Aux nozzle", "180°"],
+  ]);
+  expect(care.readings({ status: "online", live: { nozzle: 220 } })).toEqual([["Nozzle", "220°"]]);
+});
+
+test("what's fitted names each of two nozzles", () => {
+  expect(
+    parts.onNow([
+      { which: "main", size: "0.4", made: "hardened steel" },
+      { which: "auxiliary", size: "0.2", made: "" },
+    ]),
+  ).toBe("0.4 mm hardened steel nozzle (main) and 0.2 mm nozzle (auxiliary)");
 });
 
 test("each AMS shows the readings of its own model", () => {

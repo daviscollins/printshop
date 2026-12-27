@@ -35,8 +35,27 @@ def live_readings(state, model):
         "chamber": round(within(state.get("chamber_temper"), 90)),
         "wifi": int(wifi[0]) if wifi else 0,
     }
-    measured = models.MODELS.get(model, models.MODELS[models.FIRST]).readings
+    described = models.MODELS.get(model, models.MODELS[models.FIRST])
+    measured = described.readings
+    if described.nozzles:  # one reading each, and none that could be either's
+        del readings["nozzle"]
+        readings = nozzle_temperatures(state, described.nozzles) | readings
+        measured += described.nozzles
     return {name: value for name, value in readings.items() if value and name in measured}
+
+
+def nozzle_temperatures(state, names):
+    """{"main": …, "auxiliary": …}. `temp` holds the current temperature in its low 16 bits, the target above."""
+    block = (state.get("device") or {}).get("extruder") or {}
+    found = {}
+    for item in block.get("info") if isinstance(block.get("info"), list) else []:
+        if not isinstance(item, dict):
+            continue
+        at, temp = int(number(item.get("id"), -1)), item.get("temp")
+        # not through `number`, which turns away anything as big as the packed value
+        if 0 <= at < len(names) and isinstance(temp, int):
+            found[names[at]] = round(within(temp & 0xFFFF, 400))
+    return {name: found[name] for name in sorted(found, key=lambda n: n != "main")}
 
 
 def health_codes(state):

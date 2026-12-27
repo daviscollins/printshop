@@ -19,7 +19,7 @@ import type {
 import { amsOf, modelOf } from "../lib/models";
 import assets from "./assets.json";
 import * as data from "./data";
-import { boxSpares, connectPrinter, demoJobs, HINT, fitToPrinter, pickAms, swapPrinter } from "./setup";
+import { boxSpares, connectPrinter, demoJobs, HINT, fitHotends, fitToPrinter, pickAms, swapPrinter } from "./setup";
 
 type Body = Record<string, any>;
 
@@ -34,6 +34,7 @@ const tasks = {
   P1S: data.makeTasks("P1S"),
   A1: data.makeTasks("A1"),
   "A1 mini": data.makeTasks("A1 mini"),
+  X2D: data.makeTasks("X2D"),
 };
 let projects: Project[];
 let loose: ProjectFile[];
@@ -224,10 +225,13 @@ function state(): State {
     { ...four, slots: [0, 1, 2, 3].map(n => tray(0, n)) },
     { ...ht, slots: [tray(128, 0)] },
   ];
+  const two = !!modelOf(model)?.nozzles.length;
   // A lite has no readings, and takes no other beside it
   if (ams === "AMS lite") units.splice(0, 2, { ...units[0], humidity: null, temp: null });
-  // A fresh start has only the one that was picked
-  else if (fresh) units.splice(0, 2, ams === "AMS HT" ? { ...ht, slots: [tray(0, 0)] } : units[0]);
+  // A fresh start has only the one that was picked, and an HT for the second nozzle
+  else if (fresh && ams === "AMS HT") units.splice(0, 2, { ...ht, slots: [tray(0, 0)] });
+  else if (fresh && !two) units.splice(1);
+  if (two) units.forEach((unit, i) => (unit.feeds = i ? "auxiliary" : "main"));
   const { started: _, ...running } = job();
   return {
     rev,
@@ -246,9 +250,19 @@ function state(): State {
             status: "online",
             units,
             job: fresh ? null : running,
-            nozzle: { size: "0.4", made: "" },
+            nozzles: two
+              ? [
+                  { which: "main", size: "0.4", made: "hardened steel" },
+                  { which: "auxiliary", size: "0.4", made: "hardened steel" },
+                ]
+              : [{ which: "", size: "0.4", made: "" }],
             // A P1S has no chamber reading
-            live: { nozzle: 220, bed: 60, ...(modelOf(model)?.chamber && { chamber: 34 }), wifi: -54 },
+            live: {
+              ...(two ? { main: 220, auxiliary: 140 } : { nozzle: 220 }),
+              bed: 60,
+              ...(modelOf(model)?.chamber && { chamber: 34 }),
+              wifi: -54,
+            },
           },
     cloud: signedIn
       ? { status: "ok", error: "", last: data.now() - 240, count: spools.length }
@@ -390,18 +404,21 @@ function editPart(body: Body) {
   if ("on" in body) part.on = !!body.on;
   part.on = part.on && part.state === "here" && part.qty > 0;
   if (!part.name) throw new Error("Give it a name");
-  if (part.on && (part.kind === "plate" || part.kind === "nozzle"))
-    for (const other of parts) if (other.kind === part.kind) other.on = false;
+  if (part.on && part.kind === "plate") for (const other of parts) if (other.kind === "plate") other.on = false;
+  if (part.on && part.kind === "nozzle" && !old?.on) part.on_at = data.now();
   const alike = ["kind", "state", "name", "detail", "size", "material", "surface", "finish"] as const;
   const same = old ? undefined : parts.find(x => alike.every(field => x[field] === part[field]));
   if (same) {
     same.qty += part.qty;
     same.on ||= part.on;
+    same.on_at = part.on_at ?? same.on_at;
+    if (part.on && same.kind === "nozzle") fitHotends(parts, model, same);
     return { id: same.id };
   }
   if (old) parts[parts.indexOf(old)] = part;
   else parts.push(part);
   fitToPrinter(parts, part, model);
+  if (part.on && part.kind === "nozzle") fitHotends(parts, model, part);
   return { id: part.id };
 }
 
@@ -514,7 +531,11 @@ const actions: Record<string, (body: Body) => object | void> = {
       }
       model = saved.model;
       connection = saved.connection ?? connection;
-      if (amsOf(model).includes(body.ams) && body.ams !== ams) pickAms(parts, (ams = body.ams));
+      if (amsOf(model).includes(body.ams) && body.ams !== ams) {
+        // The demo plays an HT on an X2D's second nozzle, as a printer reporting one would add it
+        if (modelOf(model)?.nozzles.length) pickAms(parts, "AMS HT");
+        pickAms(parts, (ams = body.ams));
+      }
       // After a fresh start, the first connection finds what's loaded
       if (fresh && saved.connection && !spools.length) loadFirstSpools();
     }

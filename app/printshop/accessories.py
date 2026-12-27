@@ -2,6 +2,7 @@
 
 import copy
 import re
+import time
 from collections import Counter
 
 from . import models
@@ -237,6 +238,8 @@ class Accessories:
             return part
         same["qty"] += part["qty"]
         same["on"] = same["on"] or part["on"]
+        if part.get("on_at"):
+            same["on_at"] = part["on_at"]
         for field in ("place", "link"):
             same[field] = same[field] or part[field]
         if part["price"] is not None:
@@ -267,6 +270,8 @@ class Accessories:
             old = self.require(body) if body.get("id") else None
             part = copy.deepcopy(old) if old else new_part()
             apply_edit(part, body)
+            if part["kind"] == "nozzle" and part["on"] and not (old and old["on"]):
+                part["on_at"] = time.time()
             if body.get("on"):
                 part.pop("was_on", None)  # put on by hand
             if not old and not part.get("fits") and not part.get("bed"):
@@ -320,6 +325,7 @@ class Accessories:
             else:
                 self.stock(new_part(kind="gear", name=f"Bambu Lab {model}", on=True))
             self.swap_fitted(model, before)
+            self.fit_hotends(model, before=before)
             self.swap_units(model, before)
             self.library.save()
 
@@ -397,11 +403,28 @@ class Accessories:
                 part["on"] = False
 
     def take_off_others(self, part):
-        """The printer holds one plate and one nozzle."""
-        if part["on"] and part["kind"] in ("plate", "nozzle"):
+        """The printer holds one plate, and a hotend to each nozzle."""
+        if part["on"] and part["kind"] == "plate":
             for other in self.parts:
-                if other is not part and other["kind"] == part["kind"]:
+                if other is not part and other["kind"] == "plate":
                     other["on"] = False
+        elif part["on"] and part["kind"] == "nozzle":
+            self.fit_hotends(self.model(), keep=part)
+
+    def fit_hotends(self, model, keep=None, before=""):
+        """
+        Takes off hotends there's no nozzle for, the one on longest first, and any of another size than the newest:
+        Bambu prints with two of one size only. On a change of printer they're set aside for the one they were on.
+        """
+        room = len(models.nozzles_of(model)) or 1
+        on = [p for p in self.parts if p["kind"] == "nozzle" and p["on"]]
+        on.sort(key=lambda p: (p is keep, p.get("on_at", 0)), reverse=True)
+        size = next((p["size"] for p in on if p["size"]), "")
+        fitting = [p for p in on if p["size"] in ("", size)][:room]
+        for part in [p for p in on if p not in fitting]:
+            part["on"] = False
+            if before and before != model:
+                part["was_on"] = before
 
     def connected(self, found):
         """
@@ -482,7 +505,7 @@ class Accessories:
             box = [{"kind": "gear", "name": f"Bambu Lab {name}"}, *model.stock]
             lite = any(p["kind"] == "gear" and ams_model(p["name"]) == models.AMS_LITE for p in self.parts)
             spares = model.spares + (model.lite_spares if lite else ())
-            box += [{"kind": "care", "name": spare} for spare in spares]
+            box += [{"kind": "care", "name": spare, "qty": qty} for spare, qty in Counter(spares).items()]
             added = 0
             for item in box:
                 part = new_part(**item, on=item["kind"] != "care", note=f"Came with the {name}.")

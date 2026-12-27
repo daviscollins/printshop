@@ -129,6 +129,16 @@ class ForThePickedPrinterTest(unittest.TestCase):
         order_import.fit_to(plate, "P2S")
         self.assertEqual(plate["bed"], "180")
 
+    def test_an_x2d_shares_hotends_and_not_its_wiper(self):
+        self.assertEqual(self.note_and_fits("Hotend - H2/P2S/X2D", "X2D"), ("", "P2S"))
+        for model, other in (("X2D", False), ("P2S", True)):
+            item = {"part": "care", "line": "Purge wiper", "note": ""}
+            item["printers"] = order_parts.listed_printers("care", "Purge Wiper - X2D")
+            order_import.fit_to(item, model)
+            self.assertEqual((bool(item["note"]), item["fits"]), (other, "X2D"), model)
+        self.assertEqual(order_parts.find_product("Flow Blocker - X2D"), ("care", "Flow blocker"))
+        self.assertEqual(order_parts.find_product("Filament Track Switch"), ("other", "Filament Track Switch"))
+
     def test_an_a1_mini_is_another_printer(self):
         note, _ = self.note_and_fits("Hotend - A1 mini", "A1")
         self.assertIn("not the A1", note)

@@ -18,6 +18,10 @@ AMS_MODELS = {1: "AMS", 2: "AMS lite", 3: "AMS 2 Pro", 4: "AMS HT", 5: "AMS lite
 
 PRINTING = ("RUNNING", "PAUSE", "PREPARE", "SLICING")
 NOZZLES = {"hardened": "hardened steel", "stainless": "stainless steel", "tungsten": "tungsten carbide"}
+# The last two characters of a code like HS01, on a printer that reports a nozzle apiece
+NOZZLE_CODES = {"00": "stainless steel", "01": "hardened steel", "05": "tungsten carbide"}
+BOTH_NOZZLES = 0xE  # in an AMS's `info`: not one nozzle
+SWITCH_BIT = 29  # in the report's `aux`: a Filament Track Switch is fitted
 
 
 def merge_report(state, report, partial=False):
@@ -29,10 +33,21 @@ def merge_report(state, report, partial=False):
         if key == "ams":
             if isinstance(value, dict):
                 merge_ams(state.setdefault("ams", {}), value, partial)
+        elif key == "device" and isinstance(value, dict):
+            merge_device(state.setdefault("device", {}), value)
         elif isinstance(value, dict) and isinstance(state.get(key), dict):
             state[key].update(value)
         else:
             state[key] = value
+
+
+def merge_device(known, report):
+    """`device` holds a block for each part of the printer, and a report may carry only some."""
+    for part, value in report.items():
+        if isinstance(value, dict) and isinstance(known.get(part), dict):
+            known[part].update(value)
+        else:
+            known[part] = value
 
 
 def merge_ams(known, report, partial=False):
@@ -308,9 +323,9 @@ class Printer(threading.Thread):
                 "status": self.status,
                 "error": self.error,
                 "last": self.last_report,
-                "units": view_units(in_order, trays, self.model, self.ams),
+                "units": view_units(in_order, trays, self.model, self.ams, state.get("aux")),
                 "job": view_job(state),
-                "nozzle": view_nozzle(state),
+                "nozzles": view_nozzles(state, self.model),
                 "live": maintenance.live_readings(state, self.model) if self.status == "online" else {},
             }
 
@@ -326,10 +341,44 @@ def unit_names(models):
     return [f"{kind} #{kinds[: i + 1].count(kind)}" if kinds.count(kind) > 1 else kind for i, kind in enumerate(kinds)]
 
 
-def view_units(units, trays, printer_model="", picked=""):
+def two_nozzles(state, names):
+    block = (state.get("device") or {}).get("nozzle") or {}
+    fitted = int(number(block.get("exist"), 0))
+    found = {}
+    for item in with_ids(block.get("info") if isinstance(block.get("info"), list) else []):
+        at = int(number(item["id"], -1))
+        if 0 <= at < len(names) and (not fitted or fitted >> at & 1):
+            made = NOZZLE_CODES.get(str(item.get("type") or "")[2:4], "")
+            found[names[at]] = nozzle(names[at], item.get("diameter"), made)
+    return [found[name] for name in sorted(names, key=lambda n: n != "main") if found.get(name)]
+
+
+def hex_bits(value):
+    try:
+        return int(str(value), 16)
+    except ValueError:
+        return None
+
+
+def feeds(unit, aux, printer_model):
+    """Which nozzle an AMS feeds: a name, "both", or "" if there's one nozzle or the printer doesn't say."""
+    names = models.nozzles_of(printer_model)
+    info = hex_bits(unit.get("info"))
+    if not names or info is None:
+        return ""
+    at = info >> 8 & 0xF
+    if at == BOTH_NOZZLES:
+        return "both" if (hex_bits(aux) or 0) >> SWITCH_BIT & 1 else ""
+    return names[at] if at < len(names) else ""
+
+
+def view_units(units, trays, printer_model="", picked="", aux=None):
     kinds = [unit_model(unit_id, unit, printer_model, picked) for unit_id, unit in units]
     names = unit_names(kinds)
-    return [view_unit(unit_id, unit, kind, name, trays) for (unit_id, unit), kind, name in zip(units, kinds, names)]
+    return [
+        view_unit(unit_id, unit, kind, name, trays) | {"feeds": feeds(unit, aux, printer_model)}
+        for (unit_id, unit), kind, name in zip(units, kinds, names)
+    ]
 
 
 def view_unit(unit_id, unit, kind, name, trays):
@@ -364,12 +413,20 @@ def view_job(state):
     }
 
 
-def view_nozzle(state):
-    size = number(state.get("nozzle_diameter"))
+def nozzle(which, size, made):
+    """One nozzle as the page shows it, or None without a size that makes sense."""
+    size = number(size)
     if not size or not 0.1 <= size <= 2:
         return None
+    return {"which": which, "size": f"{size:g}", "made": made}
+
+
+def view_nozzles(state, printer_model=""):
+    """What's fitted. With two nozzles each is named, the main one first, and only `device` is believed."""
+    names = models.nozzles_of(printer_model)
+    if names:
+        return two_nozzles(state, names)
     kind = str(state.get("nozzle_type") or "").lower()
-    return {
-        "size": f"{size:g}",
-        "made": next((material for word, material in NOZZLES.items() if word in kind), ""),
-    }
+    made = next((material for word, material in NOZZLES.items() if word in kind), "")
+    found = nozzle("", state.get("nozzle_diameter"), made)
+    return [found] if found else []

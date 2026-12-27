@@ -79,6 +79,91 @@ class ReportTest(unittest.TestCase):
         self.assertEqual((untagged["rfid"], untagged["left"]), ("", None))
 
 
+class OneNozzleTest(unittest.TestCase):
+    def test_one_nozzle_is_a_list_of_one_with_no_name(self):
+        state = {"nozzle_diameter": "0.4", "nozzle_type": "hardened_steel", "nozzle_temper": 220}
+        self.assertEqual(printer.view_nozzles(state, "P2S"), [{"which": "", "size": "0.4", "made": "hardened steel"}])
+        self.assertEqual(printer.view_nozzles({}, "P2S"), [])
+        self.assertEqual(maintenance.live_readings(state, "P2S"), {"nozzle": 220})
+
+
+class X2DReportTest(unittest.TestCase):
+    """Made-up reports in the shape of an X2D's: an AMS 2 Pro and an AMS HT, and a `device` block."""
+
+    def setUp(self):
+        self.state = {}
+        tray = {"tray_type": "PLA", "tray_color": "FF0000FF", "remain": 80, "tray_uuid": "A" * 32, "tray_weight": "1000"}
+        self.report(
+            gcode_state="RUNNING",
+            mc_percent=40,
+            subtask_name="bracket",
+            ams={
+                "tray_exist_bits": "1000f",
+                "ams": [
+                    {"id": "0", "info": "11001103", "tray": [tray | {"id": "0"}]},
+                    {"id": "128", "info": "10002004", "tray": [tray | {"id": "0", "tray_type": "PVA"}]},
+                ],
+            },
+            device={"nozzle": {"exist": 3, "info": []}, "extruder": {"info": []}},
+        )
+
+    def report(self, **fields):
+        printer.merge_report(self.state, json.loads(json.dumps(fields)))
+
+    def test_slots_and_progress_are_read(self):
+        kinds = [printer.model_of(unit_id, unit) for unit_id, unit in self.state["ams"]["ams"].items()]
+        self.assertEqual(kinds, ["AMS 2 Pro", "AMS HT"])
+        tray = printer.parse_tray(self.state["ams"]["ams"]["128"]["tray"]["0"], True)
+        self.assertEqual((tray["loaded"], tray["type"], tray["left"]), (True, "PVA", 800))
+        self.assertEqual(printer.view_job(self.state)["pct"], 40)
+
+    def test_a_report_of_one_part_of_the_device_keeps_the_others(self):
+        self.report(device={"extruder": {"info": [{"id": 0}]}})
+        self.assertEqual(self.state["device"]["nozzle"]["exist"], 3)
+        self.assertEqual(self.state["device"]["extruder"]["info"], [{"id": 0}])
+
+
+class TwoNozzleTest(unittest.TestCase):
+    """An X2D reports its main nozzle as 1 and its auxiliary as 0."""
+
+    def state(self, exist=3, **fields):
+        return {
+            "nozzle_diameter": "0.8",
+            "nozzle_type": "stainless_steel",
+            "nozzle_temper": 99,
+            "device": {
+                "nozzle": {"exist": exist, "info": [{"id": 0, "diameter": "0.2", "type": "HS00"}, {"id": 1, "diameter": 0.4, "type": "HH05"}]},
+                # the current temperature is the low half, the target the high half
+                "extruder": {"info": [{"id": 0, "temp": 210 << 16 | 180}, {"id": 1, "temp": 220 << 16 | 220}]},
+            },
+        } | fields
+
+    def test_each_nozzle_is_named_with_the_main_one_first(self):
+        self.assertEqual(
+            printer.view_nozzles(self.state(), "X2D"),
+            [{"which": "main", "size": "0.4", "made": "tungsten carbide"}, {"which": "auxiliary", "size": "0.2", "made": "stainless steel"}],
+        )
+        self.assertEqual(maintenance.live_readings(self.state(), "X2D"), {"main": 220, "auxiliary": 180})
+
+    def test_what_is_not_fitted_or_not_said_is_left_out(self):
+        self.assertEqual([n["which"] for n in printer.view_nozzles(self.state(exist=2), "X2D")], ["main"])
+        single = {"nozzle_diameter": "0.4", "nozzle_temper": 220}
+        self.assertEqual(printer.view_nozzles(single, "X2D"), [])
+        self.assertEqual(maintenance.live_readings(single, "X2D"), {})
+        odd = {"device": {"nozzle": {"info": "odd"}, "extruder": {"info": [None, {"id": 7}, {"id": 1, "temp": "x"}]}}}
+        self.assertEqual(printer.view_nozzles(odd, "X2D"), [])
+        self.assertEqual(maintenance.live_readings(odd, "X2D"), {})
+
+    def test_which_nozzle_an_ams_feeds(self):
+        def feeds(info, aux="0", model="X2D"):
+            return printer.feeds({"info": info} if info else {}, aux, model)
+
+        self.assertEqual([feeds("11001103"), feeds("11001003")], ["main", "auxiliary"])
+        switched = f"{1 << 29:X}"  # a Filament Track Switch is fitted
+        self.assertEqual(feeds("11001E03", switched), "both")
+        self.assertEqual([feeds("11001E03"), feeds(None), feeds("odd"), feeds("11001103", model="P2S")], ["", "", "", ""])
+
+
 class PartialReportTest(unittest.TestCase):
     """A P1S, which after its first status only says what changed. The reports are made up: there's none to record."""
 

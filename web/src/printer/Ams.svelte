@@ -7,6 +7,8 @@
   import Digits from "./Digits.svelte";
   import SlotLabel from "./SlotLabel.svelte";
 
+  const FEEDS = { main: "Main nozzle", auxiliary: "Aux nozzle", both: "Both nozzles" };
+
   let { unit, spools }: { unit: AmsUnit; spools: Spool[] } = $props();
   const slots = $derived(
     unit.slots.map(slot => ({ slot, spool: slot.spool ? spools.find(s => s.id === slot.spool) : undefined })),
@@ -37,6 +39,7 @@
   </div>
   <div class="led">
     <h2>{unit.name}</h2>
+    {#if unit.feeds}<span>{FEEDS[unit.feeds]}</span>{/if}
     {#if unit.drying > 0}<span>Drying, {minutes(unit.drying)} left</span>{/if}
     {#if unit.humidity != null}<div title="Humidity" role="img" aria-label="{Math.round(unit.humidity)}% humidity">
         <Digits value={Math.round(unit.humidity)} ghost={0.09} />%

@@ -330,6 +330,58 @@ def stock_parts(nozzle):
 
 P2S_SPARES = ("Silicone sock", "Filament cutter", "Nozzle wiping pad", "Lubricant oil", "Lubricant grease")
 
+# From Bambu's packing list: it has a left and a right filament cutter
+X2D_SPARES = ("Silicone sock", "Filament cutter", "Filament cutter", "Nozzle wiping pad", "Unclogging pin",
+              "Flow blocker", "Scraper", "PTFE tube", "Lubricant oil", "Lubricant grease")
+
+
+def x2d_stock():
+    """As `stock_parts`, with three hotends: the two fitted and the spare in the box."""
+    plate, hotend = stock_parts("Hardened steel")
+    return (plate, hotend | {"qty": 3})
+
+
+def _p2s_job(job_id, **changed):
+    return next(job for job in P2S_TASKS if job["id"] == job_id) | changed
+
+
+def _ours(job_id, name, days, how, **more):
+    """A job Bambu gives no interval for."""
+    return {"id": job_id, "name": name, "days": days, "how": how + OURS} | more
+
+
+# From Bambu's X2D maintenance and lubrication pages (specs/004-x2d-support/bambu-notes.md). The axes go by the
+# P2S's intervals, which are Bambu's for both.
+X2D_TASKS = [
+    _p2s_job("xy", how="Wipe the rods with alcohol on a lint-free cloth, put on a little lubricant oil, never grease, "
+             "then slide the print head along them to spread it. Printer off. The rods at the back need none."),
+    _p2s_job("z", name="Grease the Z screws, oil the Z rods",
+             how="Clean the three lead screws and the two rods, put lubricant grease on the screws and oil on the rods "
+             "and the bearings under the screws, run the bed up and down, then do a full calibration."),
+    {"id": "camera", "name": "Clean the live view camera", "must": True, "days": 180,
+     "how": "Wipe the lens. Sooner if you print ABS or other filament that gives off fumes."},
+    _ours("nozzles", "Clean both nozzles", 30, "Heat them to about 250 °C, take both off wearing heat-resistant "
+          "gloves, and wipe them and the heater blocks with a paper towel.", uses="sock"),
+    _ours("dust", "Clean inside the chamber", 30, "Brush out scraps, wipe the bottom and walls with alcohol, and "
+          "wipe the chamber fans."),
+    _ours("extruder", "Clean the main extruder", 90, "Blow out debris from the top with the tube and hotend off, "
+          "then put a little grease on the gears.", uses="grease"),
+    _ours("auxiliary", "Clean the auxiliary extruder", 90, "Printer off. Take it off the back panel, blow out its "
+          "gears and filament path, and grease the black gear if it needs it.", uses="grease"),
+    {"id": "plate", "name": "Wash the build plate", "prints": 10,
+     "how": "Warm water and dish soap once it's cool, then don't touch the surface. Worth doing sooner if prints "
+     "stop sticking." + OURS},
+    _ours("tip", "Check wiper, socks and cutters", 30, "Replace a damaged silicone wiper or torn sock. Bambu "
+          "suggests checking the cutters' blades every 8 to 12 rolls, or 6 to 10 of abrasive filament.",
+          uses="sock|wip|cutter"),
+    _ours("filter", "Check the carbon filter", 90, "Replace it when it's heavily soiled, and rinse and dry its cover.",
+          uses="filter"),
+    _ours("tubes", "Check the auxiliary and AMS tubes", 60, "A tube that still moves in its locking nut has a worn "
+          "end. Replace any that's grooved, kinked or worn.", uses="ptfe|tube"),
+    _ours("dry", "Check AMS desiccant", 30, "Orange beads are dry. Once most are dark purple, dry them at 80 to "
+          "90 °C (never above 100 °C) or swap them.", uses="desiccant", ams=BOXED_AMS),
+]
+
 
 class Model(NamedTuple):
     serial: str  # what its serial numbers start with
@@ -346,6 +398,7 @@ class Model(NamedTuple):
     bed: int  # millimeters across, which its build plates have to match
     family: str  # how an order's lines are matched to it
     lite_spares: tuple = ()  # also in the box when it comes with an AMS lite
+    nozzles: tuple = ()  # on a printer with two, their names by the id it reports them under
 
 
 MODELS = {
@@ -353,6 +406,7 @@ MODELS = {
     "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel"), ("Unclogging pin",), BOXED_AMS, "P1S", 256, "P1"),
     "A1": Model("039", True, ("nozzle", "bed", "wifi"), 300, True, A1_TASKS, {}, stock_parts("Stainless steel"), A1_SPARES, (AMS_LITE, *BOXED_AMS), "A1", 256, "A1", ("Filament cutter",)),
     "A1 mini": Model("030", True, ("nozzle", "bed", "wifi"), 300, True, A1_MINI_TASKS, {}, stock_parts("Stainless steel"), A1_MINI_SPARES, (AMS_LITE, *BOXED_AMS), "A1", 180, "AM"),
+    "X2D": Model("20P", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, X2D_TASKS, P2S_AXES, x2d_stock(), X2D_SPARES, BOXED_AMS, "P2S", 256, "X2", nozzles=("auxiliary", "main")),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.
@@ -368,6 +422,11 @@ def model_of_serial(serial):
     if start in UNSUPPORTED:
         return None
     return next((name for name, model in MODELS.items() if model.serial == start), "")
+
+
+def nozzles_of(model):
+    """The names of a printer's two nozzles, by id. Empty for one with one."""
+    return MODELS[model].nozzles if model in MODELS else ()
 
 
 def bed_of(model):

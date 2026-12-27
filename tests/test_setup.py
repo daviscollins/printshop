@@ -78,6 +78,10 @@ class PrinterTest(SetupTest):
         self.assertEqual(self.saved(), {"model": "P2S"})
         self.assertEqual(self.tries, [])
 
+    def test_the_wizard_takes_an_x2d(self):
+        self.assertEqual(self.setup.set_printer({"model": "X2D"}), {"saved": True, "connected": False})
+        self.assertEqual(self.saved(), {"model": "X2D"})
+
     def test_only_what_is_offered(self):
         for model in ("X1C", "", None):
             with self.subTest(model), self.assertRaises(ValueError):

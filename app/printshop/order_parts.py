@@ -28,6 +28,7 @@ PRODUCTS = [
     for kind, name, pattern in (
         ("care", "Silicone sock", r"silicone\s+socks?"),
         ("care", "Purge wiper", r"purge\s+wiper"),
+        ("care", "Flow blocker", r"flow\s+blocker"),
         ("care", "Nozzle wiping pad", r"nozzle\s+wip(?:ing|er)s?(?:\s+pads?)?"),
         ("care", "AMS lite rotary spool holder", r"rotary\s+spool\s+holder"),
         ("care", "AMS lite feeder unit", r"AMS\s?lite\b.{0,24}\bfeeder|\bfeeder\b.{0,24}\bAMS\s?lite"),
@@ -69,6 +70,7 @@ PRODUCTS = [
             r"\b(?:build|cool|print|PEI|PEO|PET|glacier|temp(?:erature)?|spring\s+steel)\s+(?:plate|sheet)s?\b",
         ),
         ("other", "AMS 2 Pro switching adapter", r"switching\s+adapter"),
+        ("other", "Filament Track Switch", r"filament\s+track\s+switch"),
         (
             "other",
             "",

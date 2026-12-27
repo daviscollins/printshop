@@ -33,6 +33,19 @@ test("an AMS added by hand that doesn't fit goes to storage, and a lite takes th
   expect(add("A1")).toEqual({ lite: true, boxed: false });
 });
 
+test("an X2D starts with its hotends, and a P2S keeps one of two on and back", () => {
+  const parts: Part[] = [];
+  swapPrinter(parts, "X2D");
+  const hotends = () => parts.filter(p => p.kind === "nozzle");
+  expect(hotends().map(p => [p.qty, p.on])).toEqual([[3, true]]);
+  parts.push({ ...hotends()[0], id: "other", material: "Tungsten carbide", qty: 1, on_at: 5 });
+  const used = new Set<"X2D" | "P2S">(["X2D"]);
+  swapPrinter(parts, "P2S", "X2D", used);
+  expect(hotends().map(p => p.on)).toEqual([false, true]);
+  swapPrinter(parts, "X2D", "P2S", used);
+  expect(hotends().map(p => p.on)).toEqual([true, true]);
+});
+
 test("the demo's jobs go by the AMS", () => {
   const jobs = ["x", "tubes", "dry", "lite", "litetubes"].map(id => ({ id }));
   const ids = (ams: string) => demoJobs(jobs, "A1", ams).map(job => job.id);

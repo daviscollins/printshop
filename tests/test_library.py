@@ -374,6 +374,57 @@ class PlateSizeTest(support.TestInFolder):
         self.assertIn("Nozzle wiping pad", names())
 
 
+class TwoHotendTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.accessories = Accessories(Library(self.folder))
+        self.model = "X2D"
+        self.accessories.model = lambda: self.model
+
+    def put_on(self, material, size="0.4"):
+        body = {"kind": "nozzle", "name": "Hotend", "size": size, "material": material, "on": True}
+        return self.accessories.edit(body)["id"]
+
+    def swap(self, model):
+        before, self.model = self.model, model
+        self.accessories.swap_printer(model, before)
+
+    @property
+    def on(self):
+        return sorted(p["material"].split()[0] for p in self.accessories.parts if p["kind"] == "nozzle" and p["on"])
+
+    def test_two_stay_on_and_a_third_takes_off_the_oldest(self):
+        first = self.put_on("Stainless steel")
+        self.put_on("Hardened steel")
+        self.assertEqual(self.on, ["Hardened", "Stainless"])
+        self.put_on("Tungsten carbide")
+        self.assertEqual(self.on, ["Hardened", "Tungsten"])
+        self.accessories.edit({"id": first, "note": "still off"})
+        self.assertEqual(self.on, ["Hardened", "Tungsten"])
+
+    def test_another_size_takes_the_others_off(self):
+        self.put_on("Stainless steel")
+        self.put_on("Hardened steel")
+        self.put_on("Tungsten carbide", size="0.6")
+        self.assertEqual(self.on, ["Tungsten"])
+
+    def test_a_p2s_keeps_the_newest_and_an_x2d_gets_both_back(self):
+        self.put_on("Stainless steel")
+        self.put_on("Hardened steel")
+        self.swap("P2S")
+        self.assertEqual(self.on, ["Hardened"])
+        self.swap("X2D")
+        self.assertEqual(self.on, ["Hardened", "Stainless"])
+
+    def test_the_box_has_two_cutters_and_three_hotends_in_one_entry_each(self):
+        self.accessories.swap_printer("X2D")
+        self.accessories.add_starter_kit({})
+        counts = {p["name"]: p["qty"] for p in self.accessories.parts}
+        self.assertEqual((counts["Hotend"], counts["Filament cutter"], counts["Flow blocker"]), (3, 2, 1))
+        names = [p["name"] for p in self.accessories.parts]
+        self.assertEqual(len(names), len(set(names)))
+
+
 class OrderImportTest(support.TestInFolder):
     def setUp(self):
         super().setUp()

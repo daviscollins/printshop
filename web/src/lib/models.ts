@@ -24,11 +24,13 @@ export interface Model {
   /** Where to find what connecting needs, on this printer and its screen. */
   help?: { ip: string; serial: string; code: string };
   /** Which drawing of it PrinterArt.svelte has. */
-  art: "p2s" | "p1s" | "a1" | "a1mini";
+  art: "p2s" | "p1s" | "a1" | "a1mini" | "x2d";
   /** The hotends it takes go by this, which printers that share them have in common. */
   hotendGroup: ModelId;
   /** Millimeters across, which its build plates have to match. */
   bed: number;
+  /** On a printer with two, their names by the id it reports them under. */
+  nozzles: string[];
   /** The AMS units it takes, in the order setup offers them. */
   ams: string[];
   /** Whether an AMS can stand on top of it. */
@@ -55,6 +57,7 @@ export const MODELS: Model[] = [
     name: "P2S",
     hotendGroup: "P2S",
     bed: 256,
+    nozzles: [],
     offered: true,
     beta: false,
     art: "p2s",
@@ -85,6 +88,7 @@ export const MODELS: Model[] = [
     name: "P1S",
     hotendGroup: "P1S",
     bed: 256,
+    nozzles: [],
     offered: true,
     beta: true,
     art: "p1s",
@@ -118,6 +122,7 @@ export const MODELS: Model[] = [
     name: "A1",
     hotendGroup: "A1",
     bed: 256,
+    nozzles: [],
     offered: true,
     beta: true,
     art: "a1",
@@ -160,6 +165,7 @@ export const MODELS: Model[] = [
     name: "A1 mini",
     hotendGroup: "A1",
     bed: 180,
+    nozzles: [],
     offered: true,
     beta: true,
     art: "a1mini",
@@ -187,6 +193,49 @@ export const MODELS: Model[] = [
     chamber: false,
     stockNozzle: "Stainless steel",
     spares: ["Purge wiper", "PTFE tube", "Unclogging pin", "Lubricant oil", "Lubricant grease", "Scraper"],
+  },
+  {
+    id: "X2D",
+    name: "X2D",
+    hotendGroup: "P2S",
+    bed: 256,
+    nozzles: ["auxiliary", "main"],
+    offered: true,
+    beta: true,
+    art: "x2d",
+    ams: ["AMS 2 Pro", "AMS", "AMS HT"],
+    amsOnTop: true,
+    hotends: {
+      materials: {
+        "0.2": ["Stainless steel"],
+        "0.4": ["Hardened steel", "Tungsten carbide"],
+        "0.6": ["Hardened steel", "Tungsten carbide"],
+        "0.8": ["Hardened steel", "Tungsten carbide"],
+      },
+      highFlow: ["0.4", "0.6", "0.8"],
+      note: "On the X2D the nozzle and hotend are one piece.",
+    },
+    serial: "20P",
+    chamber: true,
+    stockNozzle: "Hardened steel",
+    spares: [
+      "Silicone sock",
+      "Filament cutter",
+      "Filament cutter",
+      "Nozzle wiping pad",
+      "Unclogging pin",
+      "Flow blocker",
+      "Scraper",
+      "PTFE tube",
+      "Lubricant oil",
+      "Lubricant grease",
+    ],
+    // The P2S's wording: Bambu's page for the X2D's screen couldn't be read (specs/004-x2d-support/research.md)
+    help: {
+      ip: "On the printer's screen, on the LAN Only page of the settings. Leave LAN Only itself off.",
+      serial: "Under Device Information, and on the printer's label.",
+      code: "On the same LAN Only page. It changes if you refresh it there.",
+    },
   },
 ];
 

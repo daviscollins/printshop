@@ -398,8 +398,23 @@ const A1_MINI_TASKS: Task[] = [
   ...A1_TASKS.filter(t => !["x", "y", "z", "idlers"].includes(t.id)),
 ];
 
+/** As X2D_TASKS in app/printshop/models.py. The axes are the P2S's. */
+const X2D_TASKS: Task[] = [
+  ...TASKS.filter(t => t.id === "xy" || t.id === "z"),
+  job("camera", "Clean the live view camera", "Wipe the lens, sooner if you print ABS.", 180, true),
+  job("nozzles", "Clean both nozzles", "Heat them, take both off with gloves on, and wipe them and the heaters.", 30),
+  job("dust", "Clean inside the chamber", "Brush out scraps and wipe the walls and fans.", 30),
+  job("extruder", "Clean the main extruder", "Blow out debris and grease the gears.", 90),
+  job("auxiliary", "Clean the auxiliary extruder", "Take it off the back, blow it out and grease the black gear.", 90),
+  ...TASKS.filter(t => t.id === "plate"),
+  job("tip", "Check wiper, socks and cutters", "Replace a damaged wiper or sock, and check the blades.", 30),
+  job("filter", "Check the carbon filter", "Replace it when it's heavily soiled.", 90),
+  job("tubes", "Check the auxiliary and AMS tubes", "Replace one that's grooved, kinked or worn.", 60),
+  ...TASKS.filter(t => t.id === "dry"),
+];
+
 export const makeTasks = (model: ModelId): CareTask[] =>
-  ({ P2S: TASKS, P1S: P1S_TASKS, A1: A1_TASKS, "A1 mini": A1_MINI_TASKS })[model].map(t => ({
+  ({ P2S: TASKS, P1S: P1S_TASKS, A1: A1_TASKS, "A1 mini": A1_MINI_TASKS, X2D: X2D_TASKS })[model].map(t => ({
     last: 0,
     from: daysAgo(21),
     have: [],

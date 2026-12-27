@@ -123,6 +123,17 @@ class MaintenanceTest(support.TestInFolder):
         self.assertEqual(tasks["z"]["name"], "Grease the lead screw")
         self.assertNotIn("580", tasks["litetubes"]["how"])
 
+    def test_an_x2d_looks_after_both_extruders(self):
+        self.model = "X2D"
+        tasks = self.view(parts=self.units("AMS 2 Pro"))[1]
+        self.assertEqual(
+            list(tasks),
+            ["xy", "z", "camera", "nozzles", "dust", "extruder", "auxiliary", "plate", "tip", "filter", "tubes", "dry"],
+        )
+        self.assertEqual([i for i, t in tasks.items() if t["must"]], ["xy", "z", "camera"])
+        for task in set(tasks) - {"xy", "z", "camera"}:
+            self.assertIn("printshop's suggestion", tasks[task]["how"], task)
+
     def test_desiccant_is_for_the_boxed_units(self):
         self.model = "A1"
         self.assertIn("dry", self.view(parts=self.units("AMS 2 Pro"))[1])

@@ -14,6 +14,8 @@
   /** Which drawing, or none of them when it can't be told which printer this is. */
   const art = $derived(modelOf(model)?.art);
   const p1s = $derived(art === "p1s");
+  /** An X2D is the P2S's shape in a darker grey, behind darker glass. */
+  const dark = $derived(art === "x2d");
   let chamberWidth = $state(0);
   const file = $derived(job ? printing()?.file : undefined);
   const live = $derived(job ? livePrint() : undefined);
@@ -201,7 +203,8 @@
   <svg viewBox="0 0 280 318" aria-hidden="true">
     <defs>
       <linearGradient id={body} x2="0" y2="1">
-        <stop stop-color="#999da1" /><stop offset=".5" stop-color="#85898d" /><stop offset="1" stop-color="#6c7074" />
+        <stop stop-color={dark ? "#5f6266" : "#999da1"} /><stop offset=".5" stop-color={dark ? "#4c4f53" : "#85898d"} />
+        <stop offset="1" stop-color={dark ? "#3a3c40" : "#6c7074"} />
       </linearGradient>
       <linearGradient id={chamber} x2="0" y2="1">
         <stop stop-color={on ? "#e8eef4" : "#17191c"} /><stop offset="1" stop-color={on ? "#94a2b0" : "#0c0d0f"} />
@@ -280,7 +283,11 @@
   </div>
   {#if art !== "a1" && art !== "a1mini"}
     <svg class="gls" viewBox="0 0 280 318" aria-hidden="true">
-      <path d={p1s ? "M32 70h216v210H32z" : "M27 62h226v228H27z"} fill="#05080b" opacity={on ? 0.24 : 0.4} />
+      <path
+        d={p1s ? "M32 70h216v210H32z" : "M27 62h226v228H27z"}
+        fill="#05080b"
+        opacity={dark ? (on ? 0.38 : 0.55) : on ? 0.24 : 0.4}
+      />
       <path d="M60 280L136 70h30L90 280z" fill="#fff" opacity=".07" />
       <g fill="#5d6166" stroke="#000" stroke-opacity=".5" transform={p1s ? undefined : "translate(-6 -8)"}>
         <circle cx="42" cy="79" r="4.5" /><circle cx="56" cy="79" r="4.5" /><circle

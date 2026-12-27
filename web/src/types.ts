@@ -22,6 +22,8 @@ export interface Part {
   link: string;
   price: number | null;
   note: string;
+  /** When a hotend was last put on. A printer with two nozzles takes off the oldest first. */
+  on_at?: number;
   /** The model a hotend fits. Missing means P2S. */
   fits?: ModelId;
   /** The size of bed a plate is for, when it isn't 256 mm. */
@@ -100,6 +102,8 @@ export interface AmsUnit {
   humidity: number | null;
   temp: number | null;
   drying: number;
+  /** Which of two nozzles it feeds, or "" if there's one or the printer didn't say. */
+  feeds?: "" | "main" | "auxiliary" | "both";
   slots: Slot[];
 }
 
@@ -119,8 +123,9 @@ export interface Printer {
   error?: string;
   units?: AmsUnit[];
   job?: Job | null;
-  nozzle?: { size: string; made: string } | null;
-  live?: { nozzle?: number; bed?: number; chamber?: number; wifi?: number };
+  nozzles?: { which: "" | "main" | "auxiliary"; size: string; made: string }[];
+  /** A printer with two nozzles sends `main` and `auxiliary` instead of `nozzle`. */
+  live?: { nozzle?: number; main?: number; auxiliary?: number; bed?: number; chamber?: number; wifi?: number };
 }
 
 export interface CareTask {
@@ -188,7 +193,7 @@ export interface Cloud {
 
 // ── Setup ──
 
-export type ModelId = "P2S" | "P1S" | "A1" | "A1 mini";
+export type ModelId = "P2S" | "P1S" | "A1" | "A1 mini" | "X2D";
 
 /** What the wizard starts from. It never holds the access code or the Bambu token. */
 export interface SetupView {
