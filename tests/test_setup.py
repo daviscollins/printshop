@@ -78,7 +78,7 @@ class PrinterTest(SetupTest):
         self.assertEqual(self.tries, [])
 
     def test_only_what_is_offered(self):
-        for model in ("P1S", "X1C", "", None):
+        for model in ("X1C", "", None):
             with self.subTest(model), self.assertRaises(ValueError):
                 self.setup.set_printer({"model": model})
 
@@ -106,15 +106,15 @@ class PrinterTest(SetupTest):
         self.assertEqual(self.saved(), {"model": "P2S"})
 
     def test_another_printers_serial_saves_nothing(self):
-        for serial in ("01P00A000000000", "00M00A000000000"):
-            with self.subTest(serial), self.assertRaises(ValueError):
-                self.setup.set_printer(PRINTER | {"serial": serial})
+        with self.assertRaises(ValueError):
+            self.setup.set_printer(PRINTER | {"serial": "00M00A000000000"})
         self.assertFalse((self.folder / "printer.json").exists())
 
-    def test_the_wrong_model_is_named_once_both_are_offered(self):
-        with mock.patch("printshop.models.is_offered", return_value=True):
-            reply = self.setup.set_printer(PRINTER | {"serial": "01P00A000000000"})
-        self.assertEqual(reply, {"saved": False, "mismatch": "P1S"})
+    def test_the_wrong_model_is_named_and_not_saved(self):
+        for model, serial, found in (("P2S", "01P00A000000000", "P1S"), ("P1S", SERIAL, "P2S")):
+            with self.subTest(model):
+                reply = self.setup.set_printer(PRINTER | {"model": model, "serial": serial})
+                self.assertEqual(reply, {"saved": False, "mismatch": found})
         self.assertFalse((self.folder / "printer.json").exists())
 
     def test_only_addresses_at_home(self):
@@ -144,6 +144,9 @@ class StarterKitTest(SetupTest):
     def test_it_waits_for_a_printer(self):
         shop = mock.Mock(setup=self.setup)
         with self.assertRaisesRegex(ValueError, "Set up your printer"):
+            starter_kit(shop, {})
+        self.setup.set_printer({"model": "P1S"})
+        with self.assertRaisesRegex(ValueError, "P1S"):
             starter_kit(shop, {})
         shop.accessories.add_starter_kit.assert_not_called()
 

@@ -67,16 +67,18 @@
   {:else}
     <div class="pg0">
       <p>
-        {data.model
+        {data.model === "P2S"
           ? `Nothing on the board yet. Import an order, add something yourself, or start with what came in the ${data.model} Combo box.`
-          : "Nothing on the board yet. Set up your printer, import an order or add something yourself."}
+          : data.model
+            ? "Nothing on the board yet. Import an order or add something yourself."
+            : "Nothing on the board yet. Set up your printer, import an order or add something yourself."}
       </p>
       {#if !GUEST}<div>
-          {#if data.model}
+          {#if data.model === "P2S"}
             <button class="btn go" onclick={() => change("/api/part/kit", "Added")}>
               Add what came with the {data.model}
             </button>
-          {:else}
+          {:else if !data.model}
             <button class="btn go" onclick={openSetup}>Set up printer</button>
           {/if}
         </div>{/if}

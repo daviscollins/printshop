@@ -68,6 +68,77 @@ P2S_TASKS = [
 ]
 
 
+# From Bambu's P1 series maintenance page. Its X rods are carbon and must never be oiled. The last four are reminders
+# for what Bambu says to do as needed, or after so many rolls, which printshop can't count.
+P1S_TASKS = [
+    {
+        "id": "x",
+        "name": "Clean the X carbon rods",
+        "must": True,
+        "days": 30,
+        "how": "Wipe each rod with isopropyl alcohol on a microfiber cloth until it comes away clean, moving the print head to reach all of both. Never put grease or oil on them.",
+    },
+    {
+        "id": "yz",
+        "name": "Clean the Y and Z rods",
+        "must": True,
+        "days": 30,
+        "uses": "oil|grease",
+        "how": "Wipe them with isopropyl alcohol on a dust-free cloth, keeping it off the bearings, then put a thin, even coat of oil or grease back so they don't rust.",
+    },
+    {
+        "id": "rust",
+        "name": "Rust-proof the Y and Z rods",
+        "must": True,
+        "days": 90,
+        "uses": "oil|grease",
+        "how": "Give the Y and Z rods their anti-rust coat of oil or grease: thin and even, with any drips on the bearings wiped up.",
+    },
+    {
+        "id": "z",
+        "name": "Grease the Z screws",
+        "must": True,
+        "days": 90,
+        "uses": "grease",
+        "how": "Clean the three lead screws, then with the bed home put on a thin coat of lubricating grease. Move the bed down, grease again, home it, and wipe off what builds up at the nuts.",
+    },
+    {
+        "id": "fans",
+        "name": "Check the cooling fans",
+        "must": True,
+        "days": 7,
+        "how": "Printer off. Hold the blades still and blow dust off the auxiliary and hotend fans with compressed air.",
+    },
+    {
+        "id": "plate",
+        "name": "Wash the build plate",
+        "prints": 10,
+        "how": "Warm water and dish soap once it's cool, then don't touch the surface. Worth doing sooner if prints stop sticking.",
+    },
+    {
+        "id": "tip",
+        "name": "Check nozzle, sock and wiper",
+        "days": 30,
+        "uses": "sock|wip|cutter",
+        "how": "Clean the nozzle if it's dirty or under-extruding, and replace a worn sock or damaged wiper. Blow out the extruder if there's dust on its yellow gear. Check the cutter's blade every 3 to 5 rolls.",
+    },
+    {
+        "id": "tubes",
+        "name": "Check the PTFE tubes",
+        "days": 60,
+        "uses": "ptfe|tube",
+        "how": "Replace them when they're clearly worn. Bambu suggests looking after about 10 rolls, or 5 of abrasive filament.",
+    },
+    {
+        "id": "dry",
+        "name": "Check AMS desiccant",
+        "days": 30,
+        "uses": "desiccant",
+        "how": "Orange beads are dry. Once most are dark purple, dry them at 80 to 90 °C (never above 100 °C) or swap them.",
+    },
+]
+
+
 class Model(NamedTuple):
     serial: str  # what its serial numbers start with
     offered: bool  # whether setup lets it be picked yet
@@ -80,8 +151,7 @@ class Model(NamedTuple):
 
 MODELS = {
     "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES),
-    # Its jobs go in once they've been checked against Bambu's. It isn't offered until then.
-    "P1S": Model("01P", False, ("nozzle", "bed", "wifi"), 300, True, [], {}),
+    "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.

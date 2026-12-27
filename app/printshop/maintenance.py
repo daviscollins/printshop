@@ -268,11 +268,11 @@ class Maintenance:
                 "unit": "prints",
             }
         else:
-            months = months_between(task, axes, usage)
-            every = "month" if months == 1 else f"{months} months"
+            days = days_between(task, axes, usage)
+            every = spelled(days)
             if task["id"] in axes:
                 every += " at how much you print now"
-            due = start + months * MONTH_OF_DAYS * DAY
+            due = start + days * DAY
             view |= {"every": every, "left": round((due - usage.now) / DAY), "unit": "days"}
         just_done = last and usage.now - last < 2 * DAY
         if task["id"] == "z" and GREASE_Z in codes and not just_done:
@@ -311,10 +311,18 @@ def spares_for(task, parts):
     ]
 
 
-def months_between(task, axes, usage):
+def days_between(task, axes, usage):
     if task["id"] in axes:
-        return next(months for hours, months in axes[task["id"]] if usage.hours_a_day() >= hours)
-    return task["days"] // MONTH_OF_DAYS
+        return MONTH_OF_DAYS * next(months for hours, months in axes[task["id"]] if usage.hours_a_day() >= hours)
+    return task["days"]
+
+
+def spelled(days):
+    """"month", "3 months", "week" or "10 days", to follow "every"."""
+    if days % MONTH_OF_DAYS == 0:
+        months = days // MONTH_OF_DAYS
+        return "month" if months == 1 else f"{months} months"
+    return "week" if days == 7 else f"{days} days"
 
 
 def time_done(given):

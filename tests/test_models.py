@@ -11,7 +11,7 @@ class ModelTest(unittest.TestCase):
             self.assertEqual(models.model_of_serial(serial), found, serial)
 
     def test_only_what_is_ready_is_offered(self):
-        self.assertEqual([name for name in models.MODELS if models.is_offered(name)], ["P2S"])
+        self.assertEqual([name for name in models.MODELS if models.is_offered(name)], ["P2S", "P1S"])
         self.assertFalse(models.is_offered("X1C"))
 
     def test_the_page_describes_the_same_models(self):

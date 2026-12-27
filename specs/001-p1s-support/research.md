@@ -3,16 +3,17 @@
 Date: 2026-12-26. Bambu's wiki and store refuse automated reading (HTTP 402), so nothing here was
 read from an official page. Facts marked **Confirm** need the owner to check them against Bambu
 before they ship.
+On 2026-12-26 the owner copied in Bambu's P1 series maintenance page, which confirms the upkeep rows.
 
 ## P1S facts
 
 | Fact | Finding | Source | Confidence |
 |---|---|---|---|
 | Serial prefix | P1S `01P`, P2S `22E`; P1P `01S` | [community decoder](https://forum.bambulab.com/t/serial-number-decoder/205244) | Community |
-| X rods | Carbon; isopropyl alcohol only, never lubricated; check monthly | search extracts of Bambu's P1 page | **Confirm** |
-| Z screws | Grease every 3 months | same, and third-party guides | **Confirm** |
-| Carbon filter | Guides say 2 to 6 months | third party | **Confirm** |
-| Y and Z smooth rods | No agreed guidance found | none | **Confirm** |
+| X rods | Carbon; isopropyl alcohol only, never lubricated; check monthly | Bambu's P1 maintenance page | Confirmed |
+| Z screws | Grease every 3 months | Bambu's P1 maintenance page | Confirmed |
+| Carbon filter | Not on the maintenance page, so no job for it | Bambu's P1 maintenance page | Confirmed |
+| Y and Z smooth rods | Clean monthly and coat again; anti-rust every 3 months; fans weekly | Bambu's P1 maintenance page | Confirmed |
 | In the box | Textured PEI plate, 0.4 mm stainless steel hotend | [search results](https://wiki.bambulab.com/en/p1/manual/p1s-acc-in-the-box), third party | **Confirm** |
 | Combo AMS | Original AMS; newer bundles unknown | same | **Confirm** |
 | Access code, IP | Under WLAN on the printer's screen | third-party guides | **Confirm** |

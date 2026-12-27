@@ -31,6 +31,7 @@
   let heading = $state<HTMLElement>();
   const saver = new Saver();
   const help = $derived(modelOf(model)?.help);
+  const hasCode = $derived(!!saved.connection?.has_code && (!saved.model || model === saved.model));
 
   const TITLES = { model: "Which printer do you have?", printer: "Connect your printer", bambu: "Your Bambu account" };
 
@@ -64,6 +65,10 @@
   function pick(e: SubmitEvent) {
     e.preventDefault();
     run(async () => {
+      // The saved connection is the other printer's
+      const other = !!saved.model && model !== saved.model;
+      ip = other ? "" : (saved.connection?.ip ?? "");
+      serial = other ? "" : (saved.connection?.serial ?? "");
       await send({});
       await go("printer");
     });
@@ -143,9 +148,9 @@
       Access code<input
         type="password"
         bind:value={code}
-        required={!saved.connection?.has_code}
+        required={!hasCode}
         autocomplete="off"
-        placeholder={saved.connection?.has_code ? "Saved. Leave empty to keep it." : ""}
+        placeholder={hasCode ? "Saved. Leave empty to keep it." : ""}
       />
       <small>{help?.code}</small>
     </label>

@@ -13,11 +13,12 @@ test("the demo plays out what its hint names, and anything else works", () => {
   expect(connectPrinter(printer).connected).toBe(true);
   expect(connectPrinter({ ...printer, code: "00000000" }).problem).toMatch("access code");
   expect(connectPrinter({ ...printer, ip: "192.168.1.99" }).problem).toMatch("No answer");
-  expect(() => connectPrinter({ ...printer, serial: "01P00A000000000" })).toThrow("another printer");
+  expect(connectPrinter({ ...printer, serial: "01P00A000000000" }).mismatch).toBe("P1S");
+  expect(connectPrinter({ ...printer, model: "P1S" }).mismatch).toBe("P2S");
   for (const value of ["00000000", "192.168.1.99", "01P00A000000000"]) expect(HINT).toMatch(value);
 });
 
 test("a model alone is saved without connecting", () => {
   expect(connectPrinter({ model: "P2S" })).toEqual({ saved: { model: "P2S" }, connected: false });
-  expect(() => connectPrinter({ model: "P1S" })).toThrow();
+  expect(() => connectPrinter({ model: "X1C" })).toThrow();
 });

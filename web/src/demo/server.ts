@@ -27,7 +27,7 @@ const ASSETS: Record<string, { sha: string; size: number }> = assets;
 let catalog: CatalogColor[];
 let spools: Spool[];
 let parts: Part[];
-let tasks = data.makeTasks();
+const tasks = { P2S: data.makeTasks("P2S"), P1S: data.makeTasks("P1S") };
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
@@ -192,7 +192,8 @@ function state(): State {
       units,
       job: running,
       nozzle: { size: "0.4", made: "" },
-      live: { nozzle: 220, bed: 60, chamber: 34, wifi: -54 },
+      // A P1S has no chamber reading
+      live: { nozzle: 220, bed: 60, ...(model !== "P1S" && { chamber: 34 }), wifi: -54 },
     },
     cloud: { status: "ok", error: "", last: data.now() - 240, count: spools.length },
     care: {
@@ -205,7 +206,7 @@ function state(): State {
       longest: { mins: 764, name: "marble run" },
       since: data.daysAgo(21),
       account: true,
-      tasks,
+      tasks: model ? tasks[model] : [],
       codes: [],
     },
   };
@@ -390,9 +391,11 @@ const actions: Record<string, (body: Body) => object | void> = {
     for (const part of body.id ? [findPart(body.id)] : parts.filter(p => p.state === "ordered")) part.state = "here";
   },
   "/api/care": body => {
-    tasks = tasks.map(t => {
+    if (!model) throw new Error("Set up your printer first");
+    const picked = model;
+    tasks[picked] = tasks[picked].map(t => {
       if (t.id !== body.task) return t;
-      if (body.undo) return data.makeTasks().find(fresh => fresh.id === t.id)!;
+      if (body.undo) return data.makeTasks(picked).find(fresh => fresh.id === t.id)!;
       const full = t.unit === "prints" ? 10 : Math.max(t.left, 30);
       return { ...t, last: body.date ? Date.parse(body.date) / 1000 : data.now(), left: full, count: 0 };
     });

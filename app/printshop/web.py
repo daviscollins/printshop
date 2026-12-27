@@ -146,8 +146,11 @@ def actions_for(shop):
 
 
 def starter_kit(shop, body):
-    if not shop.setup.model():
+    model = shop.setup.model()
+    if not model:
         raise ValueError("Set up your printer first, so printshop knows what came with it")
+    if model != "P2S":
+        raise ValueError(f"printshop doesn't know what comes with a {model} yet")
     return shop.accessories.add_starter_kit(body)
 
 

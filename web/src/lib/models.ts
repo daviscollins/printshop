@@ -25,7 +25,13 @@ export const MODELS: Model[] = [
   {
     id: "P1S",
     name: "P1S",
-    offered: false,
+    offered: true,
+    // Not checked against Bambu yet: see research.md in specs/001-p1s-support
+    help: {
+      ip: "Look under WLAN on the printer's screen.",
+      serial: "In the printer's device information, and on its label.",
+      code: "Also under WLAN. It changes if you refresh it there.",
+    },
   },
 ];
 

@@ -1,6 +1,16 @@
 // The demo's made-up printshop: a hobbyist's shelf, printer and projects. Dates count back from when the page
 // is opened, so it never looks stale.
-import type { CareTask, CatalogColor, Part, PrintRating, PrintRun, ProjectStatus, Spool, SpoolState } from "../types";
+import type {
+  CareTask,
+  CatalogColor,
+  Part,
+  PrintRating,
+  PrintRun,
+  ProjectStatus,
+  Spool,
+  SpoolState,
+  ModelId,
+} from "../types";
 
 const DAY = 86_400;
 export const now = () => Math.floor(Date.now() / 1000);
@@ -246,7 +256,93 @@ const TASKS: Task[] = [
   },
 ];
 
-export const makeTasks = (): CareTask[] => TASKS.map(t => ({ last: 0, from: daysAgo(21), have: [], ...t }));
+const P1S_TASKS: Task[] = [
+  {
+    id: "x",
+    name: "Clean the X carbon rods",
+    must: true,
+    how: "Wipe each rod with isopropyl alcohol on a microfiber cloth until it comes away clean, moving the print head to reach all of both. Never put grease or oil on them.",
+    every: "month",
+    left: 12,
+    unit: "days",
+  },
+  {
+    id: "yz",
+    name: "Clean the Y and Z rods",
+    must: true,
+    how: "Wipe them with isopropyl alcohol on a dust-free cloth, keeping it off the bearings, then put a thin, even coat of oil or grease back so they don't rust.",
+    every: "month",
+    left: 12,
+    unit: "days",
+  },
+  {
+    id: "rust",
+    name: "Rust-proof the Y and Z rods",
+    must: true,
+    how: "Give the Y and Z rods their anti-rust coat of oil or grease: thin and even, with any drips on the bearings wiped up.",
+    every: "3 months",
+    left: 68,
+    unit: "days",
+  },
+  {
+    id: "z",
+    name: "Grease the Z screws",
+    must: true,
+    how: "Clean the three lead screws, then with the bed home put on a thin coat of lubricating grease. Move the bed down, grease again, home it, and wipe off what builds up at the nuts.",
+    every: "3 months",
+    left: 68,
+    unit: "days",
+  },
+  {
+    id: "fans",
+    name: "Check the cooling fans",
+    must: true,
+    how: "Printer off. Hold the blades still and blow dust off the auxiliary and hotend fans with compressed air.",
+    every: "week",
+    left: 4,
+    unit: "days",
+  },
+  {
+    id: "plate",
+    name: "Wash the build plate",
+    must: false,
+    how: "Warm water and dish soap once it's cool, then don't touch the surface. Worth doing sooner if prints stop sticking.",
+    every: "10 prints",
+    left: 7,
+    unit: "prints",
+    count: 3,
+  },
+  {
+    id: "tip",
+    name: "Check nozzle, sock and wiper",
+    must: false,
+    how: "Clean the nozzle if it's dirty or under-extruding, and replace a worn sock or damaged wiper. Blow out the extruder if there's dust on its yellow gear. Check the cutter's blade every 3 to 5 rolls.",
+    every: "month",
+    left: 12,
+    unit: "days",
+  },
+  {
+    id: "tubes",
+    name: "Check the PTFE tubes",
+    must: false,
+    how: "Replace them when they're clearly worn. Bambu suggests looking after about 10 rolls, or 5 of abrasive filament.",
+    every: "2 months",
+    left: 33,
+    unit: "days",
+  },
+  {
+    id: "dry",
+    name: "Check AMS desiccant",
+    must: false,
+    how: "Orange beads are dry. Once most are dark purple, dry them at 80 to 90 °C (never above 100 °C) or swap them.",
+    every: "month",
+    left: 12,
+    unit: "days",
+  },
+];
+
+export const makeTasks = (model: ModelId): CareTask[] =>
+  ({ P2S: TASKS, P1S: P1S_TASKS })[model].map(t => ({ last: 0, from: daysAgo(21), have: [], ...t }));
 
 // ── Projects ──
 

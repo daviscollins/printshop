@@ -75,7 +75,7 @@ class MaintenanceTest(support.TestInFolder):
         self.assertFalse(self.care.file.exists())
 
     def test_only_the_models_own_jobs_can_be_marked(self):
-        for model in ("P1S", ""):
+        for model in ("P1S", ""):  # "xy" oils rods, and is only the P2S's
             with self.subTest(model), self.assertRaises(ValueError):
                 self.care.mark({"task": "xy"}, model)
 
@@ -85,6 +85,17 @@ class MaintenanceTest(support.TestInFolder):
         logged = [{"name": "b", "started": self.now - 9 * HOUR, "ended": self.now - 8 * HOUR, "result": "finished", "model": "P1S"}]
         self.assertEqual(len(self.care.all_prints(logged, "", "P2S")), 1)
         self.assertEqual(len(self.care.all_prints(logged, "", "P1S")), 2)
+
+    def test_nothing_on_a_p1s_oils_the_carbon_rods(self):
+        self.model = "P1S"
+        tasks = self.view()[1]
+        self.assertNotIn("xy", tasks)
+        self.assertIn("Never put grease or oil", tasks["x"]["how"])
+        self.assertEqual(tasks["x"]["have"], [])
+        self.assertEqual(
+            {i: t["every"] for i, t in tasks.items() if t["must"]},
+            {"x": "month", "yz": "month", "rust": "3 months", "z": "3 months", "fans": "week"},
+        )
 
     def test_no_printer_picked_means_no_printers_jobs(self):
         self.model = ""

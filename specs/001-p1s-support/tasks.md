@@ -87,16 +87,16 @@ with it.
 **Independent Test**: choose P1S and compare every job with Bambu's P1 guidance.
 
 - [X] T034 [US3] Move the P2S upkeep jobs and axis intervals into `app/printshop/models.py`, with `app/printshop/maintenance.py` reading them from there and no change in behavior
-- [ ] T035 [US3] Add the P1S jobs to `app/printshop/models.py`, using only what the owner confirmed in T002
-- [ ] T036 [US3] Write tests in `tests/test_maintenance.py`: no P1S job oils the X rods, P2S jobs unchanged, upkeep shelved and restored over P2S → P1S → P2S, hours leave out prints whose serial is another model's
+- [X] T035 [US3] Add the P1S jobs to `app/printshop/models.py`, using only what the owner confirmed in T002
+- [X] T036 [US3] Write tests in `tests/test_maintenance.py`: no P1S job oils the X rods, P2S jobs unchanged, upkeep shelved and restored over P2S → P1S → P2S, hours leave out prints whose serial is another model's
 - [X] T037 [US3] Keep upkeep per model in `app/printshop/maintenance.py` (`data-model.md` `care.json.model`, `care.json.done/since`, `care.json.shelved`), switching when `app/printshop/setup_wizard.py` changes the model
 - [X] T038 [US3] Leave other models' account prints out of the hours in `app/printshop/maintenance.py` (`all_prints`)
 - [X] T039 [US3] Return the chosen model's jobs from `app/printshop/maintenance.py`; make `mark` accept only those
 - [X] T040 [P] [US3] Name the chosen model, not the P2S, in `web/src/equipment/CareCard.svelte`
-- [ ] T041 [P] [US3] Give the demo per-model jobs in `web/src/demo/data.ts` and `web/src/demo/server.ts`
+- [X] T041 [P] [US3] Give the demo per-model jobs in `web/src/demo/data.ts` and `web/src/demo/server.ts`
 - [ ] T042 [US3] Add the confirmed P1S connection help to `web/src/lib/models.ts`
-- [ ] T043 [US3] Offer the P1S in `app/printshop/models.py` and `web/src/lib/models.ts`
-- [ ] T044 [US3] Say in `PRINTSHOP.md` and `README.md` that the P1S is supported and untried on hardware, and how upkeep is kept per printer
+- [X] T043 [US3] Offer the P1S in `app/printshop/models.py` and `web/src/lib/models.ts`
+- [X] T044 [US3] Say in `PRINTSHOP.md` and `README.md` that the P1S is supported and untried on hardware, and how upkeep is kept per printer
 - [ ] T045 [US3] Show the owner the P1S choice and maintenance list in the dev site; land on `dev` once approved
 
 **Checkpoint**: SC-003 holds for every P1S job.

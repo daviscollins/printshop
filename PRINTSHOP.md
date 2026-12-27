@@ -47,7 +47,7 @@ A wizard on the page (`web/src/setup/`) picks the model, connects it and optiona
 
 Upkeep belongs to one printer: each model's jobs are in `models.py`, and on a change of model `care.json` puts `done` and `since` aside under `shelved` and brings back the new one's (`model` says whose they are; missing means P2S). Another model's prints don't count toward its hours.
 
-Only the P2S is offered so far (`offered` in `models.py` and `models.ts`).
+The P2S and P1S are offered (`offered` in `models.py` and `models.ts`). The P1S hasn't been tried on a real printer. Its upkeep jobs follow Bambu's P1 series maintenance page; where its screen shows the connection details hasn't been checked, and its equipment, drawing and box contents aren't done yet (no starter kit, and the desk and hardware list still show P2S things).
 
 ## Spool fields in library.json
 `line` is the material as Bambu names it (PETG Basic), `left`/`total`/`tare` are grams (`tare` is the empty spool),

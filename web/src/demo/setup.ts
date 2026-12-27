@@ -5,9 +5,9 @@ import type { ModelId, SetupView } from "../types";
 
 const WRONG_CODE = "00000000";
 const OFF_ADDRESS = "192.168.1.99";
-const OTHER_SERIAL = "01P00A000000000"; // a P1S's
+const P1S_SERIAL = "01P00A000000000";
 
-export const HINT = `This is a demo, so make anything up. To see what goes wrong: access code ${WRONG_CODE}, IP address ${OFF_ADDRESS} for a printer that's off, or serial number ${OTHER_SERIAL} for the wrong printer.`;
+export const HINT = `This is a demo, so make anything up. To see what goes wrong: access code ${WRONG_CODE}, IP address ${OFF_ADDRESS} for a printer that's off, or serial number ${P1S_SERIAL} with the P2S picked for the wrong printer.`;
 
 export interface Answer {
   saved?: { model: ModelId; connection?: SetupView["connection"] } | false;
@@ -22,11 +22,9 @@ export function connectPrinter(body: Record<string, any>): Answer {
   const [ip, serial, code] = [body.ip, body.serial, body.code].map(value => String(value ?? "").trim());
   const model = picked.id;
   if (!ip && !serial && !code) return { saved: { model }, connected: false };
-  if (serial.toUpperCase().startsWith("01P") && model !== "P1S") {
-    const other = MODELS.find(m => m.id === "P1S")!;
-    if (other.offered) return { saved: false, mismatch: other.id };
-    throw new Error("That serial number is another printer. printshop supports only the P2S so far.");
-  }
+  const start = serial.toUpperCase().slice(0, 3);
+  const detected = start === "01P" ? "P1S" : start === "22E" ? "P2S" : undefined;
+  if (detected && detected !== model) return { saved: false, mismatch: detected };
   if (code === WRONG_CODE)
     return {
       saved: { model },
