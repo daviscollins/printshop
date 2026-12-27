@@ -16,8 +16,8 @@ On 2026-12-26 the owner copied in Bambu's P1 series maintenance page, which conf
 | Y and Z smooth rods | Clean monthly and coat again; anti-rust every 3 months; fans weekly | Bambu's P1 maintenance page | Confirmed |
 | In the box | 0.4 mm stainless steel hotend, textured PEI plate, unclogging pin, power cable, an accessory box that isn't itemized, and a PLA spool except with the AMS 2 Pro combo (store's box pictures, from the owner) | [search results](https://wiki.bambulab.com/en/p1/manual/p1s-acc-in-the-box), third party | **Confirm** |
 | Combo AMS | Original AMS; newer bundles unknown | same | **Confirm** |
-| Access code, IP | Under WLAN on the printer's screen | third-party guides | **Confirm** |
-| Serial on screen | Not established | none | **Confirm** |
+| Access code, IP | Settings, then WLAN, on the screen | search summaries of third-party guides, from the owner | Accepted, not from Bambu |
+| Serial number | QR code sticker inside the printer, upper right; the box; Bambu Handy. Starts `01P` | the same | Accepted, not from Bambu |
 | Status reports | P1 sends only what changed; do not ask for a full one within 5 minutes (stated for P1P) | [OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI/blob/main/mqtt.md) | Good |
 | Chamber temperature | Not a real reading on P1 | [ha-bambulab](https://github.com/greghesp/ha-bambulab) | Good |
 | AMS `info` field | Unknown whether a P1S with an original AMS sends it | none | Unknown |

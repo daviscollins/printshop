@@ -28,7 +28,7 @@ You'll type these into the setup wizard when you first open printshop, not into 
 
 - [ ] **IP address**, on the LAN Only page in a P2S's settings, or under WLAN on a P1S's screen. Reserve it in your router so it doesn't change.
 - [ ] **Access code**, on the same page. Leave LAN Only itself off.
-- [ ] **Serial number**, under Device Information, and on the printer's label. Its first characters tell printshop which printer it is.
+- [ ] **Serial number.** On a P2S, under Device Information and on the printer's label. On a P1S, on the QR code sticker inside the printer. Its first characters tell printshop which printer it is.
 
 **From your Bambu account**, to bring in your filament library and past prints:
 

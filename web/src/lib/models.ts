@@ -29,11 +29,12 @@ export const MODELS: Model[] = [
     id: "P1S",
     name: "P1S",
     offered: true,
-    // Not checked against Bambu yet: see research.md in specs/001-p1s-support
+    // From third-party guides, not from Bambu: see research.md in specs/001-p1s-support
     help: {
-      ip: "Look under WLAN on the printer's screen.",
-      serial: "In the printer's device information, and on its label.",
-      code: "Also under WLAN. It changes if you refresh it there.",
+      ip: "On the printer's screen, open Settings, then WLAN. It's the IP line.",
+      serial:
+        "On the QR code sticker inside the printer, upper right. Also on the box, and in Bambu Handy under the printer's details.",
+      code: "On the same WLAN screen. It changes if you refresh it there.",
     },
   },
 ];

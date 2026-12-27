@@ -22,7 +22,7 @@ with it.
 ## Phase 1: Setup
 
 - [X] T001 Run the Python tests, `npm run check` and `npm test` in `web/` to record a passing start; fix nothing unrelated
-- [ ] T002 Give the owner the **Confirm** rows of `specs/001-p1s-support/research.md` to check on Bambu's pages (upkeep, box contents, screen menus, serial, hotends, appearance); record the answers there. Needed by T035, T042, T052, T053 and T054, and by nothing before them
+- [X] T002 Give the owner the **Confirm** rows of `specs/001-p1s-support/research.md` to check on Bambu's pages (upkeep, box contents, screen menus, serial, hotends, appearance); record the answers there. Needed by T035, T042, T052, T053 and T054, and by nothing before them
 
 ## Phase 2: Foundational (blocks every story)
 
@@ -94,7 +94,7 @@ with it.
 - [X] T039 [US3] Return the chosen model's jobs from `app/printshop/maintenance.py`; make `mark` accept only those
 - [X] T040 [P] [US3] Name the chosen model, not the P2S, in `web/src/equipment/CareCard.svelte`
 - [X] T041 [P] [US3] Give the demo per-model jobs in `web/src/demo/data.ts` and `web/src/demo/server.ts`
-- [ ] T042 [US3] Add the confirmed P1S connection help to `web/src/lib/models.ts`
+- [X] T042 [US3] Add the confirmed P1S connection help to `web/src/lib/models.ts`
 - [X] T043 [US3] Offer the P1S in `app/printshop/models.py` and `web/src/lib/models.ts`
 - [X] T044 [US3] Say in `PRINTSHOP.md` and `README.md` that the P1S is supported and untried on hardware, and how upkeep is kept per printer
 - [X] T045 [US3] Show the owner the P1S choice and maintenance list in the dev site; land on `dev` once approved
