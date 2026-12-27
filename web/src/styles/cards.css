@@ -48,17 +48,16 @@ dialog[open] {
   }
 }
 
-/* a spool's card opens beside its spool, on whichever side has room */
+/* a spool's card opens beside its spool, on whichever side has room, or in the middle if neither has */
 @media (min-width: 1100px) {
   html:not([data-pose]) dialog.beside {
     position-anchor: --card;
     position-area: right span-all;
-    position-try-fallbacks: flip-inline;
+    position-try-fallbacks: flip-inline, span-all;
     position-visibility: always;
     align-self: center; /* centred on the screen, since a tall card can't also centre on its spool */
     margin: auto 14px;
-    width: min(520px, calc(100% - 28px));
-    min-width: 420px; /* any narrower and it goes to the other side, where without this it would be squeezed */
+    width: 520px; /* a percentage would follow the space beside the spool, squeezing the card instead of moving it */
   }
 }
 
