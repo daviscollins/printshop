@@ -92,7 +92,7 @@
     <div class="scn">
       <div class="stand prnt">
         <div class="stack">
-          {#if setup.top}<div class="eq ab"><AmsArt unit={setup.top.unit} /></div>{/if}
+          {#if setup.top}<div class="eq ab"><AmsArt unit={setup.top.unit} name={setup.top.part.name} /></div>{/if}
           <div class="eq prn"><PrinterArt {job} on={online} model={data.model} /></div>
         </div>
         <div class="tags">
@@ -113,7 +113,7 @@
       </div>
       {#each setup.rest as x (x.key)}
         <div class={["stand", gone(x.part) && "gn"]}>
-          <div class="eq {x.ht ? 'ah' : 'ab'}"><AmsArt unit={x.unit} ht={x.ht} /></div>
+          <div class="eq {x.ht ? 'ah' : 'ab'}"><AmsArt unit={x.unit} ht={x.ht} name={x.part.name} /></div>
           <div class="tags">
             {#if !wall}{@render amsLabel(x)}{/if}
           </div>
@@ -140,7 +140,7 @@
       {/each}
       {#each setup.stored.ams as x (x.key)}
         <div class={["stand", gone(x.part) && "gn"]}>
-          <div class="eq {x.ht ? 'ah' : 'ab'}"><AmsArt unit={null} ht={x.ht} /></div>
+          <div class="eq {x.ht ? 'ah' : 'ab'}"><AmsArt unit={null} ht={x.ht} name={x.part.name} /></div>
           <div class="tags">{@render label(x.part.name, partState(x.part) || "In storage", () => edit(x.part))}</div>
         </div>
       {/each}
