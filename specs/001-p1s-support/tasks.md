@@ -97,7 +97,7 @@ with it.
 - [ ] T042 [US3] Add the confirmed P1S connection help to `web/src/lib/models.ts`
 - [X] T043 [US3] Offer the P1S in `app/printshop/models.py` and `web/src/lib/models.ts`
 - [X] T044 [US3] Say in `PRINTSHOP.md` and `README.md` that the P1S is supported and untried on hardware, and how upkeep is kept per printer
-- [ ] T045 [US3] Show the owner the P1S choice and maintenance list in the dev site; land on `dev` once approved
+- [X] T045 [US3] Show the owner the P1S choice and maintenance list in the dev site; land on `dev` once approved
 
 **Checkpoint**: SC-003 holds for every P1S job.
 
