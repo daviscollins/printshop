@@ -15,6 +15,7 @@ import type {
   State,
   Version,
 } from "../types";
+import { modelOf } from "../lib/models";
 import assets from "./assets.json";
 import * as data from "./data";
 import { connectPrinter, HINT, pickAms, swapPrinter } from "./setup";
@@ -37,6 +38,8 @@ let model: ModelId | "" = "P2S";
 let ams = "AMS 2 Pro";
 let connection: SetupView["connection"] = { ip: "192.168.1.20", serial: "22E8AJ000000000", has_code: true };
 let signedIn = true;
+/** The models that have had their stock parts. */
+let used = new Set<ModelId>(["P2S"]);
 /** Showing printshop as it is right after installing. */
 let fresh = false;
 const slots = { ...data.SLOTS };
@@ -146,6 +149,7 @@ function startFresh() {
   connection = null;
   signedIn = false;
   ams = "";
+  used = new Set();
   spools = [];
   parts = [];
   projects = [];
@@ -229,7 +233,7 @@ function state(): State {
             job: fresh ? null : running,
             nozzle: { size: "0.4", made: "" },
             // A P1S has no chamber reading
-            live: { nozzle: 220, bed: 60, ...(model !== "P1S" && { chamber: 34 }), wifi: -54 },
+            live: { nozzle: 220, bed: 60, ...(modelOf(model)?.chamber && { chamber: 34 }), wifi: -54 },
           },
     cloud: signedIn
       ? { status: "ok", error: "", last: data.now() - 240, count: spools.length }
@@ -489,7 +493,7 @@ const actions: Record<string, (body: Body) => object | void> = {
     const { saved, ...reply } = connectPrinter(body);
     if (saved) {
       if (saved.model !== model) {
-        swapPrinter(parts, saved.model, model);
+        swapPrinter(parts, saved.model, model, used);
         connection = null; // it was the other printer's
       }
       model = saved.model;
@@ -501,8 +505,8 @@ const actions: Record<string, (body: Body) => object | void> = {
     return reply;
   },
   "/api/part/kit": () => {
-    const spares = model === "P1S" ? ["Unclogging pin"] : null;
-    const box = data.makeParts().filter(p => p.kind === "care" && (spares ? spares.includes(p.name) : p.note));
+    const spares = modelOf(model)?.spares ?? [];
+    const box = data.makeParts().filter(p => p.kind === "care" && spares.includes(p.name));
     parts.push(...box.filter(p => !parts.some(x => x.name === p.name)).map(p => ({ ...p, qty: 1, low: null })));
     return { added: box.length };
   },

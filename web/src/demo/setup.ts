@@ -1,7 +1,7 @@
 // The demo's stand-in for app/printshop/setup_wizard.py. It connects to nothing: certain made-up values play out
 // what can go wrong, and anything else works.
 import { isPrinter } from "../equipment/parts";
-import { MODELS } from "../lib/models";
+import { modelOf, MODELS } from "../lib/models";
 import type { ModelId, Part, SetupView } from "../types";
 
 const WRONG_CODE = "00000000";
@@ -29,7 +29,7 @@ const blank = (id: string, fields: Pick<Part, "kind" | "name"> & Partial<Part>):
 });
 
 /** As Accessories.swap_printer does it: the other printer's things are kept, this one's are used or added. */
-export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" = "") {
+export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" = "", used = new Set<ModelId>()) {
   const printers = parts.filter(p => isPrinter(p));
   for (const p of printers) if (!p.name.includes(model)) p.on = false;
   const mine = printers.find(p => p.name.includes(model));
@@ -41,7 +41,12 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
   for (const p of fitted)
     if (p.was_on === model && p.state === "here" && p.qty) Object.assign(p, { on: true, was_on: undefined });
   const note = `Came with the ${model}.`;
-  const material = model === "P1S" ? "Stainless steel" : "Hardened steel";
+  const material = modelOf(model)!.stockNozzle;
+  // Only for a printer used for the first time
+  const first = !used.has(model);
+  if (before) used.add(before);
+  used.add(model);
+  if (!first) return;
   if (!parts.some(p => p.kind === "plate" && p.on))
     parts.push(blank(`plate-${model}`, { kind: "plate", name: "Textured PEI plate", surface: "textured", note }));
   if (!parts.some(p => p.kind === "nozzle" && p.on))
@@ -69,9 +74,9 @@ export function connectPrinter(body: Record<string, any>): Answer {
   const [ip, serial, code] = [body.ip, body.serial, body.code].map(value => String(value ?? "").trim());
   const model = picked.id;
   if (!ip && !serial && !code) return { saved: { model }, connected: false };
-  const start = serial.toUpperCase().slice(0, 3);
-  const detected = start === "01P" ? "P1S" : start === "22E" ? "P2S" : undefined;
-  if (detected && detected !== model) return { saved: false, mismatch: detected };
+  const detected = MODELS.find(m => serial.toUpperCase().startsWith(m.serial))?.id;
+  // The one that was found is saved, never the one picked in its place
+  if (detected && detected !== model) return { saved: { model: detected }, connected: false, mismatch: detected };
   if (code === WRONG_CODE)
     return {
       saved: { model },

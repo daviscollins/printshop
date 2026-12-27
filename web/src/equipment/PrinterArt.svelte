@@ -1,6 +1,7 @@
 <script lang="ts">
   // The printer from the front, with the part it's printing behind the glass
   import { thumbUrl } from "../lib/api";
+  import { modelOf } from "../lib/models";
   import LivePrint from "../printer/LivePrint.svelte";
   import { openPrintingProject } from "../projects/open.svelte";
   import { livePrint, printing } from "../projects/projects";
@@ -10,7 +11,9 @@
   const CAMERA = { pitch: 0.3, yaw: -0.5, fov: 0.3, pad: 0.94 };
 
   let { job = null, on = false, model = "" }: { job?: Job | null; on?: boolean; model?: string } = $props();
-  const p1s = $derived(model === "P1S");
+  /** Which drawing, or none of them when it can't be told which printer this is. */
+  const art = $derived(modelOf(model)?.art);
+  const p1s = $derived(art === "p1s");
   let chamberWidth = $state(0);
   const file = $derived(job ? printing()?.file : undefined);
   const live = $derived(job ? livePrint() : undefined);
@@ -21,7 +24,24 @@
   const pct = $derived(job ? Math.round(job.pct || 0) : 0);
 </script>
 
-{#if p1s}
+{#if !art}
+  <!-- no model's printer: just a box standing where one goes -->
+  <svg viewBox="0 0 280 318" aria-hidden="true">
+    <rect
+      x="6"
+      y="10"
+      width="268"
+      height="298"
+      rx="14"
+      fill="#8f99a6"
+      fill-opacity=".22"
+      stroke="#5a677a"
+      stroke-width="3"
+      stroke-dasharray="10 8"
+    />
+    <text x="140" y="178" text-anchor="middle" font-size="64" font-weight="700" fill="#5a677a">?</text>
+  </svg>
+{:else if p1s}
   <svg viewBox="0 0 280 318" aria-hidden="true">
     <defs>
       <linearGradient id={body} x2="0" y2="1">
@@ -146,21 +166,31 @@
     <rect x="12" y="1" width="120" height="52" rx="8" fill="#24272a" stroke="#c9cdd1" stroke-width="1.5" />
   </svg>
 {/if}
-<div class={["scr", { p1s }]}>
-  <b>{job ? pct + "%" : on ? "Ready" : "Off"}</b>{#if job}<i style:--p={pct / 100}></i>{/if}
-</div>
-<div class="chm" bind:clientWidth={chamberWidth}>
-  {#if live && chamberWidth >= 60}{#key live.sha}<LivePrint file={live} className="live3b" camera={CAMERA} />{/key}
-  {:else if picture}<button class="live3b in" aria-label="Open the project being printed" onclick={openPrintingProject}>
-      <img src={thumbUrl(picture)} alt="" />
-    </button>{/if}
-</div>
-<svg class="gls" viewBox="0 0 280 318" aria-hidden="true">
-  <path d={p1s ? "M32 70h216v210H32z" : "M27 62h226v228H27z"} fill="#05080b" opacity={on ? 0.24 : 0.4} />
-  <path d="M60 280L136 70h30L90 280z" fill="#fff" opacity=".07" />
-  <g fill="#5d6166" stroke="#000" stroke-opacity=".5" transform={p1s ? undefined : "translate(-6 -8)"}>
-    <circle cx="42" cy="79" r="4.5" /><circle cx="56" cy="79" r="4.5" /><circle cx="42" cy={p1s ? 271 : 290} r="4.5" />
-    <circle cx="56" cy={p1s ? 271 : 290} r="4.5" />
-  </g>
-  <rect x="220" y="168" width="46" height="13" rx="6.5" fill="#d9dde1" />
-</svg>
+{#if art}
+  <div class={["scr", { p1s }]}>
+    <b>{job ? pct + "%" : on ? "Ready" : "Off"}</b>{#if job}<i style:--p={pct / 100}></i>{/if}
+  </div>
+  <div class="chm" bind:clientWidth={chamberWidth}>
+    {#if live && chamberWidth >= 60}{#key live.sha}<LivePrint file={live} className="live3b" camera={CAMERA} />{/key}
+    {:else if picture}<button
+        class="live3b in"
+        aria-label="Open the project being printed"
+        onclick={openPrintingProject}
+      >
+        <img src={thumbUrl(picture)} alt="" />
+      </button>{/if}
+  </div>
+  <svg class="gls" viewBox="0 0 280 318" aria-hidden="true">
+    <path d={p1s ? "M32 70h216v210H32z" : "M27 62h226v228H27z"} fill="#05080b" opacity={on ? 0.24 : 0.4} />
+    <path d="M60 280L136 70h30L90 280z" fill="#fff" opacity=".07" />
+    <g fill="#5d6166" stroke="#000" stroke-opacity=".5" transform={p1s ? undefined : "translate(-6 -8)"}>
+      <circle cx="42" cy="79" r="4.5" /><circle cx="56" cy="79" r="4.5" /><circle
+        cx="42"
+        cy={p1s ? 271 : 290}
+        r="4.5"
+      />
+      <circle cx="56" cy={p1s ? 271 : 290} r="4.5" />
+    </g>
+    <rect x="220" y="168" width="46" height="13" rx="6.5" fill="#d9dde1" />
+  </svg>
+{/if}

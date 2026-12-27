@@ -113,28 +113,28 @@ P1S_TASKS = [
         "id": "plate",
         "name": "Wash the build plate",
         "prints": 10,
-        "how": "Warm water and dish soap once it's cool, then don't touch the surface. Worth doing sooner if prints stop sticking.",
+        "how": "Warm water and dish soap once it's cool, then don't touch the surface. Worth doing sooner if prints stop sticking. How often is printshop's suggestion, not Bambu's.",
     },
     {
         "id": "tip",
         "name": "Check nozzle, sock and wiper",
         "days": 30,
         "uses": "sock|wip|cutter",
-        "how": "Clean the nozzle if it's dirty or under-extruding, and replace a worn sock or damaged wiper. Blow out the extruder if there's dust on its yellow gear. Check the cutter's blade every 3 to 5 rolls.",
+        "how": "Clean the nozzle if it's dirty or under-extruding, and replace a worn sock or damaged wiper. Blow out the extruder if there's dust on its yellow gear. Check the cutter's blade every 3 to 5 rolls. How often is printshop's suggestion, not Bambu's.",
     },
     {
         "id": "tubes",
         "name": "Check the PTFE tubes",
         "days": 60,
         "uses": "ptfe|tube",
-        "how": "Replace them when they're clearly worn. Bambu suggests looking after about 10 rolls, or 5 of abrasive filament.",
+        "how": "Replace them when they're clearly worn. Bambu suggests looking after about 10 rolls, or 5 of abrasive filament. How often is printshop's suggestion, not Bambu's.",
     },
     {
         "id": "dry",
         "name": "Check AMS desiccant",
         "days": 30,
         "uses": "desiccant",
-        "how": "Orange beads are dry. Once most are dark purple, dry them at 80 to 90 °C (never above 100 °C) or swap them.",
+        "how": "Orange beads are dry. Once most are dark purple, dry them at 80 to 90 °C (never above 100 °C) or swap them. How often is printshop's suggestion, not Bambu's.",
     },
 ]
 

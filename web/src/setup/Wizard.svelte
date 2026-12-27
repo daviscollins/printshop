@@ -82,8 +82,11 @@
     run(async () => {
       mismatch = undefined;
       const reply = await send({ ip, serial, code });
-      if (reply.mismatch) mismatch = reply.mismatch;
-      else if (!reply.connected) throw new Error(reply.problem);
+      if (reply.mismatch) {
+        // The server has saved the one it found
+        mismatch = reply.mismatch;
+        model = reply.mismatch;
+      } else if (!reply.connected) throw new Error(reply.problem);
       else {
         toast("Printer connected");
         code = "";
@@ -114,7 +117,7 @@
     <!-- svelte-ignore a11y_autofocus -->
     <h2 id="dt" tabindex="-1" autofocus bind:this={heading}>{TITLES[step]}</h2>
     <div class="muted">
-      {#if step === "model"}printshop shows what fits your printer.
+      {#if step === "model"}printshop supports the {offered.map(m => m.name).join(" and ")}.
       {:else if step === "printer"}printshop only reads from it, over your home network.
       {:else}Optional. It brings in your filament library and past prints.{/if}
     </div>
@@ -164,19 +167,9 @@
     </label>
     {#if setup.hint}<p class="hint">{setup.hint}</p>{/if}
     {#if mismatch}
-      <p class="err" role="alert">That serial number is a {modelOf(mismatch)?.name}.</p>
-      <div>
-        <button
-          type="button"
-          class="btn"
-          onclick={() => {
-            model = mismatch!;
-            mismatch = undefined;
-          }}
-        >
-          Use {modelOf(mismatch)?.name}
-        </button>
-      </div>
+      <p class="err" role="alert">
+        That serial number is a {modelOf(mismatch)?.name}, so your printer is set to that. Press Connect.
+      </p>
     {/if}
     <ErrorLine {saver} />
     {#if saver.error}<p class="muted">

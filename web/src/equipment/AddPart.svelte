@@ -30,6 +30,7 @@
   import PartArt, { type PartLook } from "./PartArt.svelte";
   import PartEditor from "./PartEditor.svelte";
   import { isPrinter, partName } from "./parts";
+  import { FIRST, modelOf } from "../lib/models";
 
   const START: { kind: PartKind; name: string; about: string; look: PartLook; title: string }[] = [
     {
@@ -72,13 +73,13 @@
   const saver = new Saver();
 
   const model = $derived(shop.data?.model);
-  const sold = $derived(soldFor(model || "P2S"));
+  const sold = $derived(soldFor(model || FIRST));
   /** printshop follows one printer, so there's no adding another. */
   const hasPrinter = $derived(!!shop.data?.parts.some(isPrinter));
   const start = $derived(START.find(s => s.kind === kind));
   const shown = $derived(picked ?? (kind === "nozzle" ? hotend(choice) : undefined));
   const title = $derived(shown ? partName(shown) : (start?.title ?? "Add accessory"));
-  const there = $derived(shown ? owned(shop.data?.parts ?? [], shown, model || "P2S") : []);
+  const there = $derived(shown ? owned(shop.data?.parts ?? [], shown, model || FIRST) : []);
   const count = (state: Part["state"]) => there.filter(p => p.state === state).reduce((n, p) => n + p.qty, 0);
   const already = $derived(
     [
@@ -118,7 +119,7 @@
     const state = where === "on" ? "here" : where;
     const body = {
       ...Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement)),
-      ...fieldsOf(shop.data?.parts ?? [], picked, state, model || "P2S"),
+      ...fieldsOf(shop.data?.parts ?? [], picked, state, model || FIRST),
       state,
       on: where === "on",
       qty,
@@ -177,7 +178,7 @@
               name="size"
               value={size}
               checked={choice.size === size}
-              onchange={() => (choice = withSize(choice, size, model || "P2S"))}
+              onchange={() => (choice = withSize(choice, size, model || FIRST))}
             /><span><b>{size} mm</b><small>{about}</small></span>
           </label>{/each}
       </div>
@@ -191,7 +192,7 @@
               name="material"
               value={material}
               bind:group={choice.material}
-              disabled={!materialsFor(choice.size, model || "P2S").includes(material)}
+              disabled={!materialsFor(choice.size, model || FIRST).includes(material)}
             /><span><b>{material}</b><small>{about}</small></span>
           </label>{/each}
       </div>
@@ -206,7 +207,7 @@
                 name="flow"
                 value={flow}
                 bind:group={choice.flow}
-                disabled={!flowsFor(choice.size, model || "P2S").includes(flow as Flow)}
+                disabled={!flowsFor(choice.size, model || FIRST).includes(flow as Flow)}
               /><span><b>{name}</b></span>
             </label>{/each}
         </div>
@@ -215,14 +216,12 @@
     <p class="muted">
       {choice.size === "0.2"
         ? "Bambu's 0.2 mm comes in stainless steel with standard flow only."
-        : model === "P2S"
-          ? "On the P2S the nozzle and hotend are one piece."
-          : ""}
+        : (modelOf(model)?.hotends.note ?? "")}
     </p>
   </div>
 {:else if !picked}
   <div class="pick two">
-    {#each (PRODUCTS[kind] ?? []).map( x => (x.name === "Bambu Lab P2S" ? { ...x, name: `Bambu Lab ${model}` } : x) ) as p (p.name)}
+    {#each (PRODUCTS[kind] ?? []).map(x => (isPrinter(x) ? { ...x, name: `Bambu Lab ${model}` } : x)) as p (p.name)}
       {const off = $derived(isPrinter(p) && hasPrinter)}
       {@render tile(p, p.name, off ? "One printer for now" : p.about, () => go(() => (picked = { ...p })), off)}
     {/each}

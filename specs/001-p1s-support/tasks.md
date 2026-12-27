@@ -175,13 +175,13 @@ with it.
 
 ## Phase 10: Convergence
 
-- [ ] T070 [US1] Never leave the mismatched model saved: when the serial number shows another model than the one picked, save the matching one or none, even if the owner then skips or closes the wizard (`web/src/setup/Wizard.svelte`, `app/printshop/setup_wizard.py`, `web/src/demo/server.ts`), with a test per Edge Cases "evidently not the model that was picked" and FR-022 (contradicts)
-- [ ] T071 [US4] Draw no model's printer when none is picked or a stored printer's model can't be told, instead of falling back to the P2S in `web/src/equipment/PrinterArt.svelte` and `web/src/equipment/Setup.svelte` per FR-018 and US1/AC5 (partial)
-- [ ] T072 [US4] Describe per model what is still decided by comparing with "P1S" or "P2S": drawing, hotends and their wording in `web/src/lib/models.ts`, and the demo's hotend material, spares, readings and serial prefixes, in `web/src/equipment/` and `web/src/demo/` per FR-017 (partial)
-- [ ] T073 [US4] Add stock parts only the first time a model is used, so a plate or hotend since removed stays off when switching back (`app/printshop/accessories.py`, `web/src/demo/setup.ts`) per Edge Cases "switches back to an earlier model" and FR-023 (contradicts)
-- [ ] T074 [US2] Ask a P1S for its full status once, not by the wizard's try and again seconds later by `app/printshop/printer.py`, keeping to one in 5 minutes per plan: research "Reports that only hold changes" (partial)
-- [ ] T075 [US4] Take a printer entry whose name gives no model out of use on a change of model, as the other model's is (`app/printshop/accessories.py`) per FR-021 (partial)
-- [ ] T076 [US1] When the AMS picked is listed as on the way or wished for, set that entry up instead of adding a second one (`app/printshop/accessories.py` `pick_ams`) per FR-025 (partial)
-- [ ] T077 [US3] Mark in the P1S list which reminder intervals are printshop's own rather than Bambu's (`app/printshop/models.py`, `web/src/demo/data.ts`) per SC-003 (partial)
-- [ ] T078 [US1] Say on the wizard's first step that only the P2S and P1S are supported (`web/src/setup/Wizard.svelte`) per Edge Cases "neither a P2S nor a P1S" (partial)
-- [ ] T079 Describe the AMS choice and the stock parts in `specs/001-p1s-support/contracts/http-api.md` and `specs/001-p1s-support/data-model.md` per plan: contracts and data model (partial)
+- [X] T070 [US1] Never leave the mismatched model saved: when the serial number shows another model than the one picked, save the matching one or none, even if the owner then skips or closes the wizard (`web/src/setup/Wizard.svelte`, `app/printshop/setup_wizard.py`, `web/src/demo/server.ts`), with a test per Edge Cases "evidently not the model that was picked" and FR-022 (contradicts)
+- [X] T071 [US4] Draw no model's printer when none is picked or a stored printer's model can't be told, instead of falling back to the P2S in `web/src/equipment/PrinterArt.svelte` and `web/src/equipment/Setup.svelte` per FR-018 and US1/AC5 (partial)
+- [X] T072 [US4] Describe per model what is still decided by comparing with "P1S" or "P2S": drawing, hotends and their wording in `web/src/lib/models.ts`, and the demo's hotend material, spares, readings and serial prefixes, in `web/src/equipment/` and `web/src/demo/` per FR-017 (partial)
+- [X] T073 [US4] Add stock parts only the first time a model is used, so a plate or hotend since removed stays off when switching back (`app/printshop/accessories.py`, `web/src/demo/setup.ts`) per Edge Cases "switches back to an earlier model" and FR-023 (contradicts)
+- [X] T074 [US2] Ask a P1S for its full status once, not by the wizard's try and again seconds later by `app/printshop/printer.py`, keeping to one in 5 minutes per plan: research "Reports that only hold changes" (partial)
+- [X] T075 [US4] Take a printer entry whose name gives no model out of use on a change of model, as the other model's is (`app/printshop/accessories.py`) per FR-021 (partial)
+- [X] T076 [US1] When the AMS picked is listed as on the way or wished for, set that entry up instead of adding a second one (`app/printshop/accessories.py` `pick_ams`) per FR-025 (partial)
+- [X] T077 [US3] Mark in the P1S list which reminder intervals are printshop's own rather than Bambu's (`app/printshop/models.py`, `web/src/demo/data.ts`) per SC-003 (partial)
+- [X] T078 [US1] Say on the wizard's first step that only the P2S and P1S are supported (`web/src/setup/Wizard.svelte`) per Edge Cases "neither a P2S nor a P1S" (partial)
+- [X] T079 Describe the AMS choice and the stock parts in `specs/001-p1s-support/contracts/http-api.md` and `specs/001-p1s-support/data-model.md` per plan: contracts and data model (partial)

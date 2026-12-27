@@ -32,3 +32,23 @@ test("the demo swaps the printer as the server does", () => {
   expect(parts.filter(p => p.on).map(p => p.name)).toEqual(["Bambu Lab P2S", "Textured PEI plate", "Hotend"]);
   expect(parts).toHaveLength(6);
 });
+
+test("the demo never keeps a model the serial number says is wrong", () => {
+  expect(connectPrinter({ ...printer, serial: "01P00A000000000" })).toMatchObject({
+    saved: { model: "P1S" },
+    mismatch: "P1S",
+  });
+});
+
+test("the demo gives stock parts only to a printer used for the first time", () => {
+  const parts: Part[] = [];
+  const used = new Set<"P2S" | "P1S">();
+  swapPrinter(parts, "P1S", "", used);
+  swapPrinter(parts, "P2S", "P1S", used);
+  parts.splice(
+    parts.findIndex(p => p.kind === "plate" && p.was_on === "P1S"),
+    1,
+  );
+  swapPrinter(parts, "P1S", "P2S", used);
+  expect(parts.filter(p => p.kind === "plate" && p.on)).toEqual([]);
+});

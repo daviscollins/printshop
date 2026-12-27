@@ -4,15 +4,16 @@ All need the owner. Guests get 403, strangers 401, and POSTs need `X-Printshop: 
 No reply, log line or error holds an access code, token or emailed code.
 
 ## GET /api/setup
-`{model, connection: {ip, serial, has_code} | null, signed_in}`
+`{model, ams, connection: {ip, serial, has_code} | null, signed_in}`
 
 ## POST /api/setup/printer
-Body `{model, ip?, serial?, code?}`. `code` empty with a saved connection keeps the saved code.
+Body `{model, ams?, ip?, serial?, code?}`. `ams` is `AMS 2 Pro`, `AMS` or `AMS HT`; it's saved and listed as set
+up. `code` empty with a saved connection keeps the saved code.
 
 | Case | Reply | Saved |
 |---|---|---|
 | no connection fields | `{saved: true, connected: false}` | model |
-| serial is another supported model | `{saved: false, mismatch: "P1S"}` | nothing |
+| serial is another supported model | `{saved: true, connected: false, mismatch: "P1S"}` | that model, not the picked one; no connection |
 | serial is a known unsupported model | 400, "only the P2S and P1S" | nothing |
 | connects | `{saved: true, connected: true}` | model and connection |
 | no answer or wrong code | `{saved: true, connected: false, problem}` | model; no new connection |

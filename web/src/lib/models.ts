@@ -2,6 +2,18 @@
 // same ids.
 import type { ModelId } from "../types";
 
+export interface Hotends {
+  /** What each size is sold in. */
+  materials: Record<string, string[]>;
+  /** The sizes that also come as high flow. */
+  highFlow: string[];
+  /** What to know about them, when picking one. */
+  note: string;
+}
+
+/** What was saved before there was more than one model is about this one. */
+export const FIRST: ModelId = "P2S";
+
 export interface Model {
   id: ModelId;
   name: string;
@@ -9,6 +21,15 @@ export interface Model {
   offered: boolean;
   /** Where to find what connecting needs, on this printer and its screen. */
   help?: { ip: string; serial: string; code: string };
+  /** Which drawing of it PrinterArt.svelte has. */
+  art: "p2s" | "p1s";
+  hotends: Hotends;
+  // The rest is what the demo plays out, and app/printshop/models.py decides for real
+  serial: string;
+  chamber: boolean;
+  stockNozzle: string;
+  /** The other things in its box. */
+  spares: string[];
 }
 
 /** The AMS units either printer takes. app/printshop/models.py has the same. */
@@ -19,6 +40,21 @@ export const MODELS: Model[] = [
     id: "P2S",
     name: "P2S",
     offered: true,
+    art: "p2s",
+    hotends: {
+      materials: {
+        "0.2": ["Stainless steel"],
+        "0.4": ["Hardened steel", "Tungsten carbide"],
+        "0.6": ["Hardened steel", "Tungsten carbide"],
+        "0.8": ["Hardened steel", "Tungsten carbide"],
+      },
+      highFlow: ["0.4", "0.6", "0.8"],
+      note: "On the P2S the nozzle and hotend are one piece.",
+    },
+    serial: "22E",
+    chamber: true,
+    stockNozzle: "Hardened steel",
+    spares: ["Silicone sock", "Filament cutter", "Nozzle wiping pad", "Lubricant oil", "Lubricant grease"],
     help: {
       ip: "On the printer's screen, on the LAN Only page of the settings. Leave LAN Only itself off.",
       serial: "Under Device Information, and on the printer's label.",
@@ -29,6 +65,22 @@ export const MODELS: Model[] = [
     id: "P1S",
     name: "P1S",
     offered: true,
+    art: "p1s",
+    // It takes its own hotends: no high flow, no tungsten carbide, and 0.4 mm stainless comes in the box
+    hotends: {
+      materials: {
+        "0.2": ["Stainless steel"],
+        "0.4": ["Stainless steel", "Hardened steel"],
+        "0.6": ["Hardened steel"],
+        "0.8": ["Hardened steel"],
+      },
+      highFlow: [],
+      note: "",
+    },
+    serial: "01P",
+    chamber: false,
+    stockNozzle: "Stainless steel",
+    spares: ["Unclogging pin"],
     // From third-party guides, not from Bambu: see research.md in specs/001-p1s-support
     help: {
       ip: "On the printer's screen, open Settings, then WLAN. It's the IP line.",

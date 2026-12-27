@@ -1,5 +1,6 @@
 // Bambu's own hardware for the P2S, so adding some is a matter of picking it.
 // Names are the ones order_parts.py gives them, so what's added by hand and what's imported count as the same thing.
+import { FIRST, modelOf } from "../lib/models";
 import type { Part, PartKind } from "../types";
 
 export type Product = Pick<Part, "kind" | "name" | "size" | "material" | "surface" | "finish"> & {
@@ -40,22 +41,14 @@ export const HOTEND_MATERIALS: Record<string, string> = {
 };
 export const FLOWS: Record<Flow, string> = { standard: "Standard", high: "High flow" };
 
-/** A P1S takes its own hotends: standard flow only, and no tungsten carbide. 0.4 mm in stainless comes in the box. */
-const P1S_HOTENDS: Record<string, string[]> = {
-  "0.2": ["Stainless steel"],
-  "0.4": ["Stainless steel", "Hardened steel"],
-  "0.6": ["Hardened steel"],
-  "0.8": ["Hardened steel"],
-};
-
 const isSold = ({ size, material, flow }: HotendChoice, model: string) => {
-  if (model === "P1S") return flow === "standard" && !!P1S_HOTENDS[size]?.includes(material);
-  return size === "0.2" ? material === "Stainless steel" && flow === "standard" : material !== "Stainless steel";
+  const sold = modelOf(model)?.hotends;
+  return !!sold?.materials[size]?.includes(material) && (flow === "standard" || sold.highFlow.includes(size));
 };
 
-export const materialsFor = (size: string, model = "P2S") =>
+export const materialsFor = (size: string, model: string = FIRST) =>
   Object.keys(HOTEND_MATERIALS).filter(material => isSold({ size, material, flow: "standard" }, model));
-export const flowsFor = (size: string, model = "P2S") =>
+export const flowsFor = (size: string, model: string = FIRST) =>
   (Object.keys(FLOWS) as Flow[]).filter(flow =>
     materialsFor(size, model).some(material => isSold({ size, material, flow }, model)),
   );
@@ -69,7 +62,7 @@ export const soldFor = (model: string) => {
 };
 
 /** Another size, with the rest changed only if that size isn't sold that way. */
-export function withSize(choice: HotendChoice, size: string, model = "P2S"): HotendChoice {
+export function withSize(choice: HotendChoice, size: string, model: string = FIRST): HotendChoice {
   const materials = materialsFor(size, model);
   const flows = flowsFor(size, model);
   return {
@@ -127,11 +120,11 @@ export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** The ones of this product already on the board. An order can describe one in more words. */
-export const owned = (parts: Part[], p: Product, model: string = "P2S") =>
+export const owned = (parts: Part[], p: Product, model: string = FIRST) =>
   parts.filter(
     x =>
       x.kind === p.kind &&
-      (p.kind !== "nozzle" || (x.fits ?? "P2S") === model) &&
+      (p.kind !== "nozzle" || (x.fits ?? FIRST) === model) &&
       same(x.name, p.name) &&
       x.size === p.size &&
       same(x.material, p.material) &&
@@ -139,7 +132,7 @@ export const owned = (parts: Part[], p: Product, model: string = "P2S") =>
   );
 
 /** What to save. Described like the one that's there, if there is one, so the server counts them together. */
-export function fieldsOf(parts: Part[], { about: _, ...p }: Product, state: Part["state"], model: string = "P2S") {
+export function fieldsOf(parts: Part[], { about: _, ...p }: Product, state: Part["state"], model: string = FIRST) {
   const there = owned(parts, { ...p, about: "" }, model);
   const like = there.find(x => x.state === state) ?? there[0];
   const fields = p.kind === "nozzle" ? { ...p, fits: model } : p;
