@@ -27,6 +27,8 @@ export interface Model {
   ams: string[];
   /** Whether an AMS can stand on top of it. */
   amsOnTop: boolean;
+  /** What else some of its AMS units need, said when setting up. */
+  amsNote?: string;
   hotends: Hotends;
   // The rest is what the demo plays out, and app/printshop/models.py decides for real
   serial: string;
@@ -110,6 +112,7 @@ export const MODELS: Model[] = [
     },
     ams: ["AMS lite", "AMS 2 Pro", "AMS", "AMS HT"],
     amsOnTop: false,
+    amsNote: "An AMS 2 Pro, AMS or AMS HT connects through Bambu's A1 AMS Hub, which is sold separately.",
     // Its own hotends: no high flow, no tungsten carbide, and 0.4 mm stainless comes in the box
     hotends: {
       materials: {

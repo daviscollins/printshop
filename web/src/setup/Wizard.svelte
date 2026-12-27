@@ -150,6 +150,7 @@
         </label>{/each}
     </div>
     <p>printshop follows what's loaded through the AMS, so it needs one.</p>
+    {#if modelOf(model)?.amsNote}<p>{modelOf(model)?.amsNote}</p>{/if}
     {#if mismatch}
       <p class="err" role="alert">That serial number belongs to the {modelOf(mismatch)?.name}. Pick the AMS it has.</p>
     {/if}
