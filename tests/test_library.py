@@ -278,7 +278,8 @@ class A1PartsTest(support.TestInFolder):
     def test_what_comes_in_an_a1s_box(self):
         self.accessories.add_starter_kit({})
         names = [p["name"] for p in self.accessories.parts]
-        expected = ["Bambu Lab A1", "Textured PEI plate", "Hotend", "Purge wiper", "PTFE tube"]
+        expected = ["Bambu Lab A1", "Textured PEI plate", "Hotend", "Purge wiper", "PTFE tube", "Unclogging pin"]
+        expected += ["Nozzle wiping pad", "Scraper", "Lubricant oil", "Lubricant grease"]
         self.assertEqual(names, expected)
         self.assertEqual(dict(self.listed("name", "fits"))["Purge wiper"], "A1")
 
@@ -322,6 +323,55 @@ class A1PartsTest(support.TestInFolder):
         self.accessories.pick_ams("AMS 2 Pro")
         self.accessories.edit({"kind": "gear", "name": "AMS lite", "qty": 1, "on": True})
         self.assertEqual([p["name"] for p in self.accessories.parts if p["on"]], ["AMS lite"])
+
+
+class PlateSizeTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.accessories = Accessories(Library(self.folder))
+        self.model = "A1"
+        self.accessories.model = lambda: self.model
+
+    def on(self, kind):
+        return [(p.get("fits", ""), p.get("bed", "")) for p in self.accessories.parts if p["kind"] == kind and p["on"]]
+
+    def swap(self, model):
+        before, self.model = self.model, model
+        self.accessories.swap_printer(model, before)
+
+    def test_a_mini_shares_the_a1s_hotend_and_not_its_plate(self):
+        self.accessories.swap_printer("A1")
+        self.swap("A1 mini")
+        self.assertEqual((self.on("nozzle"), self.on("plate")), ([("A1", "")], [("", "180")]))
+        self.swap("A1")
+        self.assertEqual((self.on("nozzle"), self.on("plate")), ([("A1", "")], [("", "")]))
+        self.swap("P2S")
+        self.swap("A1 mini")
+        self.assertEqual((self.on("nozzle"), self.on("plate")), ([("A1", "")], [("", "180")]))
+
+    def test_plates_of_two_sizes_are_counted_apart(self):
+        plate = {"kind": "plate", "name": "Smooth PEI plate", "qty": 1}
+        self.accessories.edit(plate)
+        self.model = "A1 mini"
+        self.accessories.edit(plate)
+        self.assertEqual([(p.get("bed", ""), p["qty"]) for p in self.accessories.parts], [("", 1), ("180", 1)])
+        big = self.accessories.parts[0]["id"]
+        self.accessories.edit({"id": big, "on": True})
+        self.assertFalse(self.accessories.find(big)["on"])
+
+    def test_the_minis_box_and_the_a1s_cutter_with_a_lite(self):
+        names = lambda: [p["name"] for p in self.accessories.parts if p["kind"] == "care"]
+        self.model = "A1 mini"
+        self.accessories.add_starter_kit({})
+        self.assertEqual(
+            names(), ["Purge wiper", "PTFE tube", "Unclogging pin", "Lubricant oil", "Lubricant grease", "Scraper"]
+        )
+        self.accessories.parts.clear()
+        self.model = "A1"
+        self.accessories.pick_ams("AMS lite")
+        self.accessories.add_starter_kit({})
+        self.assertIn("Filament cutter", names())
+        self.assertIn("Nozzle wiping pad", names())
 
 
 class OrderImportTest(support.TestInFolder):

@@ -78,7 +78,7 @@ PRODUCTS = [
         ("gear", "AMS HT", r"\bAMS\s?HT\b"),
         ("gear", "AMS lite", r"\bAMS\s?lite\b"),
         ("gear", "AMS", r"^\W*(?:bambu(?:\s+lab)?\s+)?AMS\b"),
-        ("gear", "", r"\b3D\s+printer\b(?!\s+(?:tool|part|stand|mat|accessor))|\b(?:P2S|P1S|A1)\s+combo\b"),
+        ("gear", "", r"\b3D\s+printer\b(?!\s+(?:tool|part|stand|mat|accessor))|\b(?:P2S|P1S|A1(?:\s?mini)?)\s+combo\b"),
         ("nozzle", "High flow hotend", r"high[- ]flow.{0,40}(?:hot\s?end|nozzle)"),
         ("nozzle", "Hotend kit", r"hot\s?ends?\s+kit"),
         ("nozzle", "Hotend", r"hot\s?ends?\b"),
@@ -368,5 +368,7 @@ def listed_printers(kind, text):
     """The printer families a product says it's for, like "P2" or "H2". None means it doesn't say, or says all."""
     named = (re.sub(r"\s", "", printer).upper() for printer in PRINTER.findall(text))
     families = {"AM" if "MINI" in name else name[:2] for name in named}  # an A1 mini isn't an A1
+    if re.search(r"(?i)\bA1\s+series\b", text):  # but the series is both
+        families |= {"A1", "AM"}
     universal = kind == "care" and re.search(r"(?i)universal|all printers", text)
     return [] if universal else sorted(families)

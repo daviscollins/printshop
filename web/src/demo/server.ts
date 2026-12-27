@@ -19,7 +19,7 @@ import type {
 import { amsOf, modelOf } from "../lib/models";
 import assets from "./assets.json";
 import * as data from "./data";
-import { connectPrinter, demoJobs, HINT, fitToPrinter, pickAms, swapPrinter } from "./setup";
+import { boxSpares, connectPrinter, demoJobs, HINT, fitToPrinter, pickAms, swapPrinter } from "./setup";
 
 type Body = Record<string, any>;
 
@@ -29,7 +29,12 @@ const ASSETS: Record<string, { sha: string; size: number }> = assets;
 let catalog: CatalogColor[];
 let spools: Spool[];
 let parts: Part[];
-const tasks = { P2S: data.makeTasks("P2S"), P1S: data.makeTasks("P1S"), A1: data.makeTasks("A1") };
+const tasks = {
+  P2S: data.makeTasks("P2S"),
+  P1S: data.makeTasks("P1S"),
+  A1: data.makeTasks("A1"),
+  "A1 mini": data.makeTasks("A1 mini"),
+};
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
@@ -516,9 +521,8 @@ const actions: Record<string, (body: Body) => object | void> = {
     return reply;
   },
   "/api/part/kit": () => {
-    const spares = modelOf(model)?.spares ?? [];
-    const box = data.makeParts().filter(p => p.kind === "care" && spares.includes(p.name));
-    parts.push(...box.filter(p => !parts.some(x => x.name === p.name)).map(p => ({ ...p, qty: 1, low: null })));
+    const box = boxSpares(parts, model);
+    parts.push(...box);
     return { added: box.length };
   },
   "/api/setup/bambu/code": () => {},

@@ -38,12 +38,15 @@ export function nameFor(p: Pick<Part, "kind" | "surface">): string {
 /** What it's made of, leaving out anything the name already says. */
 export function madeOf(p: Part): string {
   if (p.kind === "nozzle") return p.material || "Material not set";
-  if (p.kind !== "plate" || !p.surface) return "";
+  if (p.kind !== "plate") return "";
+  // Two sizes of a plate go by the same name
+  const size = p.bed ? `${p.bed} mm` : "";
+  if (!p.surface) return size;
   const name = p.name.toLowerCase();
   const finish = p.finish.toLowerCase();
   const root = p.surface.slice(0, 6);
   const surface = name.includes(root) || finish.includes(root) ? "" : SURFACES[p.surface];
-  return [surface, finish && name.includes(finish) ? "" : p.finish].filter(Boolean).join(", ");
+  return [size, surface, finish && name.includes(finish) ? "" : p.finish].filter(Boolean).join(", ");
 }
 
 export const isPrinter = (p: Pick<Part, "kind" | "name">) => p.kind === "gear" && !/\bams\b/i.test(p.name);

@@ -53,17 +53,38 @@ def differs_by_printer(part):
     return part["kind"] == "nozzle" or (part["kind"] == "care" and part["name"] in models.SPECIFIC_SPARES)
 
 
+def bed_of(part):
+    """The size of bed a plate is for. One saved before there were sizes is 256 mm."""
+    return str(part.get("bed") or "256")
+
+
+def stamp(part, model):
+    """Records what a part is for: a hotend's group, a spare's printer and a plate's size."""
+    if not model:
+        return part
+    if differs_by_printer(part):
+        part["fits"] = models.MODELS[model].hotends if part["kind"] == "nozzle" else model
+    elif part["kind"] == "plate" and models.bed_of(model) != 256:
+        part["bed"] = str(models.bed_of(model))
+    return part
+
+
 def printer_model(name):
     """Which printer something is by its name, or "" if it isn't one that's supported."""
-    # The A1 mini is another printer
-    return next((m for m in models.MODELS if re.search(rf"(?i)(?<![a-z0-9]){m}(?![a-z0-9]|\s*mini)", name)), "")
+    # Whole names only: "A1" is not found in "A1 mini"
+    for model in sorted(models.MODELS, key=len, reverse=True):
+        pattern = model.replace(" ", r"\s*")
+        if re.search(rf"(?i)(?<![a-z0-9]){pattern}(?![a-z0-9]|\s*mini)", name):
+            return model
+    return ""
 
 
 def identity(part):
     """Two parts with the same identity are the same product."""
     fields = ("kind", "name", "detail", "size", "material", "surface", "finish")
     known = tuple(re.sub(r"[^a-z0-9.]+", " ", str(part.get(f) or "").lower()).strip() for f in fields)
-    return known + (fits_of(part) if part.get("kind") == "nozzle" else "",)
+    fits = fits_of(part) if part.get("kind") == "nozzle" else ""
+    return known + (fits, bed_of(part) if part.get("kind") == "plate" else "")
 
 
 def ams_model(name):
@@ -81,6 +102,8 @@ def grants(part, wish):
     if wish["state"] != "wishlist":
         return False
     if any(part[f].lower() != wish[f].lower() for f in ("kind", "name", "size", "material")):
+        return False
+    if part["kind"] == "plate" and bed_of(part) != bed_of(wish):
         return False
     # The name of a holographic plate doesn't say which pattern it has
     words = f"{part['name']} {part['detail']} {part['finish']}".lower()
@@ -246,8 +269,8 @@ class Accessories:
             apply_edit(part, body)
             if body.get("on"):
                 part.pop("was_on", None)  # put on by hand
-            if not old and differs_by_printer(part) and not part.get("fits") and self.model():
-                part["fits"] = self.model()
+            if not old and not part.get("fits") and not part.get("bed"):
+                stamp(part, self.model())
             if old and old["state"] == part["state"]:
                 self.parts[self.parts.index(old)] = part
             elif old:  # a wish that was ordered joins any that are on the way already
@@ -255,13 +278,18 @@ class Accessories:
                 part = self.stock(part)
             else:
                 part = self.stock(part)
-            self.take_off_others(part)
             self.fit_to_printer(part)
+            self.take_off_others(part)
             self.library.save()
             return {"id": part["id"]}
 
     def fit_to_printer(self, part):
-        """An AMS the printer can't take is in storage, however it was added. One it can take unplugs the other sort."""
+        """
+        An AMS the printer can't take is in storage, and a plate of another size off it, however they were added. An
+        AMS it can take unplugs the other sort.
+        """
+        if part["kind"] == "plate" and part["on"] and self.model() and bed_of(part) != str(models.bed_of(self.model())):
+            part["on"] = False
         kind = ams_model(part["name"]) if part["kind"] == "gear" and part["on"] else None
         model = self.model()
         if not kind or not model:
@@ -313,12 +341,19 @@ class Accessories:
     def swap_fitted(self, model, before):
         """The plate and hotend, which go by printer."""
         fitted = [p for p in self.parts if p["kind"] in ("plate", "nozzle")]
+        group = models.MODELS[model].hotends
         if before and before != model:
             for part in fitted:
-                if part["on"]:
+                shared = part["kind"] == "nozzle" and fits_of(part) == group  # it stays where it is
+                if part["on"] and not shared:
                     part["on"], part["was_on"] = False, before
+
+        def comes_back(part):
+            was = part.get("was_on")
+            return was == model or (part["kind"] == "nozzle" and was in models.MODELS and fits_of(part) == group)
+
         for part in fitted:
-            if part.get("was_on") == model and part["state"] == "here" and part["qty"]:
+            if comes_back(part) and part["state"] == "here" and part["qty"]:
                 part["on"] = True
                 del part["was_on"]
         # Stock parts are for a printer used for the first time: one since removed or used up stays off
@@ -328,8 +363,7 @@ class Accessories:
         for stock in models.MODELS[model].stock if first else ():
             if not any(p["on"] for p in self.parts if p["kind"] == stock["kind"]):
                 part = new_part(**stock, on=True, note=f"Came with the {model}.")
-                if part["kind"] == "nozzle":
-                    part["fits"] = model
+                stamp(part, model)
                 # Listed by itself, not counted with one like it: that one belongs to the other printer
                 self.parts.append(fill_in(part))
 
@@ -446,12 +480,13 @@ class Accessories:
                 raise ValueError("The board already has things on it")
             model = models.MODELS[name]
             box = [{"kind": "gear", "name": f"Bambu Lab {name}"}, *model.stock]
-            box += [{"kind": "care", "name": spare} for spare in model.spares]
+            lite = any(p["kind"] == "gear" and ams_model(p["name"]) == models.AMS_LITE for p in self.parts)
+            spares = model.spares + (model.lite_spares if lite else ())
+            box += [{"kind": "care", "name": spare} for spare in spares]
             added = 0
             for item in box:
                 part = new_part(**item, on=item["kind"] != "care", note=f"Came with the {name}.")
-                if differs_by_printer(part):
-                    part["fits"] = name
+                stamp(part, name)
                 if any(identity(p)[:2] == identity(part)[:2] and (p["on"] or item["kind"] == "gear") for p in self.parts):
                     continue
                 self.parts.append(fill_in(part))
@@ -459,9 +494,9 @@ class Accessories:
             self.library.save()
             return {"added": added}
 
-    def owned(self, kind, name, detail, size, fits=""):
+    def owned(self, kind, name, detail, size, fits="", bed=""):
         """How many of a product are here and on the way."""
-        wanted = identity(fill_in({"kind": kind, "name": name, "detail": detail, "size": size, "fits": fits}))
+        wanted = identity(fill_in({"kind": kind, "name": name, "detail": detail, "size": size, "fits": fits, "bed": bed}))
         with self.lock:
             same = [p for p in self.parts if identity(p) == wanted]
         return {

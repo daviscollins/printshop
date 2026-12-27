@@ -2,7 +2,7 @@
   // The printer and its AMS units, standing on a desk
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
-  import { modelOf, MODELS } from "../lib/models";
+  import { modelOf, printerNamed } from "../lib/models";
   import { openSetup } from "../setup/open";
   import type { Part, State } from "../types";
   import AmsArt from "./AmsArt.svelte";
@@ -136,7 +136,7 @@
       {#each setup.stored.printers as p (p.id)}
         <div class={["stand", gone(p) && "gn"]}>
           <div class="eq prn">
-            <PrinterArt model={MODELS.find(m => p.name.includes(m.name) && !/mini/i.test(p.name))?.id} />
+            <PrinterArt model={printerNamed(p.name)} />
           </div>
           <div class="tags">{@render label(p.name, partState(p) || "In storage", () => edit(p))}</div>
         </div>

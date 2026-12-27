@@ -39,3 +39,13 @@ test("the demo's jobs go by the AMS", () => {
   expect(ids("AMS lite")).toEqual(["x", "lite", "litetubes"]);
   expect(ids("AMS 2 Pro")).toEqual(["x", "tubes", "dry"]);
 });
+
+test("an A1 and a mini share a hotend, and each has its own plate", () => {
+  const parts: Part[] = [];
+  const used = new Set<"A1" | "A1 mini">();
+  swapPrinter(parts, "A1", "", used);
+  swapPrinter(parts, "A1 mini", "A1", used);
+  const fitted = (kind: string) => parts.filter(p => p.kind === kind && p.on).map(p => p.bed ?? "");
+  expect([fitted("nozzle"), fitted("plate")]).toEqual([[""], ["180"]]);
+  expect(on(parts)).toEqual(["Bambu Lab A1 mini"]);
+});

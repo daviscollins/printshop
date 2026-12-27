@@ -113,6 +113,16 @@ class MaintenanceTest(support.TestInFolder):
         for task in ("plate", "tip", "belts", "lite"):
             self.assertIn("printshop's suggestion", tasks[task]["how"], task)
 
+    def test_a_mini_has_one_screw_and_a_z_rail(self):
+        self.model = "A1 mini"
+        tasks = self.view(parts=self.units("AMS lite"))[1]
+        self.assertEqual(
+            list(tasks),
+            ["x", "zrail", "y", "z", "idlers", "heater", "fans", "plate", "tip", "litetubes", "belts", "lite"],
+        )
+        self.assertEqual(tasks["z"]["name"], "Grease the lead screw")
+        self.assertNotIn("580", tasks["litetubes"]["how"])
+
     def test_desiccant_is_for_the_boxed_units(self):
         self.model = "A1"
         self.assertIn("dry", self.view(parts=self.units("AMS 2 Pro"))[1])

@@ -2,7 +2,7 @@
 // what can go wrong, and anything else works.
 import { isPrinter } from "../equipment/parts";
 import { amsKind } from "../equipment/setup";
-import { modelOf, MODELS } from "../lib/models";
+import { hotendsOf, modelOf, MODELS, plateBed, printerNamed } from "../lib/models";
 import type { ModelId, Part, SetupView } from "../types";
 
 const WRONG_CODE = "00000000";
@@ -32,15 +32,19 @@ const blank = (id: string, fields: Pick<Part, "kind" | "name"> & Partial<Part>):
 /** As Accessories.swap_printer does it: the other printer's things are kept, this one's are used or added. */
 export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" = "", used = new Set<ModelId>()) {
   const printers = parts.filter(p => isPrinter(p));
-  for (const p of printers) if (!p.name.includes(model)) p.on = false;
-  const mine = printers.find(p => p.name.includes(model));
+  for (const p of printers) if (printerNamed(p.name) !== model) p.on = false;
+  const mine = printers.find(p => printerNamed(p.name) === model);
   if (mine) mine.on = true;
   else parts.push(blank(`printer-${model}`, { kind: "gear", name: `Bambu Lab ${model}` }));
 
   const fitted = parts.filter(p => p.kind === "plate" || p.kind === "nozzle");
-  if (before && before !== model) for (const p of fitted) if (p.on) Object.assign(p, { on: false, was_on: before });
+  const group = hotendsOf(model);
+  const shared = (p: Part) => p.kind === "nozzle" && (p.fits ?? "P2S") === group;
+  if (before && before !== model)
+    for (const p of fitted) if (p.on && !shared(p)) Object.assign(p, { on: false, was_on: before });
   for (const p of fitted)
-    if (p.was_on === model && p.state === "here" && p.qty) Object.assign(p, { on: true, was_on: undefined });
+    if ((p.was_on === model || (p.was_on && shared(p))) && p.state === "here" && p.qty)
+      Object.assign(p, { on: true, was_on: undefined });
   // AMS units the new printer can't take go to storage, and come back with the one they were on
   const units = parts.filter(p => p.kind === "gear" && !isPrinter(p));
   const takes = modelOf(model)!.ams;
@@ -55,19 +59,40 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
   used.add(model);
   if (!first) return;
   if (!parts.some(p => p.kind === "plate" && p.on))
-    parts.push(blank(`plate-${model}`, { kind: "plate", name: "Textured PEI plate", surface: "textured", note }));
+    parts.push(
+      blank(`plate-${model}`, {
+        kind: "plate",
+        name: "Textured PEI plate",
+        surface: "textured",
+        note,
+        ...(plateBed(model) && { bed: plateBed(model) }),
+      }),
+    );
   if (!parts.some(p => p.kind === "nozzle" && p.on))
-    parts.push(blank(`hotend-${model}`, { kind: "nozzle", name: "Hotend", size: "0.4", material, fits: model, note }));
+    parts.push(blank(`hotend-${model}`, { kind: "nozzle", name: "Hotend", size: "0.4", material, fits: group, note }));
 }
 
 /** As maintenance.py: some jobs are for the boxed units, and some for a lite. */
 export function demoJobs<T extends { id: string }>(jobs: T[], model: ModelId, ams: string): T[] {
-  const others = ams === "AMS lite" ? ["dry", ...(model === "A1" ? ["tubes"] : [])] : ["lite", "litetubes"];
+  const others =
+    ams === "AMS lite"
+      ? ["dry", ...(modelOf(model)?.ams.includes("AMS lite") ? ["tubes"] : [])]
+      : ["lite", "litetubes"];
   return jobs.filter(job => !others.includes(job.id));
+}
+
+/** What comes in this printer's box, apart from the printer, plate and hotend. */
+export function boxSpares(parts: Part[], model: string): Part[] {
+  const found = modelOf(model);
+  const lite = parts.some(p => p.kind === "gear" && amsKind(p.name) === "AMS lite");
+  return [...(found?.spares ?? []), ...((lite && found?.liteSpares) || [])]
+    .filter(name => !parts.some(p => p.kind === "care" && p.name === name))
+    .map(name => blank(`box-${name}`, { kind: "care", name, on: false, note: `Came with the ${model}.` }));
 }
 
 /** As Accessories.fit_to_printer does it. */
 export function fitToPrinter(parts: Part[], part: Part, model: string) {
+  if (part.kind === "plate" && part.on && model && (part.bed ?? "") !== plateBed(model)) part.on = false;
   const kind = part.kind === "gear" && part.on ? amsKind(part.name) : "";
   const takes = modelOf(model)?.ams;
   if (!kind || !takes) return;

@@ -122,6 +122,13 @@ class ForThePickedPrinterTest(unittest.TestCase):
         order_import.fit_to(glue, "P2S")
         self.assertNotIn("fits", glue)
 
+    def test_a_line_for_a_mini_or_the_whole_series(self):
+        self.assertEqual(self.note_and_fits("Hotend - A1 mini", "A1 mini"), ("", "A1"))
+        self.assertEqual(self.note_and_fits("Hotend - A1 Series", "A1 mini"), ("", "A1"))
+        plate = {"part": "plate", "printers": order_parts.listed_printers("plate", "Plate - A1 mini"), "note": ""}
+        order_import.fit_to(plate, "P2S")
+        self.assertEqual(plate["bed"], "180")
+
     def test_an_a1_mini_is_another_printer(self):
         note, _ = self.note_and_fits("Hotend - A1 mini", "A1")
         self.assertIn("not the A1", note)

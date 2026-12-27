@@ -388,8 +388,18 @@ const A1_TASKS: Task[] = [
   job("lite", "Clean the AMS lite", "Clear dust from the spool holders and filament hub, and tighten the claws.", 90),
 ];
 
+/** As A1_MINI_TASKS in app/printshop/models.py: the A1's, with its own rail, screw, pulley and fans. */
+const A1_MINI_TASKS: Task[] = [
+  ...A1_TASKS.filter(t => t.id === "x"),
+  job("zrail", "Clean and oil the Z rail", "Oil the rail and its slider, then move the Z axis up and down.", 30, true),
+  ...A1_TASKS.filter(t => t.id === "y"),
+  job("z", "Grease the lead screw", "Grease the screw and its bottom bearing and move the X axis.", 90, true),
+  job("idlers", "Oil the X idler pulley", "A drop of oil between the belt and the pulley.", 90, true),
+  ...A1_TASKS.filter(t => !["x", "y", "z", "idlers"].includes(t.id)),
+];
+
 export const makeTasks = (model: ModelId): CareTask[] =>
-  ({ P2S: TASKS, P1S: P1S_TASKS, A1: A1_TASKS })[model].map(t => ({
+  ({ P2S: TASKS, P1S: P1S_TASKS, A1: A1_TASKS, "A1 mini": A1_MINI_TASKS })[model].map(t => ({
     last: 0,
     from: daysAgo(21),
     have: [],

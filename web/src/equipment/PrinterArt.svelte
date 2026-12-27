@@ -90,6 +90,55 @@
     <path d="M16 298h248" stroke="#2b2e32" stroke-width="3" />
     <rect x="170" y="261" width="78" height="43" rx="6" fill="#24272a" stroke="#d9dde1" stroke-width="2" />
   </svg>
+{:else if art === "a1mini"}
+  <!-- the A1's little one: a single upright on the right, with the arm and head reaching out from it -->
+  <svg viewBox="0 0 280 318" aria-hidden="true">
+    <defs>
+      <linearGradient id={body}>
+        <stop stop-color="#878b90" /><stop offset=".35" stop-color="#e3e5e8" /><stop offset="1" stop-color="#9ca0a5" />
+      </linearGradient>
+      <linearGradient id={chamber} x2="0" y2="1">
+        <stop stop-color="#d9dce0" /><stop offset="1" stop-color="#9a9ea3" />
+      </linearGradient>
+    </defs>
+    <!-- the upright, with its rail -->
+    <rect x="178" y="68" width="36" height="204" fill="url(#{body})" />
+    <path d="M190 74v196" stroke="#34373b" stroke-width="3" />
+    {#each [96, 120, 172, 196, 220, 244] as cy (cy)}<circle cx="190" {cy} r="2.2" fill="#c3c7cb" />{/each}
+    <rect x="178" y="62" width="36" height="14" rx="4" fill="#64686d" />
+    <!-- the filament's tube, up from the head and over to the end of the arm -->
+    <path d="M107 92C107 8 228 6 228 110" fill="none" stroke="#6a727c" stroke-width="3.5" />
+    <!-- the arm, its motor on the right and the camera's arm on the left -->
+    <rect x="30" y="122" width="160" height="19" rx="3" fill="url(#{chamber})" />
+    {#each [46, 62, 78, 142, 158] as cx (cx)}<circle {cx} cy="131.5" r="2.2" fill="#5d6166" />{/each}
+    <rect x="176" y="108" width="58" height="44" rx="5" fill="url(#{chamber})" stroke="#6c7074" />
+    <rect x="230" y="118" width="8" height="22" rx="4" fill="#4a4e53" />
+    <path d="M36 141v18h30v12H32v-30z" fill="#44474c" />
+    <!-- toolhead, with its round window -->
+    <g class={job && !job.paused && !job.preparing ? "hd" : ""}>
+      <rect x="100" y="76" width="14" height="22" rx="3" fill="#8b9096" />
+      <rect x="86" y="94" width="42" height="56" rx="5" fill="url(#{chamber})" stroke="#6c7074" />
+      <circle cx="107" cy="118" r="11" fill="#1b1e22" stroke="#b08d24" stroke-width="2.5" />
+      <path d="M92 150h30l-5 10h-20z" fill="#3b3e42" />
+      <path d="M103 160h8l-4 6z" fill="#b08d24" />
+      {#if job}<circle cx="107" cy="170" r="3" fill="#ff9a4a" />{/if}
+    </g>
+    <!-- the small base, its feet, and the bed riding above its left side -->
+    <rect x="70" y="308" width="32" height="10" rx="4" fill="#111" /><rect
+      x="196"
+      y="308"
+      width="32"
+      height="10"
+      rx="4"
+      fill="#111"
+    />
+    <rect x="86" y="258" width="34" height="14" fill="#4a4e53" />
+    <rect x="42" y="248" width="124" height="11" rx="3" fill={on ? "#3f4449" : "#2d3034"} />
+    <path d="M46 249h116" stroke="#fff" stroke-opacity=".25" />
+    <rect x="62" y="270" width="172" height="40" rx="10" fill="url(#{chamber})" />
+    <path d="M64 297h96" stroke="#2b2e32" stroke-width="3" />
+    <rect x="163" y="272" width="65" height="34" rx="5" fill="#24272a" stroke="#d9dde1" stroke-width="2" />
+  </svg>
 {:else if p1s}
   <svg viewBox="0 0 280 318" aria-hidden="true">
     <defs>
@@ -216,10 +265,10 @@
   </svg>
 {/if}
 {#if art}
-  <div class={["scr", { p1s, a1: art === "a1" }]}>
+  <div class={["scr", { p1s, a1: art === "a1", a1mini: art === "a1mini" }]}>
     <b>{job ? pct + "%" : on ? "Ready" : "Off"}</b>{#if job}<i style:--p={pct / 100}></i>{/if}
   </div>
-  <div class={["chm", { a1: art === "a1" }]} bind:clientWidth={chamberWidth}>
+  <div class={["chm", { a1: art === "a1", a1mini: art === "a1mini" }]} bind:clientWidth={chamberWidth}>
     {#if live && chamberWidth >= 60}{#key live.sha}<LivePrint file={live} className="live3b" camera={CAMERA} />{/key}
     {:else if picture}<button
         class="live3b in"
@@ -229,7 +278,7 @@
         <img src={thumbUrl(picture)} alt="" />
       </button>{/if}
   </div>
-  {#if art !== "a1"}
+  {#if art !== "a1" && art !== "a1mini"}
     <svg class="gls" viewBox="0 0 280 318" aria-hidden="true">
       <path d={p1s ? "M32 70h216v210H32z" : "M27 62h226v228H27z"} fill="#05080b" opacity={on ? 0.24 : 0.4} />
       <path d="M60 280L136 70h30L90 280z" fill="#fff" opacity=".07" />

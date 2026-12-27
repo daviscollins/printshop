@@ -588,6 +588,29 @@ html[data-lamp="off"] :is(.scn, .ledge) .lb {
   height: 31.5%;
 }
 
+/* and an A1 mini's, at the right of its smaller one */
+.scr.a1mini {
+  left: 59.3%;
+  top: 86.5%;
+  width: 21%;
+  height: 8.8%;
+  border-radius: 3px;
+  font-size: 11px;
+  gap: 2px;
+}
+
+.scr.a1mini i {
+  width: 30px;
+  height: 3px;
+}
+
+.chm.a1mini {
+  left: 16%;
+  right: 42%;
+  top: 53%;
+  height: 25%;
+}
+
 .chm {
   position: absolute;
   left: 15%;

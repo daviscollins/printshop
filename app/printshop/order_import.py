@@ -21,7 +21,9 @@ class OrderImport:
         for item in order["items"]:
             if item.get("part"):
                 fit_to(item, model)
-                owned = self.accessories.owned(item["part"], item["line"], item["color"], item["size"], item.get("fits", ""))
+                owned = self.accessories.owned(
+                    item["part"], item["line"], item["color"], item["size"], item.get("fits", ""), item.get("bed", "")
+                )
             else:
                 owned = self.library.owned(item["line"], item["color"], item["hex"])
             item.update(owned)
@@ -67,7 +69,7 @@ class OrderImport:
         return {"added": added["spools"], "parts": added["parts"], "wishes": wishes}
 
     def new_accessory(self, item, name, detail, quantity, on_the_way, note):
-        fits = item.get("fits") if item.get("fits") in models.MODELS else self.accessories.model()
+        model = self.accessories.model()
         part = parts.fill_in(
             parts.new_part(
                 kind=item["part"] if item["part"] in parts.KINDS else "other",
@@ -79,8 +81,14 @@ class OrderImport:
                 note=note,
             )
         )
-        if parts.differs_by_printer(part) and fits:
-            part["fits"] = fits
+        parts.stamp(part, model)
+        # What the order's line said counts over the owner's printer
+        if parts.differs_by_printer(part) and item.get("fits") in models.MODELS:
+            part["fits"] = item["fits"]
+        if part["kind"] == "plate" and "bed" in item:
+            part.pop("bed", None)
+            if str(item["bed"]) == "180":
+                part["bed"] = "180"
         return part
 
     def new_spools(self, item, line, color, quantity, on_the_way, note):
@@ -114,11 +122,21 @@ class OrderImport:
 def fit_to(item, model):
     """Says so if an accessory is listed only for other printers than the chosen one, and which printer it fits."""
     listed = item.get("printers") or []
-    other = bool(model and listed) and model[:2] not in listed
+    mine = models.MODELS.get(model)
+    other = bool(mine and listed) and mine.family not in listed
     if other:
         item["note"] = f"This one is listed for other printers, not the {model}. {item.get('note', '')}".strip()
-    if parts.differs_by_printer({"kind": item["part"], "name": item.get("line", "")}) and model:
-        meant = [m for m in models.MODELS if m[:2] in listed]
+    if not mine:
+        return
+    meant = [m for m, known in models.MODELS.items() if known.family in listed]
+    if item["part"] == "nozzle":
+        groups = {models.MODELS[m].hotends for m in meant}
+        item["fits"] = groups.pop() if other and len(groups) == 1 else mine.hotends
+    elif item["part"] == "plate":
+        beds = {models.bed_of(m) for m in meant}
+        bed = beds.pop() if len(beds) == 1 else mine.bed
+        item["bed"] = str(bed) if bed != 256 else ""
+    elif parts.differs_by_printer({"kind": item["part"], "name": item.get("line", "")}):
         item["fits"] = meant[0] if other and len(meant) == 1 else model
 
 

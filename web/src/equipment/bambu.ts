@@ -1,6 +1,6 @@
 // Bambu's own hardware, by what it fits, so adding some is a matter of picking it.
 // Names are the ones order_parts.py gives them, so what's added by hand and what's imported count as the same thing.
-import { FIRST, modelOf } from "../lib/models";
+import { FIRST, hotendsOf, modelOf, plateBed } from "../lib/models";
 import type { ModelId, Part, PartKind } from "../types";
 
 export type Product = Pick<Part, "kind" | "name" | "size" | "material" | "surface" | "finish"> & {
@@ -92,8 +92,11 @@ export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
       surface: "textured",
       finish: "Dual-texture",
     }),
-    product("plate", "Cool Plate SuperTack", "Extra grip for PLA", { surface: "smooth" }),
-    product("plate", "Engineering plate", "Hotter materials", { surface: "smooth" }),
+    product("plate", "Cool Plate SuperTack", "Extra grip for PLA", {
+      surface: "smooth",
+      models: ["P2S", "P1S", "A1"],
+    }),
+    product("plate", "Engineering plate", "Hotter materials", { surface: "smooth", models: ["P2S", "P1S", "A1"] }),
     product("plate", EFFECT_PLATE, "Patterned undersides", { surface: "holographic", finish: PATTERNS[0] }),
   ],
   gear: [
@@ -106,14 +109,14 @@ export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
     [
       ["Silicone sock"],
       ["Nozzle wiping pad"],
-      ["Purge wiper", { models: ["A1"] }],
+      ["Purge wiper", { models: ["A1", "A1 mini"] }],
       ["Filament cutter"],
       ["Unclogging pin"],
       ["PTFE tube"],
       ["Lubricant oil"],
       ["Lubricant grease"],
-      ["Nozzle cleaning sponge", { models: ["A1"] }],
-      ["Cleaning wipes", { models: ["A1"] }],
+      ["Nozzle cleaning sponge", { models: ["A1", "A1 mini"] }],
+      ["Cleaning wipes", { models: ["A1", "A1 mini"] }],
       ["Glue stick"],
       ["Liquid glue"],
       ["Scraper"],
@@ -151,7 +154,8 @@ export const owned = (parts: Part[], p: Product, model: string = FIRST) =>
   parts.filter(
     x =>
       x.kind === p.kind &&
-      (p.kind !== "nozzle" || (x.fits ?? FIRST) === model) &&
+      (p.kind !== "nozzle" || (x.fits ?? FIRST) === hotendsOf(model)) &&
+      (p.kind !== "plate" || (x.bed ?? "") === plateBed(model)) &&
       same(x.name, p.name) &&
       x.size === p.size &&
       same(x.material, p.material) &&
@@ -167,7 +171,8 @@ export function fieldsOf(
 ) {
   const there = owned(parts, { ...p, about: "" }, model);
   const like = there.find(x => x.state === state) ?? there[0];
-  const fields = p.kind === "nozzle" ? { ...p, fits: model } : p;
+  const bed = plateBed(model);
+  const fields = p.kind === "nozzle" ? { ...p, fits: hotendsOf(model) } : p.kind === "plate" && bed ? { ...p, bed } : p;
   return like
     ? { ...fields, name: like.name, detail: like.detail, surface: like.surface, finish: like.finish }
     : fields;

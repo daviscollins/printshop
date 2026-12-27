@@ -3,7 +3,7 @@
   import { post } from "../lib/api";
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
-  import { FIRST } from "../lib/models";
+  import { FIRST, hotendsOf } from "../lib/models";
   import { openSetup } from "../setup/open";
   import { attempt, load } from "../store.svelte";
   import type { State } from "../types";
@@ -62,7 +62,7 @@
             <span class="lb">
               <b>{partName(p)}</b>{#if madeOf(p)}<small class={["mt", p.kind === "nozzle" && !p.material && "warn"]}>
                   {madeOf(p)}
-                </small>{/if}{#if p.kind === "nozzle" && data.model && (p.fits ?? FIRST) !== data.model}<small>
+                </small>{/if}{#if p.kind === "nozzle" && data.model && (p.fits ?? FIRST) !== hotendsOf(data.model)}<small>
                   For {p.fits ?? FIRST}
                 </small>{/if}{#if p.detail}<small>{p.detail}</small>{/if}{#if status || p.on}<small
                   class={/low|None/.test(status) ? "warn" : undefined}

@@ -95,3 +95,11 @@ test("only what fits the printer and its AMS is offered", () => {
   expect(names("care", "P2S", "AMS 2 Pro")).not.toContain("Purge wiper");
   expect(names("care", "A1")).toContain("Desiccant"); // none listed, so nothing is ruled out
 });
+
+test("a mini isn't offered a SuperTack or Engineering plate", () => {
+  const plates = names("plate", "A1 mini");
+  expect(plates).toContain("Textured PEI plate");
+  expect(plates.filter(n => /SuperTack|Engineering/.test(n))).toEqual([]);
+  expect(names("care", "A1 mini", "AMS lite")).toContain("Purge wiper");
+  expect(names("gear", "A1 mini").at(-1)).toBe("Bambu Lab A1 mini");
+});

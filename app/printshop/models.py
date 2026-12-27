@@ -235,8 +235,8 @@ A1_TASKS = [
         "days": 60,
         "uses": "ptfe|tube",
         "ams": (AMS_LITE,),
-        "how": "Every two months, or monthly if it prints round the clock, and sooner if one is clearly worn. The "
-        "tubes for slots 1 and 2 are 580 mm long, and for slots 3 and 4, 700 mm.",
+        "how": "Every two months, or monthly if it prints round the clock, and sooner if one is clearly worn. Cut or "
+        "buy each the same length as the one it replaces.",
     },
     {
         "id": "belts",
@@ -267,6 +267,59 @@ A1_TASKS = [
 SPECIFIC_SPARES = ("Silicone sock", "Filament cutter", "Nozzle wiping pad", "Purge wiper")
 
 
+# The mini has a single screw, a rail up its one upright and a fan for its mainboard. From Bambu's A1 mini
+# maintenance page.
+def _a1_job(job_id):
+    return next(job for job in A1_TASKS if job["id"] == job_id)
+
+
+A1_MINI_TASKS = [
+    _a1_job("x"),
+    {
+        "id": "zrail",
+        "name": "Clean and oil the Z rail",
+        "must": True,
+        "days": 30,
+        "uses": "oil",
+        "how": "Clear the rail and its groove, put on lubricant oil, the filling hole in the middle of the slider too, "
+        "then turn the printer on and move the Z axis up and down.",
+    },
+    _a1_job("y"),
+    {
+        "id": "z",
+        "name": "Grease the lead screw",
+        "must": True,
+        "days": 90,
+        "uses": "grease|oil",
+        "how": "Put grease on the working length of the screw and on its bottom bearing, then turn the printer on and "
+        "move the X axis up and down. Oil does too, but dries sooner.",
+    },
+    {
+        "id": "idlers",
+        "name": "Oil the X idler pulley",
+        "must": True,
+        "days": 90,
+        "uses": "oil",
+        "how": "A drop of lubricant oil between the belt and the pulley, by the X axis's end cover.",
+    },
+    _a1_job("heater"),
+    _a1_job("fans")
+    | {"how": "Clear any dust or stray filament from the part cooling and hotend fans. Do the mainboard's when the "
+       "printer says."},
+    _a1_job("plate"),
+    _a1_job("tip"),
+    _a1_job("tubes"),
+    _a1_job("litetubes"),
+    _a1_job("belts") | {"how": "Do it when the printer says a belt is loose. Bambu's wiki shows how for X and Y." + OURS},
+    _a1_job("dry"),
+    _a1_job("lite"),
+]
+
+A1_SPARES = ("Purge wiper", "PTFE tube", "Unclogging pin", "Nozzle wiping pad", "Scraper", "Lubricant oil",
+             "Lubricant grease")
+A1_MINI_SPARES = ("Purge wiper", "PTFE tube", "Unclogging pin", "Lubricant oil", "Lubricant grease", "Scraper")
+
+
 def stock_parts(nozzle):
     """The plate and hotend a printer comes with, on it. `nozzle` is what the hotend is made of."""
     return (
@@ -289,16 +342,21 @@ class Model(NamedTuple):
     stock: tuple  # the plate and hotend it comes with
     spares: tuple  # the other things in the box that are worth keeping track of
     ams: tuple  # the AMS units it takes, in the order setup offers them
+    hotends: str  # the hotends it takes go by this, which printers that share them have in common
+    bed: int  # millimeters across, which its build plates have to match
+    family: str  # how an order's lines are matched to it
+    lite_spares: tuple = ()  # also in the box when it comes with an AMS lite
 
 
 MODELS = {
-    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES, stock_parts("Hardened steel"), P2S_SPARES, BOXED_AMS),
-    "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel"), ("Unclogging pin",), BOXED_AMS),
-    "A1": Model("039", True, ("nozzle", "bed", "wifi"), 300, True, A1_TASKS, {}, stock_parts("Stainless steel"), ("Purge wiper", "PTFE tube"), (AMS_LITE, *BOXED_AMS)),
+    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES, stock_parts("Hardened steel"), P2S_SPARES, BOXED_AMS, "P2S", 256, "P2"),
+    "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel"), ("Unclogging pin",), BOXED_AMS, "P1S", 256, "P1"),
+    "A1": Model("039", True, ("nozzle", "bed", "wifi"), 300, True, A1_TASKS, {}, stock_parts("Stainless steel"), A1_SPARES, (AMS_LITE, *BOXED_AMS), "A1", 256, "A1", ("Filament cutter",)),
+    "A1 mini": Model("030", True, ("nozzle", "bed", "wifi"), 300, True, A1_MINI_TASKS, {}, stock_parts("Stainless steel"), A1_MINI_SPARES, (AMS_LITE, *BOXED_AMS), "A1", 180, "AM"),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.
-UNSUPPORTED = ("00M", "01S", "030", "094")  # 030 is the A1 mini
+UNSUPPORTED = ("00M", "01S", "094")
 
 # What was saved before there was more than one model is about this one
 FIRST = "P2S"
@@ -310,6 +368,11 @@ def model_of_serial(serial):
     if start in UNSUPPORTED:
         return None
     return next((name for name, model in MODELS.items() if model.serial == start), "")
+
+
+def bed_of(model):
+    """Millimeters across. The first printer's if there's none."""
+    return MODELS.get(model, MODELS[FIRST]).bed
 
 
 def is_offered(name):
