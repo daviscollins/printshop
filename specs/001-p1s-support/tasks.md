@@ -37,7 +37,7 @@ with it.
 - [X] T009 [P] Record the model on each new print in `app/printshop/print_log.py` (`data-model.md` `prints.model`), with a test in `tests/test_maintenance.py`
 - [X] T010 [P] Keep the chosen model in the demo's memory, P2S to begin with, and send it as `model` from `web/src/demo/server.ts`
 - [X] T011 Describe the model in `printer.json`, the migration and `prints.model` in `PRINTSHOP.md`
-- [ ] T012 Have the owner check that `./preview.sh reset` shows the same spools, equipment and upkeep as today; land on `dev` once approved
+- [X] T012 Have the owner check that `./preview.sh reset` shows the same spools, equipment and upkeep as today; land on `dev` once approved
 
 **Checkpoint**: tests pass and nothing looks different.
 
@@ -59,7 +59,7 @@ with it.
 - [X] T022 [US1] Answer the setup routes in `web/src/demo/server.ts` without sending anything, saving the picked model, with the made-up values for wrong code, printer off and mismatch (FR-024) and their hint shown in the wizard only in the demo
 - [X] T023 [US1] Remove `connect.sh`, `app/printshop/connect.py` and the `connect` command in `app/server.py`; drop the connect step from `setup.sh`; reword messages that name `connect.sh` in `app/printshop/bambu.py`, `app/printshop/mqtt.py` and `app/printshop/printer.py`
 - [X] T024 [US1] Replace `connect.sh` with the wizard in `PRINTSHOP.md` and `README.md`
-- [ ] T025 [US1] Show the owner the wizard before and after in the chat and the dev site; make their changes; land on `dev` once approved
+- [X] T025 [US1] Show the owner the wizard before and after in the chat and the dev site; make their changes; land on `dev` once approved
 
 **Checkpoint**: a new install is set up entirely in the app. This is the MVP.
 
