@@ -76,7 +76,7 @@ with it.
 - [X] T030 [US2] Leave out readings the model lacks in `app/printshop/maintenance.py` (`live_readings`) and check `web/src/equipment/care.ts` shows no gap
 - [X] T031 [US2] Confirm with a test in `tests/test_spool_sync.py` that used filament comes off the right spools from P1S-shaped AMS data, original AMS and AMS 2 Pro
 - [X] T032 [US2] Describe partial reports and the request limit in `PRINTSHOP.md`
-- [ ] T033 [US2] Have the owner check that their P2S still tracks in `./preview.sh`; land on `dev` once approved
+- [X] T033 [US2] Have the owner check that their P2S still tracks in `./preview.sh`; land on `dev` once approved
 
 **Checkpoint**: P1S reports track correctly in tests; a P2S behaves as before.
 
