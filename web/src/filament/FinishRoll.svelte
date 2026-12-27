@@ -27,9 +27,11 @@
     return coming ? `That was your last one, but ${way}.` : "That was your last one, and none is on the way.";
   });
 
-  // Another spool's turn starts with the question
+  // Another spool's turn starts with the question. Every refresh brings a new copy of the same spool, so it goes by
+  // the id alone, or what's being typed would be cleared every few seconds.
+  const askedId = $derived(asked?.id);
   $effect(() => {
-    void asked?.id;
+    void askedId;
     weighing = false;
     left = null;
   });
