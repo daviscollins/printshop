@@ -129,7 +129,7 @@ with it.
 
 - [X] T057 [US5] Add an empty state to `web/src/demo/server.ts` and `web/src/demo/data.ts`: no model, spools, projects, equipment or history; finishing the wizard shows the model and a few made-up loaded spools
 - [X] T058 [US5] Add the fresh start control and the way back in `web/src/demo/main.ts` and `web/src/demo/Welcome.svelte`, only in the demo build
-- [ ] T059 [US5] Show the owner in the dev site; land on `dev` once approved
+- [X] T059 [US5] Show the owner in the dev site; land on `dev` once approved
 
 ## Phase 8: Restoring and stock parts (US4, lowest priority)
 
