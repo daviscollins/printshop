@@ -84,9 +84,20 @@ class PrinterTest(SetupTest):
 
     def test_saving_a_model_says_so(self):
         told = []
-        self.setup.model_changed = told.append
+        self.setup.model_changed = lambda *given: told.append(given)
         self.setup.set_printer(PRINTER)
-        self.assertEqual(told, ["P2S"])
+        self.setup.set_printer(PRINTER)
+        self.assertEqual(told, [("P2S", "")])
+
+    def test_the_picked_ams_is_saved_and_passed_on_once(self):
+        told = []
+        self.setup.ams_picked = lambda *given: told.append(given)
+        for ams in ("AMS", "AMS", "AMS 2 Pro"):
+            self.setup.set_printer({"model": "P1S", "ams": ams})
+        self.assertEqual(told, [("AMS", ""), ("AMS 2 Pro", "AMS")])
+        self.assertEqual(self.setup.view()["ams"], "AMS 2 Pro")
+        with self.assertRaises(ValueError):
+            self.setup.set_printer({"model": "P1S", "ams": "AMS lite"})
 
     def test_connecting(self):
         self.assertEqual(self.setup.set_printer(PRINTER), {"saved": True, "connected": True})

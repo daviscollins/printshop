@@ -139,6 +139,18 @@ P1S_TASKS = [
 ]
 
 
+# The AMS units either printer takes
+AMS_UNITS = ("AMS 2 Pro", "AMS", "AMS HT")
+
+
+def stock_parts(nozzle):
+    """The plate and hotend a printer comes with, on it. `nozzle` is what the hotend is made of."""
+    return (
+        {"kind": "plate", "name": "Textured PEI plate"},
+        {"kind": "nozzle", "name": "Hotend", "size": "0.4", "material": nozzle},
+    )
+
+
 class Model(NamedTuple):
     serial: str  # what its serial numbers start with
     offered: bool  # whether setup lets it be picked yet
@@ -147,11 +159,12 @@ class Model(NamedTuple):
     partial: bool  # after the full status, it only reports what changed
     tasks: list  # the upkeep jobs
     axes: dict  # how often, for the jobs that go by hours of printing a day
+    stock: tuple  # the plate and hotend it comes with
 
 
 MODELS = {
-    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES),
-    "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}),
+    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P2S_TASKS, P2S_AXES, stock_parts("Hardened steel")),
+    "P1S": Model("01P", True, ("nozzle", "bed", "wifi"), 300, True, P1S_TASKS, {}, stock_parts("Stainless steel")),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.

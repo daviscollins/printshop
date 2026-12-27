@@ -60,7 +60,8 @@ class Setup:
         self.lock = threading.RLock()
         self.code_sent = 0
         self.sync_soon = lambda: None  # set once the account is being followed
-        self.model_changed = lambda model: None  # set to what keeps things for each model
+        self.model_changed = lambda model, before: None  # set to what keeps things for each model
+        self.ams_picked = lambda ams, before: None  # set to what lists it as equipment
 
     def saved(self):
         try:
@@ -106,7 +107,12 @@ class Setup:
         connection = None
         if saved.get("ip"):
             connection = {"ip": saved["ip"], "serial": saved.get("serial", ""), "has_code": bool(saved.get("code"))}
-        return {"model": self.model(), "connection": connection, "signed_in": self.account_file.exists()}
+        return {
+            "model": self.model(),
+            "ams": saved.get("ams", ""),
+            "connection": connection,
+            "signed_in": self.account_file.exists(),
+        }
 
     # ── the printer ──
 
@@ -115,10 +121,13 @@ class Setup:
         model = body.get("model")
         if not models.is_offered(model):
             raise ValueError("Pick your printer")
+        ams = body.get("ams") or ""
+        if ams and ams not in models.AMS_UNITS:
+            raise ValueError("Pick your AMS")
         ip, serial, code = (str(body.get(field) or "").strip() for field in ("ip", "serial", "code"))
         serial = serial.upper()
         if not (ip or serial or code):
-            self.save(model)
+            self.save(model, ams=ams)
             return {"saved": True, "connected": False}
         if not re.fullmatch(r"[0-9A-Z]{8,24}", serial):
             raise ValueError("Check the serial number: it's letters and digits, on the printer's label")
@@ -139,12 +148,12 @@ class Setup:
         try:
             fingerprint = self.attempt(ip, serial, code, pin)
         except (Refused, OSError, ValueError) as error:
-            self.save(model)
+            self.save(model, ams=ams)
             return {"saved": True, "connected": False, "problem": why_not(error, ip)}
-        self.save(model, {"ip": ip, "serial": serial, "code": code, "pin": fingerprint})
+        self.save(model, {"ip": ip, "serial": serial, "code": code, "pin": fingerprint}, ams)
         return {"saved": True, "connected": True}
 
-    def save(self, model, connection=None):
+    def save(self, model, connection=None, ams=""):
         """Keeps what else is in the file. A connection that's another model's goes."""
         with self.lock:
             before = self.model()
@@ -152,9 +161,13 @@ class Setup:
             another = models.model_of_serial(saved.get("serial")) not in (model, "")
             if connection or another:
                 saved = {key: value for key, value in saved.items() if key not in CONNECTION}
-            write_json(self.file, saved | {"model": model} | (connection or {}), 0o600)
+            ams_before = saved.get("ams", "")
+            picked = {"ams": ams} if ams else {}
+            write_json(self.file, saved | {"model": model} | picked | (connection or {}), 0o600)
             if model != before:
-                self.model_changed(model)
+                self.model_changed(model, before)
+            if ams and ams != ams_before:
+                self.ams_picked(ams, ams_before)
 
     # ── the Bambu account ──
 

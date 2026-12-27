@@ -115,7 +115,7 @@ with it.
 - [ ] T051 [US4] Name and draw the chosen model in `web/src/equipment/Setup.svelte` and `web/src/equipment/setup.ts`, with a test in `web/src/equipment/equipment.test.ts`
 - [ ] T052 [US4] Move box contents to `app/printshop/models.py` with the confirmed P1S list, and use the model's name in the kit's note and in `web/src/equipment/Equipment.svelte`
 - [ ] T053 [US4] Offer hotends and hardware by model from `web/src/lib/models.ts` in `web/src/equipment/AddPart.svelte` and `web/src/equipment/bambu.ts`, with confirmed P1S values
-- [ ] T054 [US4] Draw the P1S in `web/src/equipment/PrinterArt.svelte`, true to Bambu's photos
+- [X] T054 [US4] Draw the P1S in `web/src/equipment/PrinterArt.svelte`, true to Bambu's photos
 - [ ] T055 [US4] Describe `parts.fits`, the printer swap and box contents per model in `PRINTSHOP.md`
 - [ ] T056 [US4] Show the owner the desk, drawing and Equipment tab before and after; land on `dev` once approved
 
@@ -135,11 +135,13 @@ with it.
 
 **Goal**: the rest of FR-021, and FR-023. May follow the release of everything above.
 
-- [ ] T060 [US4] Write tests in `tests/test_library.py` for "On a change from A to B" in `data-model.md`, first picks, parts removed since, and adding the rest of the box without doubling
-- [ ] T061 [US4] Extend the swap in `app/printshop/accessories.py` to plates and hotends and stock parts (`data-model.md` `parts.was_on`), and clear `was_on` when a part is put on by hand
-- [ ] T062 [US4] Keep "Add what came with the printer" reachable in `web/src/equipment/Equipment.svelte` when only the stock plate and hotend are on the board
-- [ ] T063 [US4] Describe restoring and stock parts in `PRINTSHOP.md`
+- [X] T060 [US4] Write tests in `tests/test_library.py` for "On a change from A to B" in `data-model.md`, first picks, parts removed since, and adding the rest of the box without doubling
+- [X] T061 [US4] Extend the swap in `app/printshop/accessories.py` to plates and hotends and stock parts (`data-model.md` `parts.was_on`), and clear `was_on` when a part is put on by hand
+- [X] T062 [US4] Keep "Add what came with the printer" reachable in `web/src/equipment/Equipment.svelte` when only the stock plate and hotend are on the board
+- [X] T063 [US4] Describe restoring and stock parts in `PRINTSHOP.md`
 - [ ] T064 [US4] Show the owner; land on `dev` once approved
+
+- [X] T069 [US1] Ask which AMS there is in the wizard and list it as set up (FR-025), in `app/printshop/setup_wizard.py`, `app/printshop/accessories.py` and `web/src/setup/Wizard.svelte`
 
 ## Phase 9: Polish
 

@@ -250,6 +250,8 @@ class Accessories:
             old = self.require(body) if body.get("id") else None
             part = copy.deepcopy(old) if old else new_part()
             apply_edit(part, body)
+            if body.get("on"):
+                part.pop("was_on", None)  # put on by hand
             if not old and part["kind"] == "nozzle" and not part.get("fits") and self.model():
                 part["fits"] = self.model()
             if old and old["state"] == part["state"]:
@@ -263,10 +265,10 @@ class Accessories:
             self.library.save()
             return {"id": part["id"]}
 
-    def swap_printer(self, model):
+    def swap_printer(self, model, before=""):
         """
-        On a change of model: the other model's printer is kept, no longer in use, and this one's is used again or
-        added. Nothing is deleted.
+        On a change of model: the other model's printer, plate and hotend are kept, no longer in use. This one's
+        are used again, or else added, with the plate and hotend it comes with. Nothing is deleted.
         """
         with self.lock:
             printers = [p for p in self.parts if p["kind"] == "gear" and ams_model(p["name"]) is None]
@@ -280,6 +282,40 @@ class Accessories:
                 mine[0].pop("was_on", None)
             else:
                 self.stock(new_part(kind="gear", name=f"Bambu Lab {model}", on=True))
+            self.swap_fitted(model, before)
+            self.library.save()
+
+    def swap_fitted(self, model, before):
+        """The plate and hotend, which go by printer."""
+        fitted = [p for p in self.parts if p["kind"] in ("plate", "nozzle")]
+        if before and before != model:
+            for part in fitted:
+                if part["on"]:
+                    part["on"], part["was_on"] = False, before
+        for part in fitted:
+            if part.get("was_on") == model and part["state"] == "here" and part["qty"]:
+                part["on"] = True
+                del part["was_on"]
+        for stock in models.MODELS[model].stock:
+            if not any(p["on"] for p in self.parts if p["kind"] == stock["kind"]):
+                part = new_part(**stock, on=True, note=f"Came with the {model}.")
+                if part["kind"] == "nozzle":
+                    part["fits"] = model
+                # Listed by itself, not counted with one like it: that one belongs to the other printer
+                self.parts.append(fill_in(part))
+
+    def pick_ams(self, ams, before=""):
+        """Lists the AMS picked in setup as set up. One picked before is kept, no longer set up."""
+        with self.lock:
+            units = [p for p in self.parts if p["kind"] == "gear" and p["state"] == "here" and p["qty"]]
+            for part in units:
+                if before and ams_model(part["name"]) == before:
+                    part["on"] = False
+            mine = [p for p in units if ams_model(p["name"]) == ams]
+            if mine:
+                mine[0]["on"] = True
+            else:
+                self.stock(new_part(kind="gear", name=ams, on=True))
             self.library.save()
 
     def take_off_others(self, part):
@@ -359,7 +395,7 @@ class Accessories:
 
     def add_starter_kit(self, _body):
         with self.lock:
-            if any(p["kind"] != "gear" for p in self.parts):
+            if any(p["kind"] in ("care", "other") for p in self.parts):
                 raise ValueError("The board already has things on it")
             for kind, name, detail, on in STARTER_KIT:
                 part = new_part(kind=kind, name=name, detail=detail, on=on, note="Came with the P2S Combo.")

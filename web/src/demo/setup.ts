@@ -10,31 +10,50 @@ const P1S_SERIAL = "01P00A000000000";
 
 export const HINT = `This is a demo, so make anything up. To see what goes wrong: access code ${WRONG_CODE}, IP address ${OFF_ADDRESS} for a printer that's off, or serial number ${P1S_SERIAL} with the P2S picked for the wrong printer.`;
 
-/** As Accessories.swap_printer does it: the other printer is kept and not in use, this one is used or added. */
-export function swapPrinter(parts: Part[], model: ModelId) {
+const blank = (id: string, fields: Pick<Part, "kind" | "name"> & Partial<Part>): Part => ({
+  id,
+  detail: "",
+  size: "",
+  material: "",
+  surface: "",
+  finish: "",
+  qty: 1,
+  low: null,
+  state: "here",
+  on: true,
+  place: "",
+  link: "",
+  price: null,
+  note: "",
+  ...fields,
+});
+
+/** As Accessories.swap_printer does it: the other printer's things are kept, this one's are used or added. */
+export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" = "") {
   const printers = parts.filter(p => isPrinter(p));
   for (const p of printers) if (!p.name.includes(model)) p.on = false;
   const mine = printers.find(p => p.name.includes(model));
   if (mine) mine.on = true;
-  else
-    parts.push({
-      id: `printer-${model}`,
-      kind: "gear",
-      name: `Bambu Lab ${model}`,
-      detail: "",
-      size: "",
-      material: "",
-      surface: "",
-      finish: "",
-      qty: 1,
-      low: null,
-      state: "here",
-      on: true,
-      place: "",
-      link: "",
-      price: null,
-      note: "",
-    });
+  else parts.push(blank(`printer-${model}`, { kind: "gear", name: `Bambu Lab ${model}` }));
+
+  const fitted = parts.filter(p => p.kind === "plate" || p.kind === "nozzle");
+  if (before && before !== model) for (const p of fitted) if (p.on) Object.assign(p, { on: false, was_on: before });
+  for (const p of fitted)
+    if (p.was_on === model && p.state === "here" && p.qty) Object.assign(p, { on: true, was_on: undefined });
+  const note = `Came with the ${model}.`;
+  const material = model === "P1S" ? "Stainless steel" : "Hardened steel";
+  if (!parts.some(p => p.kind === "plate" && p.on))
+    parts.push(blank(`plate-${model}`, { kind: "plate", name: "Textured PEI plate", surface: "textured", note }));
+  if (!parts.some(p => p.kind === "nozzle" && p.on))
+    parts.push(blank(`hotend-${model}`, { kind: "nozzle", name: "Hotend", size: "0.4", material, fits: model, note }));
+}
+
+/** As Accessories.pick_ams does it. */
+export function pickAms(parts: Part[], ams: string) {
+  for (const p of parts) if (p.kind === "gear" && !isPrinter(p) && p.name !== "AMS HT") p.on = p.name === ams;
+  const mine = parts.find(p => p.kind === "gear" && p.name === ams);
+  if (mine) mine.on = true;
+  else parts.push(blank(`ams-${ams}`, { kind: "gear", name: ams }));
 }
 
 export interface Answer {

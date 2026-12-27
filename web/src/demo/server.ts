@@ -17,7 +17,7 @@ import type {
 } from "../types";
 import assets from "./assets.json";
 import * as data from "./data";
-import { connectPrinter, HINT, swapPrinter } from "./setup";
+import { connectPrinter, HINT, pickAms, swapPrinter } from "./setup";
 
 type Body = Record<string, any>;
 
@@ -34,6 +34,7 @@ let low = 150;
 let settings: Settings = { cost: true, kg_price: 22.99 };
 let rev = 1;
 let model: ModelId | "" = "P2S";
+let ams = "AMS 2 Pro";
 let connection: SetupView["connection"] = { ip: "192.168.1.20", serial: "22E8AJ000000000", has_code: true };
 let signedIn = true;
 /** Showing printshop as it is right after installing. */
@@ -144,6 +145,7 @@ function startFresh() {
   model = "";
   connection = null;
   signedIn = false;
+  ams = "";
   spools = [];
   parts = [];
   projects = [];
@@ -163,7 +165,6 @@ function loadFirstSpools() {
   const loaded = Object.entries(data.SLOTS).filter(([slot]) => slot.startsWith("0-"));
   spools = data.makeSpools(catalog).filter(s => loaded.some(([, id]) => id === s.id));
   for (const [slot, id] of loaded) slots[slot] = id;
-  parts.push({ ...data.makeParts().find(p => p.id === "ams")!, note: "" });
 }
 
 // ── What the page asks for ──
@@ -488,15 +489,21 @@ const actions: Record<string, (body: Body) => object | void> = {
     const { saved, ...reply } = connectPrinter(body);
     if (saved) {
       if (saved.model !== model) {
-        swapPrinter(parts, saved.model);
+        swapPrinter(parts, saved.model, model);
         connection = null; // it was the other printer's
       }
       model = saved.model;
       connection = saved.connection ?? connection;
+      if (body.ams && body.ams !== ams) pickAms(parts, (ams = body.ams));
       // After a fresh start, the first connection finds what's loaded
       if (fresh && saved.connection && !spools.length) loadFirstSpools();
     }
     return reply;
+  },
+  "/api/part/kit": () => {
+    const box = data.makeParts().filter(p => p.kind === "care" && p.note);
+    parts.push(...box.filter(p => !parts.some(x => x.name === p.name)));
+    return { added: box.length };
   },
   "/api/setup/bambu/code": () => {},
   "/api/setup/bambu/login": () => {
@@ -517,7 +524,7 @@ export function demoFetch(load: typeof fetch): typeof fetch {
     try {
       if ((init?.method ?? "GET") === "GET") {
         if (url.pathname === "/api/state") return reply(state());
-        if (url.pathname === "/api/setup") return reply({ model, connection, signed_in: signedIn, hint: HINT });
+        if (url.pathname === "/api/setup") return reply({ model, ams, connection, signed_in: signedIn, hint: HINT });
         if (url.pathname === "/api/catalog") return reply(catalog);
         if (url.pathname === "/api/projects") {
           return reply(url.searchParams.get("rev") === `demo-${rev}` ? { same: true } : projectList());

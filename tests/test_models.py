@@ -14,6 +14,11 @@ class ModelTest(unittest.TestCase):
         self.assertEqual([name for name in models.MODELS if models.is_offered(name)], ["P2S", "P1S"])
         self.assertFalse(models.is_offered("X1C"))
 
+    def test_the_page_offers_the_same_ams_units(self):
+        page = (support.ROOT / "web/src/lib/models.ts").read_text()
+        listed = re.search(r"AMS_UNITS = \[([^\]]+)\]", page)[1]
+        self.assertEqual(tuple(re.findall(r'"([^"]+)"', listed)), models.AMS_UNITS)
+
     def test_the_page_describes_the_same_models(self):
         page = (support.ROOT / "web/src/lib/models.ts").read_text()
         described = re.findall(r'id: "(\w+)",\s+name: "[^"]+",\s+offered: (true|false)', page)

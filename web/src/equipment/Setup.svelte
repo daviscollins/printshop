@@ -2,7 +2,7 @@
   // The printer and its AMS units, standing on a desk
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
-  import { modelOf } from "../lib/models";
+  import { modelOf, MODELS } from "../lib/models";
   import { openSetup } from "../setup/open";
   import type { Part, State } from "../types";
   import AmsArt from "./AmsArt.svelte";
@@ -92,7 +92,7 @@
       <div class="stand prnt">
         <div class="stack">
           {#if setup.top}<div class="eq ab"><AmsArt unit={setup.top.unit} /></div>{/if}
-          <div class="eq prn"><PrinterArt {job} on={online} /></div>
+          <div class="eq prn"><PrinterArt {job} on={online} model={data.model} /></div>
         </div>
         <div class="tags">
           {#if setup.main}
@@ -120,7 +120,7 @@
       {/each}
       {#each setup.others as p (p.id)}
         <div class={["stand", gone(p) && "gn"]}>
-          <div class="eq prn sm"><PrinterArt /></div>
+          <div class="eq prn sm"><PrinterArt model={MODELS.find(m => p.name.includes(m.name))?.id} /></div>
           <div class="tags">{@render label(p.name, partState(p) || "Set up", () => edit(p))}</div>
         </div>
       {/each}

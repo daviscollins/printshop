@@ -11,6 +11,9 @@ export interface Model {
   help?: { ip: string; serial: string; code: string };
 }
 
+/** The AMS units either printer takes. app/printshop/models.py has the same. */
+export const AMS_UNITS = ["AMS 2 Pro", "AMS", "AMS HT"];
+
 export const MODELS: Model[] = [
   {
     id: "P2S",

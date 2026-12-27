@@ -14,14 +14,15 @@ On 2026-12-26 the owner copied in Bambu's P1 series maintenance page, which conf
 | Z screws | Grease every 3 months | Bambu's P1 maintenance page | Confirmed |
 | Carbon filter | Not on the maintenance page, so no job for it | Bambu's P1 maintenance page | Confirmed |
 | Y and Z smooth rods | Clean monthly and coat again; anti-rust every 3 months; fans weekly | Bambu's P1 maintenance page | Confirmed |
-| In the box | Textured PEI plate, 0.4 mm stainless steel hotend | [search results](https://wiki.bambulab.com/en/p1/manual/p1s-acc-in-the-box), third party | **Confirm** |
+| In the box | 0.4 mm stainless steel nozzle (store's table, from the owner); textured PEI plate (third party) | [search results](https://wiki.bambulab.com/en/p1/manual/p1s-acc-in-the-box), third party | **Confirm** |
 | Combo AMS | Original AMS; newer bundles unknown | same | **Confirm** |
 | Access code, IP | Under WLAN on the printer's screen | third-party guides | **Confirm** |
 | Serial on screen | Not established | none | **Confirm** |
 | Status reports | P1 sends only what changed; do not ask for a full one within 5 minutes (stated for P1P) | [OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI/blob/main/mqtt.md) | Good |
 | Chamber temperature | Not a real reading on P1 | [ha-bambulab](https://github.com/greghesp/ha-bambulab) | Good |
 | AMS `info` field | Unknown whether a P1S with an original AMS sends it | none | Unknown |
-| Front, screen, hotend range | Not read | none | **Confirm** |
+| Front | Screen with buttons top left, name top right, glass door with a handle on the right | store photo, from the owner | Confirmed |
+| Nozzle sizes | 0.2, 0.4, 0.6, 0.8 mm; which materials are sold isn't shown | store's table, from the owner | Sizes confirmed |
 
 ## Decisions
 

@@ -48,7 +48,7 @@
     {
       kind: "gear",
       name: "AMS or printer",
-      about: "AMS 2 Pro, AMS HT, P2S",
+      about: "AMS 2 Pro, AMS HT, a printer",
       look: { kind: "gear", name: "AMS 2 Pro" },
       title: "Which one?",
     },
@@ -211,12 +211,14 @@
     <p class="muted">
       {choice.size === "0.2"
         ? "Bambu's 0.2 mm comes in stainless steel with standard flow only."
-        : "On the P2S the nozzle and hotend are one piece."}
+        : model === "P2S"
+          ? "On the P2S the nozzle and hotend are one piece."
+          : ""}
     </p>
   </div>
 {:else if !picked}
   <div class="pick two">
-    {#each PRODUCTS[kind] ?? [] as p (p.name)}
+    {#each (PRODUCTS[kind] ?? []).map( x => (x.name === "Bambu Lab P2S" ? { ...x, name: `Bambu Lab ${model}` } : x) ) as p (p.name)}
       {const off = $derived(isPrinter(p) && hasPrinter)}
       {@render tile(p, p.name, off ? "One printer for now" : p.about, () => go(() => (picked = { ...p })), off)}
     {/each}

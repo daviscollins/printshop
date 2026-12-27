@@ -5,10 +5,10 @@
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
-  import { modelOf, MODELS } from "../lib/models";
+  import { AMS_UNITS, modelOf, MODELS } from "../lib/models";
   import { Saver } from "../lib/save.svelte";
   import { toast } from "../lib/toast.svelte";
-  import { load } from "../store.svelte";
+  import { load, shop } from "../store.svelte";
   import type { ModelId, SetupView } from "../types";
 
   let { setup }: { setup: SetupView } = $props();
@@ -18,6 +18,9 @@
 
   let step = $state<"model" | "printer" | "bambu">("model");
   let model = $state<ModelId | "">(saved.model || (offered.length === 1 ? offered[0].id : ""));
+  // What was picked before, or else what the printer reports or is listed as set up
+  const listed = shop.data?.parts.find(p => p.kind === "gear" && p.on && AMS_UNITS.includes(p.name))?.name;
+  let ams = $state(saved.ams || shop.data?.printer.units?.[0]?.model || listed || "");
   let ip = $state(saved.connection?.ip ?? "");
   let serial = $state(saved.connection?.serial ?? "");
   let code = $state("");
@@ -57,7 +60,7 @@
     mismatch?: ModelId;
   }
   const send = async (connection: object) => {
-    const reply = await post<Reply>("/api/setup/printer", { model, ...connection });
+    const reply = await post<Reply>("/api/setup/printer", { model, ams, ...connection });
     await load();
     return reply;
   };
@@ -125,11 +128,18 @@
           <input type="radio" name="model" value={m.id} bind:group={model} required />Bambu Lab {m.name}
         </label>{/each}
     </div>
+    <h3>Which AMS do you have?</h3>
+    <div class="seg2" role="radiogroup" aria-label="AMS">
+      {#each AMS_UNITS as unit (unit)}<label>
+          <input type="radio" name="ams" value={unit} bind:group={ams} required />{unit}
+        </label>{/each}
+    </div>
+    <p>printshop follows what's loaded through the AMS, so it needs one.</p>
     <ErrorLine {saver} />
     <div class="acts">
       <span class="sp"></span>
       <button type="button" class="btn quiet" onclick={dialog.close}>Skip for now</button>
-      <button class="btn go" disabled={busy || !model}>Next</button>
+      <button class="btn go" disabled={busy || !model || !ams}>Next</button>
     </div>
   </form>
 {:else if step === "printer"}
@@ -225,6 +235,10 @@
     border-radius: 9px;
     background: #fff;
     color: inherit;
+  }
+  h3 {
+    margin: 4px 0 -4px;
+    font-size: inherit;
   }
   small,
   p {

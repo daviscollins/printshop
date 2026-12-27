@@ -27,9 +27,8 @@ test("a model alone is saved without connecting", () => {
 test("the demo swaps the printer as the server does", () => {
   const parts: Part[] = [];
   swapPrinter(parts, "P2S");
-  swapPrinter(parts, "P1S");
-  expect(parts.map(p => [p.name, p.on])).toEqual([
-    ["Bambu Lab P2S", false],
-    ["Bambu Lab P1S", true],
-  ]);
+  swapPrinter(parts, "P1S", "P2S");
+  swapPrinter(parts, "P2S", "P1S");
+  expect(parts.filter(p => p.on).map(p => p.name)).toEqual(["Bambu Lab P2S", "Textured PEI plate", "Hotend"]);
+  expect(parts).toHaveLength(6);
 });

@@ -39,11 +39,12 @@ def serve(auth):
     setup.sync_soon = account.sync_soon
     accessories.model = setup.model
 
-    def model_changed(model):
+    def model_changed(model, before):
         care.use(model)
-        accessories.swap_printer(model)
+        accessories.swap_printer(model, before)
 
     setup.model_changed = model_changed
+    setup.ams_picked = accessories.pick_ams
     care.use(setup.model())
     for thread in (projects, printer, account):
         thread.start()

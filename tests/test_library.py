@@ -101,21 +101,50 @@ class ModelTest(support.TestInFolder):
     def printers(self):
         return [(p["name"], p["on"], p.get("was_on", "")) for p in self.accessories.parts if p["kind"] == "gear"]
 
+    @property
+    def fitted(self):
+        return [
+            (p["kind"], p.get("fits", ""), p["on"], p.get("was_on", ""))
+            for p in self.accessories.parts
+            if p["kind"] in ("plate", "nozzle")
+        ]
+
     def test_changing_model_swaps_the_printer_and_deletes_nothing(self):
-        self.accessories.edit({"kind": "gear", "name": "Bambu Lab P2S", "on": True, "qty": 1})
-        self.accessories.edit({"kind": "gear", "name": "AMS 2 Pro", "on": True, "qty": 1})
-        self.accessories.swap_printer("P1S")
-        self.assertEqual(
-            self.printers, [("Bambu Lab P2S", False, "P2S"), ("AMS 2 Pro", True, ""), ("Bambu Lab P1S", True, "")]
-        )
+        self.accessories.pick_ams("AMS 2 Pro")
         self.accessories.swap_printer("P2S")
+        self.accessories.swap_printer("P1S", "P2S")
         self.assertEqual(
-            self.printers, [("Bambu Lab P2S", True, ""), ("AMS 2 Pro", True, ""), ("Bambu Lab P1S", False, "P1S")]
+            self.printers, [("AMS 2 Pro", True, ""), ("Bambu Lab P2S", False, "P2S"), ("Bambu Lab P1S", True, "")]
+        )
+        self.accessories.swap_printer("P2S", "P1S")
+        self.assertEqual(
+            self.printers, [("AMS 2 Pro", True, ""), ("Bambu Lab P2S", True, ""), ("Bambu Lab P1S", False, "P1S")]
         )
 
-    def test_a_first_pick_adds_the_printer(self):
+    def test_a_first_pick_adds_the_printer_with_its_plate_and_hotend(self):
         self.accessories.swap_printer("P1S")
         self.assertEqual(self.printers, [("Bambu Lab P1S", True, "")])
+        self.assertEqual(self.fitted, [("plate", "", True, ""), ("nozzle", "P1S", True, "")])
+        self.assertEqual(self.accessories.parts[-1]["material"], "Stainless steel")
+
+    def test_switching_back_puts_the_same_plate_and_hotend_on(self):
+        self.accessories.swap_printer("P2S")
+        for model, before in (("P1S", "P2S"), ("P2S", "P1S"), ("P1S", "P2S")):
+            self.accessories.swap_printer(model, before)
+        self.assertEqual(len(self.fitted), 4)  # one of each for each printer, however often it changes
+        self.assertEqual([on for _, _, on, _ in self.fitted], [False, False, True, True])
+
+    def test_the_rest_of_the_box_can_still_be_added(self):
+        self.accessories.swap_printer("P2S")
+        self.accessories.add_starter_kit({})
+        names = [p["name"] for p in self.accessories.parts]
+        self.assertEqual((names.count("Textured PEI plate"), names.count("Hotend")), (1, 1))
+        self.assertIn("Silicone sock", names)
+
+    def test_another_ams_picked_takes_the_place_of_the_first(self):
+        self.accessories.pick_ams("AMS")
+        self.accessories.pick_ams("AMS 2 Pro", "AMS")
+        self.assertEqual(self.printers, [("AMS", False, ""), ("AMS 2 Pro", True, "")])
 
     def test_hotends_for_different_printers_stay_apart(self):
         nozzle = {"kind": "nozzle", "name": "Hotend", "size": "0.4", "material": "Hardened steel", "qty": 1}

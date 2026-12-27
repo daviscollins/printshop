@@ -24,6 +24,8 @@ export interface Part {
   note: string;
   /** The model a hotend fits. Missing means P2S. */
   fits?: ModelId;
+  /** The model it was taken off by a change of model. */
+  was_on?: ModelId;
 }
 
 /** How a filament looks. */
@@ -189,6 +191,8 @@ export type ModelId = "P2S" | "P1S";
 /** What the wizard starts from. It never holds the access code or the Bambu token. */
 export interface SetupView {
   model: ModelId | "";
+  /** The AMS picked in setup, or "". */
+  ams: string;
   connection: { ip: string; serial: string; has_code: boolean } | null;
   signed_in: boolean;
   /** Only the demo sends this: what to type to see each thing go wrong. */

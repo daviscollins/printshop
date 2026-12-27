@@ -42,6 +42,8 @@ models that we'll add later" "To the extent that it makes sense that is"
 - Q: What is on a printer of a model never used before? → A: That model's stock plate and hotend.
 - Q: Should the demo's wizard let a visitor play through failures? → A: Yes, chosen by what is
   typed, with a hint in the demo.
+- Q: Must the wizard ask which AMS there is? → A: Yes. A P1S is sold with either an AMS or an AMS 2
+  Pro, and printshop needs an AMS.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -252,6 +254,8 @@ and return to the filled demo.
 - **FR-023**: A printer of a model used for the first time MUST get that model's stock plate and
   hotend, which the owner can edit or remove. The rest of what came in the box MUST still be
   addable afterwards, without doubling the plate or hotend.
+- **FR-025**: The wizard MUST ask which AMS there is (AMS 2 Pro, AMS or AMS HT) and list it as set
+  up, whether or not the printer says which it is.
 
 FR-017 to FR-019 apply as far as they make sense: they shape how the P2S and P1S differences are
 handled, and do not call for structure that only an unsupported model would use.
@@ -283,6 +287,8 @@ handled, and do not call for structure that only an unsupported model would use.
   on to detect them. Moving parts off and back on at a model change (FR-021) and adding stock
   parts (FR-023) are kept, at the lowest priority: they come last and may follow the
   rest of the feature.
+- An AMS is required: printshop follows what's loaded through it. The external spool alone isn't
+  supported.
 - One printer per installation. Workflows for several wait until there are users who need them,
   and nothing is built for them now.
 - "Setup process" means the steps run on the computer.

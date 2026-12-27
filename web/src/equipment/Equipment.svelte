@@ -36,6 +36,13 @@
 {/if}
 <Setup {data} />
 <div class="peg">
+  {#if !GUEST && data.model === "P2S" && board.length && !data.parts.some(p => p.kind === "care" || p.kind === "other")}
+    <div class="pnow">
+      <button class="btn" onclick={() => change("/api/part/kit", "Added")}>
+        Add the rest of what came with the P2S
+      </button>
+    </div>
+  {/if}
   {#if nozzle}<div class="pnow">
       <span>On the printer now: {nozzle.size} mm {nozzle.made ? nozzle.made + " " : ""}nozzle</span>
     </div>{/if}
