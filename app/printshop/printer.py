@@ -196,6 +196,13 @@ class Printer(threading.Thread):
             self.error = f"Couldn't understand the printer's report ({type(error).__name__})"
             return 60
 
+    def seed(self, model, serial, status):
+        """Takes over a full status that setup just got, so a model that limits how often isn't asked again."""
+        with self.lock:
+            self.state = {}
+            merge_report(self.state, status, models.MODELS[model].partial)
+            self.state_of, self.asked_at = serial, time.time()
+
     def listen(self, settings):
         self.serial = str(settings["serial"])
         self.model = settings.get("model") or models.model_of_serial(self.serial) or models.FIRST

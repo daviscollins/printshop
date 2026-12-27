@@ -154,6 +154,25 @@ class ModelTest(support.TestInFolder):
             ],
         )
 
+    def test_a_plate_removed_since_stays_off_when_switching_back(self):
+        self.accessories.swap_printer("P1S")
+        self.accessories.swap_printer("P2S", "P1S")
+        plate = next(p for p in self.accessories.parts if p.get("was_on") == "P1S" and p["kind"] == "plate")
+        self.accessories.delete({"id": plate["id"]})
+        self.accessories.swap_printer("P1S", "P2S")
+        self.assertEqual([p["on"] for p in self.accessories.parts if p["kind"] == "plate"], [False])
+
+    def test_a_printer_that_names_no_model_goes_off_too(self):
+        self.accessories.edit({"kind": "gear", "name": "Bambu Lab 3D Printer", "on": True, "qty": 1})
+        self.accessories.swap_printer("P2S")
+        self.accessories.swap_printer("P1S", "P2S")
+        self.assertEqual([name for name, on, _ in self.printers if on], ["Bambu Lab P1S"])
+
+    def test_an_ams_on_the_way_is_the_one_picked(self):
+        self.accessories.edit({"kind": "gear", "name": "AMS 2 Pro", "state": "ordered", "qty": 1})
+        self.accessories.pick_ams("AMS 2 Pro")
+        self.assertEqual([(p["state"], p["on"]) for p in self.accessories.parts], [("here", True)])
+
     def test_another_ams_picked_takes_the_place_of_the_first(self):
         self.accessories.pick_ams("AMS")
         self.accessories.pick_ams("AMS 2 Pro", "AMS")

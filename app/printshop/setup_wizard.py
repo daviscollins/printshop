@@ -22,15 +22,28 @@ EMAIL_CODE_EVERY = 60
 
 
 def try_printer(ip, serial, code, pin=None):
-    """Waits for a first status. Returns the printer's certificate fingerprint. `pin` is the one it has to match."""
+    """
+    Waits for a status. Returns the printer's certificate fingerprint, and the full status if it came, or None.
+    `pin` is the fingerprint it has to match.
+    """
     connection = PrinterConnection(ip, serial, code, pin)
     try:
         connection.request_status()
-        end = time.time() + FIRST_REPORT_WITHIN
+        end, seen = time.time() + FIRST_REPORT_WITHIN, False
         while time.time() < end:
-            report = connection.next_report()
-            if report and report.get("print"):
-                return connection.fingerprint
+            try:
+                report = connection.next_report()
+            except TimeoutError:
+                if seen:
+                    break
+                raise
+            status = report.get("print") if report else None
+            if isinstance(status, dict):
+                seen = True
+                if "gcode_state" in status and "ams" in status:  # everything, not just what changed
+                    return connection.fingerprint, status
+        if seen:
+            return connection.fingerprint, None
     finally:
         connection.close()
     raise Refused("The printer accepted the code but sent nothing back. Check the serial number.")
@@ -62,6 +75,7 @@ class Setup:
         self.sync_soon = lambda: None  # set once the account is being followed
         self.model_changed = lambda model, before: None  # set to what keeps things for each model
         self.ams_picked = lambda ams, before: None  # set to what lists it as equipment
+        self.status_found = lambda model, serial, status: None  # set to what follows the printer
 
     def saved(self):
         try:
@@ -136,7 +150,9 @@ class Setup:
             names = " and ".join(name for name, m in models.MODELS.items() if m.offered)
             raise ValueError(f"That serial number is another printer. printshop supports only the {names} so far.")
         if detected and detected != model:
-            return {"saved": False, "mismatch": detected}
+            # Never leave the wrong one picked, whatever the owner does next: its upkeep isn't this printer's
+            self.save(detected, ams=ams)
+            return {"saved": True, "connected": False, "mismatch": detected}
         if not is_at_home(ip):
             raise ValueError("Check the IP address: it should be one on your home network, like 192.168.1.20")
         pin = None
@@ -146,10 +162,12 @@ class Setup:
                 raise ValueError("Enter the access code")
             code, pin = saved["code"], saved.get("pin")  # a kept code only goes to the same device
         try:
-            fingerprint = self.attempt(ip, serial, code, pin)
+            fingerprint, status = self.attempt(ip, serial, code, pin)
         except (Refused, OSError, ValueError) as error:
             self.save(model, ams=ams)
             return {"saved": True, "connected": False, "problem": why_not(error, ip)}
+        if status:
+            self.status_found(model, serial, status)  # before saving, which is what makes the follower reconnect
         self.save(model, {"ip": ip, "serial": serial, "code": code, "pin": fingerprint}, ams)
         return {"saved": True, "connected": True}
 

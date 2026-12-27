@@ -144,6 +144,12 @@ class StatusRequestTest(support.TestInFolder):
     def test_a_p2s_is_asked_every_time_it_connects(self):
         self.assertEqual(self.connect("P2S", "22E8AJ000000000", [1000, 1015], [0]), [1000, 1015])
 
+    def test_a_p1s_that_setup_just_asked_is_not_asked_again(self):
+        follower = printer.Printer(self.folder, None, None, None, None)
+        with mock.patch.object(printer.time, "time", lambda: 1000):
+            follower.seed("P1S", "01P00A000000000", {"gcode_state": "IDLE", "nozzle_temper": 20})
+        self.assertEqual((follower.state["gcode_state"], follower.state_of, follower.asked_at), ("IDLE", "01P00A000000000", 1000))
+
     def test_the_status_request_is_all_that_is_ever_published(self):
         for model in models.MODELS:
             with self.subTest(model):

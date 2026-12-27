@@ -18,13 +18,14 @@ class SetupTest(support.TestInFolder):
         super().setUp()
         self.tries = []
         self.fails = None
+        self.status = None
         self.setup = Setup(self.folder, attempt=self.attempt)
 
     def attempt(self, ip, serial, code, pin=None):
         self.tries.append((ip, serial, code, pin))
         if self.fails:
             raise self.fails
-        return "fingerprint"
+        return "fingerprint", self.status
 
     def write(self, name, value):
         (self.folder / name).write_text(json.dumps(value))
@@ -121,12 +122,20 @@ class PrinterTest(SetupTest):
             self.setup.set_printer(PRINTER | {"serial": "00M00A000000000"})
         self.assertFalse((self.folder / "printer.json").exists())
 
-    def test_the_wrong_model_is_named_and_not_saved(self):
-        for model, serial, found in (("P2S", "01P00A000000000", "P1S"), ("P1S", SERIAL, "P2S")):
-            with self.subTest(model):
-                reply = self.setup.set_printer(PRINTER | {"model": model, "serial": serial})
-                self.assertEqual(reply, {"saved": False, "mismatch": found})
-        self.assertFalse((self.folder / "printer.json").exists())
+    def test_a_full_status_is_handed_on_before_saving(self):
+        self.status, found = {"gcode_state": "IDLE", "ams": {}}, []
+        self.setup.status_found = lambda *given: found.append(given + ((self.folder / "printer.json").exists(),))
+        self.setup.set_printer(PRINTER)
+        self.assertEqual(found, [("P2S", SERIAL, self.status, False)])
+
+    def test_the_wrong_model_is_never_left_picked(self):
+        for picked, serial, found in (("P2S", "01P00A000000000", "P1S"), ("P1S", SERIAL, "P2S")):
+            with self.subTest(picked):
+                self.setup.set_printer({"model": picked})
+                reply = self.setup.set_printer(PRINTER | {"model": picked, "serial": serial})
+                self.assertEqual(reply, {"saved": True, "connected": False, "mismatch": found})
+                self.assertEqual(self.saved(), {"model": found})
+        self.assertEqual(self.tries, [])
 
     def test_only_addresses_at_home(self):
         for ip in ("8.8.8.8", "127.0.0.1", "169.254.1.1", "printer.local", "192.168.1", ""):

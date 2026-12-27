@@ -45,6 +45,7 @@ def serve(auth):
 
     setup.model_changed = model_changed
     setup.ams_picked = accessories.pick_ams
+    setup.status_found = printer.seed
     care.use(setup.model())
     for thread in (projects, printer, account):
         thread.start()

@@ -260,10 +260,13 @@ class Accessories:
         with self.lock:
             printers = [p for p in self.parts if p["kind"] == "gear" and ams_model(p["name"]) is None]
             for part in printers:
-                other = printer_model(part["name"])
-                if other and other != model and part["on"]:
-                    part["on"], part["was_on"] = False, other
+                named = printer_model(part["name"])
+                if named != model and part["on"]:  # one whose name gives no model goes too
+                    part["on"] = False
+                    if named or before:
+                        part["was_on"] = named or before
             mine = [p for p in printers if printer_model(p["name"]) == model and p["state"] == "here" and p["qty"]]
+            mine += [p for p in printers if not printer_model(p["name"]) and p.get("was_on") == model and p["qty"]]
             if mine:
                 mine[0]["on"] = True
                 mine[0].pop("was_on", None)
@@ -283,7 +286,11 @@ class Accessories:
             if part.get("was_on") == model and part["state"] == "here" and part["qty"]:
                 part["on"] = True
                 del part["was_on"]
-        for stock in models.MODELS[model].stock:
+        # Stock parts are for a printer used for the first time: one since removed or used up stays off
+        used = self.library.data.setdefault("models_used", [])
+        first = model not in used
+        used += [m for m in (before, model) if m and m not in used]
+        for stock in models.MODELS[model].stock if first else ():
             if not any(p["on"] for p in self.parts if p["kind"] == stock["kind"]):
                 part = new_part(**stock, on=True, note=f"Came with the {model}.")
                 if part["kind"] == "nozzle":
@@ -299,8 +306,15 @@ class Accessories:
                 if before and ams_model(part["name"]) == before:
                     part["on"] = False
             mine = [p for p in units if ams_model(p["name"]) == ams]
+            coming = [p for p in self.parts if p["kind"] == "gear" and p["state"] != "here" and ams_model(p["name"]) == ams]
             if mine:
                 mine[0]["on"] = True
+            elif coming:  # it was on the way or wished for, so it has come
+                part = min(coming, key=lambda p: p["state"] != "ordered")
+                part["qty"] -= 1
+                if part["qty"] <= 0:
+                    self.parts.remove(part)
+                self.stock(part | {"id": new_id(), "state": "here", "qty": 1, "on": True})
             else:
                 self.stock(new_part(kind="gear", name=ams, on=True))
             self.library.save()
