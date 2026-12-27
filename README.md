@@ -114,7 +114,7 @@ npm test
 npm run build    # writes app/dist, which the server serves right away
 ```
 
-`main` is the latest release, tagged with its [semantic version](https://semver.org); work in progress is on `dev`.
+`main` is the latest release, tagged with its [semantic version](https://semver.org), and [Releases](https://github.com/daviscollins/printshop/releases) says what changed in each; work in progress is on `dev`.
 
 To try a change to the server or the page without touching a running printshop, `./preview.sh` starts a second one at http://localhost:8097, with a copy of your data.
 
@@ -133,6 +133,7 @@ The same page with made-up data and no server, for any static host. Changes last
 cd web
 npm run dev:demo     # http://localhost:5173
 npm run build:demo   # writes web/dist-demo
+npm run screenshots  # retakes this page's four main screenshots, on a Mac with Xcode
 ```
 
 Its data is in [`web/src/demo/`](web/src/demo), and [`web/demo/generate.py`](web/demo/generate.py) draws its models and pictures, with [`photo.py`](web/demo/photo.py) for the ones that stand in for photos. The live demo is hosted on Cloudflare, with the settings in [`web/wrangler.jsonc`](web/wrangler.jsonc).

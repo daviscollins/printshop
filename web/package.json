@@ -7,6 +7,7 @@
     "build": "svelte-check && vite build",
     "dev:demo": "vite --mode demo",
     "build:demo": "vite build --mode demo",
+    "screenshots": "npm run build:demo && { vite preview --mode demo --port 4173 --strictPort & swift demo/screenshots.swift http://localhost:4173 ../docs/screenshots; taken=$?; kill $!; exit $taken; }",
     "check": "svelte-check && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run"

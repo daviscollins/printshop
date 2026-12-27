@@ -92,7 +92,8 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 - Approved work lands on `dev`. `main` holds releases only: it moves forward to `dev` when the
   owner releases, and each release is tagged `vMAJOR.MINOR.PATCH`. MAJOR: an update needs the
   owner to do something, or saved data no longer works with the old version. MINOR: something
-  new. PATCH: fixes only. Published tags MUST NOT be moved.
+  new. PATCH: fixes only. Published tags MUST NOT be moved. Every release MUST have notes on GitHub,
+  published right after its tag, that say what changed and how to update.
 - Unfinished work MUST NOT be made in the live installation's folder. It is made in the `next`
   worktree branch, which is never pushed. There are no pull requests. Published history MUST
   NOT be rewritten without the owner's approval.
@@ -113,4 +114,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.4.1 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
+**Version**: 1.5.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
