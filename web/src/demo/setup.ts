@@ -1,13 +1,41 @@
 // The demo's stand-in for app/printshop/setup_wizard.py. It connects to nothing: certain made-up values play out
 // what can go wrong, and anything else works.
+import { isPrinter } from "../equipment/parts";
 import { MODELS } from "../lib/models";
-import type { ModelId, SetupView } from "../types";
+import type { ModelId, Part, SetupView } from "../types";
 
 const WRONG_CODE = "00000000";
 const OFF_ADDRESS = "192.168.1.99";
 const P1S_SERIAL = "01P00A000000000";
 
 export const HINT = `This is a demo, so make anything up. To see what goes wrong: access code ${WRONG_CODE}, IP address ${OFF_ADDRESS} for a printer that's off, or serial number ${P1S_SERIAL} with the P2S picked for the wrong printer.`;
+
+/** As Accessories.swap_printer does it: the other printer is kept and not in use, this one is used or added. */
+export function swapPrinter(parts: Part[], model: ModelId) {
+  const printers = parts.filter(p => isPrinter(p));
+  for (const p of printers) if (!p.name.includes(model)) p.on = false;
+  const mine = printers.find(p => p.name.includes(model));
+  if (mine) mine.on = true;
+  else
+    parts.push({
+      id: `printer-${model}`,
+      kind: "gear",
+      name: `Bambu Lab ${model}`,
+      detail: "",
+      size: "",
+      material: "",
+      surface: "",
+      finish: "",
+      qty: 1,
+      low: null,
+      state: "here",
+      on: true,
+      place: "",
+      link: "",
+      price: null,
+      note: "",
+    });
+}
 
 export interface Answer {
   saved?: { model: ModelId; connection?: SetupView["connection"] } | false;

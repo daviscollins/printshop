@@ -17,7 +17,7 @@ import type {
 } from "../types";
 import assets from "./assets.json";
 import * as data from "./data";
-import { connectPrinter, HINT } from "./setup";
+import { connectPrinter, HINT, swapPrinter } from "./setup";
 
 type Body = Record<string, any>;
 
@@ -36,6 +36,8 @@ let rev = 1;
 let model: ModelId | "" = "P2S";
 let connection: SetupView["connection"] = { ip: "192.168.1.20", serial: "22E8AJ000000000", has_code: true };
 let signedIn = true;
+/** Showing printshop as it is right after installing. */
+let fresh = false;
 const slots = { ...data.SLOTS };
 const opened = data.now();
 
@@ -135,6 +137,35 @@ async function setUp(load: typeof fetch) {
   ];
 }
 
+// ── As newly installed ──
+
+function startFresh() {
+  fresh = true;
+  model = "";
+  connection = null;
+  signedIn = false;
+  spools = [];
+  parts = [];
+  projects = [];
+  loose = [];
+  for (const slot of Object.keys(slots)) delete slots[slot];
+  // Nothing has been done or printed, so every job is its whole interval away
+  for (const list of Object.values(tasks))
+    for (const task of list) {
+      const number = Number.parseInt(task.every) || 1;
+      const each = task.unit === "prints" ? 1 : task.every.includes("month") ? 30 : task.every.includes("week") ? 7 : 1;
+      Object.assign(task, { last: 0, from: data.now(), left: number * each, count: 0 });
+    }
+}
+
+/** A few spools in the AMS, as a first connection would report them. */
+function loadFirstSpools() {
+  const loaded = Object.entries(data.SLOTS).filter(([slot]) => slot.startsWith("0-"));
+  spools = data.makeSpools(catalog).filter(s => loaded.some(([, id]) => id === s.id));
+  for (const [slot, id] of loaded) slots[slot] = id;
+  parts.push({ ...data.makeParts().find(p => p.id === "ams")!, note: "" });
+}
+
 // ── What the page asks for ──
 
 const allFiles = () => [...projects.flatMap(p => [...p.parts.flatMap(part => part.versions), ...p.files]), ...loose];
@@ -176,7 +207,7 @@ function state(): State {
   const units = [
     { id: "0", name: "AMS", humidity: 18, temp: 34, drying: 0, slots: [0, 1, 2, 3].map(n => tray(0, n)) },
     { id: "128", name: "AMS HT", humidity: 9, temp: 55, drying: 140, slots: [tray(128, 0)] },
-  ];
+  ].slice(0, fresh ? 1 : 2);
   const { started: _, ...running } = job();
   return {
     rev,
@@ -187,25 +218,35 @@ function state(): State {
     model,
     spools: shown,
     parts,
-    printer: {
-      status: "online",
-      units,
-      job: running,
-      nozzle: { size: "0.4", made: "" },
-      // A P1S has no chamber reading
-      live: { nozzle: 220, bed: 60, ...(model !== "P1S" && { chamber: 34 }), wifi: -54 },
-    },
-    cloud: { status: "ok", error: "", last: data.now() - 240, count: spools.length },
+    // A fresh start has no printer until one is connected
+    printer:
+      fresh && !connection
+        ? { status: "off" }
+        : {
+            status: "online",
+            units,
+            job: fresh ? null : running,
+            nozzle: { size: "0.4", made: "" },
+            // A P1S has no chamber reading
+            live: { nozzle: 220, bed: 60, ...(model !== "P1S" && { chamber: 34 }), wifi: -54 },
+          },
+    cloud: signedIn
+      ? { status: "ok", error: "", last: data.now() - 240, count: spools.length }
+      : { status: "off", error: "", last: 0, count: null },
     care: {
-      hours: 144,
-      prints: 51,
-      good: 46,
-      kg: 3.17,
-      meters: 1033,
-      month: 144,
-      longest: { mins: 764, name: "marble run" },
-      since: data.daysAgo(21),
-      account: true,
+      ...(fresh
+        ? { hours: 0, prints: 0, good: 0, kg: 0, meters: 0, month: 0, longest: null, since: null, account: false }
+        : {
+            hours: 144,
+            prints: 51,
+            good: 46,
+            kg: 3.17,
+            meters: 1033,
+            month: 144,
+            longest: { mins: 764, name: "marble run" },
+            since: data.daysAgo(21),
+            account: true,
+          }),
       tasks: model ? tasks[model] : [],
       codes: [],
     },
@@ -446,8 +487,14 @@ const actions: Record<string, (body: Body) => object | void> = {
   "/api/setup/printer": body => {
     const { saved, ...reply } = connectPrinter(body);
     if (saved) {
+      if (saved.model !== model) {
+        swapPrinter(parts, saved.model);
+        connection = null; // it was the other printer's
+      }
       model = saved.model;
       connection = saved.connection ?? connection;
+      // After a fresh start, the first connection finds what's loaded
+      if (fresh && saved.connection && !spools.length) loadFirstSpools();
     }
     return reply;
   },
@@ -476,6 +523,12 @@ export function demoFetch(load: typeof fetch): typeof fetch {
           return reply(url.searchParams.get("rev") === `demo-${rev}` ? { same: true } : projectList());
         }
         return reply({ error: OFF }, 404);
+      }
+      // Only the demo has this: the real server knows nothing of it
+      if (url.pathname === "/api/demo/fresh") {
+        startFresh();
+        rev++;
+        return reply({ ok: true });
       }
       const action = actions[url.pathname];
       if (!action) return reply({ error: OFF }, 400);

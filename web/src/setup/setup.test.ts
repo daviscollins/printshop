@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
-import { connectPrinter, HINT } from "../demo/setup";
+import { connectPrinter, HINT, swapPrinter } from "../demo/setup";
 import { modelOf } from "../lib/models";
+import type { Part } from "../types";
 
 const printer = { model: "P2S", ip: "192.168.1.20", serial: "22E8AJ000000000", code: "12345678" };
 
@@ -21,4 +22,14 @@ test("the demo plays out what its hint names, and anything else works", () => {
 test("a model alone is saved without connecting", () => {
   expect(connectPrinter({ model: "P2S" })).toEqual({ saved: { model: "P2S" }, connected: false });
   expect(() => connectPrinter({ model: "X1C" })).toThrow();
+});
+
+test("the demo swaps the printer as the server does", () => {
+  const parts: Part[] = [];
+  swapPrinter(parts, "P2S");
+  swapPrinter(parts, "P1S");
+  expect(parts.map(p => [p.name, p.on])).toEqual([
+    ["Bambu Lab P2S", false],
+    ["Bambu Lab P1S", true],
+  ]);
 });
