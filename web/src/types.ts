@@ -22,6 +22,8 @@ export interface Part {
   link: string;
   price: number | null;
   note: string;
+  /** The model a hotend fits. Missing means P2S. */
+  fits?: ModelId;
 }
 
 /** How a filament looks. */

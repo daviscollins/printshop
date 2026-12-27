@@ -147,12 +147,14 @@ class Setup:
     def save(self, model, connection=None):
         """Keeps what else is in the file. A connection that's another model's goes."""
         with self.lock:
+            before = self.model()
             saved = load_json(self.file, dict)
             another = models.model_of_serial(saved.get("serial")) not in (model, "")
             if connection or another:
                 saved = {key: value for key, value in saved.items() if key not in CONNECTION}
             write_json(self.file, saved | {"model": model} | (connection or {}), 0o600)
-            self.model_changed(model)
+            if model != before:
+                self.model_changed(model)
 
     # ── the Bambu account ──
 

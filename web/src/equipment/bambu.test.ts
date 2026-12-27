@@ -42,3 +42,12 @@ test("a hotend or plate doesn't need a name", () => {
   expect(nameFor({ kind: "plate", surface: "smooth" })).toBe("Smooth plate");
   expect(nameFor({ kind: "other", surface: "" })).toBe("");
 });
+
+test("a hotend for another printer isn't one that's owned", () => {
+  const standard = hotend({ size: "0.4", material: "Hardened steel", flow: "standard" });
+  const mine = part(standard);
+  expect(owned([mine], standard, "P2S")).toHaveLength(1);
+  expect(owned([mine], standard, "P1S")).toEqual([]);
+  expect(owned([{ ...mine, fits: "P1S" }], standard, "P1S")).toHaveLength(1);
+  expect(fieldsOf([mine], standard, "here", "P1S")).toMatchObject({ fits: "P1S" });
+});

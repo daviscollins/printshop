@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import support  # noqa: F401  (makes printshop importable)
-from printshop import orders
+from printshop import order_import, order_parts, orders
 from printshop.catalog import CATALOG
 
 BLACK = next(c for c in CATALOG if c["line"] == "PLA Basic" and c["name"] == "Black")
@@ -96,3 +96,28 @@ class OrdersTest(unittest.TestCase):
     def test_other_files_are_turned_away(self):
         with self.assertRaises(orders.order_text.Unreadable):
             orders.read(b"\xff\xfe\x00\x01")
+
+
+class ForThePickedPrinterTest(unittest.TestCase):
+    def note_and_fits(self, title, model):
+        item = {"part": "nozzle", "printers": order_parts.listed_printers("nozzle", title), "note": ""}
+        order_import.fit_to(item, model)
+        return item["note"], item.get("fits")
+
+    def test_the_note_names_the_chosen_printer(self):
+        self.assertEqual(self.note_and_fits("Hotend - H2/P2S/X2D", "P2S"), ("", "P2S"))
+        note, fits = self.note_and_fits("Hotend - H2/P2S/X2D", "P1S")
+        self.assertIn("not the P1S", note)
+        self.assertEqual(fits, "P2S")
+        self.assertEqual(self.note_and_fits("Hotend - P1 Series", "P1S"), ("", "P1S"))
+
+    def test_nothing_is_said_without_a_printer(self):
+        self.assertEqual(self.note_and_fits("Hotend - H2D", ""), ("", None))
+
+    def test_a_p1s_combo_is_read_as_the_printer(self):
+        self.assertEqual(order_parts.find_product("Bambu Lab P1S Combo")[0], "gear")
+
+
+
+if __name__ == "__main__":
+    unittest.main()

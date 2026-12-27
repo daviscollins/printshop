@@ -161,3 +161,13 @@ test("the hour meter", () => {
   expect(d.map(x => x.zero)).toEqual([true, true, false, false, false]);
   expect(d.at(-1)?.tenth).toBe(true);
 });
+
+test("the printer in use stands in front, and one kept from another model beside it", () => {
+  const gear = [
+    part({ kind: "gear", name: "Bambu Lab P2S", on: false }),
+    part({ kind: "gear", name: "Bambu Lab P1S", on: true }),
+  ];
+  const desk = arrange(gear, { status: "off" });
+  expect(desk.main?.name).toBe("Bambu Lab P1S");
+  expect(desk.others.map(p => p.name)).toEqual(["Bambu Lab P2S"]);
+});

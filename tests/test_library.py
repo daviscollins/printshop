@@ -1,5 +1,5 @@
 import support
-from printshop.accessories import Accessories
+from printshop.accessories import Accessories, new_part
 from printshop.library import Library
 from printshop.order_import import OrderImport
 
@@ -88,6 +88,42 @@ class AccessoriesTest(support.TestInFolder):
         wish = self.accessories.edit(sock | {"state": "wishlist"})
         self.accessories.edit(wish | {"state": "ordered"})
         self.assertEqual([(p["state"], p["qty"]) for p in self.accessories.parts], [("ordered", 2)])
+
+
+class ModelTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.accessories = Accessories(Library(self.folder))
+        self.model = "P2S"
+        self.accessories.model = lambda: self.model
+
+    @property
+    def printers(self):
+        return [(p["name"], p["on"], p.get("was_on", "")) for p in self.accessories.parts if p["kind"] == "gear"]
+
+    def test_changing_model_swaps_the_printer_and_deletes_nothing(self):
+        self.accessories.edit({"kind": "gear", "name": "Bambu Lab P2S", "on": True, "qty": 1})
+        self.accessories.edit({"kind": "gear", "name": "AMS 2 Pro", "on": True, "qty": 1})
+        self.accessories.swap_printer("P1S")
+        self.assertEqual(
+            self.printers, [("Bambu Lab P2S", False, "P2S"), ("AMS 2 Pro", True, ""), ("Bambu Lab P1S", True, "")]
+        )
+        self.accessories.swap_printer("P2S")
+        self.assertEqual(
+            self.printers, [("Bambu Lab P2S", True, ""), ("AMS 2 Pro", True, ""), ("Bambu Lab P1S", False, "P1S")]
+        )
+
+    def test_a_first_pick_adds_the_printer(self):
+        self.accessories.swap_printer("P1S")
+        self.assertEqual(self.printers, [("Bambu Lab P1S", True, "")])
+
+    def test_hotends_for_different_printers_stay_apart(self):
+        nozzle = {"kind": "nozzle", "name": "Hotend", "size": "0.4", "material": "Hardened steel", "qty": 1}
+        self.accessories.parts.append({**new_part(**nozzle)})  # saved before there were models
+        self.accessories.edit(nozzle)
+        self.model = "P1S"
+        self.accessories.edit(nozzle)
+        self.assertEqual([(p.get("fits", ""), p["qty"]) for p in self.accessories.parts], [("", 2), ("P1S", 1)])
 
 
 class ConnectedAmsTest(support.TestInFolder):

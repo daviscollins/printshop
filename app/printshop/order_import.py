@@ -3,6 +3,7 @@
 import re
 
 from . import accessories as parts
+from . import models
 from .catalog import BY_SKU, hex_colors
 from .common import is_date, number, text, today
 from .library import new_spool
@@ -16,9 +17,11 @@ class OrderImport:
 
     def annotate(self, order):
         """Tells the page how much of each item is already here, and whether the order was added before."""
+        model = self.accessories.model()
         for item in order["items"]:
             if item.get("part"):
-                owned = self.accessories.owned(item["part"], item["line"], item["color"], item["size"])
+                fit_to(item, model)
+                owned = self.accessories.owned(item["part"], item["line"], item["color"], item["size"], item.get("fits", ""))
             else:
                 owned = self.library.owned(item["line"], item["color"], item["hex"])
             item.update(owned)
@@ -63,9 +66,9 @@ class OrderImport:
             self.library.save()
         return {"added": added["spools"], "parts": added["parts"], "wishes": wishes}
 
-    @staticmethod
-    def new_accessory(item, name, detail, quantity, on_the_way, note):
-        return parts.fill_in(
+    def new_accessory(self, item, name, detail, quantity, on_the_way, note):
+        fits = item.get("fits") if item.get("fits") in models.MODELS else self.accessories.model()
+        part = parts.fill_in(
             parts.new_part(
                 kind=item["part"] if item["part"] in parts.KINDS else "other",
                 name=name,
@@ -76,6 +79,9 @@ class OrderImport:
                 note=note,
             )
         )
+        if part["kind"] == "nozzle" and fits:
+            part["fits"] = fits
+        return part
 
     def new_spools(self, item, line, color, quantity, on_the_way, note):
         known = BY_SKU.get(item.get("sku"))
@@ -103,6 +109,17 @@ class OrderImport:
         with self.library.lock:
             types = [s["type"] for s in self.library.spools if s["type"] and s["line"].lower() == line.lower()]
         return types[-1] if types else line.split(" ")[0]
+
+
+def fit_to(item, model):
+    """Says so if an accessory is listed only for other printers than the chosen one, and which a hotend fits."""
+    listed = item.get("printers") or []
+    other = bool(model and listed) and model[:2] not in listed
+    if other:
+        item["note"] = f"This one is listed for other printers, not the {model}. {item.get('note', '')}".strip()
+    if item["part"] == "nozzle" and model:
+        meant = [m for m in models.MODELS if m[:2] in listed]
+        item["fits"] = meant[0] if other and len(meant) == 1 else model
 
 
 def order_note(numbers, day):

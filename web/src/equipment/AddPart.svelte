@@ -76,7 +76,7 @@
   const start = $derived(START.find(s => s.kind === kind));
   const shown = $derived(picked ?? (kind === "nozzle" ? hotend(choice) : undefined));
   const title = $derived(shown ? partName(shown) : (start?.title ?? "Add accessory"));
-  const there = $derived(shown ? owned(shop.data?.parts ?? [], shown) : []);
+  const there = $derived(shown ? owned(shop.data?.parts ?? [], shown, model || "P2S") : []);
   const count = (state: Part["state"]) => there.filter(p => p.state === state).reduce((n, p) => n + p.qty, 0);
   const already = $derived(
     [
@@ -116,7 +116,7 @@
     const state = where === "on" ? "here" : where;
     const body = {
       ...Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement)),
-      ...fieldsOf(shop.data?.parts ?? [], picked, state),
+      ...fieldsOf(shop.data?.parts ?? [], picked, state, model || "P2S"),
       state,
       on: where === "on",
       qty,

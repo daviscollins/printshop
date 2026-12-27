@@ -108,10 +108,10 @@ with it.
 **Independent Test**: with a P1S, add the box contents and an accessory and import an order.
 
 - [ ] T046 [P] [US4] Write tests in `tests/test_library.py` and `tests/test_orders.py`: a model change swaps the printer entry and deletes nothing, hotends for different models stay separate and empty `fits` means P2S, box contents per model, the other-printer note names the chosen model, a "P1S combo" line is read as the printer
-- [ ] T047 [US4] On a model change, take the old printer's entry off (`data-model.md` `parts.was_on`) and add or reuse the new one in `app/printshop/accessories.py`, called from `app/printshop/setup_wizard.py`
-- [ ] T048 [US4] Add `fits` to nozzle parts and to what makes parts the same in `app/printshop/accessories.py` (`data-model.md` `parts.fits`)
-- [ ] T049 [US4] Use the chosen model in `app/printshop/order_parts.py` and `app/printshop/order_import.py` for the other-printer note, `fits` and the printer row
-- [ ] T050 [US4] Include `fits` when matching owned products in `web/src/equipment/bambu.ts`, with a test in `web/src/equipment/bambu.test.ts`
+- [X] T047 [US4] On a model change, take the old printer's entry off (`data-model.md` `parts.was_on`) and add or reuse the new one in `app/printshop/accessories.py`, called from `app/printshop/setup_wizard.py`
+- [X] T048 [US4] Add `fits` to nozzle parts and to what makes parts the same in `app/printshop/accessories.py` (`data-model.md` `parts.fits`)
+- [X] T049 [US4] Use the chosen model in `app/printshop/order_parts.py` and `app/printshop/order_import.py` for the other-printer note, `fits` and the printer row
+- [X] T050 [US4] Include `fits` when matching owned products in `web/src/equipment/bambu.ts`, with a test in `web/src/equipment/bambu.test.ts`
 - [ ] T051 [US4] Name and draw the chosen model in `web/src/equipment/Setup.svelte` and `web/src/equipment/setup.ts`, with a test in `web/src/equipment/equipment.test.ts`
 - [ ] T052 [US4] Move box contents to `app/printshop/models.py` with the confirmed P1S list, and use the model's name in the kit's note and in `web/src/equipment/Equipment.svelte`
 - [ ] T053 [US4] Offer hotends and hardware by model from `web/src/lib/models.ts` in `web/src/equipment/AddPart.svelte` and `web/src/equipment/bambu.ts`, with confirmed P1S values

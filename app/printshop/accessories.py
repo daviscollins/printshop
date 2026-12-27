@@ -4,6 +4,7 @@ import copy
 import re
 from collections import Counter
 
+from . import models
 from .common import check_link, log, new_id, number, text, today
 
 KINDS = ("gear", "plate", "nozzle", "care", "other")
@@ -55,10 +56,21 @@ def new_part(**fields):
     return part | fields
 
 
+def fits_of(part):
+    """The model a hotend fits. One saved before there were models fits the first."""
+    return part.get("fits") or models.FIRST
+
+
+def printer_model(name):
+    """Which printer something is by its name, or "" if it isn't one that's supported."""
+    return next((m for m in models.MODELS if re.search(rf"(?i)(?<![a-z0-9]){m}(?![a-z0-9])", name)), "")
+
+
 def identity(part):
     """Two parts with the same identity are the same product."""
     fields = ("kind", "name", "detail", "size", "material", "surface", "finish")
-    return tuple(re.sub(r"[^a-z0-9.]+", " ", str(part.get(f) or "").lower()).strip() for f in fields)
+    known = tuple(re.sub(r"[^a-z0-9.]+", " ", str(part.get(f) or "").lower()).strip() for f in fields)
+    return known + (fits_of(part) if part.get("kind") == "nozzle" else "",)
 
 
 def ams_model(name):
@@ -152,7 +164,10 @@ def count_or_price(field, given):
 def edit_nozzle_fields(part, body):
     if part["kind"] != "nozzle":
         part["size"] = part["material"] = ""
+        part.pop("fits", None)
         return
+    if body.get("fits") in models.MODELS:
+        part["fits"] = body["fits"]
     if "size" in body:
         size = number(body["size"])
         if size is None or not 0.1 <= size <= 2:
@@ -182,6 +197,7 @@ class Accessories:
     def __init__(self, library):
         self.library = library
         self.lock = library.lock
+        self.model = lambda: ""  # set to what says which printer is picked
 
     @property
     def parts(self):
@@ -234,6 +250,8 @@ class Accessories:
             old = self.require(body) if body.get("id") else None
             part = copy.deepcopy(old) if old else new_part()
             apply_edit(part, body)
+            if not old and part["kind"] == "nozzle" and not part.get("fits") and self.model():
+                part["fits"] = self.model()
             if old and old["state"] == part["state"]:
                 self.parts[self.parts.index(old)] = part
             elif old:  # a wish that was ordered joins any that are on the way already
@@ -244,6 +262,25 @@ class Accessories:
             self.take_off_others(part)
             self.library.save()
             return {"id": part["id"]}
+
+    def swap_printer(self, model):
+        """
+        On a change of model: the other model's printer is kept, no longer in use, and this one's is used again or
+        added. Nothing is deleted.
+        """
+        with self.lock:
+            printers = [p for p in self.parts if p["kind"] == "gear" and ams_model(p["name"]) is None]
+            for part in printers:
+                other = printer_model(part["name"])
+                if other and other != model and part["on"]:
+                    part["on"], part["was_on"] = False, other
+            mine = [p for p in printers if printer_model(p["name"]) == model and p["state"] == "here" and p["qty"]]
+            if mine:
+                mine[0]["on"] = True
+                mine[0].pop("was_on", None)
+            else:
+                self.stock(new_part(kind="gear", name=f"Bambu Lab {model}", on=True))
+            self.library.save()
 
     def take_off_others(self, part):
         """The printer holds one plate and one nozzle."""
@@ -334,9 +371,9 @@ class Accessories:
             self.library.save()
             return {"added": len(self.parts)}
 
-    def owned(self, kind, name, detail, size):
+    def owned(self, kind, name, detail, size, fits=""):
         """How many of a product are here and on the way."""
-        wanted = identity(fill_in({"kind": kind, "name": name, "detail": detail, "size": size}))
+        wanted = identity(fill_in({"kind": kind, "name": name, "detail": detail, "size": size, "fits": fits}))
         with self.lock:
             same = [p for p in self.parts if identity(p) == wanted]
         return {

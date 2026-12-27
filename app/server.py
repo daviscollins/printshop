@@ -37,7 +37,13 @@ def serve(auth):
     printer = Printer(DATA, library, accessories, projects, care)
     account = BambuAccount(DATA, library, care, Ideas(DATA, projects))
     setup.sync_soon = account.sync_soon
-    setup.model_changed = care.use
+    accessories.model = setup.model
+
+    def model_changed(model):
+        care.use(model)
+        accessories.swap_printer(model)
+
+    setup.model_changed = model_changed
     care.use(setup.model())
     for thread in (projects, printer, account):
         thread.start()

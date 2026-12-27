@@ -75,7 +75,7 @@ PRODUCTS = [
         ("gear", "AMS HT", r"\bAMS\s?HT\b"),
         ("gear", "AMS lite", r"\bAMS\s?lite\b"),
         ("gear", "AMS", r"^\W*(?:bambu(?:\s+lab)?\s+)?AMS\b"),
-        ("gear", "", r"\b3D\s+printer\b(?!\s+(?:tool|part|stand|mat|accessor))|\bP2S\s+combo\b"),
+        ("gear", "", r"\b3D\s+printer\b(?!\s+(?:tool|part|stand|mat|accessor))|\b(?:P2S|P1S)\s+combo\b"),
         ("nozzle", "High flow hotend", r"high[- ]flow.{0,40}(?:hot\s?end|nozzle)"),
         ("nozzle", "Hotend kit", r"hot\s?ends?\s+kit"),
         ("nozzle", "Hotend", r"hot\s?ends?\b"),
@@ -279,12 +279,11 @@ def make_item(head, block, quantity):
     quantity_note = "" if quantity else "No quantity found, so check it."
     if name is None:
         quantity, note = 0, "Not a product printshop knows. Press + if you want to add it."
-    elif is_for_other_printer(kind, text):
-        note = f"This one is listed for other printers, not the P2S. {quantity_note}".strip()
     else:
         note = quantity_note
     return {
         "part": kind,
+        "printers": listed_printers(kind, text),
         "sku": "p:" + normalize(f"{line} {detail}"),
         "line": line[:80],
         "color": detail[:80],
@@ -362,7 +361,8 @@ def describe(kind, name, title, option, text):
     return detail
 
 
-def is_for_other_printer(kind, text):
+def listed_printers(kind, text):
+    """The printer families a product says it's for, like "P2" or "H2". None means it doesn't say, or says all."""
     families = {re.sub(r"\s", "", printer).upper()[:2] for printer in PRINTER.findall(text)}
     universal = kind == "care" and re.search(r"(?i)universal|all printers", text)
-    return bool(families) and "P2" not in families and not universal
+    return [] if universal else sorted(families)

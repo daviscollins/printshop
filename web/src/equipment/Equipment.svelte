@@ -54,6 +54,8 @@
             <span class="lb">
               <b>{partName(p)}</b>{#if madeOf(p)}<small class={["mt", p.kind === "nozzle" && !p.material && "warn"]}>
                   {madeOf(p)}
+                </small>{/if}{#if p.kind === "nozzle" && data.model && (p.fits ?? "P2S") !== data.model}<small>
+                  For {p.fits ?? "P2S"}
                 </small>{/if}{#if p.detail}<small>{p.detail}</small>{/if}{#if status || p.on}<small
                   class={/low|None/.test(status) ? "warn" : undefined}
                 >

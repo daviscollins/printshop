@@ -107,10 +107,11 @@ export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** The ones of this product already on the board. An order can describe one in more words. */
-export const owned = (parts: Part[], p: Product) =>
+export const owned = (parts: Part[], p: Product, model: string = "P2S") =>
   parts.filter(
     x =>
       x.kind === p.kind &&
+      (p.kind !== "nozzle" || (x.fits ?? "P2S") === model) &&
       same(x.name, p.name) &&
       x.size === p.size &&
       same(x.material, p.material) &&
@@ -118,8 +119,11 @@ export const owned = (parts: Part[], p: Product) =>
   );
 
 /** What to save. Described like the one that's there, if there is one, so the server counts them together. */
-export function fieldsOf(parts: Part[], { about: _, ...p }: Product, state: Part["state"]) {
-  const there = owned(parts, { ...p, about: "" });
+export function fieldsOf(parts: Part[], { about: _, ...p }: Product, state: Part["state"], model: string = "P2S") {
+  const there = owned(parts, { ...p, about: "" }, model);
   const like = there.find(x => x.state === state) ?? there[0];
-  return like ? { ...p, name: like.name, detail: like.detail, surface: like.surface, finish: like.finish } : p;
+  const fields = p.kind === "nozzle" ? { ...p, fits: model } : p;
+  return like
+    ? { ...fields, name: like.name, detail: like.detail, surface: like.surface, finish: like.finish }
+    : fields;
 }
