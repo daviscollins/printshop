@@ -4,6 +4,13 @@ Filament library for a Bambu Lab P2S, P1S, A1 or A1 mini with an AMS. Which one 
 
 Details of one particular installation (its address, DNS, neighbors) belong in `PRINTSHOP.local.md` and `.env`, which git ignores. **If `PRINTSHOP.local.md` exists, read it too.** Never put them in this file.
 
+## What printshop is for
+A filament and project desk for Bambu Lab owners. When weighing a feature or a design, keep it:
+- **Fun.** The desk and its quirks are part of the point.
+- **Easy to use.** Simple to set up and to understand, without a second server to run.
+- **Safe.** It only reads from the printer and Bambu, never overwrites project files, and stays behind its sign-in and firewall.
+- **Modern.** It looks and feels current, using what today's browsers can do.
+
 ## Working on a print project with the owner (read this first)
 Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~apple~CloudDocs/3D Prints`), one folder each. printshop shows that folder.
 1. **Put files you make straight into the project's folder there.** Don't leave them for the owner to download and move. Start a new folder for a new project.
