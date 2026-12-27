@@ -523,11 +523,11 @@ html[data-lamp="off"] :is(.scn, .ledge) .lb {
 
 .scr {
   position: absolute;
-  left: 8.5%;
-  top: 5.2%;
-  width: 32%;
-  height: 13.5%;
-  border-radius: 6px;
+  left: 6.4%;
+  top: 2%;
+  width: 38.6%;
+  height: 13.2%;
+  border-radius: 5px;
   background: #0b1015;
   box-shadow:
     inset 0 0 0 1px #ffffff2b,

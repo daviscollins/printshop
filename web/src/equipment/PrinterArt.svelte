@@ -83,13 +83,13 @@
   <svg viewBox="0 0 280 318" aria-hidden="true">
     <defs>
       <linearGradient id={body} x2="0" y2="1">
-        <stop stop-color="#59616b" /><stop offset=".5" stop-color="#3b424a" /><stop offset="1" stop-color="#2a2f36" />
+        <stop stop-color="#999da1" /><stop offset=".5" stop-color="#85898d" /><stop offset="1" stop-color="#6c7074" />
       </linearGradient>
       <linearGradient id={chamber} x2="0" y2="1">
-        <stop stop-color={on ? "#f1f7fd" : "#1b2026"} /><stop offset="1" stop-color={on ? "#a5b6c6" : "#0e1114"} />
+        <stop stop-color={on ? "#e8eef4" : "#17191c"} /><stop offset="1" stop-color={on ? "#94a2b0" : "#0c0d0f"} />
       </linearGradient>
     </defs>
-    <!-- feet and body -->
+    <!-- feet and body, with a rounded post down each side -->
     <rect x="24" y="306" width="44" height="12" rx="4" fill="#111" /><rect
       x="212"
       y="306"
@@ -98,43 +98,52 @@
       rx="4"
       fill="#111"
     />
-    <rect x="2" y="4" width="276" height="306" rx="16" fill="url(#{body})" />
+    <rect x="150" y="3" width="22" height="9" rx="2" fill="#c3c7cb" />
+    <rect x="2" y="9" width="276" height="301" rx="14" fill="url(#{body})" />
+    <path d="M5 16h12v286H5zM263 16h12v286h-12z" fill="#fff" opacity=".1" />
     <rect
       x="2"
-      y="4"
+      y="9"
       width="276"
-      height="306"
-      rx="16"
+      height="301"
+      rx="14"
       fill="none"
       stroke="#fff"
-      stroke-opacity=".17"
-      stroke-width="1.500"
+      stroke-opacity=".3"
+      stroke-width="1.5"
     />
-    <!-- chamber, lit when the printer is connected -->
-    <rect x="26" y="72" width="228" height="216" rx="10" fill="#0b0e11" /><rect
-      x="34"
-      y="80"
-      width="212"
-      height="200"
-      rx="5"
+    <!-- the glass door's opening, lit when the printer is connected -->
+    <rect x="20" y="55" width="240" height="242" rx="4" fill="#0b0c0e" /><rect
+      x="27"
+      y="62"
+      width="226"
+      height="228"
+      rx="2"
       fill="url(#{chamber})"
     />
-    {#if on}<path d="M34 80h212l-26 20H60z" fill="#fff" opacity=".7" /><path
-        d="M60 100h160v132H60z"
-        fill="#8fa1b3"
-        opacity=".28"
-      />{/if}
-    <path d="M34 108h212" stroke={on ? "#67737f" : "#2d343b"} stroke-width="5" />
-    <!-- toolhead, which moves while printing -->
+    <path d="M27 108h226" stroke={on ? "#5d656d" : "#26292d"} stroke-width="7" />
+    <!-- toolhead, with its big round fan -->
     <g class={job && !job.paused && !job.preparing ? "hd" : ""}>
-      <rect x="118" y="92" width="44" height="34" rx="5" fill={on ? "#38414b" : "#1d2329"} /><path
-        d="M133 126h14l-4 9h-6z"
-        fill="#c8923c"
+      <rect x="114" y="74" width="52" height="46" rx="4" fill={on ? "#7d8288" : "#383b3f"} /><path
+        d="M122 120h36l-5 9h-26z"
+        fill={on ? "#4b5056" : "#232629"}
       />
-      {#if job}<circle cx="140" cy="136" r="3" fill="#ff9a4a" />{/if}
+      <circle
+        cx="135"
+        cy="96"
+        r="16"
+        fill="#15171a"
+        stroke="#c4c9ce"
+        stroke-opacity={on ? 0.8 : 0.3}
+        stroke-width="2"
+      />
+      <circle cx="135" cy="96" r="6" fill="#2b2f33" />
+      {#if job}<circle cx="140" cy="134" r="3" fill="#ff9a4a" />{/if}
     </g>
     <!-- bed -->
-    <path d="M52 246h176l8 9H44z" fill={on ? "#c39a4d" : "#3a3328"} /><path d="M44 255h192v5H44z" fill="#2b3037" />
+    <path d="M40 246h200v9H40z" fill={on ? "#3f4449" : "#2d3034"} /><path d="M38 255h204v5H38z" fill="#1f2226" />
+    <!-- the touchscreen, standing proud of the top left -->
+    <rect x="12" y="1" width="120" height="52" rx="8" fill="#24272a" stroke="#c9cdd1" stroke-width="1.5" />
   </svg>
 {/if}
 <div class={["scr", { p1s }]}>
@@ -147,20 +156,11 @@
     </button>{/if}
 </div>
 <svg class="gls" viewBox="0 0 280 318" aria-hidden="true">
-  {#if p1s}
-    <path d="M32 70h216v210H32z" fill="#05080b" opacity={on ? 0.24 : 0.4} />
-    <path d="M60 280L136 70h30L90 280z" fill="#fff" opacity=".07" />
-    <g fill="#5d6166" stroke="#000" stroke-opacity=".5">
-      <circle cx="42" cy="79" r="4.5" /><circle cx="56" cy="79" r="4.5" /><circle cx="42" cy="271" r="4.5" /><circle
-        cx="56"
-        cy="271"
-        r="4.5"
-      />
-    </g>
-    <rect x="220" y="168" width="46" height="13" rx="6.5" fill="#d9dde1" />
-  {:else}
-    <path d="M34 80h212v200H34z" fill="#0c1a26" opacity={on ? 0.13 : 0.3} />
-    <path d="M60 280L132 80h40L100 280zM114 280l72-200h14l-72 200z" fill="#fff" opacity=".1" />
-    <rect x="240" y="150" width="7" height="50" rx="3.500" fill="#e8edf2" opacity=".85" />
-  {/if}
+  <path d={p1s ? "M32 70h216v210H32z" : "M27 62h226v228H27z"} fill="#05080b" opacity={on ? 0.24 : 0.4} />
+  <path d="M60 280L136 70h30L90 280z" fill="#fff" opacity=".07" />
+  <g fill="#5d6166" stroke="#000" stroke-opacity=".5" transform={p1s ? undefined : "translate(-6 -8)"}>
+    <circle cx="42" cy="79" r="4.5" /><circle cx="56" cy="79" r="4.5" /><circle cx="42" cy={p1s ? 271 : 290} r="4.5" />
+    <circle cx="56" cy={p1s ? 271 : 290} r="4.5" />
+  </g>
+  <rect x="220" y="168" width="46" height="13" rx="6.5" fill="#d9dde1" />
 </svg>
