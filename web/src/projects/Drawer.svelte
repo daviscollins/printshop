@@ -63,6 +63,8 @@
             p.printed ? "printed " + day(p.printed) : STATUSES[p.status],
           )}
         </span>{/if}
+      <!-- a nearly empty spool made it through one of its prints -->
+      {#if p.won}<small>Contains<br />magic filament</small>{/if}
     </span>
   </span>
   {#if p.favorite}<Ribbon />{/if}

@@ -34,7 +34,8 @@ def serve(auth):
     accessories = Accessories(library)
     projects = Projects(PRINTS, DATA)
     care = Maintenance(DATA)
-    printer = Printer(DATA, library, accessories, projects, care)
+    settings = Settings(DATA)
+    printer = Printer(DATA, library, accessories, projects, care, settings)
     account = BambuAccount(DATA, library, care, Ideas(DATA, projects))
     setup.sync_soon = account.sync_soon
     accessories.model = setup.model
@@ -59,7 +60,7 @@ def serve(auth):
         projects=projects,
         care=care,
         auth=auth,
-        settings=Settings(DATA),
+        settings=settings,
         setup=setup,
     )
     web.serve(shop, PORT)

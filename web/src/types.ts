@@ -174,6 +174,43 @@ export interface Settings {
   kg_price: number | null;
   /** A spool with this many grams or less is on the edge. 0 leaves its moods out. */
   edge_g: number;
+  /** Guests get no usage figures. */
+  hide_usage: boolean;
+}
+
+/** Some grams of one filament, used by a print or taken off by hand. See usage.py. */
+export interface UsageLine {
+  /** Seconds since 1970. */
+  at: number;
+  grams: number;
+  /** Empty, like the color, when it isn't known what it was. */
+  line: string;
+  color: string;
+  hex: string[];
+  spool: string | null;
+  print: string;
+  name: string;
+  /** The file that was printed, or "". */
+  file: string;
+  failed: boolean;
+  /** Null without a price. Guests don't get it. */
+  cost?: number | null;
+}
+
+/** A print that a nearly empty spool made it through. */
+export interface Win {
+  at: number;
+  spool: string;
+  print: string;
+  name: string;
+  file: string;
+}
+
+export interface Usage {
+  since: number | null;
+  /** Oldest first, like the wins. */
+  lines: UsageLine[];
+  wins: Win[];
 }
 
 export interface State {
@@ -230,6 +267,8 @@ export interface PrintRun {
   result: "finished" | "stopped" | "unknown" | null;
   /** Grams by spool id. */
   used: Record<string, number> | null;
+  /** A nearly empty spool made it through. */
+  won?: boolean;
 }
 
 export interface FileFilament {
@@ -314,6 +353,8 @@ export interface Project {
   /** How many model files. */
   count: number;
   printing: boolean;
+  /** One of its prints was won. */
+  won: boolean;
   /** When it was last printed, or 0. */
   printed: number;
 }

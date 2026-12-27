@@ -14,8 +14,9 @@
 
 - Q: When a roll reads empty, what should happen? → A: printshop asks, once nothing is printing from it; the owner finishes it or says there's some left.
 - Q: Where should the filament usage stats live? → A: Inside the Filament tab, not a new tab.
+- Q: How does the owner get to it? → A: printshop has no second level of navigation, on any tab. Secondary things are objects you open: a counter hangs beside the search, showing the grams used, and pressing it opens a big card laid out like a project's. (A "Usage" filter button, words under the tabs and extra tab trays were tried and dropped.) Information sits on a card of some sort, never straight on the wall.
 - Q: What should guests see of the usage stats? → A: Totals without costs, with a setting that hides the stats from guests, since some people might be embarrassed by how much filament they use.
-- Q: Should a filament chicken win be remembered? → A: Yes. A brief cheer, plus a tally of close calls won in the usage stats and on the roll.
+- Q: Should a filament chicken win be remembered? → A: Yes. A tally of close calls won in the usage stats and on the roll. (A cheer, tried as a rubber stamp on the job's label, was dropped as corny, and with it a stamp for a print that needs more than the roll holds.) The project whose print won has "Contains magic filament" in small, faded print on its drawer, and that is all.
 - Q: At what point is a roll "on the edge"? → A: At a weight the owner sets in Settings, 30 g to start.
 - Q: How strong should the sign be? → A: Subtle while a roll is in the danger zone. When it reads 0 g and is still printing, something funny hinting that the roll is magical.
 - Q: What is the subtle sign? → A: A nervous wobble, not a sweat drop.
@@ -42,7 +43,7 @@ A roll is nearly gone and the owner keeps printing from it anyway. printshop joi
 1. **Given** a roll at or under the owner's on-the-edge weight (30 g unless changed), **When** the owner looks at it, **Then** it shows a subtle "on the edge" sign, a small nervous shiver of its spool on the shelf now and then, never in the AMS. If it isn't part of the running print, it also trembles harder and leans away as the mouse comes near. No sweat drop: filament is meant to be dry.
 2. **Given** such a roll is feeding a running print, **When** the owner looks at the printer and its job, **Then** they can see the gamble is on.
 3. **Given** the estimate already reads 0 g and the print is still running, **When** the owner looks, **Then** the subtle sign gives way to the superpower state, a golden halo and rays of light around the nearly bare spool, and the roll is not yet offered as finished.
-4. **Given** the print ends and the roll still has filament, **When** the owner looks, **Then** the gamble is shown as won, briefly and lightly, and added to the tally in the usage stats and on the roll.
+4. **Given** the print ends and the roll still has filament, **When** the owner looks, **Then** the win is added to the tally in the usage stats and on the roll. Nothing pops up: the wobble and the glow are whimsy enough.
 5. **Given** the roll runs out first and another takes over or the printer pauses, **When** the owner looks, **Then** the tone stays light and the roll moves on to being finished (User Story 2).
 6. **Given** motion is reduced or off, **When** either sign shows, **Then** it is still readable without moving: the shiver is replaced by small still shake lines beside the spool.
 
@@ -86,7 +87,7 @@ The owner opens the usage section on the Filament tab and sees how much filament
 5. **Given** costs are turned on in Settings and prices are known, **When** the owner views usage, **Then** they see what the used filament cost, and how much of it has no price.
 6. **Given** a new installation with no prints, **When** the section is opened, **Then** it says what will appear there and why it is empty.
 
-**Where the section lives**: inside the Filament tab, near the shelves it describes. It is not a new tab.
+**Where the section lives**: in a card that opens from the counter on the Filament tab, with its own address (`/usage`).
 
 ---
 
@@ -158,7 +159,7 @@ Someone trying a change in the demo picks a scenario and is looking at it at onc
 **Filament chicken**
 
 - **FR-008**: A roll on hand at or under the on-the-edge weight, which the owner sets in Settings and which starts at 30 g, MUST carry a subtle "on the edge" sign, visibly different from the existing "low" label, which counts all rolls of a filament together.
-- **FR-009**: While such a roll feeds a running print, the sign MUST also show with the print. When what the print still needs is known to be more than the roll holds, the sign MUST make a little more of it, while staying subtle.
+- **FR-009**: While such a roll feeds a running print, the sign MUST also show with the print.
 - **FR-022**: While a roll reads 0 g and is still feeding a running print, the subtle sign MUST give way to a funny one hinting that the roll is magical: a golden halo with slowly turning rays of light, in the AMS and on the shelf, with no flames, stars or sparkles. It shows only then, and holds still when motion is reduced.
 - **FR-010**: The signs MUST NOT look or read like an error, block anything or need dismissing, and MUST follow the motion settings.
 - **FR-021**: A print that finishes while fed by an on-the-edge roll that never ran out counts as one win. printshop MUST keep the tally per roll and in total, count each print once, and keep it when the roll is finished or deleted. A failed or stopped print is neither a win nor shown as a loss.

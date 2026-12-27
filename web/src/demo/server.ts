@@ -13,6 +13,7 @@ import type {
   SetupView,
   Spool,
   State,
+  Usage,
   Version,
   AmsUnit,
 } from "../types";
@@ -40,7 +41,7 @@ const tasks = {
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
-let settings: Settings = { cost: true, kg_price: 22.99, edge_g: 30 };
+let settings: Settings = { cost: true, kg_price: 22.99, edge_g: 30, hide_usage: false };
 let rev = 1;
 let model: ModelId | "" = "P2S";
 let ams = "AMS 2 Pro";
@@ -53,6 +54,8 @@ let fresh = false;
 const slots = { ...data.SLOTS };
 /** The slot that's printed from, or null without a print. */
 let feeding: string | null = "0-1";
+/** What was taken off with "Used some". */
+const byHand: { id: string; grams: number; at: number }[] = [];
 /** The spool the scenes are about, as it was. */
 let scenic: Spool;
 const opened = data.now();
@@ -136,6 +139,7 @@ function makeProject({ id, status, notes = "", favorite = false, age, parts }: d
     mtime: data.daysAgo(age),
     count: made.reduce((n, p) => n + p.versions.length, 0),
     printing: false,
+    won: id === data.PRINTING.path.split("/")[0],
     printed: 0,
   };
 }
@@ -339,6 +343,54 @@ function projectList(): ProjectList {
   return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0 };
 }
 
+/** What the projects' prints used, and what was printed before them. */
+function usage(): Usage {
+  if (fresh) return { since: null, lines: [], wins: [] };
+  const about = (spool?: Spool) => ({
+    line: spool?.line ?? "",
+    color: spool?.color ?? "",
+    hex: spool?.hex ?? [],
+    spool: spool?.id ?? null,
+  });
+  const cost = (grams: number, spool?: Spool) => {
+    const kg = spool?.price ?? settings.kg_price;
+    return settings.cost && kg != null ? (grams / 1000) * kg : null;
+  };
+  const lines = allFiles().flatMap(file =>
+    file.prints.flatMap(run =>
+      Object.entries(run.used ?? {}).map(([id, grams]) => {
+        const spool = spools.find(s => s.id === id);
+        const print = {
+          at: run.started,
+          print: run.id,
+          name: run.name,
+          file: file.path,
+          failed: run.result === "stopped",
+        };
+        return { ...print, grams, ...about(spool), cost: cost(grams, spool) };
+      }),
+    ),
+  );
+  for (const [ago, grams, line, color, file = ""] of data.EARLIER) {
+    const spool = spools.find(s => s.line === line && s.color === color);
+    const print = { at: data.daysAgo(ago), print: `e${ago}`, name: "", file, failed: false };
+    lines.push({ ...print, grams, ...about(spool), cost: cost(grams, spool) });
+  }
+  for (const { at, grams, id } of byHand) {
+    const spool = spools.find(s => s.id === id);
+    lines.push({ at, grams, print: "", name: "", file: "", failed: false, ...about(spool), cost: cost(grams, spool) });
+  }
+  lines.sort((a, b) => a.at - b.at);
+  const wins = [71, 20].map(ago => ({
+    at: data.daysAgo(ago),
+    spool: data.SLOTS["0-1"],
+    print: `e${ago}`,
+    name: "ripple_shade",
+    file: data.PRINTING.path,
+  }));
+  return { since: lines[0]?.at ?? null, lines, wins };
+}
+
 // ── Changes ──
 
 function need<T>(found: T | undefined, what: string): T {
@@ -447,6 +499,7 @@ const actions: Record<string, (body: Body) => object | void> = {
     const grams = Number(body.grams);
     if (!(grams > 0)) throw new Error("Enter how many grams were used");
     spool.left = Math.max(0, Math.round((spool.left - grams) * 10) / 10);
+    byHand.push({ id: spool.id, grams, at: data.now() });
     if (spool.state !== "open") Object.assign(spool, { state: "open", opened: today() });
   },
   "/api/spool/finish": body => {
@@ -475,6 +528,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   },
   "/api/settings": body => {
     if ("cost" in body) settings = { ...settings, cost: body.cost === true };
+    if ("hide_usage" in body) settings = { ...settings, hide_usage: body.hide_usage === true };
     if ("edge_g" in body) settings = { ...settings, edge_g: Math.max(0, Number(body.edge_g) || 0) };
     if ("kg_price" in body) settings = { ...settings, kg_price: body.kg_price === "" ? null : Number(body.kg_price) };
   },
@@ -595,6 +649,7 @@ export function demoFetch(load: typeof fetch): typeof fetch {
       if ((init?.method ?? "GET") === "GET") {
         if (url.pathname === "/api/state") return reply(state());
         if (url.pathname === "/api/setup") return reply({ model, ams, connection, signed_in: signedIn, hint: HINT });
+        if (url.pathname === "/api/usage") return reply(usage());
         if (url.pathname === "/api/catalog") return reply(catalog);
         if (url.pathname === "/api/projects") {
           return reply(url.searchParams.get("rev") === `demo-${rev}` ? { same: true } : projectList());

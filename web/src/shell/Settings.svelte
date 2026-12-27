@@ -113,6 +113,9 @@
       />
     </label>
   {/if}
+  {@render toggle("Usage for guests", "Lets them see how much filament you use.", !settings?.hide_usage, on =>
+    save({ hide_usage: !on }),
+  )}
   <div class="swt">
     <span>
       <b>Printer and Bambu account</b><small>Change the printer, its access code or your Bambu sign-in.</small>

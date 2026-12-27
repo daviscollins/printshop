@@ -22,6 +22,13 @@ class ProjectView:
     def __init__(self, projects, spools):
         self.projects, self.spools = projects, spools
         self.tree, self.saves = projects.tree, projects.saves
+        self.models = [
+            (path, f, self.model_info(path))
+            for project, files in self.tree.items()
+            for f in files
+            if f["kind"] == "model" and (path := join_path(project, f["name"]))
+        ]
+        self.paths = {path for path, _, _ in self.models}
         self.prints_of, self.unknown_prints = self.sort_prints()
 
     def build(self):
@@ -43,23 +50,21 @@ class ProjectView:
 
     def sort_prints(self):
         """-> ({path: its prints}, the prints that don't belong to any file)"""
-        models = [
-            (path, f, self.model_info(path))
-            for project, files in self.tree.items()
-            for f in files
-            if f["kind"] == "model" and (path := join_path(project, f["name"]))
-        ]
-        paths = {path for path, _, _ in models}
         by_file, unknown = {}, []
         for entry in self.projects.prints.copy():
-            chosen = "file" in entry  # by hand, on the page
-            path = entry["file"] if chosen else match_file(entry["name"], entry["started"], models)
+            path = self.file_of(entry, entry["name"], entry["started"])
             shown = {k: entry.get(k) for k in ("id", "name", "started", "ended", "result", "used")}
-            if path in paths:
+            shown["won"] = bool(entry.get("wins"))  # a nearly empty spool made it through
+            if path:
                 by_file.setdefault(path, []).append(shown)
-            elif not chosen:
+            elif "file" not in entry:
                 unknown.append(shown)
         return by_file, unknown
+
+    def file_of(self, entry, name, started):
+        """Which of the files here a print was: the one chosen by hand on the page, or else by its name."""
+        path = entry["file"] if "file" in entry else match_file(name, started, self.models)
+        return path if path in self.paths else None
 
     def removed_files(self):
         """{project: files that are gone but have a saved copy}"""
@@ -132,6 +137,7 @@ class ProjectView:
             "mtime": max((f["mtime"] for f in files), default=0),
             "count": len(models),
             "printing": any(not p["ended"] for p in prints),
+            "won": any(p["won"] for p in prints),
             "printed": max((p["ended"] or 0 for p in prints if p["result"] == "finished"), default=0),
         }
 

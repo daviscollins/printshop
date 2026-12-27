@@ -6,7 +6,7 @@
 
 Self-hosted filament, project and print tracker for Bambu Lab printers. It shows what's on the shelf, what's in the printer, and every project with its versions and prints.
 
-- **Filament.** Every spool and how much is left, kept up to date by the printer and Bambu's Filament Manager. Orders are imported from a screenshot, PDF or email.
+- **Filament.** Every spool and how much is left, kept up to date by the printer and Bambu's Filament Manager. Orders are imported from a screenshot, PDF or email. A counter opens to what was used each month and on which projects, and a roll that's nearly gone gets nervous.
 - **Equipment.** Build plates, hotends and spares, plus maintenance that comes due by printing hours.
 - **Projects.** A folder of `.3mf` and `.stl` files, grouped into parts and versions, with what changed between them. Every save is kept, and models open in 3D, layer by layer.
 - **Sign-in.** Passkeys for the owner, and named links for guests, who can look but not change anything.

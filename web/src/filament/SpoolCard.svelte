@@ -13,6 +13,7 @@
   import { NO_COLOR, swatch } from "./paint";
   import SpoolArt from "./SpoolArt.svelte";
   import SpoolCard from "./SpoolCard.svelte";
+  import SpoolPast from "./SpoolPast.svelte";
   import { newSpool, spoolName, STATES } from "./spools";
 
   let { spool, from }: { spool?: Spool; from?: Partial<Spool> } = $props();
@@ -158,7 +159,9 @@
   </div>
 </div>
 
-{#if old}
+{#if old}<SpoolPast spool={old} />{/if}
+<!-- there's nothing left to weigh on a finished one -->
+{#if old && old.state !== "finished"}
   <div class="quick">
     <form onsubmit={weigh}>
       <label>On the scale (g)<input type="number" min="1" step="any" required bind:value={onScale} /></label>

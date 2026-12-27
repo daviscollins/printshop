@@ -1,11 +1,15 @@
-// The page's addresses: "/" is filament, then "/equipment", "/projects" and "/projects/floppy-eggs".
+// The page's addresses: "/" is filament, then "/usage" (its counter's card), "/equipment", "/projects" and
+// "/projects/floppy-eggs".
 // The server sends the page for each of them (PAGES in app/printshop/web.py).
 import { slug } from "./format";
 
 export const projectUrl = (name: string) => "/projects/" + encodeURIComponent(slug(name));
 
+/** The card with the filament that was used, on the filament tab. */
+export const USAGE_URL = "/usage";
+
 /** The tab's own address, whatever is open over it. */
-export const tabUrl = (pathname: string) => "/" + pathname.split("/")[1];
+export const tabUrl = (pathname: string) => (pathname === USAGE_URL ? "/" : "/" + pathname.split("/")[1]);
 
 /** The project an address links to, as a slug, or "". */
 export function linkedProject(pathname: string) {

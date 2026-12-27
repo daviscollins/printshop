@@ -8,12 +8,13 @@ class SettingsTest(support.TestInFolder):
         self.settings = Settings(self.folder)
 
     def test_cost_is_off_until_its_turned_on(self):
-        self.assertEqual(self.settings.view(), {"cost": False, "kg_price": None, "edge_g": 30})
+        self.assertEqual(self.settings.view(), {"cost": False, "kg_price": None, "edge_g": 30, "hide_usage": False})
         self.settings.edit({"cost": True})
         self.settings.edit({"kg_price": "19.99"})
-        self.assertEqual(Settings(self.folder).view(), {"cost": True, "kg_price": 19.99, "edge_g": 30})
+        saved = {"cost": True, "kg_price": 19.99, "edge_g": 30, "hide_usage": False}
+        self.assertEqual(Settings(self.folder).view(), saved)
         self.settings.edit({"kg_price": ""})
-        self.assertEqual(self.settings.view(), {"cost": True, "kg_price": None, "edge_g": 30})
+        self.assertEqual(self.settings.view(), {"cost": True, "kg_price": None, "edge_g": 30, "hide_usage": False})
 
     def test_what_setup_writes_and_what_it_cant_read(self):
         (self.folder / "settings.json").write_text('{"cost": true}\n')

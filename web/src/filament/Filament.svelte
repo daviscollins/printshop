@@ -6,7 +6,9 @@
   import { shuffle } from "../lib/morph";
   import { attempt, load, shop } from "../store.svelte";
   import type { State } from "../types";
+  import { maySeeUsage } from "./used.svelte";
   import { addSpool } from "./pick-up.svelte";
+  import Counter from "./Counter.svelte";
   import FinishRoll from "./FinishRoll.svelte";
   import Shelf from "./Shelf.svelte";
   import { filtersFor, matches, shelvesOf, SORTS, stockOf, toggleFilter, type Sort } from "./spools";
@@ -70,27 +72,37 @@
     });
 </script>
 
-<div class="tools" hidden={!data.spools.length}>
-  <input type="search" placeholder="Search color, material, place or note" aria-label="Search" bind:value={search} />
-  <label class="need etch">
-    Needs <input type="number" min="0" inputmode="numeric" placeholder="0" bind:value={need} /> g
-  </label>
-  <select aria-label="Sort" bind:value={() => sort, resort}>
-    {#each Object.entries(SORTS) as [value, name] (value)}<option {value}>{name}</option>{/each}
-  </select>
-</div>
-<div class="chips">
-  {#if data.spools.length}
-    {#each filters as f (f.id)}
-      <button
-        class="chip"
-        aria-pressed={f.id === "all" ? !picked.length : picked.includes(f.id)}
-        onclick={() => rearrange(() => (pressed = toggleFilter(picked, f.id)))}
-      >
-        {f.label}
-      </button>
-    {/each}
-  {/if}
+<div class="over">
+  <div>
+    <div class="tools" hidden={!data.spools.length}>
+      <input
+        type="search"
+        placeholder="Search color, material, place or note"
+        aria-label="Search"
+        bind:value={search}
+      />
+      <label class="need etch">
+        Needs <input type="number" min="0" inputmode="numeric" placeholder="0" bind:value={need} /> g
+      </label>
+      <select aria-label="Sort" bind:value={() => sort, resort}>
+        {#each Object.entries(SORTS) as [value, name] (value)}<option {value}>{name}</option>{/each}
+      </select>
+    </div>
+    <div class="chips">
+      {#if data.spools.length}
+        {#each filters as f (f.id)}
+          <button
+            class="chip"
+            aria-pressed={f.id === "all" ? !picked.length : picked.includes(f.id)}
+            onclick={() => rearrange(() => (pressed = toggleFilter(picked, f.id)))}
+          >
+            {f.label}
+          </button>
+        {/each}
+      {/if}
+    </div>
+  </div>
+  {#if maySeeUsage()}<Counter rev={data.rev} />{/if}
 </div>
 
 <main id="lib">

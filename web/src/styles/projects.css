@@ -242,6 +242,23 @@ html[data-lamp="off"] .dw .ft {
   white-space: nowrap;
 }
 
+/* like the small print on a package, in the empty end of the slip */
+.dw .card:has(small) > :not(small) {
+  padding-right: 104px;
+}
+
+.dw .card small {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  translate: 0 -50%;
+  text-align: right;
+  font: 600 9.5px/1.45 var(--din);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #1f273180;
+}
+
 .dw .card .live {
   color: #b3430a;
   font-weight: 650;

@@ -2,7 +2,7 @@ import threading
 import time
 
 import support
-from printshop.maintenance import DAY, GREASE_Z, HOUR, Maintenance, health_codes, live_readings
+from printshop.maintenance import DAY, GREASE_Z, HOUR, Maintenance, health_codes, live_readings, parse_task
 from printshop.print_log import PrintLog
 
 
@@ -40,6 +40,21 @@ class MaintenanceTest(support.TestInFolder):
     def view(self, log=(), codes=(), parts=()):
         view = self.care.view(list(log), "", list(codes), list(parts), self.model)
         return view, {task["id"]: task for task in view["tasks"]}
+
+    def test_what_a_print_used_of_each_filament(self):
+        task = self.history(1, hours=1)[0] | {"weight": 50, "costTime": 7200}
+        parts = [
+            {"weight": 30, "filamentType": "PLA", "sourceColor": "FF0000FF", "filamentId": "GFA00"},
+            {"weight": 20, "filamentType": "PETG", "sourceColor": "00FF00FF"},
+        ]
+        split = parse_task(task | {"amsDetailMapping": parts})["split"]
+        found = [(part["grams"], part["type"], part["hex"]) for part in split]
+        self.assertEqual(found, [(30, "PLA", ["#FF0000"]), (20, "PETG", ["#00FF00"])])
+        for odd in (None, "odd", [None, {"weight": "x"}], parts[:1]):  # missing, nonsense, or not adding up
+            with self.subTest(odd):
+                self.assertEqual(parse_task(task | {"amsDetailMapping": odd})["split"], [])
+        stopped = parse_task(task | {"status": 3, "amsDetailMapping": parts})  # half of its two hours
+        self.assertEqual((stopped["grams"], [p["grams"] for p in stopped["split"]]), (25, [15, 10]))
 
     def test_history_is_only_read_as_far_as_it_is_new(self):
         tasks = self.history(120, hours=1)

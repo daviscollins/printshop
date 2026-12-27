@@ -1,0 +1,404 @@
+/* ───── how much filament was used: the counter by the shelves, and the card it opens ───── */
+.over {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 22px;
+  align-items: start;
+}
+
+#counter {
+  display: grid;
+  gap: 7px;
+  width: 196px;
+  min-height: 91px; /* the search and one row of filters */
+  align-content: center;
+  padding: 9px 10px 8px;
+  border: 0;
+  border-radius: 11px;
+  font: 600 13px/1.2 var(--din);
+  color: #b9c3cd;
+  text-align: center;
+  transition: translate 0.4s var(--spring);
+}
+
+#counter:hover {
+  translate: 0 -3px;
+  color: #e8edf2;
+}
+
+#counter .odo {
+  padding: 5px;
+}
+
+#counter .odo span {
+  font-size: 23px;
+  line-height: 34px;
+}
+
+/* it's in the card now */
+#counter.off .odo {
+  visibility: hidden;
+}
+
+#ucover .mtr {
+  flex: none;
+  width: 208px;
+  padding: 10px;
+}
+
+/* as tall with one row as with twenty, so it doesn't jump when a month is picked */
+.usage {
+  min-height: min(640px, calc(100dvh - 150px));
+  align-items: start;
+}
+
+.usage .pr {
+  position: sticky;
+  top: 16px;
+}
+
+.usage ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.usage .chips {
+  margin: 0;
+}
+
+.usage li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 9px 0 8px;
+  border-top: 1px solid #5a677a33;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.usage li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.usage li b {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.usage li .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.usage li small {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+
+.usage li .rod {
+  grid-column: 1 / -1;
+  margin: 2px 0;
+}
+
+.nothing {
+  margin: 0;
+  padding: 4px 24px 26px;
+}
+
+/* the stage a project's model stands on, with the bench from the Equipment tab */
+.vw.show {
+  --tall: 250px;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: auto;
+  max-height: none;
+}
+
+.show p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 13px 16px 0;
+  font-size: 14px;
+  color: #cfc9be;
+  text-shadow: 0 1px 2px #000;
+}
+
+.show p b {
+  display: block;
+  font: 700 17px/1.3 var(--din);
+  color: #f3eee4;
+}
+
+.sill {
+  display: flex;
+  justify-content: safe center;
+  padding: 16px 16px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background:
+    linear-gradient(#ffffff2b 0 1px, #0000 1px) 0 100% / 100% 84px no-repeat,
+    linear-gradient(#0000 0 20px, #ffffff24 20px 21px, #0003 21px, #0008) 0 100% / 100% 84px no-repeat,
+    repeating-linear-gradient(90.5deg, #ffffff08 0 2px, #0000 2px 9px, #00000026 9px 11px, #0000 11px 23px) 0 100% /
+      100% 84px no-repeat,
+    linear-gradient(#35302c, #1d1a18) 0 100% / 100% 84px no-repeat;
+}
+
+.month {
+  flex: 1 0 74px;
+  max-width: 124px;
+  padding: 0 0 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.month .stand {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: calc(var(--tall) + 14px);
+  transition: translate 0.4s var(--spring);
+}
+
+.month:hover .stand {
+  translate: 0 -4px;
+}
+
+.month.dim :is(.stand, .lb) {
+  opacity: 0.4;
+}
+
+.month .lb {
+  display: block;
+  width: fit-content;
+  min-width: 58px;
+  margin: 17px auto 0;
+  padding: 4px 9px 5px;
+}
+
+/* a spool stood on end, seen straight on like the rest of the wall: windings between two flanges, lit from the left */
+.coil {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  width: min(62px, 88%);
+}
+
+.coil::before,
+.coil::after {
+  content: "";
+  flex: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 2.5px;
+  background: linear-gradient(90deg, #6f757c, #c9ced4 16%, #f6f8f9 34%, #b3b9c0 58%, #6b7178);
+  box-shadow:
+    inset 0 1px 0 #ffffff8c,
+    inset 0 -1px 0 #0003,
+    0 1px 2px #0005;
+}
+
+.band {
+  width: calc(100% - 10px);
+  height: calc(var(--part) * var(--tall));
+  background:
+    linear-gradient(90deg, #0009, #0003 13%, #fff0 26%, #ffffff80 36%, #fff0 48%, #0002 66%, #000a),
+    repeating-linear-gradient(#0000 0 1.5px, #0000002e 1.5px 2.5px), var(--f);
+}
+
+.band.dk {
+  background:
+    linear-gradient(90deg, #000c, #0005 13%, #fff0 26%, #ffffff59 36%, #ffffff0d 48%, #0002 66%, #000c),
+    repeating-linear-gradient(#0000 0 1.5px, #ffffff1c 1.5px 2.5px), var(--f);
+}
+
+.coil {
+  filter: drop-shadow(0 5px 4px #000a);
+}
+
+/* a cut length of it */
+.rod {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  width: calc(var(--w) * 100%);
+  min-width: 8px;
+  height: 11px;
+  border-radius: 5.5px;
+  overflow: hidden;
+  background: #0006;
+  box-shadow:
+    0 0 0 1px #0003,
+    0 4px 5px -1px var(--drop);
+}
+
+.rod i {
+  flex: var(--g) 0 0;
+  background: var(--f);
+}
+
+.rod::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(#0002, #ffffffa6 26%, #fff0 46%, #0000 58%, #0006);
+}
+
+/* what a spool was printed into, on its card */
+.past {
+  margin: 0 24px 17px;
+}
+
+.past h3 {
+  margin: 0;
+  font: 700 17px/1.25 var(--din);
+}
+
+.past p {
+  margin: 2px 0 11px;
+  font-size: 14px;
+  color: var(--ink2);
+}
+
+.past summary {
+  font: 700 15px/1.3 var(--din);
+  cursor: pointer;
+}
+
+.past summary span {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+
+.past[open] summary {
+  margin-bottom: 11px;
+}
+
+.past .rod {
+  width: 100%;
+  height: 14px;
+  border-radius: 7px;
+  margin-bottom: 12px;
+}
+
+.past .rod .lost {
+  background: #a3aab4;
+}
+
+.past .rod .left {
+  background: #e8ebef;
+}
+
+.past ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  gap: 5px 18px;
+  max-height: 212px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.past li {
+  display: contents;
+}
+
+.past li > :first-child {
+  overflow-wrap: anywhere;
+}
+
+.past li > :nth-child(2),
+.past .rest > * {
+  color: var(--ink2);
+}
+
+.past .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* no room for the counter beside the search: it lies under the filters */
+@media (max-width: 760px) {
+  .over {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #counter {
+    grid-template-columns: 178px minmax(0, 1fr);
+    align-items: center;
+    width: 100%;
+    margin-top: 6px;
+    text-align: left;
+    font-size: 15px;
+  }
+
+  #ucover .mtr {
+    width: 150px;
+    padding: 7px;
+  }
+
+  #ucover .odo span {
+    font-size: 19px;
+    line-height: 30px;
+  }
+
+  .vw.show {
+    --tall: 170px;
+  }
+
+  /* the months first */
+  .usage .pr {
+    order: -1;
+    position: static;
+  }
+
+  .sill {
+    padding-inline: 10px;
+  }
+
+  .month {
+    flex-basis: 54px;
+  }
+
+  .month .lb {
+    min-width: 0;
+    padding-inline: 5px;
+  }
+}
+
+html[data-pose] #ucover .mtr {
+  width: 128px;
+  padding: 6px;
+}
+
+html[data-pose] #ucover .odo {
+  padding: 4px;
+}
+
+html[data-pose] #ucover .odo span {
+  font-size: 16px;
+  line-height: 27px;
+}
+
+html[data-pose] .vw.show {
+  --tall: 120px;
+}
+
+html[data-pose="book"] .over {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-pose="book"] #counter {
+  grid-template-columns: 178px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  text-align: left;
+}

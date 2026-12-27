@@ -243,6 +243,18 @@ class ProjectsTest(support.TestInFolder):
         self.assertEqual(log.track(job | {"gcode_state": "FINISH"}, {}, {}, {"0-0"}), [])
         self.assertEqual(log.prints[-1].get("ran_out", []), [])
 
+    def test_a_nearly_empty_spool_that_makes_it_is_a_win_once(self):
+        log = self.projects.prints
+        roll = {"slot": "0-0", "line": "PLA", "color": "Red", "hex": [], "edge": True}
+        for stage, emptied, wins in (("FINISH", set(), ["a"]), ("FINISH", {"0-0"}, []), ("FAILED", set(), [])):
+            with self.subTest(stage=stage, emptied=emptied):
+                job = {"gcode_state": "RUNNING", "subtask_name": "roller", "subtask_id": str(len(log.prints) + 1)}
+                log.track(job, {}, {"a": roll}, set())
+                log.track(job, {}, {}, emptied)
+                for _ in range(2):
+                    log.track(job | {"gcode_state": stage}, {})
+                self.assertEqual(log.prints[-1].get("wins", []), wins)
+
     def test_every_print_is_kept(self):
         log = self.projects.prints
         log.prints = [{"id": str(n), "name": "old", "ended": 1} for n in range(600)]
@@ -256,6 +268,10 @@ class ProjectsTest(support.TestInFolder):
         self.projects.prints.track(job | {"gcode_state": "FINISH"}, {"spool": 462})
         entry = self.versions()[FLAT]["prints"][0]
         self.assertEqual((entry["result"], entry["used"]), ("finished", {"spool": 38}))
+
+        self.assertFalse(self.view()["won"])
+        self.projects.prints.prints[-1]["wins"] = ["spool"]
+        self.assertTrue(self.view()["won"])
 
         self.projects.assign_print({"id": entry["id"], "path": ROLLER})
         self.assertEqual(len(self.versions()[ROLLER]["prints"]), 1)

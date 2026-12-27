@@ -22,6 +22,7 @@ class Settings:
             "cost": saved.get("cost") is True,  # show what each print cost
             "kg_price": number(saved.get("kg_price")),  # for spools without a price of their own
             "edge_g": max(0, number(saved.get("edge_g"), EDGE)),  # a spool with this much left or less gets nervous
+            "hide_usage": saved.get("hide_usage") is True,  # guests get no usage figures
         }
 
     def edit(self, body):
@@ -35,6 +36,8 @@ class Settings:
                 if given not in (None, "") and (price is None or not 0 <= price <= 99999):
                     raise ValueError("The price needs to be a positive number")
                 settings["kg_price"] = price
+            if "hide_usage" in body:
+                settings["hide_usage"] = body["hide_usage"] is True
             if "edge_g" in body:
                 edge = number(body["edge_g"])
                 if edge is None or not 0 <= edge <= 10000:

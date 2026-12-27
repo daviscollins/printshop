@@ -27,8 +27,8 @@ class PrintLog:
     def track(self, job, weights, fed=None, emptied=()):
         """
         Called with every report. `weights` is {spool id: grams} for the tagged spools now loaded, `fed` is
-        {spool id: {slot, line, color, hex}} for those being printed from, and `emptied` the slots with nothing in
-        them. Returns the spools that have just run out.
+        {spool id: {slot, line, color, hex, edge}} for those being printed from (`edge` if it's nearly gone), and
+        `emptied` the slots with nothing in them. Returns the spools that have just run out.
         """
         name = str(job.get("subtask_name") or "").strip()
         if not name:
@@ -51,6 +51,9 @@ class PrintLog:
                 before = running.pop("left", None) or {}
                 used = {i: grams - weights[i] for i, grams in before.items() if i in weights}
                 running.pop("slots", None)
+                wins = [i for i in running.get("edge", []) if i not in running.get("ran_out", [])]
+                if stage == "FINISH" and wins:
+                    running["wins"] = wins  # it was nearly gone, and made it to the end
                 running |= {
                     "ended": time.time(),
                     "result": "finished" if stage == "FINISH" else "stopped",
@@ -85,6 +88,9 @@ class PrintLog:
                 changed = True
             if slots.get(spool_id) != roll["slot"]:
                 slots[spool_id] = roll["slot"]
+                changed = True
+            if roll.get("edge") and spool_id not in entry.setdefault("edge", []):
+                entry["edge"].append(spool_id)
                 changed = True
             entry.setdefault("rolls", {})[spool_id] = {key: roll[key] for key in ("line", "color", "hex")}
         return changed

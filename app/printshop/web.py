@@ -35,7 +35,7 @@ from .saves import LARGEST_FILE
 
 MB = 2**20
 # The addresses that get the page itself. web/src/lib/address.ts makes them.
-PAGES = re.compile(r"/(equipment|projects(/[^/]+)?)?")
+PAGES = re.compile(r"/(usage|equipment|projects(/[^/]+)?)?")
 FOREVER = "private, max-age=31536000, immutable"  # for files whose name changes whenever the content does
 
 HTML = "text/html; charset=utf-8"
@@ -282,6 +282,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(self.shop.guest_state() if is_guest else self.shop.state())
         if path == "/api/projects":
             return self.send_projects(is_guest)
+        if path == "/api/usage":
+            usage = self.shop.guest_usage() if is_guest else self.shop.usage()
+            if usage is None:
+                raise Refuse(403, LOOK_ONLY)
+            return self.reply(usage)
         if path == "/api/catalog":
             return self.reply(CATALOG)
         if path == "/api/guests":

@@ -12,7 +12,8 @@ from datetime import date, datetime, timedelta
 
 from . import models
 from .accessories import ams_model
-from .common import load_json, number, write_json
+from .catalog import hex_colors
+from .common import load_json, log, number, write_json
 
 HOUR, DAY = 3600, 86400
 MONTH_OF_DAYS = 30
@@ -101,15 +102,41 @@ def parse_task(task):
         seconds = within(task.get("costTime"), 30 * DAY) if finished else 0
     if not 0 < seconds <= 30 * DAY:
         return None
+    # The weight is what the whole print was sliced to need, so one that stopped early used a part of it
+    planned = within(task.get("costTime"), 30 * DAY)
+    done = min(1, seconds / planned) if planned and not finished else 1
+    split = split_of(task)
     return {
         "name": str(task.get("title") or task.get("designTitle") or "")[:120],
         "start": start,
         "end": start + seconds,
         "ok": finished,
-        "grams": within(task.get("weight"), 20000),
+        "grams": round(within(task.get("weight"), 20000) * done, 2),
         "mm": within(task.get("length"), 1e7) * 10,
         "serial": str(task.get("deviceId") or ""),
+        "split": [part | {"grams": round(part["grams"] * done, 2)} for part in split],
     }
+
+
+def split_of(task):
+    """
+    What a print needs of each filament. The field isn't documented, so it only counts if it adds up to the whole.
+    """
+    parts = task.get("amsDetailMapping")
+    split = []
+    for part in parts if isinstance(parts, list) else []:
+        if not isinstance(part, dict) or not (grams := within(part.get("weight"), 20000)):
+            continue
+        split.append(
+            {
+                "grams": grams,
+                "type": str(part.get("targetFilamentType") or part.get("filamentType") or "")[:30],
+                "hex": hex_colors([part.get("targetColor") or part.get("sourceColor")]),
+                "filament": str(part.get("filamentId") or "")[:20],
+            }
+        )
+    total = within(task.get("weight"), 20000)
+    return split if abs(sum(part["grams"] for part in split) - total) <= max(1, total * 0.05) else []
 
 
 def tasks_in(reply):
@@ -168,6 +195,7 @@ class Maintenance:
         self.data.setdefault("done", {})  # {task: {"at": when, "before": the time before that}}
         self.data.setdefault("since", time.time())
         self.counters_saved = 0
+        self.told_fields = False
 
     def use(self, model):
         """
@@ -193,6 +221,8 @@ class Maintenance:
         for _ in range(HISTORY_PAGES):
             reply = call("/v1/user-service/my/tasks?limit=50" + (f"&after={after}" if after else ""))
             tasks = {str(task["id"]): task for task in tasks_in(reply)}
+            if not after:
+                self.tell_fields(tasks)
             found = {i: parse_task(task) for i, task in tasks.items() if i not in seen}
             new = {i: p for i, p in found.items() if p and self.history.get(i) != p}
             fresh |= new
@@ -204,6 +234,18 @@ class Maintenance:
             with self.lock:
                 self.history |= fresh
                 write_json(self.history_file, self.history)
+
+    def tell_fields(self, tasks):
+        """Logs once what Bambu calls the parts of a print, never what's in them, so split_of() can be checked."""
+        if tasks and not self.told_fields:
+            self.told_fields = True
+            parts = next(iter(tasks.values())).get("amsDetailMapping")
+            fields = sorted(parts[0]) if isinstance(parts, list) and parts and isinstance(parts[0], dict) else None
+            log("history: a print's filaments have", ", ".join(map(str, fields)) if fields else "no details")
+
+    def all_history(self):
+        with self.lock:
+            return dict(self.history)
 
     def record_counters(self, care):
         """Keeps the printer's own upkeep counters, first and latest, so their meaning can be worked out."""

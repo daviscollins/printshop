@@ -85,23 +85,23 @@ numbers.
 ### Tests
 
 - [X] T019 [P] [US1] Test in `tests/test_settings.py`: `edge_g` is 30 unless set, takes 0, and refuses nonsense (`data-model.md` `Settings.edge_g`)
-- [ ] T020 [P] [US1] Test in `tests/test_projects.py`: `Print.edge` is noted, a finish sets `wins` once, and a run-out, failure or stop sets none (`data-model.md` `Print.edge`, `Print.wins`)
-- [ ] T021 [P] [US1] Test in `tests/test_maintenance.py`: a running task's `need` is read, is null when absent or odd, and a print start asks for at most one sync a minute (`research.md` 4)
+- [X] T020 [P] [US1] Test in `tests/test_projects.py`: `Print.edge` is noted, a finish sets `wins` once, and a run-out, failure or stop sets none (`data-model.md` `Print.edge`, `Print.wins`)
+- [X] T021 [US1] Dropped with the hint and the cheer (spec, Clarifications)
 - [X] T022 [P] [US1] Test in `tests/test_web.py`: guests get `edge_g`, and no tally in `/api/state`
 - [X] T023 [P] [US1] Test in `web/src/filament/spools.test.ts`: which sign shows: subtle at or under `edge_g` on hand, superpower only at 0 g while `in_print`, neither when `edge_g` is 0, and when `need` makes more of the subtle one
 
 ### Server
 
 - [X] T024 [US1] Add `edge_g` to `app/printshop/settings.py` and keep it in `guest_state` in `app/printshop/state.py` (`data-model.md` `Settings.edge_g`)
-- [ ] T025 [US1] Note `Print.edge` and set `Print.wins` in `app/printshop/print_log.py` (`data-model.md` `Print.edge`, `Print.wins`)
-- [ ] T026 [US1] Read the running task's need in `app/printshop/maintenance.py`, ask for a sync at a print start in `app/printshop/bambu.py`, and add `need` to each spool in `app/printshop/state.py`
+- [X] T025 [US1] Note `Print.edge` and set `Print.wins` in `app/printshop/print_log.py` (`data-model.md` `Print.edge`, `Print.wins`)
+- [X] T026 [US1] Dropped with the hint and the cheer (spec, Clarifications)
 
 ### Page
 
-- [X] T027 [US1] Show the owner pictures of the subtle sign (the shiver, and its still shake lines) and the superpower aura on the shelf, at the AMS slot and on the job, moving and still, and the win (saved in `specs/006-filament-usage/mockups/chicken.html`), and get approval
+- [X] T027 [US1] Show the owner pictures of the subtle sign (the shiver, and its still shake lines) and the superpower aura on the shelf, at the AMS slot and on the job, moving and still, and the win (saved in `specs/006-filament-usage/mockups/finishing.js`), and get approval
 - [X] T028 [US1] Add the two-sign rule to `web/src/filament/spools.ts`, and `edge_g` and `need` to `web/src/types.ts`
 - [X] T029 [US1] Draw both signs in `web/src/filament/Shelf.svelte`, `web/src/printer/Ams.svelte`, `web/src/printer/AmsLite.svelte` and `web/src/printer/PrinterPanel.svelte`, with styles in `web/src/styles/`, following `prefs`
-- [ ] T030 [US1] Show the win once, briefly, in `web/src/printer/PrinterPanel.svelte`
+- [X] T030 [US1] Dropped with the hint and the cheer (spec, Clarifications)
 - [X] T058 [US1] Make a low roll that isn't in the print shy of the mouse, on the shelf only, in `web/src/filament/Shelf.svelte`; nothing on touch screens or with motion reduced; test the fear curve in `web/src/filament/spools.test.ts`
 - [X] T031 [US1] Add the "on the edge (g)" setting to `web/src/shell/Settings.svelte`
 - [X] T032 [US1] Add a nearly empty roll and a 0 g roll, each feeding a made-up print, to `web/src/demo/data.ts` and `web/src/demo/server.ts`
@@ -116,26 +116,26 @@ numbers.
 
 ### Tests
 
-- [ ] T033 [P] [US3] Test in `tests/test_maintenance.py`: `split` is read, and is empty when missing or not adding up (`data-model.md` `AccountPrint.split`)
-- [ ] T034 [P] [US3] Test in `tests/test_usage.py`: the credit order, each print once, failed prints (`research.md` 6), hand entries, deleted rolls, costs with unpriced grams, and totals within 1% of the sources (`data-model.md` `UseLine`, `HandEntry`)
-- [ ] T035 [P] [US3] Test in `tests/test_web.py`: `/api/usage` for a guest has no costs or secret names, and is refused with `hide_usage` (`contracts/usage-api.md`)
-- [ ] T036 [P] [US3] Test in `web/src/filament/usage.test.ts`: totals by month, material, color and project, most used first, with Unknown
+- [X] T033 [P] [US3] Test in `tests/test_maintenance.py`: `split` is read, and is empty when missing or not adding up (`data-model.md` `AccountPrint.split`)
+- [X] T034 [P] [US3] Test in `tests/test_usage.py`: the credit order, each print once, failed prints (`research.md` 6), hand entries, deleted rolls, costs with unpriced grams, and totals within 1% of the sources (`data-model.md` `UseLine`, `HandEntry`)
+- [X] T035 [P] [US3] Test in `tests/test_web.py`: `/api/usage` for a guest has no costs or secret names, and is refused with `hide_usage` (`contracts/usage-api.md`)
+- [X] T036 [P] [US3] Test in `web/src/filament/usage.test.ts`: totals by month, material, color and project, most used first, with Unknown
 
 ### Server
 
-- [ ] T037 [US3] Read `split` in `parse_task` in `app/printshop/maintenance.py`, log the field names (never values) seen once, and use the failed-print figure in the Equipment total (`research.md` 1, 6)
-- [ ] T038 [P] [US3] Append hand entries in `use` in `app/printshop/library.py` (`data-model.md` `HandEntry`)
-- [ ] T039 [P] [US3] Add `hide_usage` to `app/printshop/settings.py` (`data-model.md` `Settings.hide_usage`)
-- [ ] T040 [US3] Make `app/printshop/usage.py`: use lines and wins from account history, print log and hand entries, with projects matched as in `app/printshop/project_view.py` (`data-model.md` `UseLine`)
-- [ ] T041 [US3] Serve `GET /api/usage` in `app/printshop/web.py`, filtered for guests through `app/printshop/projects.py` (`contracts/usage-api.md`)
+- [X] T037 [US3] Read `split` in `parse_task` in `app/printshop/maintenance.py`, log the field names (never values) seen once, and use the failed-print figure in the Equipment total (`research.md` 1, 6)
+- [X] T038 [P] [US3] Append hand entries in `use` in `app/printshop/library.py` (`data-model.md` `HandEntry`)
+- [X] T039 [P] [US3] Add `hide_usage` to `app/printshop/settings.py` (`data-model.md` `Settings.hide_usage`)
+- [X] T040 [US3] Make `app/printshop/usage.py`: use lines and wins from account history, print log and hand entries, with projects matched as in `app/printshop/project_view.py` (`data-model.md` `UseLine`)
+- [X] T041 [US3] Serve `GET /api/usage` in `app/printshop/web.py`, filtered for guests through `app/printshop/projects.py` (`contracts/usage-api.md`)
 
 ### Page
 
-- [ ] T042 [US3] Show the owner a picture of the section, wide, narrow and folded, and as a guest (saved in `specs/006-filament-usage/mockups/usage.html`), and get approval (read the dataviz skill first)
-- [ ] T043 [US3] Put the sums in `web/src/filament/usage.ts` and the types in `web/src/types.ts`
-- [ ] T044 [US3] Make `web/src/filament/Usage.svelte` (bars drawn with CSS, empty state, "since" date) and add it to `web/src/filament/Filament.svelte`, with the tally of wins
-- [ ] T045 [US3] Add "hide usage from guests" to `web/src/shell/Settings.svelte`
-- [ ] T046 [US3] Answer `/api/usage` in `web/src/demo/server.ts` with made-up lines in `web/src/demo/data.ts`
+- [X] T042 [US3] Show the owner a picture of the section, wide, narrow and folded, and as a guest (saved in `specs/006-filament-usage/mockups/history.js`), and get approval (read the dataviz skill first)
+- [X] T043 [US3] Put the sums in `web/src/filament/usage.ts` and the types in `web/src/types.ts`
+- [X] T044 [US3] Make `web/src/filament/Usage.svelte` (bars drawn with CSS, empty state, "since" date) and add it to `web/src/filament/Filament.svelte`, with the tally of wins
+- [X] T045 [US3] Add "hide usage from guests" to `web/src/shell/Settings.svelte`
+- [X] T046 [US3] Answer `/api/usage` in `web/src/demo/server.ts` with made-up lines in `web/src/demo/data.ts`
 
 **Checkpoint**: tried on the dev demo and approved.
 
@@ -145,15 +145,16 @@ numbers.
 
 **Independent test**: finish a made-up roll with prints and open it from Finished.
 
-- [ ] T047 [US4] Test in `web/src/filament/usage.test.ts`: one roll's prints, its wins, and the grams not recorded
-- [ ] T048 [US4] Show the owner a picture of the roll's history on its card (saved in `specs/006-filament-usage/mockups/roll-history.html`), and get approval
-- [ ] T049 [US4] Add the history to `web/src/filament/SpoolCard.svelte` using `web/src/filament/usage.ts`, hidden from guests when the stats are
+- [X] T059 [US1] Put the fine print on the drawer of a project that won in `web/src/projects/Drawer.svelte`, with `won` from `app/printshop/project_view.py`, once `specs/006-filament-usage/mockups/history.js` is approved
+- [X] T047 [US4] Test in `web/src/filament/usage.test.ts`: one roll's prints, its wins, and the grams not recorded
+- [X] T048 [US4] Show the owner a picture of the roll's history on its card (saved in `specs/006-filament-usage/mockups/history.js`), and get approval
+- [X] T049 [US4] Add the history to `web/src/filament/SpoolCard.svelte` using `web/src/filament/usage.ts`, hidden from guests when the stats are
 
 ## Phase 7: Polish
 
-- [ ] T050 [P] Describe the feature, the new fields and the unverified details in `PRINTSHOP.md`, and mark Filament Chicken as built in `IDEAS.md`
-- [ ] T051 [P] Mention finishing, filament chicken and usage in `README.md`
-- [ ] T052 Go through `quickstart.md` on the dev demo, including reduce motion, no animations and both folded layouts
+- [X] T050 [P] Describe the feature, the new fields and the unverified details in `PRINTSHOP.md`, and mark Filament Chicken as built in `IDEAS.md`
+- [X] T051 [P] Mention finishing, filament chicken and usage in `README.md`
+- [X] T052 Go through `quickstart.md` on the dev demo, including reduce motion, no animations and both folded layouts
 - [ ] T053 After the first real run-out and sync, compare `research.md` 1 to 4 with what was seen, by looking only, and record it there
 
 ## Dependencies

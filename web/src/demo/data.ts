@@ -112,7 +112,7 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
       tagged: true,
       in_bambu: state !== "ordered" && state !== "finished",
       in_print: false,
-      finished: state === "finished" ? dateAgo(9) : "",
+      finished: state === "finished" ? dateAgo(2) : "",
       empty: "",
     };
   });
@@ -692,4 +692,21 @@ export const PROJECTS: DemoProject[] = [
 ];
 
 /** The file that's "printing" while the demo is open. */
+/** Prints from before the ones in the projects: days ago, grams, material and color, and the file if it was one of these. */
+export const EARLIER: [ago: number, grams: number, line: string, color: string, file?: string][] = [
+  [20, 90, "PLA Translucent", "Orange", "ripple lamp/ripple_shade.3mf"],
+  [24, 95, "PLA Basic", "Sunflower Yellow"],
+  [31, 240, "PETG Matte", "White"],
+  [37, 130, "PLA Basic", "Pink"],
+  [44, 85, "", ""],
+  [52, 210, "PETG Basic", "Navy Blue"],
+  [63, 320, "PLA Basic", "Purple", "marble run/funnel.3mf"],
+  [71, 200, "PLA Translucent", "Orange", "ripple lamp/ripple_shade.3mf"],
+  [80, 150, "PETG Basic", "Black"],
+  [96, 190, "PLA Basic", "Sunflower Yellow"],
+  [109, 120, "PETG Basic", "Black"],
+  [126, 230, "PETG Basic", "Black"],
+  [133, 90, "PETG Basic", "Red"],
+];
+
 export const PRINTING = { path: "ripple lamp/ripple_shade.3mf", minutes: 95, layers: 420 };

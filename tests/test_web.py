@@ -132,9 +132,22 @@ class WebTest(unittest.TestCase):
         return self.get(path, headers=self.guest, host=support.PUBLIC)
 
     def test_guests_get_the_edge_but_no_prices(self):
-        self.assertEqual(
-            json.loads(self.as_guest("/api/state")[1])["settings"], {"cost": False, "kg_price": None, "edge_g": 30}
-        )
+        settings = json.loads(self.as_guest("/api/state")[1])["settings"]
+        self.assertEqual(settings, {"cost": False, "kg_price": None, "edge_g": 30, "hide_usage": False})
+
+    def test_guests_see_usage_without_costs_unless_its_hidden(self):
+        self.post("/api/settings", {"cost": True, "kg_price": 20})
+        spool = self.post("/api/spool", {"line": "PLA Basic", "color": "Used", "left": 500})[1]["id"]
+        self.post("/api/use", {"id": spool, "grams": 50})
+        line = next(x for x in self.get_json("/api/usage")["lines"] if x["spool"] == spool)
+        self.assertEqual((line["grams"], line["color"], line["cost"]), (50, "Used", 1))
+        seen = json.loads(self.as_guest("/api/usage")[1])["lines"]
+        self.assertTrue(seen)
+        self.assertFalse(any("cost" in x for x in seen))
+        self.post("/api/settings", {"hide_usage": True})
+        self.addCleanup(self.post, "/api/settings", {"hide_usage": False, "cost": False, "kg_price": ""})
+        self.assertEqual(self.as_guest("/api/usage")[0], 403)
+        self.assertEqual(self.get("/api/usage")[0], 200)
 
     def test_only_the_owner_finishes_a_spool(self):
         spool = self.post("/api/spool", {"line": "PLA Basic", "color": "Only one", "left": 5})[1]["id"]
@@ -147,7 +160,7 @@ class WebTest(unittest.TestCase):
     # ── the page ──
 
     def test_the_owner_gets_the_built_page(self):
-        for path in ("/", "/equipment", "/projects", "/projects/floppy-eggs", "/projects?x=1"):
+        for path in ("/", "/usage", "/equipment", "/projects", "/projects/floppy-eggs", "/projects?x=1"):
             status, body, headers = self.get(path)
             self.assertEqual((status, headers["Cache-Control"]), (200, "no-store"), path)
             self.assertIn(b"BUILT", body)

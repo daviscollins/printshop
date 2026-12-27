@@ -23,7 +23,7 @@
 
 - Each AMS slot: `feeding` (bool), the one being printed from right now.
 - `settings.edge_g` (guests too), `settings.hide_usage`.
-- Each spool: `finished`, `empty`, `in_print` (bool: the running print uses it, also between its turns), `need` (grams the running print still needs, or null).
+- Each spool: `finished`, `empty`, `in_print` (bool: the running print uses it, also between its turns).
 
 ## POST (owner only)
 

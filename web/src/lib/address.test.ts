@@ -10,7 +10,12 @@ test("projects have readable addresses that lead back to them", () => {
 });
 
 test("a tab's own address", () => {
-  expect(["/", "/equipment", "/projects/floppy-eggs"].map(tabUrl)).toEqual(["/", "/equipment", "/projects"]);
+  expect(["/", "/usage", "/equipment", "/projects/floppy-eggs"].map(tabUrl)).toEqual([
+    "/",
+    "/",
+    "/equipment",
+    "/projects",
+  ]);
 });
 
 test("links with a # still work", () => {

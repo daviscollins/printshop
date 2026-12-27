@@ -181,11 +181,11 @@ def explain(error, ip):
 class Printer(threading.Thread):
     """Keeps a connection open and passes on what the printer says."""
 
-    def __init__(self, folder, library, accessories, projects, care):
+    def __init__(self, folder, library, accessories, projects, care, settings):
         super().__init__(daemon=True)
         self.settings_file = folder / "printer.json"
         self.library, self.accessories = library, accessories
-        self.projects, self.care = projects, care
+        self.projects, self.care, self.settings = projects, care, settings
         self.lock = threading.Lock()  # for `state`
         self.state = {}
         self.serial = self.model = self.ams = ""  # `ams` is the one picked in setup
@@ -309,6 +309,7 @@ class Printer(threading.Thread):
     def rolls(self, trays, slots):
         """{spool id: its slot, material and color} for the spools in `slots`."""
         rolls = {}
+        edge = self.settings.view()["edge_g"] if slots else 0
         with self.library.lock:
             for slot in slots & trays.keys():
                 tray = trays[slot]
@@ -316,7 +317,8 @@ class Printer(threading.Thread):
                     continue
                 spool = self.library.find(find_loaded(tray | {"id": slot}, tray["rfid"], self.library.data))
                 if spool:
-                    rolls[spool["id"]] = {"slot": slot} | {key: spool[key] for key in ("line", "color", "hex")}
+                    about = {key: spool[key] for key in ("line", "color", "hex")}
+                    rolls[spool["id"]] = {"slot": slot, "edge": 0 < edge >= spool["left"]} | about
         return rolls
 
     def models(self):

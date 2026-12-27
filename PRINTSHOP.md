@@ -116,8 +116,16 @@ The same dialog has the choices about looks and movement, which each browser kee
 ## Finishing a spool, and the last grams
 A spool that reads 0 g or ran out is asked about on the Filament tab (`FinishRoll.svelte`), but only once the print that used it is over (`in_print`), since the printer's figure is an estimate. Syncing never finishes one, and reopens one only if it was taken out and put back with filament on it.
 `moods.ts` says how a spool at or under "On the edge at" (`edge_g` in the settings) behaves on its shelf: it shivers, trembles away from the mouse if it isn't in the print, and at 0 g while still printing gets the golden light (`aura.ts`, a shader). A spool in the AMS never moves. The shiver (`nerves.ts`) is moved frame by frame, because Safari showed the same thing as a CSS animation choppily.
+A print that a spool on the edge made it through is a win (`wins` in `data/prints.json`): it's counted in the usage, and its project's drawer says "Contains magic filament".
 The filament in use leaves the AMS in a PTFE tube (`Tube.svelte`) and takes the nearer side off the desk.
 The demo jumps to these moments with `/?scene=` and a name from `web/src/demo/scenarios.ts`; the dev site always shows the buttons.
+
+## Filament used
+The counter by the search (`Counter.svelte`) opens the usage card (`UsageCard.svelte`, `/usage`), and a spool's card says what it was printed into (`SpoolPast.svelte`). `usage.py` works it out when asked, from `data/history.json`, `data/prints.json` (every print is kept) and `used` in `data/library.json` (what was taken off by hand), so nothing is stored twice. Bambu's split of a print by filament (`amsDetailMapping`) isn't documented: it only counts if it adds up, the log says once what its fields are called, and use that can't be told apart is "Unknown". A print that stopped early counts for the share of its planned time that it ran.
+Guests get the figures without costs or secret names, or none at all with "Usage for guests" off (`hide_usage`).
+
+## Secondary views
+There's no second level of navigation on any tab. Something with more to it is an object on the page that opens as a big card with its own address, as project drawers and the counter do. Information sits on a card of some sort, not straight on the wall.
 
 ## Favorites
 
@@ -145,7 +153,7 @@ Photos and videos open in the lightbox (`LightboxHost.svelte`), a big print over
 
 The Projects tab shows three rows of projects to a cart, so 9, 6 or 3 depending on the width (`ROWS` in `web/src/projects/paging.ts`). Blank drawers that don't open fill a cart that has fewer. The old cart rolls off in 0.3 s and the next takes 1 s to roll in (`Cart.svelte`).
 
-Everything that opens over the page has an entry in the browser's history (`lib/back.ts`), so Back closes it. An open project is in the address (`/projects/<folder name>`, with dashes for spaces), which works as a link. The tabs are `/`, `/equipment` and `/projects` (`lib/address.ts`, and `PAGES` in `web.py`).
+Everything that opens over the page has an entry in the browser's history (`lib/back.ts`), so Back closes it. An open project is in the address (`/projects/<folder name>`, with dashes for spaces), which works as a link. The tabs are `/`, `/equipment` and `/projects`, and `/usage` opens the usage card (`lib/address.ts`, and `PAGES` in `web.py`).
 
 ## Printer hours and maintenance
 `maintenance.py`. Past prints are read from the Bambu account (`/v1/user-service/my/tasks`, read-only) into `data/history.json` and joined with printshop's own log. Each model's jobs are in `models.py`; what's been done is in `data/care.json`, along with the printer's own `care` counters (first and latest seen; what they count isn't documented). The X/Y and Z intervals are Bambu's for the P2S and depend on hours printed a day.

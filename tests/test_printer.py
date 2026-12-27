@@ -308,7 +308,7 @@ class StatusRequestTest(support.TestInFolder):
                 pass
 
         settings = {"model": model, "ip": "192.168.1.20", "serial": serial, "code": "1", "pin": "f"}
-        follower = printer.Printer(self.folder, None, None, None, None)
+        follower = printer.Printer(self.folder, None, None, None, None, None)
         with mock.patch.object(printer, "PrinterConnection", Connection), mock.patch.object(printer.time, "time", lambda: clock[0]):
             for at in times:
                 clock[0] = at
@@ -322,7 +322,7 @@ class StatusRequestTest(support.TestInFolder):
         self.assertEqual(self.connect("P2S", "22E8AJ000000000", [1000, 1015], [0]), [1000, 1015])
 
     def test_a_p1s_that_setup_just_asked_is_not_asked_again(self):
-        follower = printer.Printer(self.folder, None, None, None, None)
+        follower = printer.Printer(self.folder, None, None, None, None, None)
         with mock.patch.object(printer.time, "time", lambda: 1000):
             follower.seed("P1S", "01P00A000000000", {"gcode_state": "IDLE", "nozzle_temper": 20})
         self.assertEqual((follower.state["gcode_state"], follower.state_of, follower.asked_at), ("IDLE", "01P00A000000000", 1000))

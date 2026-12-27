@@ -494,7 +494,7 @@ html[data-pose="book"] .ledge {
   align-content: flex-start;
 }
 
-:is(.scn, .ledge) .lb {
+:is(.scn, .ledge, .sill) .lb {
   border: 0;
   text-align: center;
   max-width: 190px;
@@ -507,20 +507,20 @@ html[data-pose="book"] .ledge {
   height: fit-content;
 }
 
-:is(.scn, .ledge) .lb:hover {
+:is(.scn, .ledge, .sill) .lb:hover {
   background: #f1f5f9;
 }
 
-html[data-lamp="off"] :is(.scn, .ledge) .lb {
+html[data-lamp="off"] :is(.scn, .ledge, .sill) .lb {
   background: #dfe5ec;
 }
 
-:is(.scn, .ledge) .lb b {
+:is(.scn, .ledge, .sill) .lb b {
   display: block;
   font: 700 14.5px/1.22 var(--din);
 }
 
-:is(.scn, .ledge) .lb small {
+:is(.scn, .ledge, .sill) .lb small {
   display: block;
   font-size: 12.5px;
   color: #4f5a69;

@@ -29,9 +29,7 @@
 
 ## 4. What does a running print still need?
 
-- **Decision**: if the account's task list holds the running task with a weight, need = weight x (1 - progress) per
-  filament. Ask for a sync when a print starts. Otherwise unknown, and the sign rests on the weight left.
-- **Unverified**: that a running task is listed. Spec FR-009 already allows for unknown.
+Not needed: the hint it was for was dropped.
 
 ## 5. Where do usage figures come from, and how do they last?
 

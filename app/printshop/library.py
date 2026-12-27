@@ -191,6 +191,8 @@ class Library:
             spool = self.require(body.get("id"))
             spool["left"] = max(0, round(spool["left"] - grams, 1))
             spool["weighed"] = today()
+            about = {key: spool[key] for key in ("line", "color", "hex")}  # kept should the spool be deleted
+            self.data.setdefault("used", []).append({"spool": spool["id"], "grams": grams, "at": time.time()} | about)
             if spool["state"] in ("sealed", "ordered"):
                 spool["state"], spool["opened"] = "open", today()
             self.save()

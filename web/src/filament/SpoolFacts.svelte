@@ -4,6 +4,8 @@
   import { ago, grams } from "../lib/format";
   import type { Spool } from "../types";
   import SpoolArt from "./SpoolArt.svelte";
+  import SpoolPast from "./SpoolPast.svelte";
+  import { maySeeUsage } from "./used.svelte";
   import { fullness, spoolName, STATES } from "./spools";
 
   let { spool: s }: { spool: Spool } = $props();
@@ -25,6 +27,7 @@
   <div><h2 id="dt" tabindex="-1" autofocus>{spoolName(s)}</h2></div>
   <button class="btn quiet" style="margin-left:auto" onclick={dialog.close}>Close</button>
 </div>
+{#if maySeeUsage()}<SpoolPast spool={s} />{/if}
 <dl class="facts">
   {#each facts as [name, value] (name)}<dt>{name}</dt>
     <dd class="num">{value}</dd>{/each}

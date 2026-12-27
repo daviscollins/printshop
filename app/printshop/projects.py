@@ -147,6 +147,14 @@ class Projects(threading.Thread):
         with self.lock:
             return project_view.build(self, spools)
 
+    def files_of(self, prints):
+        """{print's key: the file it was}, for what usage.join() returns."""
+        if not self.connected:
+            return {}
+        with self.lock:
+            view = project_view.ProjectView(self, [])
+            return {p["key"]: path for p in prints if (path := view.file_of(p["entry"] or p, p["name"], p["at"]))}
+
     def guest_view(self, spools):
         return project_view.for_guests(self.view(spools))
 

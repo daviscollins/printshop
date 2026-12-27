@@ -4,6 +4,8 @@
   import Desk from "./desk/Desk.svelte";
   import Equipment from "./equipment/Equipment.svelte";
   import Filament from "./filament/Filament.svelte";
+  import { loadUsage, maySeeUsage, openUsage } from "./filament/used.svelte";
+  import { USAGE_URL } from "./lib/address";
   import { GUEST, replay } from "./lib/browser";
   import { dialog } from "./lib/dialog.svelte";
   import DialogHost from "./lib/DialogHost.svelte";
@@ -50,7 +52,11 @@
   onMount(() => {
     watchFold(wall);
     loadCatalog();
-    load();
+    load().then(() => {
+      if (location.pathname !== USAGE_URL || dialog.isOpen) return;
+      shop.showTab("filament"); // so closing the card leaves the plain tab behind
+      if (maySeeUsage()) loadUsage().then(() => openUsage());
+    });
     refreshProjects().then(openFromUrl);
     const timers = [
       setInterval(() => document.hidden || load(), REFRESH.state),

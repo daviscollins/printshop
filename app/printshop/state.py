@@ -2,6 +2,7 @@
 
 import copy
 
+from . import usage
 from .config import LOCAL_HTTPS, PUBLIC_HOST
 
 BOOKKEEPING = ("rfid", "seen", "bambu", "mount", "cloud_id", "gone")  # for syncing, not for the page
@@ -40,6 +41,26 @@ class Shop:
             "local_https": LOCAL_HTTPS,
         }
 
+    def usage(self):
+        """What /api/usage sends the owner. See usage.py."""
+        settings = self.settings.view()
+        with self.library.lock:
+            spools = copy.deepcopy(self.library.data["spools"])
+            by_hand = copy.deepcopy(self.library.data.get("used", []))
+        history, log = self.care.all_history(), self.projects.prints.copy()
+        files = self.projects.files_of(usage.join(history, log))
+        found = usage.build(history, log, by_hand, spools, files, settings["kg_price"] if settings["cost"] else None)
+        if not settings["cost"]:
+            for line in found["lines"]:
+                line["cost"] = None
+        return found
+
+    def guest_usage(self):
+        """None if the owner keeps it to themselves, in which case nothing is worked out."""
+        if self.settings.view()["hide_usage"]:
+            return None
+        return usage.for_guests(self.usage(), self.projects.guest_files([]).paths)
+
     def guest_state(self):
         """Without order numbers, prices, addresses and secret print names."""
         state = self.state()
@@ -52,7 +73,12 @@ class Shop:
             job["name"] = ""
         if longest:
             longest["name"] = ""
-        state["settings"] = {"cost": False, "kg_price": None, "edge_g": state["settings"]["edge_g"]}
+        state["settings"] = {
+            "cost": False,
+            "kg_price": None,
+            "edge_g": state["settings"]["edge_g"],
+            "hide_usage": state["settings"]["hide_usage"],
+        }
         state["cloud"] = {"status": "off", "error": "", "last": 0, "count": None}
         return state | {"guest": True}
 
