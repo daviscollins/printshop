@@ -68,7 +68,6 @@ class PrinterConnection:
                 )
             self.log_in(access_code)
             self.send(SUBSCRIBE, b"\x00\x01" + string(f"device/{serial}/report") + b"\x00")
-            self.request_status()
         except Exception:
             self.close()
             raise

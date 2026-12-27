@@ -1,8 +1,9 @@
 import json
 import unittest
+from unittest import mock
 
-import support  # noqa: F401  (makes printshop importable)
-from printshop import mqtt, printer
+import support
+from printshop import maintenance, models, mqtt, printer
 
 
 class PacketTest(unittest.TestCase):
@@ -63,3 +64,101 @@ class ReportTest(unittest.TestCase):
         self.assertEqual((tagged["rfid"], tagged["left"]), ("AB12", 800))
         untagged = printer.parse_tray(self.tray(0, tray_uuid="0" * 32, tray_weight="1000"))
         self.assertEqual((untagged["rfid"], untagged["left"]), ("", None))
+
+
+class PartialReportTest(unittest.TestCase):
+    """A P1S, which after its first status only says what changed. The reports are made up: there's none to record."""
+
+    def setUp(self):
+        self.state = {}
+        self.report(tray_exist_bits="3", ams=[{"id": "0", "tray": [self.tray(0), self.tray(1)]}])
+
+    def tray(self, number):
+        return {"id": str(number), "tray_type": "PLA", "tray_color": "FF0000FF", "remain": 80}
+
+    def report(self, **ams):
+        printer.merge_report(self.state, json.loads(json.dumps({"ams": ams})), partial=True)
+
+    def loaded(self, number):
+        ams = self.state["ams"]
+        tray = ams["ams"]["0"]["tray"][str(number)]
+        return printer.parse_tray(tray, printer.is_occupied(printer.slot_bits(ams), "0", str(number)))["loaded"]
+
+    def test_a_word_about_a_loaded_slot_leaves_it_loaded(self):
+        self.report(ams=[{"id": "0", "tray": [{"id": "1", "state": 11}]}])
+        self.assertTrue(self.loaded(1))
+
+    def test_a_slot_the_ams_no_longer_feels_is_emptied(self):
+        self.report(tray_exist_bits="1")
+        self.assertFalse(self.loaded(1))
+        self.report(tray_exist_bits="3", ams=[{"id": "0", "tray": [{"id": "1", "state": 11}]}])
+        self.assertFalse(self.loaded(1))  # another spool, and nothing known about it yet
+
+    def test_no_chamber_reading(self):
+        state = {"nozzle_temper": 220, "chamber_temper": 5}
+        self.assertEqual(maintenance.live_readings(state, "P1S"), {"nozzle": 220})
+        self.assertIn("chamber", maintenance.live_readings(state, "P2S"))
+
+    def test_an_ams_that_does_not_say_which_it_is(self):
+        self.assertEqual(printer.model_of("0", {}), "")
+
+
+class StatusRequestTest(support.TestInFolder):
+    """How often a full status is asked for, and that nothing else is ever sent."""
+
+    def connect(self, model, serial, times, clock):
+        asked = []
+
+        class Connection:
+            fingerprint = "f"
+            socket = mock.Mock()
+
+            def __init__(self, *_):
+                self.reads = 0
+
+            def request_status(self):
+                asked.append(clock[0])
+
+            def next_report(self):
+                self.reads += 1
+                if self.reads > 1:
+                    raise ConnectionError("gone")
+
+            def ping(self):
+                pass
+
+            def close(self):
+                pass
+
+        settings = {"model": model, "ip": "192.168.1.20", "serial": serial, "code": "1", "pin": "f"}
+        follower = printer.Printer(self.folder, None, None, None, None)
+        with mock.patch.object(printer, "PrinterConnection", Connection), mock.patch.object(printer.time, "time", lambda: clock[0]):
+            for at in times:
+                clock[0] = at
+                follower.follow(settings)
+        return asked
+
+    def test_a_p1s_is_asked_at_most_once_in_five_minutes(self):
+        self.assertEqual(self.connect("P1S", "01P00A000000000", [1000, 1015, 1200, 1301], [0]), [1000, 1301])
+
+    def test_a_p2s_is_asked_every_time_it_connects(self):
+        self.assertEqual(self.connect("P2S", "22E8AJ000000000", [1000, 1015], [0]), [1000, 1015])
+
+    def test_the_status_request_is_all_that_is_ever_published(self):
+        for model in models.MODELS:
+            with self.subTest(model):
+                sent = []
+                connection = object.__new__(mqtt.PrinterConnection)
+                connection.serial, connection.socket = "22E", mock.Mock(sendall=sent.append)
+                connection.request_status()
+                connection.ping()
+                published = [p for p in sent if p[0] == mqtt.PUBLISH]
+                self.assertEqual(len(published), 1)
+                self.assertIn(b'"command": "pushall"', published[0])
+        source = (support.ROOT / "app/printshop/mqtt.py").read_text()
+        self.assertEqual(source.count("self.send(PUBLISH"), 1)
+
+
+
+if __name__ == "__main__":
+    unittest.main()

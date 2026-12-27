@@ -53,7 +53,8 @@ before they ship.
 
 ### Reports that only hold changes
 - **Decision**: a tray reported as only `id` and `state` replaces what is known only if the slot
-  bits do not say a spool is there; otherwise it is merged.
+  bits do not say a spool is there; otherwise it is merged. Only for models that report partially:
+  the P2S behaves as before. Such a model also drops a tray whose slot bit goes off.
 - **Rationale**: today it always replaces, which could blank a loaded slot on a P1S.
 - **Decision**: ask for a full report at most once in 5 minutes for models that need it, keeping
   what is known across a short reconnect.

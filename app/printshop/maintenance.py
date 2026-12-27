@@ -10,6 +10,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta
 
+from . import models
 from .common import load_json, number, write_json
 
 HOUR, DAY = 3600, 86400
@@ -85,8 +86,8 @@ TASK_IDS = {task["id"] for task in TASKS}
 # ── what the printer says about itself ──
 
 
-def live_readings(state):
-    """Temperatures and Wi-Fi strength, leaving out what isn't known."""
+def live_readings(state, model):
+    """Temperatures and Wi-Fi strength, leaving out what isn't known or the model doesn't measure."""
     wifi = re.match(r"-\d+", str(state.get("wifi_signal") or ""))
     readings = {
         "nozzle": round(within(state.get("nozzle_temper"), 400)),
@@ -94,7 +95,8 @@ def live_readings(state):
         "chamber": round(within(state.get("chamber_temper"), 90)),
         "wifi": int(wifi[0]) if wifi else 0,
     }
-    return {name: value for name, value in readings.items() if value}
+    measured = models.MODELS.get(model, models.MODELS[models.FIRST]).readings
+    return {name: value for name, value in readings.items() if value and name in measured}
 
 
 def health_codes(state):

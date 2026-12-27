@@ -25,6 +25,7 @@ def try_printer(ip, serial, code, pin=None):
     """Waits for a first status. Returns the printer's certificate fingerprint. `pin` is the one it has to match."""
     connection = PrinterConnection(ip, serial, code, pin)
     try:
+        connection.request_status()
         end = time.time() + FIRST_REPORT_WITHIN
         while time.time() < end:
             report = connection.next_report()

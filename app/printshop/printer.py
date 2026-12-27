@@ -20,31 +20,50 @@ PRINTING = ("RUNNING", "PAUSE", "PREPARE", "SLICING")
 NOZZLES = {"hardened": "hardened steel", "stainless": "stainless steel", "tungsten": "tungsten carbide"}
 
 
-def merge_report(state, report):
-    """Adds a report to what's known. Reports after the first only hold what changed."""
+def merge_report(state, report, partial=False):
+    """
+    Adds a report to what's known. Reports after the first only hold what changed. `partial` is for a model that
+    sends nothing else after that, where a tray's `id` and `state` alone don't mean it was emptied.
+    """
     for key, value in report.items():
         if key == "ams":
             if isinstance(value, dict):
-                merge_ams(state.setdefault("ams", {}), value)
+                merge_ams(state.setdefault("ams", {}), value, partial)
         elif isinstance(value, dict) and isinstance(state.get(key), dict):
             state[key].update(value)
         else:
             state[key] = value
 
 
-def merge_ams(known, report):
+def merge_ams(known, report, partial=False):
     """The printer sends units and trays as lists. They're kept by id, as {"ams": {unit: {"tray": {tray: …}}}}."""
     known.update({key: value for key, value in report.items() if key != "ams"})
     units = known.setdefault("ams", {})
+    bits = slot_bits(known) if partial else None
     for unit in with_ids(report.get("ams")):
         known_unit = units.setdefault(str(unit["id"]), {"tray": {}})
         known_unit.update({key: value for key, value in unit.items() if key != "tray"})
         trays = known_unit["tray"]
         for tray in with_ids(unit.get("tray")):
-            if "tray_type" in tray or set(tray) <= {"id", "state"}:
+            bare = set(tray) <= {"id", "state"}
+            felt = bare and is_occupied(bits, str(unit["id"]), str(tray["id"]))
+            if "tray_type" in tray or (bare and not felt):
                 trays[str(tray["id"])] = tray  # a full tray, or an emptied one
             else:
                 trays.setdefault(str(tray["id"]), {}).update(tray)
+    if bits is not None:  # a slot the AMS says is empty, though nothing was said about its tray
+        for unit_id, unit in units.items():
+            for tray_id in unit["tray"]:
+                if is_occupied(bits, unit_id, tray_id) is False:
+                    unit["tray"][tray_id] = {"id": tray_id}
+
+
+def slot_bits(ams):
+    """The AMS's bit field saying which slots hold a spool, or None."""
+    try:
+        return int(str(ams.get("tray_exist_bits")), 16)
+    except ValueError:
+        return None
 
 
 def with_ids(items):
@@ -128,6 +147,7 @@ class Printer(threading.Thread):
         self.lock = threading.Lock()  # for `state`
         self.state = {}
         self.serial = self.model = ""
+        self.asked_at, self.state_of = 0, ""  # when a full status was last asked for, and whose state is kept
         self.status, self.error, self.last_report = "off", "", 0
 
     # ── staying connected ──
@@ -186,10 +206,19 @@ class Printer(threading.Thread):
                 write_json(self.settings_file, settings | {"pin": connection.fingerprint}, 0o600)
                 changed = self.changed_at()
             connection.socket.settimeout(READ_TIMEOUT)
+            model = models.MODELS.get(self.model, models.MODELS[models.FIRST])
             with self.lock:
-                self.state = {}
-            quiet, pinged, asked = 0, time.time(), time.time()
+                if self.state_of != self.serial:
+                    self.state, self.state_of, self.asked_at = {}, self.serial, 0
+                elif not model.report_every:
+                    self.state = {}  # it's all about to be sent again
+            quiet, pinged, missed = 0, time.time(), True
             while self.changed_at() == changed:
+                # Ask for everything on connecting and now and then, but never sooner than the model can take
+                since = time.time() - self.asked_at
+                if (missed and since >= model.report_every) or since > FULL_STATUS_EVERY:
+                    connection.request_status()
+                    self.asked_at, missed = time.time(), False
                 report = None
                 try:
                     report = connection.next_report()
@@ -201,9 +230,6 @@ class Printer(threading.Thread):
                 if time.time() - pinged > PING_EVERY:
                     connection.ping()
                     pinged = time.time()
-                if time.time() - asked > FULL_STATUS_EVERY:
-                    connection.request_status()
-                    asked = time.time()
                 if report and isinstance(report.get("print"), dict):
                     self.receive(report["print"])
         finally:
@@ -211,7 +237,7 @@ class Printer(threading.Thread):
 
     def receive(self, report):
         with self.lock:
-            merge_report(self.state, report)
+            merge_report(self.state, report, models.MODELS.get(self.model, models.MODELS[models.FIRST]).partial)
             self.last_report = time.time()
         self.care.record_counters(report.get("care"))
         self.status, self.error = "online", ""
@@ -248,10 +274,7 @@ class Printer(threading.Thread):
         """{"<unit>-<tray>": tray}, counted from 0 like the printer does."""
         with self.lock:
             ams = self.state.get("ams") or {}
-            try:
-                bits = int(str(ams.get("tray_exist_bits")), 16)
-            except ValueError:
-                bits = None
+            bits = slot_bits(ams)
             return {
                 f"{unit_id}-{tray_id}": parse_tray(tray, is_occupied(bits, unit_id, tray_id))
                 for unit_id, unit in (ams.get("ams") or {}).items()
@@ -273,7 +296,7 @@ class Printer(threading.Thread):
                 "units": [view_unit(unit_id, unit, trays) for unit_id, unit in in_order],
                 "job": view_job(state),
                 "nozzle": view_nozzle(state),
-                "live": maintenance.live_readings(state) if self.status == "online" else {},
+                "live": maintenance.live_readings(state, self.model) if self.status == "online" else {},
             }
 
     def care_view(self, parts, model):

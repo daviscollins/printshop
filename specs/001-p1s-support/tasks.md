@@ -69,13 +69,13 @@ with it.
 
 **Independent Test**: the made-up P1S reports in `tests/test_printer.py`.
 
-- [ ] T026 [US2] Write tests in `tests/test_printer.py` with made-up P1S reports: partial reports leave loaded slots loaded, an emptied slot empties, no chamber reading, an AMS without `info` causes no error, a full report is asked for at most once in 5 minutes across reconnects
-- [ ] T027 [US2] Test in `tests/test_printer.py` that the only message ever published to either model is the status request (FR-010)
-- [ ] T028 [US2] Change tray merging in `app/printshop/printer.py` as under "Reports that only hold changes" in `research.md`
-- [ ] T029 [US2] Move the status request's timing into `app/printshop/printer.py`, leaving `app/printshop/mqtt.py` to send it when told, and apply the model's limit, keeping what is known over a short reconnect
-- [ ] T030 [US2] Leave out readings the model lacks in `app/printshop/maintenance.py` (`live_readings`) and check `web/src/equipment/care.ts` shows no gap
-- [ ] T031 [US2] Confirm with a test in `tests/test_spool_sync.py` that used filament comes off the right spools from P1S-shaped AMS data, original AMS and AMS 2 Pro
-- [ ] T032 [US2] Describe partial reports and the request limit in `PRINTSHOP.md`
+- [X] T026 [US2] Write tests in `tests/test_printer.py` with made-up P1S reports: partial reports leave loaded slots loaded, an emptied slot empties, no chamber reading, an AMS without `info` causes no error, a full report is asked for at most once in 5 minutes across reconnects
+- [X] T027 [US2] Test in `tests/test_printer.py` that the only message ever published to either model is the status request (FR-010)
+- [X] T028 [US2] Change tray merging in `app/printshop/printer.py` as under "Reports that only hold changes" in `research.md`
+- [X] T029 [US2] Move the status request's timing into `app/printshop/printer.py`, leaving `app/printshop/mqtt.py` to send it when told, and apply the model's limit, keeping what is known over a short reconnect
+- [X] T030 [US2] Leave out readings the model lacks in `app/printshop/maintenance.py` (`live_readings`) and check `web/src/equipment/care.ts` shows no gap
+- [X] T031 [US2] Confirm with a test in `tests/test_spool_sync.py` that used filament comes off the right spools from P1S-shaped AMS data, original AMS and AMS 2 Pro
+- [X] T032 [US2] Describe partial reports and the request limit in `PRINTSHOP.md`
 - [ ] T033 [US2] Have the owner check that their P2S still tracks in `./preview.sh`; land on `dev` once approved
 
 **Checkpoint**: P1S reports track correctly in tests; a P2S behaves as before.

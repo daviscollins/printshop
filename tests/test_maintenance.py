@@ -89,4 +89,4 @@ class MaintenanceTest(support.TestInFolder):
 
     def test_live_readings_leave_out_what_is_unknown(self):
         state = {"nozzle_temper": 219.6, "bed_temper": "n/a", "wifi_signal": "-48dBm"}
-        self.assertEqual(live_readings(state), {"nozzle": 220, "wifi": -48})
+        self.assertEqual(live_readings(state, "P2S"), {"nozzle": 220, "wifi": -48})

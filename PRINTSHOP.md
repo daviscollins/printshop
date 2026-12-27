@@ -55,6 +55,7 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 
 ## Where numbers come from
 - Printer over the LAN (MQTT 8883): read-only, the only message sent is a status request. Works with LAN Only off.
+- A P1S only reports what changed after its first status, so a tray's `id` and `state` alone leave a loaded slot as it is, and the slot bits say when one empties. It's asked for a full status at most once in 5 minutes, and what's known is kept over a short reconnect. It has no chamber reading. The limit, the readings and which models report like this are in `models.py`. Made-up reports are all this has been tried with: there's no P1S.
 - Bambu's Filament Manager (unofficial cloud API), every 15 minutes: read-only. Changes made here never go to Bambu.
 - A spool weighed by hand keeps that weight; later usage is subtracted from it. The printer's estimate going up by 10 g or less is ignored; more counts as a refill.
 - Ideas: with the same sync, models in the account's MakerWorld collection called `Ideas` become projects with the status

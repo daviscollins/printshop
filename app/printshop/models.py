@@ -12,11 +12,12 @@ class Model(NamedTuple):
     offered: bool  # whether setup lets it be picked yet
     readings: tuple  # which of the printer's live readings mean something
     report_every: int  # seconds to leave between requests for a full status, or 0 for no limit
+    partial: bool  # after the full status, it only reports what changed
 
 
 MODELS = {
-    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0),
-    "P1S": Model("01P", False, ("nozzle", "bed", "wifi"), 300),
+    "P2S": Model("22E", True, ("nozzle", "bed", "chamber", "wifi"), 0, False),
+    "P1S": Model("01P", False, ("nozzle", "bed", "wifi"), 300, True),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.
