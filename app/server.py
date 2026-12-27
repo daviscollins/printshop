@@ -37,6 +37,8 @@ def serve(auth):
     printer = Printer(DATA, library, accessories, projects, care)
     account = BambuAccount(DATA, library, care, Ideas(DATA, projects))
     setup.sync_soon = account.sync_soon
+    setup.model_changed = care.use
+    care.use(setup.model())
     for thread in (projects, printer, account):
         thread.start()
     log(f"printshop on :{PORT}, {plural(len(library.spools), 'spool')}")

@@ -60,6 +60,32 @@ class MaintenanceTest(support.TestInFolder):
         view, tasks = self.view(log)
         self.assertEqual((view["hours"], view["prints"], view["kg"]), (2, 1, 0.04))
 
+    def test_upkeep_stays_with_its_printer(self):
+        self.care.mark({"task": "plate"}, "P2S")
+        done = self.view()[1]["plate"]["last"]
+        self.care.use("P1S")
+        self.assertEqual(self.care.data["done"], {})
+        self.care.use("P2S")
+        self.assertEqual(self.view()[1]["plate"]["last"], done)
+        self.assertEqual(Maintenance(self.folder).data["model"], "P2S")
+
+    def test_the_same_model_writes_nothing(self):
+        for model in ("", "P2S"):
+            self.care.use(model)
+        self.assertFalse(self.care.file.exists())
+
+    def test_only_the_models_own_jobs_can_be_marked(self):
+        for model in ("P1S", ""):
+            with self.subTest(model), self.assertRaises(ValueError):
+                self.care.mark({"task": "xy"}, model)
+
+    def test_another_models_prints_are_not_this_printers_hours(self):
+        at = {"name": "a", "start": self.now - 2 * HOUR, "end": self.now - HOUR, "ok": True, "grams": 0, "mm": 0}
+        self.care.history = {"1": at | {"serial": "22E8AJ000000000"}, "2": at | {"serial": "01P00A000000000"}}
+        logged = [{"name": "b", "started": self.now - 9 * HOUR, "ended": self.now - 8 * HOUR, "result": "finished", "model": "P1S"}]
+        self.assertEqual(len(self.care.all_prints(logged, "", "P2S")), 1)
+        self.assertEqual(len(self.care.all_prints(logged, "", "P1S")), 2)
+
     def test_no_printer_picked_means_no_printers_jobs(self):
         self.model = ""
         self.assertEqual(self.view()[0]["tasks"], [])
@@ -70,21 +96,21 @@ class MaintenanceTest(support.TestInFolder):
         self.assertEqual(log.prints[0]["model"], "P2S")
 
     def test_marking_and_taking_it_back(self):
-        self.care.mark({"task": "plate", "date": "2026-01-05"})
+        self.care.mark({"task": "plate", "date": "2026-01-05"}, self.model)
         first = self.view()[1]["plate"]["last"]
-        self.care.mark({"task": "plate"})
+        self.care.mark({"task": "plate"}, self.model)
         self.assertGreater(self.view()[1]["plate"]["last"], first)
-        self.care.mark({"task": "plate", "undo": True})
+        self.care.mark({"task": "plate", "undo": True}, self.model)
         self.assertEqual(self.view()[1]["plate"]["last"], first)
         for body in ({"task": "unknown"}, {"task": "z", "date": "soon"}, {"task": "z", "date": "2099-01-01"}):
             with self.assertRaises(ValueError):
-                self.care.mark(body)
+                self.care.mark(body, self.model)
 
     def test_the_printer_can_ask_for_grease(self):
         warning = {"attr": 0x05010400, "code": 0x00030002}
         self.assertEqual(health_codes({"hms": [warning, "odd"]}), [GREASE_Z])
         self.assertTrue(self.view(codes=[GREASE_Z])[1]["z"]["says"])
-        self.care.mark({"task": "z"})
+        self.care.mark({"task": "z"}, self.model)
         self.assertNotIn("says", self.view(codes=[GREASE_Z])[1]["z"])
 
     def test_live_readings_leave_out_what_is_unknown(self):

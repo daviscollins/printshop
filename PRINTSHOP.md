@@ -45,6 +45,8 @@ A wizard on the page (`web/src/setup/`) picks the model, connects it and optiona
 
 `data/printer.json` holds `model` and, once connected, `ip`, `serial`, `code` and `pin`. A model can be saved without a connection. The wizard tries a connection before saving it, only on a private address, and never sends the code back; an empty code keeps the saved one for the same printer. The model is told from the start of the serial number, so nothing extra is sent to the printer. At start, an installation from before there were models gets `model` P2S (`migrate` in `setup_wizard.py`). While no model is picked, nothing of any model's is shown: no upkeep, starter kit or hardware list. New prints in `data/prints.json` record their `model`.
 
+Upkeep belongs to one printer: each model's jobs are in `models.py`, and on a change of model `care.json` puts `done` and `since` aside under `shelved` and brings back the new one's (`model` says whose they are; missing means P2S). Another model's prints don't count toward its hours.
+
 Only the P2S is offered so far (`offered` in `models.py` and `models.ts`).
 
 ## Spool fields in library.json

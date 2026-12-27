@@ -19,68 +19,7 @@ SAME_PRINT = 20 * 60  # two starts this close together, in seconds, are the same
 COUNTERS_EVERY = HOUR
 HISTORY_PAGES = 60
 
-# Bambu ties the P2S axes to how much it prints: (hours a day at least, months between) for each
-AXES = {"xy": ((5, 1), (1, 2), (0, 3)), "z": ((5, 3), (1, 4), (0, 5))}
 GREASE_Z = "0501-0400-0003-0002"  # the printer's health code for "the Z lead screws need grease"
-
-# Each comes round after a number of `prints` or `days`, or by AXES. `must` is what Bambu requires,
-# and `uses` finds the spares it takes among the accessories.
-TASKS = [
-    {
-        "id": "xy",
-        "name": "Oil the X and Y rods",
-        "must": True,
-        "uses": "oil",
-        "how": "Wipe the rods with a lint-free cloth, put on a little lubricant oil, then move the print head "
-        "around by hand to spread it. Printer off and cool.",
-    },
-    {
-        "id": "z",
-        "name": "Grease the Z screws",
-        "must": True,
-        "uses": "grease",
-        "how": "Wipe the old grease and dust off the three lead screws, put on a thin layer of lubricant grease, "
-        "and oil the smooth rods beside them. Then run the bed up and down a few times.",
-    },
-    {
-        "id": "plate",
-        "name": "Wash the build plate",
-        "prints": 10,
-        "how": "Warm water and dish soap once it's cool, then don't touch the surface. "
-        "Worth doing sooner if prints stop sticking.",
-    },
-    {
-        "id": "tip",
-        "name": "Check nozzle and sock",
-        "days": 30,
-        "uses": "sock|wip",
-        "how": "Look for burnt plastic on the nozzle, tears in the silicone sock, and a worn or clogged wiper. "
-        "Check the filament cutter while you're there.",
-    },
-    {
-        "id": "dust",
-        "name": "Clear scraps, wipe fans",
-        "days": 30,
-        "how": "Empty the purge chute, pick stray filament out of the chamber, and wipe the fans and vents.",
-    },
-    {
-        "id": "tubes",
-        "name": "Check AMS tubes",
-        "days": 60,
-        "uses": "ptfe|tube",
-        "how": "Look for grooves, kinks or anything that drags. Bambu suggests new tubes about every two months "
-        "in normal use, sooner with carbon fiber or other abrasive filament.",
-    },
-    {
-        "id": "dry",
-        "name": "Check AMS desiccant",
-        "days": 30,
-        "uses": "desiccant",
-        "how": "Orange beads are dry. Once most are dark purple, dry them at 80 to 90 °C (never above 100 °C) "
-        "or swap them.",
-    },
-]
-TASK_IDS = {task["id"] for task in TASKS}
 
 
 # ── what the printer says about itself ──
@@ -210,6 +149,21 @@ class Maintenance:
         self.data.setdefault("since", time.time())
         self.counters_saved = 0
 
+    def use(self, model):
+        """
+        Upkeep belongs to one printer. On a change of model what was done is put aside under the old one, and
+        what was done on the new one before comes back.
+        """
+        with self.lock:
+            old = self.data.get("model") or models.FIRST
+            if not model or model == old:
+                return
+            shelved = self.data.setdefault("shelved", {})
+            shelved[old] = {"done": self.data["done"], "since": self.data["since"]}
+            kept = shelved.pop(model, {})
+            self.data |= {"model": model, "done": kept.get("done", {}), "since": kept.get("since", time.time())}
+            write_json(self.file, self.data)
+
     def fetch_history(self, call):
         """
         `call(path)` returns Bambu's parsed reply. Prints come newest first, so this stops at the first page
@@ -253,19 +207,25 @@ class Maintenance:
         running = next((p["started"] for p in reversed(log) if not p.get("ended")), None)
         if running and now - running >= 30 * DAY:
             running = None
-        usage = Usage(self.all_prints(log, serial), running, now)
+        usage = Usage(self.all_prints(log, serial, model), running, now)
         with self.lock:
             done, since = dict(self.data["done"]), self.data["since"]
+        kind = models.MODELS.get(model)  # no printer picked, so no printer's jobs
         tasks = [
-            self.view_task(task, (done.get(task["id"]) or {}).get("at") or 0, since, usage, codes, parts)
-            for task in (TASKS if model else [])  # no printer picked, so no printer's jobs
+            self.view_task(task, kind.axes, (done.get(task["id"]) or {}).get("at") or 0, since, usage, codes, parts)
+            for task in (kind.tasks if kind else [])
         ]
         return usage.totals() | {"account": bool(self.history), "tasks": tasks, "codes": codes}
 
-    def all_prints(self, log, serial):
-        """The account's prints, plus the ones it doesn't know about, such as those sent over the network."""
+    def all_prints(self, log, serial, model):
+        """
+        The account's prints, plus the ones it doesn't know about, such as those sent over the network. Another
+        model's aren't this printer's.
+        """
+        others = [None, "", model]
         with self.lock:
-            history = dict(self.history)
+            history = {i: p for i, p in self.history.items() if models.model_of_serial(p["serial"]) in others}
+        log = [p for p in log if not model or p.get("model", models.FIRST) == model]
         if serial and any(p["serial"] == serial for p in history.values()):
             history = {i: p for i, p in history.items() if p["serial"] == serial}
         prints = list(history.values())
@@ -287,7 +247,7 @@ class Maintenance:
         return sorted(prints, key=lambda p: p["start"])
 
     @staticmethod
-    def view_task(task, last, since, usage, codes, parts):
+    def view_task(task, axes, last, since, usage, codes, parts):
         # Nothing logged yet: the axes count from the first print, the rest from when this list began
         start = last or (usage.first or since if task.get("must") else since)
         view = {
@@ -308,9 +268,9 @@ class Maintenance:
                 "unit": "prints",
             }
         else:
-            months = months_between(task, usage)
+            months = months_between(task, axes, usage)
             every = "month" if months == 1 else f"{months} months"
-            if task["id"] in AXES:
+            if task["id"] in axes:
                 every += " at how much you print now"
             due = start + months * MONTH_OF_DAYS * DAY
             view |= {"every": every, "left": round((due - usage.now) / DAY), "unit": "days"}
@@ -321,10 +281,10 @@ class Maintenance:
 
     # ── "I did this" ──
 
-    def mark(self, body):
+    def mark(self, body, model):
         """Logs that a task was done, on a given date or now, or takes the last one back."""
         task = str(body.get("task") or "")
-        if task not in TASK_IDS:
+        if model not in models.MODELS or task not in [t["id"] for t in models.MODELS[model].tasks]:
             raise ValueError("Unknown task")
         with self.lock:
             done = self.data["done"]
@@ -351,9 +311,9 @@ def spares_for(task, parts):
     ]
 
 
-def months_between(task, usage):
-    if task["id"] in AXES:
-        return next(months for hours, months in AXES[task["id"]] if usage.hours_a_day() >= hours)
+def months_between(task, axes, usage):
+    if task["id"] in axes:
+        return next(months for hours, months in axes[task["id"]] if usage.hours_a_day() >= hours)
     return task["days"] // MONTH_OF_DAYS
 
 

@@ -60,6 +60,7 @@ class Setup:
         self.lock = threading.RLock()
         self.code_sent = 0
         self.sync_soon = lambda: None  # set once the account is being followed
+        self.model_changed = lambda model: None  # set to what keeps things for each model
 
     def saved(self):
         try:
@@ -151,6 +152,7 @@ class Setup:
             if connection or another:
                 saved = {key: value for key, value in saved.items() if key not in CONNECTION}
             write_json(self.file, saved | {"model": model} | (connection or {}), 0o600)
+            self.model_changed(model)
 
     # ── the Bambu account ──
 

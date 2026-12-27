@@ -6,7 +6,7 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { day, plural, today } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
-  import { load } from "../store.svelte";
+  import { load, shop } from "../store.svelte";
   import type { CareTask } from "../types";
   import { dueOf, spanOf } from "./care";
 
@@ -44,7 +44,7 @@
   <p style="margin:0">{t.how}</p>
   <dl class="facts" style="padding:0">
     <dt>How often</dt>
-    <dd>Every {t.every}{t.must ? ". Bambu's schedule for the P2S" : ""}</dd>
+    <dd>Every {t.every}{t.must && shop.data?.model ? `. Bambu's schedule for the ${shop.data.model}` : ""}</dd>
     <dt>Last done</dt>
     <dd>
       {t.last

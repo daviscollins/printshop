@@ -82,6 +82,12 @@ class PrinterTest(SetupTest):
             with self.subTest(model), self.assertRaises(ValueError):
                 self.setup.set_printer({"model": model})
 
+    def test_saving_a_model_says_so(self):
+        told = []
+        self.setup.model_changed = told.append
+        self.setup.set_printer(PRINTER)
+        self.assertEqual(told, ["P2S"])
+
     def test_connecting(self):
         self.assertEqual(self.setup.set_printer(PRINTER), {"saved": True, "connected": True})
         self.assertEqual(self.saved(), PRINTER | {"pin": "fingerprint"})

@@ -126,7 +126,7 @@ def actions_for(shop):
         "/api/setup/printer": shop.setup.set_printer,
         "/api/setup/bambu/code": shop.setup.bambu_code,
         "/api/setup/bambu/login": shop.setup.bambu_login,
-        "/api/care": shop.care.mark,
+        "/api/care": lambda body: shop.care.mark(body, shop.setup.model()),
         "/api/settings": shop.settings.edit,
         "/api/guest/new": lambda body: new_guest(shop.auth, body),
         "/api/guest/remove": lambda body: shop.auth.remove_guest(str(body.get("id") or "")),
