@@ -18,30 +18,35 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 ## What you need to set it up
 
-**A computer that stays on**, on the same network as the printer, with [Docker](https://www.docker.com). On a Mac, also install [Caddy](https://caddyserver.com) with Homebrew, for the web addresses.
+### Before you start
 
-**A Bambu Lab P2S, X2D, P1S, A1 or A1 mini, with an AMS** (AMS 2 Pro, AMS or AMS HT, and on an A1 or A1 mini the AMS lite). printshop follows what's loaded through the AMS. **The X2D, the P1S, the A1 and A1 mini, and the AMS, AMS HT and AMS lite are in beta.** Support for more printers is coming.
+**A computer that stays on**, on the same network as the printer, with [Docker](https://www.docker.com). On a Mac, also install [Caddy](https://caddyserver.com) with Homebrew.
 
-**Help get them out of beta.** Only a P2S with an AMS 2 Pro has been tried on real hardware, so the rest needs people who own it. If that's you, try it and [open an issue](https://github.com/daviscollins/printshop/issues) saying what worked and what didn't: connecting (on an A1, whether LAN Only had to be on), the loaded spools and how much is left, a print from start to finish, and the maintenance list. Leave your access code and serial number out of it.
+**A supported printer with an AMS:**
 
-**From the printer**, to show what's loaded and what's printing:
+| | Tried on real hardware | Beta |
+| --- | --- | --- |
+| **Printer** | P2S | X2D, P1S, A1, A1 mini |
+| **AMS** | AMS 2 Pro | AMS, AMS HT, AMS lite (A1 and A1 mini only) |
 
-You'll type these into the setup wizard when you first open printshop, not into a terminal.
+**Your Bambu account's email and inbox.** Bambu emails a sign-in code. Authenticator apps aren't supported yet.
 
-- [ ] **IP address**, on the LAN Only page in a P2S's, X2D's, A1's or A1 mini's settings, or under WLAN on a P1S's screen. Reserve it in your router so it doesn't change.
-- [ ] **Access code**, on the same page. Leave LAN Only off. If an A1 or A1 mini won't connect that way, turn LAN Only Mode on; that takes it off Bambu's cloud, so Bambu Handy can't watch it from away. Neither has been tried yet.
-- [ ] **Serial number.** On a P2S, X2D, A1 or A1 mini, under Device Information and on the printer's label. On a P1S, on the QR code sticker inside the printer. Its first characters tell printshop which printer it is.
+**Your printer's details**, for the setup wizard:
 
-**From your Bambu account**, to bring in your filament library and past prints:
+| | P2S, X2D, A1, A1 mini | P1S |
+| --- | --- | --- |
+| **IP address** | Settings, on the LAN Only page | The screen, under WLAN |
+| **Access code** | Same page | Same place |
+| **Serial number** | Device Information, or the printer's label | The QR code sticker inside the printer |
 
-- [ ] **The account's email address**, and access to its inbox. Bambu emails a sign-in code, so there's no password to enter. Accounts that use an authenticator app aren't supported yet.
+Reserve the IP address in your router. Leave LAN Only off. An A1 or A1 mini might need it on (untried), which stops Bambu Handy watching from away.
 
 **Optional:**
 
-- [ ] **A folder of projects**, with a folder in it for each one. It's `3D Prints` in iCloud Drive unless you set `PRINTS`, which is remembered.
-- [ ] **A domain name** that points to the computer, with ports 80 and 443 reachable, to open it from anywhere with a passkey, and to invite guests. At home you don't need one.
+- **A projects folder**, holding one folder per project. On a Mac, `3D Prints` in iCloud Drive is found by itself; for another, run setup with `PRINTS=/path/to/folder`.
+- **A domain name** pointing to the computer, ports 80 and 443 reachable, to use printshop from anywhere with a passkey and invite guests.
 
-Then run setup, and open printshop to connect the printer and your Bambu account:
+### Install
 
 ```sh
 git clone https://github.com/daviscollins/printshop.git
@@ -49,15 +54,28 @@ cd printshop
 ./setup.sh       # with a domain: PUBLIC_HOST=printshop.example.com ./setup.sh
 ```
 
-On a Mac, open http://printshop.local. Browsers only allow WebGPU over https, so without a domain the 3D view works just on the computer itself. To have it on your other devices too, turn on https at home (on a Mac for now):
+Then open http://printshop.local on a Mac, or http://localhost:8098 elsewhere. Settings, at the bottom of the page, changes your printer, Bambu account and whether print costs show.
+
+### The 3D view on your other devices
+
+3D needs https. Without a domain it works only on the computer itself, unless you turn on https at home (Mac only):
 
 ```sh
 LOCAL_HTTPS=1 ./setup.sh
 ```
 
-Then open http://printshop.local/https on each device, which shows how to trust printshop's certificate, once. That certificate can only vouch for `printshop.local`, not for any other website, and its key never leaves the computer.
+Then visit http://printshop.local/https on each device to trust printshop's certificate, once. It only works for `printshop.local`, and its key never leaves the computer.
 
-Anywhere else, it's at http://localhost:8098 on that computer, and other devices need a reverse proxy you set up yourself. **If yours can be reached from the internet, it has to send the header `X-Printshop-Public: 1`** (and `PUBLIC_HOST` has to be set): printshop asks for a passkey only on requests that carry it or that arrive under that name, and treats all others as you, at home. To change the printer or Bambu details later, use Settings at the bottom of the page. Setup also asks whether to show what the filament for each print cost; that can be changed any time in Settings, at the bottom of the page.
+### Using your own reverse proxy
+
+On anything but a Mac, other devices need your own reverse proxy.
+
+> [!WARNING]
+> **If it's reachable from the internet, set `PUBLIC_HOST` and have it send `X-Printshop-Public: 1`.** printshop asks for a passkey only on requests with that header or name, and treats all others as you, at home.
+
+### Help get hardware out of beta
+
+Have beta hardware? Try it and [open an issue](https://github.com/daviscollins/printshop/issues) saying what did and didn't work: connecting (on an A1, did it need LAN Only?), loaded spools and how much is left, a whole print, and the maintenance list. Leave out your access code and serial number. More printers are coming.
 
 ## What's modern about it
 
