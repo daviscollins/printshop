@@ -24,7 +24,7 @@
   let email = $state("");
   let emailed = $state("");
   let asked = $state(false);
-  let signedIn = $state(saved.signed_in);
+  const signedIn = saved.signed_in;
   /** The model the serial number turned out to be, when it isn't the one picked. */
   let mismatch = $state<ModelId>();
   let busy = $state(false);
@@ -100,9 +100,7 @@
       }
       const { spools } = await post<{ spools: number | null }>("/api/setup/bambu/login", { email, code: emailed });
       await load();
-      signedIn = true;
-      asked = false;
-      emailed = "";
+      dialog.close();
       toast(spools === null ? "Signed in" : `Signed in. Found ${spools} ${spools === 1 ? "spool" : "spools"}.`);
     });
   }
@@ -195,7 +193,9 @@
     <div class="acts">
       <button type="button" class="btn" onclick={() => (asked ? (asked = false) : go("printer"))}>Back</button>
       <span class="sp"></span>
-      <button type="button" class="btn quiet" onclick={dialog.close}>{signedIn ? "Done" : "Skip"}</button>
+      <button type="button" class={["btn", signedIn && !asked ? "go" : "quiet"]} onclick={dialog.close}>
+        {signedIn ? "Done" : "Skip"}
+      </button>
       <button class={["btn", { go: !signedIn || asked }]} disabled={busy}>
         {asked ? "Sign in" : "Email me a code"}
       </button>
