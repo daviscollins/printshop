@@ -319,22 +319,23 @@ html[data-sparkles="off"] .wish :is(.star, .dust) {
   margin-top: 20px;
 }
 
-/* What's owned or coming but not in use, on a shelf of its own under the desk */
+/* What's owned or coming but not in use: miniatures on a shelf of their own under the desk */
 .store {
-  margin: -8px 0 34px;
+  margin: -16px 0 26px;
 }
 
 .store h2 {
-  font: 700 19px var(--din);
+  font: 700 15px var(--din);
+  color: var(--ink2);
 }
 
 .ledge {
-  --under: 76px; /* the room for a label below the plank */
+  --under: 44px; /* the room for a label below the plank */
   position: relative;
   display: flex;
   align-items: flex-end;
-  gap: 34px;
-  padding: 14px 40px 0;
+  gap: 18px;
+  padding: 6px 40px 0;
   overflow-x: auto;
   scrollbar-width: none;
   isolation: isolate;
@@ -344,17 +345,35 @@ html[data-sparkles="off"] .wish :is(.star, .dust) {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: auto 0 calc(var(--under) - 19px);
-  height: 21px;
-  border-radius: 3px;
-  background: linear-gradient(var(--b0) 0, var(--b1) 8px, var(--b2) 8px 9px, #23272d 9px, #121418);
-  box-shadow: 0 12px 14px -8px var(--drop);
+  inset: auto 0 calc(var(--under) - 9px);
+  height: 11px;
+  border-radius: 2px;
+  background: linear-gradient(var(--b0) 0, var(--b1) 4px, var(--b2) 4px 5px, #23272d 5px, #121418);
+  box-shadow: 0 8px 10px -6px var(--drop);
+}
+
+/* the desk's own drawings, shrunk with everything on them */
+.ledge .eq {
+  zoom: 0.26;
 }
 
 .ledge .tags {
   height: var(--under);
-  padding-top: 22px;
+  padding-top: 8px;
   align-items: flex-start;
+}
+
+.ledge .tags .lb {
+  padding: 2px 8px 3px;
+  border-radius: 5px;
+}
+
+.ledge .tags .lb b {
+  font-size: 12px;
+}
+
+.ledge .tags .lb small {
+  font-size: 11px;
 }
 
 /* The first thing on the shelf stands in line with the first on the desk, however that's laid out */
@@ -372,7 +391,7 @@ html[data-pose="book"] .ledge {
 
 @media (max-width: 620px) {
   .ledge {
-    gap: 20px;
+    gap: 12px;
     padding-inline: 16px;
     margin-inline: -8px;
   }
