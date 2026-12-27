@@ -256,6 +256,8 @@ and return to the filled demo.
   addable afterwards, without doubling the plate or hotend.
 - **FR-025**: The wizard MUST ask which AMS there is (AMS 2 Pro, AMS or AMS HT) and list it as set
   up, whether or not the printer says which it is.
+- **FR-026**: The desk MUST show only the printer and AMS units in use. Others that are owned or on the
+  way MUST be on a storage shelf of their own, shown only when there's something on it.
 
 FR-017 to FR-019 apply as far as they make sense: they shape how the P2S and P1S differences are
 handled, and do not call for structure that only an unsupported model would use.

@@ -65,6 +65,7 @@
   });
 
   const gone = (p: Part) => p.state === "ordered" || !p.qty;
+  const kept = $derived(setup.stored.printers.length + setup.stored.ams.length);
 
   const edit = (p: Part) => dialog.open(PartEditor, { id: p.id });
   const model = $derived(modelOf(data.model));
@@ -118,17 +119,31 @@
           </div>
         </div>
       {/each}
-      {#each setup.others as p (p.id)}
-        <div class={["stand", gone(p) && "gn"]}>
-          <div class="eq prn"><PrinterArt model={MODELS.find(m => p.name.includes(m.name))?.id} /></div>
-          <div class="tags">{@render label(p.name, partState(p) || "Set up", () => edit(p))}</div>
-        </div>
-      {/each}
       <div class="stand pl">
         <PlantArt />
         <div class="tags"></div>
       </div>
     </div>
     {#if data.care}<Maintenance care={data.care} printer={data.printer} model={data.model} />{/if}
+  </section>
+{/if}
+
+{#if kept}
+  <section class="store" aria-labelledby="stored">
+    <h2 id="stored">In storage</h2>
+    <div class="ledge">
+      {#each setup.stored.printers as p (p.id)}
+        <div class={["stand", gone(p) && "gn"]}>
+          <div class="eq prn"><PrinterArt model={MODELS.find(m => p.name.includes(m.name))?.id} /></div>
+          <div class="tags">{@render label(p.name, partState(p) || "In storage", () => edit(p))}</div>
+        </div>
+      {/each}
+      {#each setup.stored.ams as x (x.key)}
+        <div class={["stand", gone(x.part) && "gn"]}>
+          <div class="eq {x.ht ? 'ah' : 'ab'}"><AmsArt unit={null} ht={x.ht} /></div>
+          <div class="tags">{@render label(x.part.name, partState(x.part) || "In storage", () => edit(x.part))}</div>
+        </div>
+      {/each}
+    </div>
   </section>
 {/if}

@@ -132,11 +132,11 @@ test("only a second big AMS, a third AMS HT or another printer takes the wall ab
       ),
     );
   expect(from()).toBe(840);
-  expect(from({ name: "AMS HT" })).toBe(840);
-  expect(from({ name: "AMS HT", qty: 2 })).toBe(946);
-  expect(from({ name: "AMS HT", qty: 3 })).toBe(Infinity);
-  expect(from({ name: "AMS 2 Pro" })).toBe(Infinity);
-  expect(from({ name: "Bambu Lab P1S" })).toBe(Infinity);
+  expect(from({ name: "AMS HT", on: true })).toBe(840);
+  expect(from({ name: "AMS HT", qty: 2, on: true })).toBe(946);
+  expect(from({ name: "AMS HT", qty: 3, on: true })).toBe(Infinity);
+  expect(from({ name: "AMS 2 Pro", on: true })).toBe(Infinity);
+  expect(from({ name: "AMS 2 Pro" }, { name: "Bambu Lab P1S" })).toBe(840); // in storage, so not on the desk
 });
 
 test("maintenance is sorted by urgency", () => {
@@ -162,12 +162,16 @@ test("the hour meter", () => {
   expect(d.at(-1)?.tenth).toBe(true);
 });
 
-test("the printer in use stands in front, and one kept from another model beside it", () => {
+test("only what's in use stands on the desk, and the rest is in storage", () => {
   const gear = [
     part({ kind: "gear", name: "Bambu Lab P2S", on: false }),
     part({ kind: "gear", name: "Bambu Lab P1S", on: true }),
+    part({ kind: "gear", name: "AMS 2 Pro", on: true }),
+    part({ kind: "gear", name: "AMS", on: false }),
+    part({ kind: "gear", name: "AMS HT", state: "ordered" }),
   ];
   const desk = arrange(gear, { status: "off" });
-  expect(desk.main?.name).toBe("Bambu Lab P1S");
-  expect(desk.others.map(p => p.name)).toEqual(["Bambu Lab P2S"]);
+  expect([desk.main?.name, desk.top?.part.name, desk.rest.length]).toEqual(["Bambu Lab P1S", "AMS 2 Pro", 0]);
+  expect(desk.stored.printers.map(p => p.name)).toEqual(["Bambu Lab P2S"]);
+  expect(desk.stored.ams.map(x => x.part.name)).toEqual(["AMS", "AMS HT"]);
 });

@@ -319,6 +319,65 @@ html[data-sparkles="off"] .wish :is(.star, .dust) {
   margin-top: 20px;
 }
 
+/* What's owned or coming but not in use, on a shelf of its own under the desk */
+.store {
+  margin: -8px 0 34px;
+}
+
+.store h2 {
+  font: 700 19px var(--din);
+}
+
+.ledge {
+  --under: 76px; /* the room for a label below the plank */
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 34px;
+  padding: 14px 40px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  isolation: isolate;
+}
+
+.ledge::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 calc(var(--under) - 19px);
+  height: 21px;
+  border-radius: 3px;
+  background: linear-gradient(var(--b0) 0, var(--b1) 8px, var(--b2) 8px 9px, #23272d 9px, #121418);
+  box-shadow: 0 12px 14px -8px var(--drop);
+}
+
+.ledge .tags {
+  height: var(--under);
+  padding-top: 22px;
+  align-items: flex-start;
+}
+
+/* The first thing on the shelf stands in line with the first on the desk, however that's laid out */
+.gear.above.ht + .store .ledge {
+  padding-left: 12px;
+}
+
+.gear.meter.compact + .store .ledge {
+  padding-left: 24px;
+}
+
+html[data-pose="book"] .ledge {
+  padding-inline: 18px;
+}
+
+@media (max-width: 620px) {
+  .ledge {
+    gap: 20px;
+    padding-inline: 16px;
+    margin-inline: -8px;
+  }
+}
+
 .prnt .lb:first-child {
   max-width: 250px;
 }
@@ -411,7 +470,7 @@ html[data-sparkles="off"] .wish :is(.star, .dust) {
   align-content: flex-start;
 }
 
-.scn .lb {
+:is(.scn, .ledge) .lb {
   border: 0;
   text-align: center;
   max-width: 190px;
@@ -424,20 +483,20 @@ html[data-sparkles="off"] .wish :is(.star, .dust) {
   height: fit-content;
 }
 
-.scn .lb:hover {
+:is(.scn, .ledge) .lb:hover {
   background: #f1f5f9;
 }
 
-html[data-lamp="off"] .scn .lb {
+html[data-lamp="off"] :is(.scn, .ledge) .lb {
   background: #dfe5ec;
 }
 
-.scn .lb b {
+:is(.scn, .ledge) .lb b {
   display: block;
   font: 700 14.5px/1.22 var(--din);
 }
 
-.scn .lb small {
+:is(.scn, .ledge) .lb small {
   display: block;
   font-size: 12.5px;
   color: #4f5a69;

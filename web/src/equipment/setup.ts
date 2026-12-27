@@ -25,11 +25,12 @@ function take(units: AmsUnit[], model: string): AmsUnit | null {
   return index >= 0 ? units.splice(index, 1)[0] : null;
 }
 
-/** Decides what stands where: the printer, the AMS on top of it, and everything beside it. */
+/** Decides what stands where. The desk has what's in use; everything else that's owned or coming is in storage. */
 export function arrange(parts: Part[], printer: Printer) {
   const gear = parts.filter(p => p.kind === "gear" && p.state !== "wishlist"); // wishes are on the pegboard
   const here = gear.filter(p => isPrinter(p) && p.state === "here");
-  const main = here.find(p => p.on) ?? here[0];
+  // One that isn't set up only stands on the desk if a printer is connected all the same
+  const main = here.find(p => p.on) ?? (printer.status === "off" ? undefined : here[0]);
 
   // Match the units the printer reports to the ones in the inventory, the ones in use first
   const big = (printer.units ?? []).filter(u => !/HT/.test(u.name));
@@ -45,22 +46,26 @@ export function arrange(parts: Part[], printer: Printer) {
     });
 
   const top = units.find(x => !x.ht && (x.part.on || x.unit) && x.part.state === "here" && x.part.qty) ?? null;
+  const inUse = (x: AmsOnDesk) => x.part.state === "here" && x.part.qty > 0 && (x.part.on || !!x.unit);
   return {
     /** Nothing to draw: no gear, and no printer connected. */
     empty: !gear.length && printer.status === "off",
     main,
     top,
-    rest: units.filter(x => x !== top),
-    others: gear.filter(p => isPrinter(p) && p !== main),
+    rest: units.filter(x => x !== top && inUse(x)),
+    stored: {
+      printers: gear.filter(p => isPrinter(p) && p !== main),
+      ams: units.filter(x => !inUse(x)),
+    },
   };
 }
 
 /**
  * How wide the page has to be for the hour meter and the clipboard to both hang above the desk. An AMS HT is
- * small enough to stand close to the printer and leave them room. A second big AMS, or another printer, isn't.
+ * small enough to stand close to the printer and leave them room. A second big AMS isn't.
  */
-export function wallFrom({ rest, others }: Pick<ReturnType<typeof arrange>, "rest" | "others">): number {
-  if (others.length || rest.length > 2 || rest.some(x => !x.ht)) return Infinity;
+export function wallFrom({ rest }: Pick<ReturnType<typeof arrange>, "rest">): number {
+  if (rest.length > 2 || rest.some(x => !x.ht)) return Infinity;
   return rest.length === 2 ? 946 : 840;
 }
 
