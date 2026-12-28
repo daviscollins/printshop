@@ -300,7 +300,7 @@ dialog .rail input {
   height: 100%;
   display: block;
   opacity: 0;
-  transition: opacity 0.9s;
+  transition: opacity 0.3s;
 }
 
 .live3.in canvas {
@@ -315,7 +315,7 @@ dialog .rail input {
   border-radius: 50%;
   background: radial-gradient(closest-side, #fff3da, #fff3da66 45%, #fff3da00);
   opacity: 0.1;
-  transition: opacity 0.9s;
+  transition: opacity 0.3s;
   animation: awaits 2.6s 0.5s ease-in-out infinite alternate backwards;
 }
 

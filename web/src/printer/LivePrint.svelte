@@ -28,13 +28,12 @@
     let opened: ModelView | undefined;
     (async () => {
       const loaded = await loadModel(f);
-      const created = await ModelView.create(canvas, { ...options, onDesk: true, onsettled: () => (ready = true) });
+      const created = await ModelView.create(canvas, { ...options, onDesk: true, onshown: () => (ready = true) });
       if (closed) return created.close();
       opened = created;
       created.show(loaded, fileLooks(f, loaded.info));
       view = created;
       model = loaded;
-      setTimeout(() => (ready = true), 250);
     })().catch(e => {
       failed = true;
       console.warn("Live print:", e);

@@ -23,6 +23,8 @@ export interface ViewOptions extends Camera {
   maxDensity?: number;
   /** Runs before each frame. Return true to keep moving. */
   tick?: (now: number, elapsed: number) => boolean;
+  /** The first picture is drawn: a quick one, that still gets softer. */
+  onshown?: () => void;
   /** The final picture is ready. */
   onsettled?: () => void;
   /** The graphics device is gone. This view can't be used anymore. */
@@ -148,6 +150,7 @@ export class ModelView {
   /** How many samples are in the average so far. */
   #samples = 0;
   #moved = true;
+  #shown = false;
   #visible = true;
   /** Which cut the cut map shows. */
   #mappedCut = "";
@@ -477,6 +480,10 @@ export class ModelView {
       pass.draw(3);
     });
     device.queue.submit([encoder.finish()]);
+    if (!this.#shown) {
+      this.#shown = true;
+      this.#options.onshown?.();
+    }
 
     if (ticking || this.#samples < SAMPLES) this.request();
     else this.#options.onsettled?.();

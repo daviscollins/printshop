@@ -107,9 +107,9 @@ const loaded = new Map<string, GpuModel>();
 whenLost(() => loaded.clear());
 
 export async function loadModel(f: ProjectFile, plate = 0): Promise<GpuModel> {
-  const card = await gpu();
   const key = `${fingerprint(f)}/${plate}`;
-  const info = recent(loaded, key)?.info ?? (await read(f));
+  // Side by side, since both can take a while
+  const [card, info] = await Promise.all([gpu(), recent(loaded, key)?.info ?? read(f)]);
   const known = recent(loaded, key); // it may have been loaded while this was reading
   if (known) return known;
 

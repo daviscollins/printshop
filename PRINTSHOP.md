@@ -98,6 +98,8 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 
 Project cards draw the .3mf or .stl itself with WebGPU, on the device showing the page. It needs https: `PUBLIC_HOST`, or `LOCAL_HTTPS` at home (below). Layer height, walls, infill, plates and colors come from the file, so new files should keep `Metadata/project_settings.config` and `Metadata/model_settings.config` intact. STEP files have no 3D view.
 
+The running print on the desk (`LivePrint.svelte`) fades in over 0.3 s as soon as its first picture is drawn (`onshown`), and gets softer while it does. The file is fetched while WebGPU is being set up. Neither starts before a print is known, so a page without one isn't slowed down. The dev demo says how long the part took to show.
+
 ## Guests and secret projects
 
 - The Guests button at the bottom of the page makes a named link. Opening it signs that person in to look, never to change anything. Removing the link signs them out at once. `data/auth.json` keeps only a fingerprint of each link.

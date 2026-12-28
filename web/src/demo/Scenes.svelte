@@ -1,5 +1,6 @@
 <script lang="ts">
   // Jumps to a moment that would otherwise take a wizard or a wait. Only in the demo.
+  import { onMount } from "svelte";
   import { post } from "../lib/api";
   import { attempt, load } from "../store.svelte";
   import { SCENES, type Scene } from "./scenarios";
@@ -17,12 +18,27 @@
       history.replaceState(history.state, "", url);
       await load();
     });
+
+  // How long the part on the desk took to be fully visible, counted from opening the page
+  const GIVE_UP = 20_000;
+  let took = $state(0);
+  onMount(() => {
+    let frame = 0;
+    const look = () => {
+      const canvas = document.querySelector(".live3 canvas");
+      if (canvas && getComputedStyle(canvas).opacity === "1") took = performance.now();
+      else if (performance.now() < GIVE_UP) frame = requestAnimationFrame(look);
+    };
+    if (!document.hidden) look(); // nothing is drawn in a hidden tab, so the figure would mean nothing
+    return () => cancelAnimationFrame(frame);
+  });
 </script>
 
 <div class="scenes" role="group" aria-label="Demo scenes">
   {#each Object.entries(SCENES) as [scene, name] (scene)}
     <button class="chip" aria-pressed={shown === scene} onclick={() => show(scene as Scene)}>{name}</button>
   {/each}
+  {#if took}<output>Part shown after {(took / 1000).toFixed(2)} s</output>{/if}
 </div>
 
 <style>
@@ -42,5 +58,11 @@
     border-radius: 26px;
     background: #d5d9e0;
     box-shadow: 0 6px 22px #0009;
+  }
+
+  output {
+    align-self: center;
+    padding-inline: 8px;
+    font-variant-numeric: tabular-nums;
   }
 </style>
