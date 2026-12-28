@@ -48,3 +48,10 @@
     </div>
   {/if}
 </dialog>
+
+<style>
+  /* Left where it falls, it's a pixel below the card, which then scrolls: Windows shows a scrollbar for it */
+  .sr {
+    top: 0;
+  }
+</style>
