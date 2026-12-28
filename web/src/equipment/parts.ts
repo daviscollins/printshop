@@ -1,5 +1,6 @@
 import { modelOf } from "../lib/models";
-import type { Part, PartKind, Surface, Printer } from "../types";
+import { toolSize } from "../printer/tools";
+import type { Part, PartKind, Surface, Printer, Tool } from "../types";
 
 export const MATERIALS = ["Hardened steel", "Stainless steel", "Brass", "Tungsten carbide", "Diamond", "Ruby", "Other"];
 export const SURFACES: Record<Exclude<Surface, "">, string> = {
@@ -9,7 +10,7 @@ export const SURFACES: Record<Exclude<Surface, "">, string> = {
 };
 
 /** Section headings on the pegboard, in the order they're shown. */
-/** "gear" is only for wishes: what's here or on the way stands on the desk. */
+/** "gear" is only for wishes: what's here or on the way stands on the desk. Tools have a rack of their own. */
 export const SECTIONS: Partial<Record<PartKind, string>> = {
   plate: "Build plates",
   nozzle: "Hotends and nozzles",
@@ -22,16 +23,20 @@ export const KINDS: Record<PartKind, string> = {
   gear: "Printer or AMS",
   plate: "Build plate",
   nozzle: "Hotend or nozzle",
+  tool: "Tool",
   care: "Spare or care",
   other: "Something else",
 };
 
 export const partName = (p: Pick<Part, "kind" | "size" | "name">) =>
-  p.kind === "nozzle" && p.size ? `${p.size} mm ${p.name[0].toLowerCase()}${p.name.slice(1)}` : p.name;
+  (p.kind === "nozzle" || p.kind === "tool") && p.size && p.name
+    ? `${p.size} mm ${p.kind === "tool" ? p.name : p.name[0].toLowerCase() + p.name.slice(1)}`
+    : p.name;
 
 /** What to call something that wasn't given a name. "" if it needs one, because its kind doesn't say enough. */
 export function nameFor(p: Pick<Part, "kind" | "surface">): string {
   if (p.kind === "nozzle") return "Hotend";
+  if (p.kind === "tool") return "PrintTool";
   if (p.kind === "plate") return p.surface ? `${SURFACES[p.surface]} plate` : "Build plate";
   return "";
 }
@@ -39,6 +44,7 @@ export function nameFor(p: Pick<Part, "kind" | "surface">): string {
 /** What it's made of, leaving out anything the name already says. */
 export function madeOf(p: Part): string {
   if (p.kind === "nozzle") return p.material || "Material not set";
+  if (p.kind === "tool") return p.material;
   if (p.kind !== "plate") return "";
   // Two sizes of a plate go by the same name
   const size = p.bed ? `${p.bed} mm` : "";
@@ -74,6 +80,39 @@ export function partState(p: Part, fitted = 1): string {
 /** Not on the board: wished for, on the way, used up, or the only one is in the printer. */
 export const isOut = (p: Part, fitted = 1) => p.state !== "here" || !p.qty || (p.on && p.qty === fitted);
 
+/** "14 h printed", or nothing for a tool the printer gave no hours for. */
+export const hoursOf = ({ hours }: Part) => (hours == null ? "" : `${Math.round(hours)} h printed`);
+
+const byState = (x: Part, y: Part) =>
+  ORDER.indexOf(x.state) - ORDER.indexOf(y.state) ||
+  x.name.localeCompare(y.name, undefined, { numeric: true }) ||
+  (+x.size || 0) - (+y.size || 0);
+
+/** Every slot a tool can go in, with the one that's there. */
+export const slotsOf = (parts: Part[], model: string | undefined) =>
+  Array.from({ length: modelOf(model)?.tools ?? 0 }, (_, i) => ({
+    n: i + 1,
+    part: parts.find(p => p.kind === "tool" && p.on && p.position === i + 1),
+  }));
+
+/** Every position of the rack with the tool that's in it, then the tools that aren't. Nothing on other printers. */
+export function rackOf(parts: Part[], model: string | undefined, reported: Tool[] = []) {
+  const tools = parts.filter(p => p.kind === "tool");
+  const count = modelOf(model)?.tools ?? 0;
+  const inRack = (p: Part) => p.on && !!p.position && p.position <= count;
+  return {
+    positions: Array.from({ length: tools.some(inRack) || reported.length ? count : 0 }, (_, i) => {
+      const said = reported.find(t => t.n === i + 1);
+      return {
+        n: i + 1,
+        part: tools.find(p => inRack(p) && p.position === i + 1),
+        says: said ? toolSize(said) : "Empty",
+      };
+    }),
+    others: tools.filter(p => !inRack(p)).sort(byState),
+  };
+}
+
 const ORDER: Part["state"][] = ["here", "ordered", "wishlist"];
 
 export function pegboard(parts: Part[]) {
@@ -81,14 +120,7 @@ export function pegboard(parts: Part[]) {
     .map(kind => ({
       kind,
       title: SECTIONS[kind]!,
-      parts: parts
-        .filter(p => p.kind === kind && (kind !== "gear" || p.state === "wishlist"))
-        .sort(
-          (x, y) =>
-            ORDER.indexOf(x.state) - ORDER.indexOf(y.state) ||
-            x.name.localeCompare(y.name, undefined, { numeric: true }) ||
-            (+x.size || 0) - (+y.size || 0),
-        ),
+      parts: parts.filter(p => p.kind === kind && (kind !== "gear" || p.state === "wishlist")).sort(byState),
     }))
     .filter(s => s.parts.length);
 }

@@ -139,6 +139,10 @@ html[data-pose] .face {
   padding: 7px 7px 3px;
 }
 
+html[data-pose] .ams.own .face {
+  padding-inline: 9px;
+}
+
 html[data-pose] .led {
   padding-block: 6px 7px;
 }
@@ -189,11 +193,25 @@ html[data-pose="laptop"] :is(.ams:not(.one), .lite) {
   flex: 0 0.3 57%;
 }
 
+html[data-pose="laptop"] .ams.own {
+  flex-basis: 64%;
+}
+
+html[data-pose="laptop"] .tag .no {
+  gap: 3px;
+  font-size: 11.5px;
+}
+
+html[data-pose="laptop"] .tool {
+  width: 22px;
+  height: 31.4px;
+}
+
 html[data-pose="laptop"] .rig {
   --art-max: 170px;
 }
 
-html[data-pose="laptop"] .ams:not(.one) .face {
+html[data-pose="laptop"] .ams:not(.one, .own) .face {
   padding-inline: 2px;
   gap: 2px;
 }
@@ -423,7 +441,7 @@ html[data-pose="book"] #toast {
   .bay {
     height: 50px;
   }
-  .tag span:not(.g, .o) {
+  .tag span:not(.g, .o, .no, .no *) {
     display: none;
   }
   .tag {

@@ -1,5 +1,6 @@
 // How this device likes the page to look and move. Kept in the browser, so a phone can differ from a computer.
 import { MediaQuery } from "svelte/reactivity";
+import type { Look } from "../desk/minimal";
 import { storage } from "./browser";
 
 /** "less" leaves out the big movements: cats, rolling carts, cards that fly. "none" leaves out all of them. */
@@ -15,6 +16,26 @@ class Prefs {
     cats: storage.get("cats") !== "off",
     sparkles: storage.get("sparkles") !== "off",
   });
+
+  /** The desk that was chosen here, or null to go by the printer. */
+  #desk = $state(storage.get("desk") as Look | null);
+  /** The card about the minimal desk was shown here. */
+  #toldOfDesk = $state(storage.get("deskTold") === "yes");
+
+  get desk() {
+    return this.#desk;
+  }
+  set desk(to: Look | null) {
+    this.#desk = to;
+    if (to) storage.set("desk", to);
+  }
+  get toldOfDesk() {
+    return this.#toldOfDesk;
+  }
+  tellOfDesk() {
+    this.#toldOfDesk = true;
+    storage.set("deskTold", "yes");
+  }
 
   get motion(): Motion {
     return this.#motion ?? (this.#device.current ? "none" : "full");

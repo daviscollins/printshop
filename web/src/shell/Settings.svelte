@@ -1,8 +1,10 @@
 <script lang="ts">
   // How the page looks and moves on this device, then what printshop shows everywhere. Every change is saved right away.
+  import { deskFor } from "../desk/minimal";
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
+  import { modelOf } from "../lib/models";
   import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
   import { openSetup } from "../setup/open";
@@ -11,6 +13,7 @@
 
   const saver = new Saver();
   const settings = $derived(shop.data?.settings);
+  const minimal = $derived(deskFor(prefs.desk, modelOf(shop.data?.model)?.tools ?? 0) === "minimal");
 
   const send = (path: string, change: object) =>
     saver.run(async () => {
@@ -64,16 +67,24 @@
       true,
     )}
   {/if}
-  {@render toggle("Desk clutter", "The tools left lying on the desk.", prefs.has("clutter"), on =>
-    prefs.show("clutter", on),
-  )}
   {@render toggle(
-    "Cats",
-    prefs.reduced ? "Off while motion is reduced." : "Ari and Wyatt, who swat at tools and come for treats.",
-    prefs.has("cats") && !prefs.reduced,
-    on => prefs.show("cats", on),
-    prefs.reduced,
+    "Minimal desk",
+    "The print and its spools on one card, without the lamp and loose tools.",
+    minimal,
+    on => (prefs.desk = on ? "minimal" : "standard"),
   )}
+  {#if !minimal}
+    {@render toggle("Desk clutter", "The tools left lying on the desk.", prefs.has("clutter"), on =>
+      prefs.show("clutter", on),
+    )}
+    {@render toggle(
+      "Cats",
+      prefs.reduced ? "Off while motion is reduced." : "Ari and Wyatt, who swat at tools and come for treats.",
+      prefs.has("cats") && !prefs.reduced,
+      on => prefs.show("cats", on),
+      prefs.reduced,
+    )}
+  {/if}
   {@render toggle("Sparkles", "The sparkles around wishlisted equipment.", prefs.has("sparkles"), on =>
     prefs.show("sparkles", on),
   )}

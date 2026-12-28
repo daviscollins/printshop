@@ -8,9 +8,6 @@
   const at = $derived(lampOver(deskWidth, lamp.position));
   // The rest of the page is lit by it too
   const root = document.documentElement;
-  $effect.pre(() => {
-    root.dataset.lamp = lamp.on ? "on" : "off";
-  });
   $effect(() => {
     if (!deskWidth) return;
     const across = at.center / deskWidth;

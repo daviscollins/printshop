@@ -399,6 +399,19 @@ html[data-lamp="off"] .clip {
   max-width: 150px;
 }
 
+/* a tower's readings get its whole width, and start level with the others' */
+.gear.meter.compact .scn:has(.air) .tags {
+  justify-content: flex-start;
+}
+
+.gear.meter.compact .prnt .tags:has(.air) {
+  width: 226px;
+}
+
+.gear.meter.compact .prnt .lb:has(.air) {
+  max-width: 226px;
+}
+
 .gear.meter.compact .scn::before {
   height: 140px;
 }

@@ -29,6 +29,7 @@
   } from "./bambu";
   import PartArt, { type PartLook } from "./PartArt.svelte";
   import PartEditor from "./PartEditor.svelte";
+  import RackSlots from "./RackSlots.svelte";
   import { isPrinter, partName } from "./parts";
   import { amsKind } from "./setup";
   import { FIRST, modelOf } from "../lib/models";
@@ -64,12 +65,22 @@
     },
   ];
 
+  const TOOL: (typeof START)[number] = {
+    kind: "tool",
+    name: "Tool",
+    about: "For the rack",
+    look: { kind: "tool", name: "PrintTool", size: "0.4", material: "Hardened steel" },
+    title: "Which tool?",
+  };
+
   let kind = $state<PartKind>();
   let choice = $state<HotendChoice>({ size: "0.4", material: "Hardened steel", flow: "standard" });
   let picked = $state<Product>();
   let qty = $state<number | null>(1);
   /** "on" is in use: on the printer, or set up if it's an AMS. */
   let where = $state<Part["state"] | "on">("here");
+  /** Which slot of the rack a tool goes in. */
+  let slot = $state("");
   let heading = $state<HTMLElement>();
   const saver = new Saver();
 
@@ -81,10 +92,19 @@
       .map(p => amsKind(p.name))
       .filter(Boolean),
   );
+  const racks = $derived(!!modelOf(model)?.tools);
+  /** What's behind some of them on a printer with a rack. */
+  const ABOUT: Partial<Record<PartKind, string>> = {
+    plate: "PEI, SuperTack, Engineering",
+    care: "Oil, grease, tubes, glue",
+  };
+  const starts = $derived(racks ? [TOOL, ...START.map(s => ({ ...s, about: ABOUT[s.kind] ?? s.about }))] : START);
   const sold = $derived(soldFor(model || FIRST));
   /** printshop follows one printer, so there's no adding another. */
   const hasPrinter = $derived(!!shop.data?.parts.some(isPrinter));
-  const start = $derived(START.find(s => s.kind === kind));
+  /** A tool going on the printer: there's one of it, and it needs a slot. */
+  const goesIn = $derived(kind === "tool" && where === "on");
+  const start = $derived(starts.find(s => s.kind === kind));
   const shown = $derived(picked ?? (kind === "nozzle" ? hotend(choice) : undefined));
   const title = $derived(shown ? partName(shown) : (start?.title ?? "Add accessory"));
   const there = $derived(shown ? owned(shop.data?.parts ?? [], shown, model || FIRST) : []);
@@ -100,7 +120,10 @@
   );
   const places = $derived<[typeof where, string][]>([
     ["here", kind === "gear" ? "In storage" : kind === "care" ? "Here" : "On the board"],
-    ...(kind === "care" ? [] : [["on", kind === "gear" ? "Set up" : "On the printer"] as [typeof where, string]]),
+    // With a rack of tools, a hotend is only on as part of one
+    ...(kind === "care" || (kind === "nozzle" && racks)
+      ? []
+      : [["on", kind === "gear" ? "Set up" : "On the printer"] as [typeof where, string]]),
     ["ordered", "On the way"],
     ["wishlist", "In my dreams"],
   ]);
@@ -130,7 +153,7 @@
       ...fieldsOf(shop.data?.parts ?? [], picked, state, model || FIRST),
       state,
       on: where === "on",
-      qty,
+      qty: goesIn ? 1 : qty,
     };
     saver.run(
       async () => {
@@ -173,7 +196,7 @@
   </div>
 {:else if !kind}
   <div class="pick two">
-    {#each START as s (s.kind)}{@render tile(s.look, s.name, s.about, () => begin(s.kind))}{/each}
+    {#each starts as s (s.kind)}{@render tile(s.look, s.name, s.about, () => begin(s.kind))}{/each}
   </div>
 {:else if !picked && kind === "nozzle"}
   <div class="hot">
@@ -229,9 +252,9 @@
   </div>
 {:else if !picked}
   <div class="pick two">
-    {#each productsFor(kind, model, units) as p (p.name)}
+    {#each productsFor(kind, model, units) as p (p.name + p.for_thick)}
       {const off = $derived(isPrinter(p) && hasPrinter)}
-      {@render tile(p, p.name, off ? "One printer for now" : p.about, () => go(() => (picked = { ...p })), off)}
+      {@render tile(p, partName(p), off ? "One printer for now" : p.about, () => go(() => (picked = { ...p })), off)}
     {/each}
   </div>
 {/if}
@@ -258,7 +281,8 @@
           </label>{/each}
       </div>
     </fieldset>
-    <label>How many<input type="number" min="1" max="999" required bind:value={qty} /></label>
+    {#if goesIn}<RackSlots parts={shop.data?.parts ?? []} {model} bind:slot />
+    {:else}<label>How many<input type="number" min="1" max="999" required bind:value={qty} /></label>{/if}
     <label>Price ($)<input name="price" type="number" min="0" step="0.01" placeholder="Optional" /></label>
     <details class="full more">
       <summary>More details</summary>

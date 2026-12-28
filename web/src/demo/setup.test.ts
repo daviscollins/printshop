@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
-import type { Part } from "../types";
-import { demoJobs, fitToPrinter, pickAms, swapPrinter } from "./setup";
+import type { ModelId, Part } from "../types";
+import { demoJobs, fitToPrinter, forgetHours, pickAms, placeTool, swapPrinter } from "./setup";
+import { printingFrom, slotOn } from "./rack";
 
 const on = (parts: Part[]) =>
   parts
@@ -61,4 +62,68 @@ test("an A1 and a mini share a hotend, and each has its own plate", () => {
   const fitted = (kind: string) => parts.filter(p => p.kind === kind && p.on).map(p => p.bed ?? "");
   expect([fitted("nozzle"), fitted("plate")]).toEqual([[""], ["180"]]);
   expect(on(parts)).toEqual(["Bambu Lab A1 mini"]);
+});
+
+test("an H3C and a P3C start with their tools, and a hotend is never on by itself", () => {
+  const parts: Part[] = [];
+  const used = new Set<ModelId>();
+  const rack = () =>
+    parts
+      .filter(p => p.kind === "tool" && p.on)
+      .map(p => p.position)
+      .sort();
+  swapPrinter(parts, "P2S", "", used);
+  pickAms(parts, "AMS HT");
+  pickAms(parts, "AMS 2 Pro");
+  swapPrinter(parts, "H3C", "P2S", used);
+  expect(rack()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  expect(parts.filter(p => p.kind === "nozzle" && p.on)).toEqual([]);
+  expect(on(parts)).toEqual(["AMS HT", "Bambu Lab H3C"]);
+  swapPrinter(parts, "P3C", "H3C", used);
+  expect(rack()).toEqual([1, 2, 3, 4, 5]);
+  swapPrinter(parts, "H3C", "P3C", used);
+  expect(rack()).toHaveLength(9);
+  swapPrinter(parts, "P2S", "H3C", used);
+  expect(rack()).toEqual([]);
+  expect(parts.filter(p => p.kind === "nozzle" && p.on)).toHaveLength(1);
+  expect(on(parts)).toEqual(["AMS 2 Pro", "AMS HT", "Bambu Lab P2S"]);
+});
+
+test("a sixth tool takes nothing off, and a full rack asks for a position", () => {
+  const parts: Part[] = [];
+  swapPrinter(parts, "P3C");
+  const add = (position?: number) => {
+    const tool = { ...parts.find(p => p.kind === "tool")!, id: `new-${parts.length}`, on: true, position };
+    placeTool(parts, tool, "P3C", !!position);
+    parts.push(tool);
+    return tool.position;
+  };
+  expect([add(), add()]).toEqual([6, 7]);
+  expect(() => add()).toThrow("All 7 slots are taken");
+  expect(add(3)).toBe(3);
+  expect(parts.filter(p => p.kind === "tool" && p.on)).toHaveLength(7);
+});
+
+test("a loose tool keeps its hours only if the printer can tell it from the others", () => {
+  for (const [model, loose] of [
+    ["H3C", 38],
+    ["P3C", undefined],
+  ] as const) {
+    const parts: Part[] = [];
+    swapPrinter(parts, model);
+    const tool = parts.find(p => p.kind === "tool")!;
+    const turn = (on: boolean) => {
+      tool.on = on;
+      forgetHours(parts);
+      return tool.hours;
+    };
+    expect([turn(false), turn(true)]).toEqual([loose, 38]);
+  }
+});
+
+test("the running print changes tools, with nothing printing in between", () => {
+  const seen = Array.from({ length: 80 }, (_, second) => printingFrom("0-1", second));
+  expect(new Set(seen)).toEqual(new Set(["0-1", null, "0-2"]));
+  expect(printingFrom("0-3", 38)).toBe("0-3");
+  expect([slotOn("H3C", "0-1"), slotOn("P3C", "0-1"), slotOn("P2S", "0-1")]).toEqual(["32-1", "33-1", "0-1"]);
 });

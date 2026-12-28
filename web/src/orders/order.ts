@@ -105,6 +105,7 @@ export function partLook({ part, line, color, size }: ReadItem): PartLook {
     detail: color,
     size,
     material: MATERIALS.find(m => m.toLowerCase() === color.toLowerCase()),
+    for_thick: /2\.85/.test(words),
     surface: part === "plate" ? (surfaces.find(([pattern]) => pattern.test(words))?.[1] ?? "") : "",
   };
 }

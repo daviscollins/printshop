@@ -1,8 +1,9 @@
 <script lang="ts" module>
   import type { Part } from "../types";
 
-  export type PartLook = Pick<Part, "kind" | "name"> & Partial<Pick<Part, "detail" | "size" | "material" | "surface">>;
-  type Drawing = "plate" | "nozzle" | "ams" | "lite" | "printer" | "tube" | "bottle" | "tool" | "bag" | "box";
+  export type PartLook = Pick<Part, "kind" | "name"> &
+    Partial<Pick<Part, "detail" | "size" | "material" | "surface" | "for_thick">>;
+  type Drawing = "plate" | "nozzle" | "ams" | "lite" | "printer" | "tube" | "bottle" | "tool" | "bag" | "box" | "rack";
 
   /** The outlines. They're all that shows when the thing itself isn't on the board. */
   const OUTLINE: Record<Exclude<Drawing, "ams">, string> = {
@@ -14,6 +15,8 @@
     tube: "M60 16a44 44 0 1 1 0 88a44 44 0 1 1 0-88zM60 38a22 22 0 1 0 0 44a22 22 0 1 0 0-44z",
     bottle: "M52 14h16v14l10 12v60q0 8-8 8H50q-8 0-8-8V40l10-12z",
     tool: "M52 14h16q5 0 5 5v40l13 8v34q0 4-4 4H38q-4 0-4-4V67l13-8V19q0-5 5-5z",
+    // a tool from a changer's rack: its fan, the hotend under it, and the nozzle
+    rack: "M38 14h44q7 0 7 7v44q0 7-7 7h-2v17H68l-6 15h-4l-6-15H40V72h-2q-7 0-7-7V21q0-7 7-7z",
     bag: "M30 18h60q4 0 4 4l-3 80q0 5-5 5H34q-5 0-5-5l-3-80q0-4 4-4z",
     box: "M20 38l40-18 40 18v48L60 106 20 86z",
   };
@@ -30,6 +33,7 @@
 
   function drawingOf(kind: Part["kind"], words: string): Drawing {
     if (kind === "plate" || kind === "nozzle") return kind;
+    if (kind === "tool") return "rack";
     if (kind === "gear") return /\bams lite\b/.test(words) ? "lite" : /\bams\b/.test(words) ? "ams" : "printer";
     if (/ptfe|tube|belt|cable/.test(words)) return "tube";
     if (/oil|grease|glue|bottle/.test(words)) return "bottle";
@@ -116,6 +120,8 @@
   const dual = $derived(/\bdual\b/.test(words)); // drawn half and half: textured, then smooth
   const textured = $derived(dual || (p.surface ? p.surface === "textured" : /glacier/.test(words)));
   const tip = $derived(TIPS[p.material ?? ""] ?? "#8f99a5");
+  /** One that cuts or draws has no hotend. */
+  const prints = $derived(!/\b(cut|draw)/.test(words));
   const label = $derived(
     drawing === "bottle"
       ? pick(
@@ -325,6 +331,32 @@
       fill="#1f7f8c"
     />
     <circle cx="60" cy="23" r="4" fill="#0006" /><path d="M36 98h48" stroke="#fff" stroke-width="2" opacity=".7" />
+  {:else if drawing === "rack"}
+    {@render shade("#6a727c", "#3a414a")}
+    {#if prints}
+      <path d="M40 70h40v19H40z" fill={/high[- ]flow/.test(words) ? "#d8672b" : "#aab2bc"} />
+      <path d="M52 89h16l-6 15h-4z" fill={tip} />
+      {#if p.size}<text
+          x="60"
+          y="84.5"
+          text-anchor="middle"
+          font-size="13.5"
+          font-weight="700"
+          fill={/high[- ]flow/.test(words) ? "#fff" : "#1f2731"}
+          font-family="var(--din)"
+        >
+          {p.size}
+        </text>{/if}
+    {:else}<path d="M53 72h14v17l-7 15-7-9z" fill="#d3dae2" />{/if}
+    <rect x="31" y="14" width="58" height="58" rx="7" fill={body} />
+    <path d="M38 14.75h44" stroke="#fff" stroke-opacity=".4" stroke-width="1.5" stroke-linecap="round" />
+    <circle cx="60" cy="47" r="18" fill="#171b20" stroke="#c4c9ce" stroke-opacity=".7" stroke-width="1.5" />
+    {#each [0, 72, 144, 216, 288] as turn (turn)}<path
+        d="M60 44q3-13 12-9q-1 9-10 12z"
+        fill="#56606b"
+        transform="rotate({turn} 60 47)"
+      />{/each}
+    <circle cx="60" cy="47" r="5" fill="#8d97a2" /><circle cx="60" cy="22" r="4" fill="#0007" />
   {:else if drawing === "bag"}
     {@render shade("#ffffff", "#d5dce4")}
     <path d={outline} fill={body} /><path

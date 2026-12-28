@@ -9,6 +9,7 @@ from .common import is_date, number, text, today
 from .library import new_spool
 
 MOST_SPOOLS = 300
+OTHER_BEDS = {str(model.bed) for model in models.MODELS.values()} - {"256"}
 
 
 class OrderImport:
@@ -87,8 +88,8 @@ class OrderImport:
             part["fits"] = item["fits"]
         if part["kind"] == "plate" and "bed" in item:
             part.pop("bed", None)
-            if str(item["bed"]) == "180":
-                part["bed"] = "180"
+            if str(item["bed"]) in OTHER_BEDS:
+                part["bed"] = str(item["bed"])
         return part
 
     def new_spools(self, item, line, color, quantity, on_the_way, note):
@@ -137,7 +138,9 @@ def fit_to(item, model):
         bed = beds.pop() if len(beds) == 1 else mine.bed
         item["bed"] = str(bed) if bed != 256 else ""
     elif parts.differs_by_printer({"kind": item["part"], "name": item.get("line", "")}):
-        item["fits"] = meant[0] if other and len(meant) == 1 else model
+        fits = meant[0] if other and len(meant) == 1 else model
+        if item["part"] != "tool" or models.tools_of(fits):
+            item["fits"] = fits
 
 
 def order_note(numbers, day):

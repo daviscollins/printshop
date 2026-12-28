@@ -18,11 +18,13 @@
   const due = $derived(
     t.says
       ? "The printer is asking for this"
-      : t.left > 0
-        ? "Due " + dueOf(t)
-        : t.unit === "days" && t.left < 0
-          ? `Due ${spanOf(-t.left)} ago`
-          : "Due now",
+      : t.left == null
+        ? "Due when the printer asks for it"
+        : t.left > 0
+          ? "Due " + dueOf(t)
+          : t.unit === "days" && t.left < 0
+            ? `Due ${spanOf(-t.left)} ago`
+            : "Due now",
   );
 
   const send = (body: { date: string } | { undo: true }, message: string) =>
@@ -44,15 +46,21 @@
   <p style="margin:0">{t.how}</p>
   <dl class="facts" style="padding:0">
     <dt>How often</dt>
-    <dd>Every {t.every}{t.must && shop.data?.model ? `. Bambu's schedule for the ${shop.data.model}` : ""}</dd>
+    <dd>
+      {t.unit === "asked" ? "When the printer asks" : `Every ${t.every}`}{t.must && shop.data?.model
+        ? `. Bambu's schedule for the ${shop.data.model}`
+        : ""}
+    </dd>
     <dt>Last done</dt>
     <dd>
       {t.last
         ? day(t.last)
-        : `Not logged yet, so it's counted from ${t.must && since ? "your first print, " : ""}${day(t.from)}`}
+        : t.unit === "asked"
+          ? "Not logged yet"
+          : `Not logged yet, so it's counted from ${t.must && since ? "your first print, " : ""}${day(t.from)}`}
     </dd>
-    {#if t.unit === "prints"}<dt>Since then</dt>
-      <dd>{plural(t.count ?? 0, "print")}</dd>{/if}
+    {#if t.unit === "prints" || t.unit === "hours"}<dt>Since then</dt>
+      <dd>{plural(t.count ?? 0, t.unit === "prints" ? "print" : "hour")}</dd>{/if}
     {#if t.have.length}<dt>You have</dt>
       <dd>{t.have.join(", ")}</dd>{/if}
   </dl>

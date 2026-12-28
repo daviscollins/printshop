@@ -5,7 +5,7 @@
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
-  import { ALL_AMS, amsOf, isBetaAms, keptAms, modelOf, MODELS } from "../lib/models";
+  import { ALL_AMS, amsOf, asksAms, isBetaAms, keptAms, modelOf, MODELS } from "../lib/models";
   import { Saver } from "../lib/save.svelte";
   import { toast } from "../lib/toast.svelte";
   import { load, shop } from "../store.svelte";
@@ -40,6 +40,7 @@
   const saver = new Saver();
   const help = $derived(modelOf(model)?.help);
   const units = $derived(amsOf(model));
+  const picksAms = $derived(asksAms(model));
   // A choice the picked printer can't take isn't one
   $effect(() => {
     if (ams) ams = keptAms(ams, model);
@@ -70,7 +71,7 @@
     mismatch?: ModelId;
   }
   const send = async (connection: object) => {
-    const reply = await post<Reply>("/api/setup/printer", { model, ams, ...connection });
+    const reply = await post<Reply>("/api/setup/printer", { model, ams: picksAms ? ams : "", ...connection });
     await load();
     return reply;
   };
@@ -96,7 +97,7 @@
         // The server has saved the one it found
         model = reply.mismatch;
         // Back to the first step if the AMS picked doesn't go with what was found
-        if (!amsOf(model).includes(ams)) await go("model");
+        if (asksAms(model) && !amsOf(model).includes(ams)) await go("model");
         mismatch = reply.mismatch;
       } else if (!reply.connected) throw new Error(reply.problem);
       else {
@@ -138,7 +139,7 @@
 
 {#if step === "model"}
   <form class="setup" onsubmit={pick}>
-    <div class="seg2" role="radiogroup" aria-label="Printer">
+    <div class="seg2 pairs" role="radiogroup" aria-label="Printer">
       {#each offered as m (m.id)}<label>
           <input type="radio" name="model" value={m.id} bind:group={model} required />Bambu Lab {m.name}{#if m.beta}<span
               class="beta"
@@ -147,18 +148,22 @@
             </span>{/if}
         </label>{/each}
     </div>
-    <h3>Which AMS do you have?</h3>
-    <div class="seg2" role="radiogroup" aria-label="AMS">
-      {#each units as unit (unit)}<label>
-          <input type="radio" name="ams" value={unit} bind:group={ams} required />{unit}{#if isBetaAms(unit)}<span
-              class="beta"
-            >
-              Beta
-            </span>{/if}
-        </label>{/each}
-    </div>
-    <p>printshop follows what's loaded through the AMS, so it needs one.</p>
-    {#if modelOf(model)?.amsNote}<p>{modelOf(model)?.amsNote}</p>{/if}
+    {#if picksAms}
+      <h3>Which AMS do you have?</h3>
+      <div class="seg2 pairs" role="radiogroup" aria-label="AMS">
+        {#each units as unit (unit)}<label>
+            <input type="radio" name="ams" value={unit} bind:group={ams} required />{unit}{#if isBetaAms(unit)}<span
+                class="beta"
+              >
+                Beta
+              </span>{/if}
+          </label>{/each}
+      </div>
+      <p>printshop follows what's loaded through the AMS, so it needs one.</p>
+      {#if modelOf(model)?.amsNote}<p>{modelOf(model)?.amsNote}</p>{/if}
+    {:else}
+      <p>printshop finds the {modelOf(model)?.name}'s own AMS by itself, and any others you connect to it.</p>
+    {/if}
     {#if mismatch}
       <p class="err" role="alert">That serial number belongs to the {modelOf(mismatch)?.name}. Pick the AMS it has.</p>
     {/if}
@@ -166,7 +171,7 @@
     <div class="acts">
       <span class="sp"></span>
       <button type="button" class="btn quiet" onclick={dialog.close}>Skip for now</button>
-      <button class="btn go" disabled={busy || !model || !ams}>Next</button>
+      <button class="btn go" disabled={busy || !model || (picksAms && !ams)}>Next</button>
     </div>
   </form>
 {:else if step === "printer"}
@@ -231,6 +236,12 @@
 {/if}
 
 <style>
+  /* in columns, so the printers and the AMS units line up */
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr));
+  }
+
   /* One column, with everything on the heading's left edge */
   .setup {
     display: grid;

@@ -419,8 +419,62 @@ const X2D_TASKS: Task[] = [
   ...TASKS.filter(t => t.id === "dry"),
 ];
 
+const asked = (id: string, name: string, how: string, have: string[] = []): Task => ({
+  id,
+  name,
+  must: true,
+  how,
+  every: "",
+  left: null,
+  unit: "asked",
+  have,
+});
+
+/** As H3C_TASKS in app/printshop/models.py. */
+const H3C_TASKS: Task[] = [
+  asked("axes", "Oil the X, Y and Z axes", "Wipe the rails and rods, then oil them. Never grease X or Y.", [
+    "Lubricant oil",
+  ]),
+  asked("z", "Grease the Z screws", "Clean the three screws, grease them thinly and run the bed up and down.", [
+    "Lubricant grease",
+  ]),
+  asked("belts", "Tension the belts", "The printer checks them before it prints."),
+  {
+    id: "filter",
+    name: "Replace the air filter",
+    must: true,
+    how: "Bambu says after 1440 hours of printing.",
+    every: "1440 hours of printing",
+    left: 1296,
+    unit: "hours",
+    count: 144,
+  },
+  job("rack", "Oil the tool rack", "Oil its rods, and the bearings at both ends.", 90),
+  job("lock", "Grease the toolhead's lock", "Put Grease for Toolhead on the cam and the pin that hold a tool.", 90),
+  job("tools", "Wipe the tools' hotends", "Clean burnt plastic off each.", 30),
+  job("wheel", "Clean the extruder wheel", "Clear out filament dust.", 90),
+  job("cameras", "Wipe the cameras", "With a soft dry cloth.", 90),
+  job("dust", "Clean inside the chamber", "Pick out scraps, and wipe the fans.", 30),
+  { ...TASKS.find(t => t.id === "plate")!, left: 4, count: 6 },
+  job("tubes", "Check the tools' and AMS's tubes", "Replace one that's bent for good, grooved or worn.", 60),
+  job("dry", "Check the AMS's desiccant", "It's in the box and in the dryer's lid.", 30),
+  job("inlets", "Clean the AMS's inlets", "Clear the dust out, and grease their gears.", 180),
+  job("dryer", "Dust the AMS's dryer", "Clean its fan, and lubricate the air flap's gears.", 90),
+];
+
+const ALL_TASKS: Record<ModelId, typeof TASKS> = {
+  P2S: TASKS,
+  P1S: P1S_TASKS,
+  A1: A1_TASKS,
+  "A1 mini": A1_MINI_TASKS,
+  X2D: X2D_TASKS,
+  H3C: H3C_TASKS,
+  // without the optional dryer
+  P3C: H3C_TASKS.filter(t => t.id !== "inlets" && t.id !== "dryer"),
+};
+
 export const makeTasks = (model: ModelId): CareTask[] =>
-  ({ P2S: TASKS, P1S: P1S_TASKS, A1: A1_TASKS, "A1 mini": A1_MINI_TASKS, X2D: X2D_TASKS })[model].map(t => ({
+  ALL_TASKS[model].map(t => ({
     last: 0,
     from: daysAgo(21),
     have: [],

@@ -13,7 +13,8 @@ const layers: { layer: Layer; url: string }[] = [];
 let ownSteps = 0;
 
 const isEntry = () => !!history.state?.layer;
-const push = (url: string) => history.pushState({ layer: true }, "", url);
+/** Each entry says how many things were open with it. */
+const push = (url: string) => history.pushState({ layer: layers.length }, "", url);
 
 /** Call when something opens, or shows something else. The address changes to `url` while it's open. */
 export function entered(layer: Layer, url = location.pathname) {
@@ -40,8 +41,9 @@ addEventListener("popstate", () => {
   const top = layers.at(-1);
   if (ownSteps) {
     ownSteps--;
-    // Something else may have opened before the step was taken
-    if (top) history.replaceState({ layer: true }, "", top.url);
+    // Something else may have opened before the step was taken, and the step can go past its entry
+    if (top && (history.state?.layer ?? 0) < layers.length) push(top.url);
+    else if (top) history.replaceState({ layer: layers.length }, "", top.url);
   } else if (!top) {
     // Forward, to something that was closed
     if (isEntry()) {

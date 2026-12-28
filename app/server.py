@@ -18,7 +18,7 @@ from printshop.common import log, plural
 from printshop.config import DATA, PORT, PRINTS, PUBLIC_HOST
 from printshop.ideas import Ideas
 from printshop.library import Library
-from printshop.maintenance import Maintenance
+from printshop.maintenance import Maintenance, correct_model
 from printshop.order_import import OrderImport
 from printshop.printer import Printer
 from printshop.projects import Projects
@@ -45,6 +45,7 @@ def serve(auth):
         accessories.swap_printer(model, before)
 
     setup.model_changed = model_changed
+    setup.corrected = lambda model, before: correct_model(care, projects.prints, model, before)
     setup.ams_picked = accessories.pick_ams
     setup.status_found = printer.seed
     care.use(setup.model())

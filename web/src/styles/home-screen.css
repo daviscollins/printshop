@@ -242,6 +242,9 @@ html[data-pose="book"] dialog[open] {
   html:not([data-pose]) .face {
     padding: 6px 6px 3px;
   }
+  html:not([data-pose]) .own .face {
+    padding-inline: 8px;
+  }
   html:not([data-pose]) .tag {
     font-size: 12.5px;
   }

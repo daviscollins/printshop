@@ -6,15 +6,16 @@
   import { FIRST, hotendsOf } from "../lib/models";
   import { openSetup } from "../setup/open";
   import { attempt, load } from "../store.svelte";
-  import type { State } from "../types";
+  import type { Part, State } from "../types";
   import PartArt from "./PartArt.svelte";
   import PartEditor from "./PartEditor.svelte";
-  import { isOut, fittedCount, madeOf, onNow, partName, partState, pegboard } from "./parts";
+  import { hoursOf, isOut, fittedCount, madeOf, onNow, partName, partState, pegboard, rackOf } from "./parts";
   import Setup from "./Setup.svelte";
 
   let { data }: { data: State } = $props();
   const coming = $derived(data.parts.filter(p => p.state === "ordered").reduce((n, p) => n + p.qty, 0));
   const board = $derived(pegboard(data.parts));
+  const rack = $derived(rackOf(data.parts, data.model, data.printer.tools));
   const nozzles = $derived(data.printer.nozzles ?? []);
 
   const change = (path: string, message: string) =>
@@ -24,6 +25,28 @@
       return message;
     });
 </script>
+
+{#snippet tool(p: Part, place = "")}
+  {const other = $derived(!!p.fits && p.fits !== data.model)}
+  <button
+    class={[
+      "pgi",
+      p.state === "wishlist" ? "wish3" : isOut({ ...p, on: false }) && "gone3",
+      p.state === "ordered" && "way3",
+    ]}
+    onclick={() => dialog.open(PartEditor, { id: p.id })}
+  >
+    <PartArt part={p} wish={p.state === "wishlist"} />
+    {#if p.qty > 1}<span class="n" aria-label="{p.qty} of them">{p.qty}</span>{/if}
+    <span class="lb">
+      <b>{place || partName(p)}</b>
+      {#if place}<small class="mt">{p.name === "PrintTool" && p.size ? `${p.size} mm` : partName(p)}</small>{/if}
+      {#each [p.material, p.for_thick && "For 2.85 mm", p.detail, hoursOf(p), other && `For ${p.fits}`, !place && (partState(p) || (!other && "Not in the rack"))] as line}
+        {#if line}<small>{line}</small>{/if}
+      {/each}
+    </span>
+  </button>
+{/snippet}
 
 {#if coming}
   <div class="bnr">
@@ -47,6 +70,24 @@
   {#if nozzles.length}<div class="pnow">
       <span>On the printer now: {onNow(nozzles)}</span>
     </div>{/if}
+  {#if rack.positions.length || rack.others.length}
+    <section class="tools3">
+      <h2>Tools</h2>
+      <div class="hang">
+        {#each rack.positions as { n, part, says } (n)}
+          {#if part}
+            {@render tool(part, `Tool ${n}`)}
+          {:else}
+            <div class="pgi gone3">
+              <PartArt part={{ kind: "tool", name: "PrintTool" }} />
+              <span class="lb"><b>Tool {n}</b><small>{says}</small></span>
+            </div>
+          {/if}
+        {/each}
+        {#each rack.others as p (p.id)}{@render tool(p)}{/each}
+      </div>
+    </section>
+  {/if}
   {#each board as section (section.kind)}
     <section>
       <h2>{section.title}</h2>

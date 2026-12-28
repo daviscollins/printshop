@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { hotendsOf, isBetaAms, keptAms, MODELS, plateBed, printerNamed } from "./models";
+import { aModel, hotendsOf, isBetaAms, keptAms, MODELS, plateBed, printerNamed } from "./models";
 
 test("an AMS the picked printer can't take doesn't stay picked", () => {
   expect(keptAms("AMS lite", "A1")).toBe("AMS lite");
@@ -10,6 +10,16 @@ test("an AMS the picked printer can't take doesn't stay picked", () => {
 test("only a P2S with an AMS 2 Pro isn't beta", () => {
   expect(MODELS.filter(m => !m.beta).map(m => m.id)).toEqual(["P2S"]);
   expect(["AMS 2 Pro", "AMS", "AMS HT", "AMS lite"].filter(a => !isBetaAms(a))).toEqual(["AMS 2 Pro"]);
+});
+
+test("a model's name is read out with the right article", () => {
+  expect(["P2S", "A1 mini", "X2D", "H3C", "P3C"].map(aModel)).toEqual([
+    "a P2S",
+    "an A1 mini",
+    "an X2D",
+    "an H3C",
+    "a P3C",
+  ]);
 });
 
 test("a name is matched whole", () => {

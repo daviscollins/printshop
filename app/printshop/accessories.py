@@ -5,10 +5,10 @@ import re
 import time
 from collections import Counter
 
-from . import models
+from . import models, tool_items
 from .common import check_link, log, new_id, number, text, today
 
-KINDS = ("gear", "plate", "nozzle", "care", "other")
+KINDS = ("gear", "plate", "nozzle", "tool", "care", "other")
 STATES = ("here", "ordered", "wishlist")
 SURFACES = ("smooth", "textured", "holographic")
 MATERIALS = {  # word to look for in a name: material
@@ -20,6 +20,7 @@ MATERIALS = {  # word to look for in a name: material
     "ruby": "Ruby",
 }
 SIZE_IN_NAME = r"[01]\.\d{1,2}"
+TOOL_FIELDS = ("position", "for_thick", "hours", "sn")
 
 def new_part(**fields):
     part = {
@@ -50,8 +51,8 @@ def fits_of(part):
 
 
 def differs_by_printer(part):
-    """Whether a part records which printer it's for: hotends, and spares that aren't the same on every printer."""
-    return part["kind"] == "nozzle" or (part["kind"] == "care" and part["name"] in models.SPECIFIC_SPARES)
+    """Whether a part records which printer it's for: hotends, tools, and spares that aren't the same on every one."""
+    return part["kind"] in ("nozzle", "tool") or (part["kind"] == "care" and part["name"] in models.SPECIFIC_SPARES)
 
 
 def bed_of(part):
@@ -61,7 +62,7 @@ def bed_of(part):
 
 def stamp(part, model):
     """Records what a part is for: a hotend's group, a spare's printer and a plate's size."""
-    if not model:
+    if not model or (part["kind"] == "tool" and not models.tools_of(model)):
         return part
     if differs_by_printer(part):
         part["fits"] = models.MODELS[model].hotends if part["kind"] == "nozzle" else model
@@ -82,6 +83,8 @@ def printer_model(name):
 
 def identity(part):
     """Two parts with the same identity are the same product."""
+    if part.get("kind") == "tool":  # the printer says what it's made of, and an order may not
+        return "tool", part["name"].lower(), part.get("size"), part.get("fits") or "", bool(part.get("for_thick"))
     fields = ("kind", "name", "detail", "size", "material", "surface", "finish")
     known = tuple(re.sub(r"[^a-z0-9.]+", " ", str(part.get(f) or "").lower()).strip() for f in fields)
     fits = fits_of(part) if part.get("kind") == "nozzle" else ""
@@ -102,6 +105,8 @@ def grants(part, wish):
     """Whether a part from an order is what was wished for. An order can describe it in more words."""
     if wish["state"] != "wishlist":
         return False
+    if part["kind"] == "tool":
+        return identity(part) == identity(wish)
     if any(part[f].lower() != wish[f].lower() for f in ("kind", "name", "size", "material")):
         return False
     if part["kind"] == "plate" and bed_of(part) != bed_of(wish):
@@ -118,6 +123,9 @@ def fill_in(part):
     words = f"{part['name']} {part['detail']}"
     if part["kind"] == "nozzle":
         fill_in_nozzle(part, words)
+    elif part["kind"] == "tool":
+        fill_in_nozzle(part, words)
+        part["for_thick"] = bool(part.get("for_thick")) or "2.85" in words
     elif part["kind"] == "plate" and not part["surface"]:
         fill_in_plate(part, words.lower())
     return part
@@ -160,11 +168,14 @@ def apply_edit(part, body):
     for field in ("qty", "low", "price"):
         if field in body:
             part[field] = count_or_price(field, body[field])
+    if part["kind"] == "tool":
+        part["qty"], part["low"] = 1, None
     if "on" in body:
         part["on"] = bool(body["on"])
     part["on"] = part["on"] and part["state"] == "here" and part["qty"] > 0
     edit_nozzle_fields(part, body)
     edit_plate_fields(part, body)
+    edit_tool_fields(part, body)
 
 
 def count_or_price(field, given):
@@ -179,7 +190,7 @@ def count_or_price(field, given):
 
 
 def edit_nozzle_fields(part, body):
-    if part["kind"] != "nozzle":
+    if part["kind"] not in ("nozzle", "tool"):
         part["size"] = part["material"] = ""
         if not differs_by_printer(part):
             part.pop("fits", None)
@@ -209,6 +220,20 @@ def edit_plate_fields(part, body):
         part["finish"] = ""
 
 
+def edit_tool_fields(part, body):
+    if part["kind"] != "tool":
+        for field in TOOL_FIELDS:
+            part.pop(field, None)
+        return
+    if "for_thick" in body:
+        part["for_thick"] = bool(body["for_thick"])
+    if body.get("position"):
+        position = number(body["position"])
+        if position not in range(1, (models.tools_of(part.get("fits")) or 9) + 1):
+            raise ValueError("Pick one of the printer's positions")
+        part["position"] = int(position)
+
+
 class Accessories:
     """The `parts` list in the library's data. Uses the library's lock."""
 
@@ -216,6 +241,7 @@ class Accessories:
         self.library = library
         self.lock = library.lock
         self.model = lambda: ""  # set to what says which printer is picked
+        self.tool_hours = {}  # {position: the last hours reported}
 
     @property
     def parts(self):
@@ -231,7 +257,10 @@ class Accessories:
         return part
 
     def stock(self, part):
-        """Adds a part, together with any the same that's already there."""
+        """Adds a part, together with any the same that's already there. Tools stay apart."""
+        if part["kind"] == "tool":
+            self.parts.extend(tool_items.one_each(part))
+            return part
         same = next((p for p in self.parts if p["state"] == part["state"] and identity(p) == identity(part)), None)
         if not same:
             self.parts.append(part)
@@ -276,6 +305,8 @@ class Accessories:
                 part.pop("was_on", None)  # put on by hand
             if not old and not part.get("fits") and not part.get("bed"):
                 stamp(part, self.model())
+            if part["kind"] == "tool":
+                self.place_tool(part, chosen="position" in body)
             if old and old["state"] == part["state"]:
                 self.parts[self.parts.index(old)] = part
             elif old:  # a wish that was ordered joins any that are on the way already
@@ -285,8 +316,40 @@ class Accessories:
                 part = self.stock(part)
             self.fit_to_printer(part)
             self.take_off_others(part)
+            tool_items.forget_hours(self.parts)
             self.library.save()
             return {"id": part["id"]}
+
+    def place_tool(self, part, chosen):
+        """
+        Gives a tool that goes on the lowest free position, or the one that was `chosen`, whose tool comes off. A
+        tool of another printer stays off.
+        """
+        model = self.model()
+        part["on"] = part["on"] and part.get("fits") == model
+        if not part["on"]:
+            if not part.get("was_on"):
+                part.pop("position", None)
+            return
+        taken = {at: p for at, p in tool_items.in_rack(self.parts, model).items() if p["id"] != part["id"]}
+        if not part.get("position") or (part["position"] in taken and not chosen):
+            count = models.tools_of(model)
+            part["position"] = tool_items.lowest_free(taken, count)
+            if not part["position"]:
+                raise ValueError(f"All {count} slots are taken. Pick the one it goes in.")
+        elif other := taken.get(part["position"]):
+            other["on"] = False
+            other.pop("position")
+
+    def follow_tools(self, model, found):
+        """Keeps up with the tools in the printer's rack. `found` is from tools.fitted(), of a printer at rest."""
+        with self.lock:
+            if model != self.model():  # it was changed since the report
+                return
+            seen = self.library.data.setdefault("tools_seen", {})
+            if tool_items.follow(self.parts, model, seen, found, self.tool_hours, new_part):
+                self.library.save()
+            self.tool_hours = {tool["n"]: tool["hours"] for tool in found}
 
     def fit_to_printer(self, part):
         """
@@ -330,11 +393,16 @@ class Accessories:
             self.library.save()
 
     def swap_units(self, model, before):
-        """AMS units the new printer can't take go to storage, and come back with the one they were on."""
+        """
+        AMS units the new printer can't take go to storage, and come back with the one they were on. So do any it
+        doesn't need, having its own: one that's plugged in is set up again when the printer reports it.
+        """
+        found = models.MODELS[model]
+        takes = () if found.own_ams and before != model else found.ams
         units = [(p, ams_model(p["name"])) for p in self.parts if p["kind"] == "gear"]
         units = [(part, kind) for part, kind in units if kind]
         for part, kind in units:
-            if before and part["on"] and kind not in models.MODELS[model].ams:
+            if before and part["on"] and kind not in takes:
                 part["on"], part["was_on"] = False, before
         for part, kind in units:
             if part.get("was_on") == model and part["state"] == "here" and part["qty"]:
@@ -342,17 +410,20 @@ class Accessories:
                 del part["was_on"]
                 self.unplug_the_other_sort(kind)
         if before and before != model:
-            self.library.data.pop("connected", None)  # the new printer's report is all news
+            for field in ("connected", "tools_seen"):  # the new printer's report is all news
+                self.library.data.pop(field, None)
+            self.tool_hours = {}
 
     def swap_fitted(self, model, before):
-        """The plate and hotend, which go by printer."""
-        fitted = [p for p in self.parts if p["kind"] in ("plate", "nozzle")]
+        """The plate, and the hotend or tools, which go by printer."""
+        fitted = [p for p in self.parts if p["kind"] in ("plate", "nozzle", "tool")]
         group = models.MODELS[model].hotends
         if before and before != model:
             for part in fitted:
                 shared = part["kind"] == "nozzle" and fits_of(part) == group  # it stays where it is
                 if part["on"] and not shared:
                     part["on"], part["was_on"] = False, before
+            tool_items.forget_hours(self.parts)
 
         def comes_back(part):
             was = part.get("was_on")
@@ -366,8 +437,9 @@ class Accessories:
         used = self.library.data.setdefault("models_used", [])
         first = model not in used
         used += [m for m in (before, model) if m and m not in used]
+        there = {p["kind"] for p in self.parts if p["on"]}
         for stock in models.MODELS[model].stock if first else ():
-            if not any(p["on"] for p in self.parts if p["kind"] == stock["kind"]):
+            if stock["kind"] not in there:
                 part = new_part(**stock, on=True, note=f"Came with the {model}.")
                 stamp(part, model)
                 # Listed by itself, not counted with one like it: that one belongs to the other printer
@@ -416,7 +488,8 @@ class Accessories:
         Takes off hotends there's no nozzle for, the one on longest first, and any of another size than the newest:
         Bambu prints with two of one size only. On a change of printer they're set aside for the one they were on.
         """
-        room = len(models.nozzles_of(model)) or 1
+        # With a rack of tools, a hotend is only on as part of a tool
+        room = 0 if models.tools_of(model) else len(models.nozzles_of(model)) or 1
         on = [p for p in self.parts if p["kind"] == "nozzle" and p["on"]]
         on.sort(key=lambda p: (p is keep, p.get("on_at", 0)), reverse=True)
         size = next((p["size"] for p in on if p["size"]), "")
@@ -507,10 +580,13 @@ class Accessories:
             spares = model.spares + (model.lite_spares if lite else ())
             box += [{"kind": "care", "name": spare, "qty": qty} for spare, qty in Counter(spares).items()]
             added = 0
+            has_tools = any(p["kind"] == "tool" and p.get("fits") == name for p in self.parts)
             for item in box:
+                if item["kind"] == "tool" and has_tools:  # the printer has reported them already
+                    continue
                 part = new_part(**item, on=item["kind"] != "care", note=f"Came with the {name}.")
                 stamp(part, name)
-                if any(identity(p)[:2] == identity(part)[:2] and (p["on"] or item["kind"] == "gear") for p in self.parts):
+                if part["kind"] != "tool" and any(identity(p)[:2] == identity(part)[:2] and (p["on"] or item["kind"] == "gear") for p in self.parts):
                     continue
                 self.parts.append(fill_in(part))
                 added += 1

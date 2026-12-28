@@ -4,15 +4,33 @@ import type { Care, CareTask, Printer } from "../types";
 export const spanOf = (days: number): string =>
   days < 14 ? plural(days, "day") : days < 60 ? Math.round(days / 7) + " weeks" : Math.round(days / 30) + " months";
 
-export const dueOf = (t: CareTask): string =>
-  t.left <= 0 ? "Due now" : "in " + (t.unit === "prints" ? plural(t.left, "print") : spanOf(t.left));
+/** What's left, in words. */
+function leftOf(left: number, unit: CareTask["unit"]) {
+  if (unit === "prints") return plural(left, "print");
+  return unit === "hours" ? plural(left, "hour") : spanOf(left);
+}
 
-export const lateOf = (t: CareTask) => (t.left <= 0 ? "due" : t.left <= (t.unit === "prints" ? 2 : 7) ? "soon" : "");
+export function dueOf(t: CareTask): string {
+  if (t.left == null) return "When asked";
+  return t.left <= 0 ? "Due now" : "in " + leftOf(t.left, t.unit);
+}
 
-/** Most urgent first. A print counts as about two days. */
+/** This little left is soon. */
+const SOON = { days: 7, prints: 2, hours: 24, asked: 0 };
+
+export function lateOf(t: CareTask) {
+  if (t.left == null) return "";
+  return t.left <= 0 ? "due" : t.left <= SOON[t.unit] ? "soon" : "";
+}
+
+/** What one of each counts as, in days, to put them in order. */
+const DAYS = { days: 1, prints: 2, hours: 0.25, asked: 1 };
+
+/** Most urgent first, and last what waits until the printer asks. */
 export function byUrgency(tasks: CareTask[]) {
-  const weight = (t: CareTask) => (t.unit === "prints" ? t.left * 2 : t.left);
-  return [...tasks].sort((x, y) => Number(x.left > 0) - Number(y.left > 0) || weight(x) - weight(y));
+  const weight = (t: CareTask) => (t.left == null ? Number.MAX_VALUE : t.left * DAYS[t.unit]);
+  const waits = (t: CareTask) => Number(t.left == null || t.left > 0);
+  return [...tasks].sort((x, y) => waits(x) - waits(y) || weight(x) - weight(y));
 }
 
 /** The hour meter: "0123.4" as digits, with the leading zeros and the tenths marked. */

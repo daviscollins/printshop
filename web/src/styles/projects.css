@@ -924,6 +924,18 @@ dialog {
     padding: 9px 5px 6px;
     gap: 2px;
   }
+  .own .face {
+    padding-inline: 7px;
+  }
+  /* small, so it's clear which tool each number belongs to */
+  .tag .no {
+    gap: 2px;
+    font-size: 10.5px;
+  }
+  .tool {
+    width: 18px;
+    height: 25.7px;
+  }
   .tag {
     font-size: 12px;
   }

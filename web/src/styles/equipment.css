@@ -292,6 +292,312 @@ html[data-sparkles="off"] .wish :is(.star, .dust) {
   display: inline-block;
 }
 
+/* the tool rack: a hook for every position, all in one row where they fit */
+.peg .tools3 {
+  flex: 1 0 100%;
+}
+
+.tools3 .hang {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+  gap: 20px 8px;
+}
+
+@media (max-width: 380px) {
+  .tools3 .hang {
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 4px;
+  }
+}
+
+.tools3 .hang .pgi {
+  width: 100%;
+  padding-inline: 0;
+}
+
+.tools3 .pgi .pic3 {
+  width: 96px;
+  height: 96px;
+}
+
+.tools3 .pgi .lb {
+  width: 100%;
+  padding-inline: 3px;
+}
+
+.pg0 {
+  flex: 1 0 100%;
+}
+
+.peg section {
+  max-width: 100%;
+}
+
+.hang {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 12px;
+  margin-top: 14px;
+  align-items: flex-start;
+}
+
+.hang .pgi {
+  width: 138px;
+}
+
+.pgi {
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 13px 4px 4px;
+  color: var(--ink);
+  text-align: center;
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+}
+
+.pgi .pic3 {
+  display: block;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto;
+  transform-origin: 50% 9%;
+  filter: drop-shadow(3px 7px 5px #0006);
+  transition: rotate 0.7s var(--spring);
+}
+
+.pgi:hover .pic3 {
+  rotate: 2.6deg;
+}
+
+.pgi:active .pic3 {
+  rotate: -2deg;
+}
+
+html[data-lamp="off"] .pgi .pic3 {
+  filter: brightness(0.86) drop-shadow(3px 7px 5px #000a);
+}
+
+.pgi::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 8px;
+  width: 7px;
+  height: 20px;
+  translate: -50%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #8a939e, #f4f6f8 45%, #6f7883);
+  box-shadow: 0 2px 3px #0006;
+}
+
+.pgi .lb {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 7px;
+  padding: 5px 11px 6px;
+  border-radius: 7px;
+  background: #fff;
+  color: #1f2731;
+  box-shadow:
+    0 0 0 1px #0001,
+    0 1px 4px #0004;
+  line-height: 1.25;
+}
+
+html[data-lamp="off"] .pgi .lb {
+  background: #dfe5ec;
+}
+
+.pgi b {
+  display: block;
+  font: 700 14.5px/1.22 var(--din);
+  overflow-wrap: anywhere;
+}
+
+.pgi small {
+  display: block;
+  font-size: 12.5px;
+  color: #4f5a69;
+  overflow-wrap: anywhere;
+}
+
+.pgi small.mt {
+  color: #1f2731;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.pgi small.warn {
+  color: #a83215;
+  font-weight: 600;
+}
+
+.pgi .n {
+  position: absolute;
+  z-index: 2;
+  right: calc(50% - 60px);
+  top: 24px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 13px;
+  background: #2f3b49;
+  color: #fff;
+  font: 700 14px/26px var(--din);
+  box-shadow: 0 2px 5px #0006;
+}
+
+.pgi.gone3 .pic3 {
+  filter: none;
+  rotate: none !important;
+}
+
+.pgi.gone3 .pic3 > *:not(.sil) {
+  display: none;
+}
+
+.pic3 .sil {
+  fill: none;
+}
+
+.pgi.gone3 .sil {
+  fill: var(--sil);
+  stroke: color-mix(in srgb, var(--sil) 70%, #46566a);
+  stroke-width: 2;
+}
+
+.pgi.way3 .sil {
+  fill: #0000;
+  stroke-dasharray: 6 5;
+}
+
+/* on the wishlist: an outline of magic sparkles */
+.wish {
+  overflow: visible;
+}
+
+.star {
+  animation: twinkle 3s ease-in-out infinite;
+}
+
+.star.flare {
+  animation: flare 4s ease-out infinite;
+}
+
+.dust {
+  animation: dust 4.8s linear infinite;
+}
+
+/* a shadow would have to be drawn again for every twinkle */
+.pgi .pic3.wish,
+.dh .pic3.wish,
+html[data-lamp="off"] .pgi .pic3.wish {
+  filter: none;
+}
+
+@keyframes twinkle {
+  50% {
+    scale: 0.3;
+    rotate: 45deg;
+    opacity: 0.2;
+  }
+}
+
+@keyframes flare {
+  0%,
+  100% {
+    scale: 0.55;
+    opacity: 0.75;
+  }
+  9% {
+    scale: 1.45;
+    rotate: 12deg;
+    opacity: 1;
+  }
+  40% {
+    scale: 0.6;
+    rotate: 0deg;
+    opacity: 0.8;
+  }
+}
+
+@keyframes dust {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    translate: 3px -20px;
+    opacity: 0;
+  }
+}
+
+html[data-sparkles="off"] .wish :is(.star, .dust) {
+  display: none;
+}
+
+.pgi:is(.gone3, .wish3)::before {
+  height: 11px;
+}
+
+.pnow {
+  display: block;
+  margin: 0 0 -6px;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.pnow span {
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--b1) 90%, #fff 10%);
+  box-shadow: 0 1px 3px var(--drop);
+  display: inline-block;
+}
+
+/* what's in the tool rack, a position to a column */
+.peg .tools3 {
+  flex: 1 0 100%;
+}
+
+.rack3 {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 10px 14px;
+  margin: 14px 0 0;
+  padding: 12px 16px 13px;
+  list-style: none;
+  border-radius: 10px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--b1) 90%, #fff 10%);
+  box-shadow: 0 1px 3px var(--drop);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.rack3 :is(b, li > span:not(.sr), small) {
+  display: block;
+}
+
+.rack3 small {
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .rack3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.rack3 .bare span:not(.sr) {
+  opacity: 0.75;
+}
+
 .pg0 {
   text-align: center;
   padding: 26px 10px;
@@ -456,6 +762,15 @@ html[data-pose="book"] .ledge {
   filter: drop-shadow(0 9px 7px #0009);
 }
 
+/* a tower, with its AMS part of it */
+.prn.h3c {
+  width: 226px;
+}
+
+.prn.p3c {
+  width: 200px;
+}
+
 .ab {
   width: 226px;
   margin-bottom: -2px;
@@ -511,6 +826,15 @@ html[data-pose="book"] .ledge {
   background: #f1f5f9;
 }
 
+/* with a tower's readings in its label, every label gets the room, so everything still stands on one line */
+.scn:has(.air) .tags {
+  height: 128px;
+}
+
+.scn:has(.air)::before {
+  height: 150px;
+}
+
 html[data-lamp="off"] :is(.scn, .ledge, .sill) .lb {
   background: #dfe5ec;
 }
@@ -563,6 +887,34 @@ html[data-lamp="off"] :is(.scn, .ledge, .sill) .lb {
 
 .scr.p1s i {
   width: 44px;
+}
+
+/* A tower's stands up over the seam between its AMS and the printer */
+.scr:is(.h3c, .p3c) {
+  left: 6.4%;
+  width: 37.2%;
+  border-radius: 4px;
+}
+
+.scr.h3c {
+  top: 34.5%;
+  height: 9%;
+}
+
+.scr.p3c {
+  top: 38.2%;
+  height: 8.1%;
+  font-size: 14px;
+}
+
+.chm.h3c {
+  top: 58%;
+  height: 25%;
+}
+
+.chm.p3c {
+  top: 60.5%;
+  height: 23.5%;
 }
 
 /* An A1's screen sits low on the right of its base */
@@ -691,6 +1043,12 @@ html[data-lamp="off"] .eq {
   .prn {
     width: 212px;
   }
+  .prn.h3c {
+    width: 200px;
+  }
+  .prn.p3c {
+    width: 178px;
+  }
   .ab {
     width: 192px;
   }
@@ -703,6 +1061,10 @@ html[data-lamp="off"] .eq {
     align-items: center;
     height: 126px;
     padding-top: 12px;
+  }
+  .scn:has(.air) .tags {
+    height: 128px;
+    justify-content: flex-start;
   }
   /* The row scrolls sideways here, so the desk is its background, which stays put, and not something in it */
   .scn {

@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 from unittest.mock import patch
 
 import support  # noqa: F401  (makes printshop importable)
@@ -138,6 +139,49 @@ class ForThePickedPrinterTest(unittest.TestCase):
             self.assertEqual((bool(item["note"]), item["fits"]), (other, "X2D"), model)
         self.assertEqual(order_parts.find_product("Flow Blocker - X2D"), ("care", "Flow blocker"))
         self.assertEqual(order_parts.find_product("Filament Track Switch"), ("other", "Filament Track Switch"))
+
+    def read_as(self, title, model):
+        """A line from an order, as it's added for the picked printer."""
+        (item,) = order_parts.find_parts([title, "Qty: 1", "$29.99"], set())
+        order_import.fit_to(item, model)
+        importer = order_import.OrderImport(None, mock.Mock(model=lambda: model))
+        return item, importer.new_accessory(item, item["line"], item["color"], 1, False, "")
+
+    def test_a_hotend_for_both_racks_and_a_tool_for_one(self):
+        for model in ("H3C", "P3C"):
+            self.assertEqual(self.note_and_fits("Hotend - H3C/P3C", model), ("", "H3C"))
+        self.assertIn("not the P2S", self.note_and_fits("Hotend - H3C/P3C", "P2S")[0])
+        for model, other in (("P3C", False), ("H3C", True), ("P2S", True)):
+            item, part = self.read_as("0.4mm PrintTool - P3C", model)
+            self.assertEqual((bool(item["check"] or item.get("note")), part["fits"]), (other, "P3C"), model)
+            self.assertEqual((part["kind"], part["name"], part["size"], part["for_thick"]), ("tool", "PrintTool", "0.4", False))
+        _, thick = self.read_as("0.4mm PrintTool (for 2.85mm Filament) - H3C", "H3C")
+        self.assertEqual((thick["size"], thick["for_thick"], thick["fits"]), ("0.4", True, "H3C"))
+        self.assertNotIn("fits", self.read_as("0.4mm PrintTool", "P2S")[1])
+
+    def test_a_plate_has_to_be_the_size_of_its_bed(self):
+        for title, model, bed in (("H3C", "H3C", "330"), ("X2D", "H3C", ""), ("P3C", "P3C", ""), ("H3C", "P3C", "330")):
+            item, part = self.read_as(f"Textured PEI Plate - {title}", model)
+            self.assertEqual((part.get("bed", ""), bool(item.get("note"))), (bed, title != model), (title, model))
+        self.assertIn("not the H3C", self.read_as("Textured PEI Plate - H2 Series", "H3C")[0]["note"])
+
+    def test_what_is_sold_for_the_h3c_and_p3c(self):
+        for title, found in {
+            "Grease for Toolhead": ("care", "Grease for Toolhead"),
+            "Lubricant Grease": ("care", "Lubricant grease"),
+            "FEP Tube": ("care", "FEP tube"),
+            "Filament Dryer - AMS 3P": ("other", "AMS 3P filament dryer"),
+            "Buffer for External AMS - H3C/P3C": ("other", "External AMS buffer"),
+            "Ceramic Bypass Feed for AMS 3H/3P": ("other", "Ceramic bypass feed"),
+            "BirdsEye Camera - P3C": ("other", "BirdsEye camera"),
+            "DrawTool Kit": ("other", "DrawTool"),
+            "CutTool with Fine-Point Blade": ("other", "CutTool"),
+            "Hotend for 2.85mm Filament - H3C/P3C": ("nozzle", "Hotend for 2.85 mm filament"),
+            "High Flow Hotend - H3C/P3C": ("nozzle", "High flow hotend"),
+            "Bambu Lab AMS 2 Pro": ("gear", "AMS 2 Pro"),
+        }.items():
+            self.assertEqual(order_parts.find_product(title), found, title)
+        self.assertNotEqual((order_parts.find_product("AMS 3H") or ("",))[0], "gear")
 
     def test_an_a1_mini_is_another_printer(self):
         note, _ = self.note_and_fits("Hotend - A1 mini", "A1")

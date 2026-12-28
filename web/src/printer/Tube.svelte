@@ -26,13 +26,15 @@
         const port = bench.querySelector(`[data-port="${slot.id}"]`);
         if (!port || !slot.loaded) return [];
         const box = port.getBoundingClientRect();
+        const row = port.closest("[data-aside]")?.parentElement?.getBoundingClientRect();
         const unit = port.closest(".ams")?.getBoundingClientRect();
         const path = tubePath({
           x: box.left + box.width / 2 - origin.left,
-          y: (unit ? unit.bottom : box.top) - origin.top,
+          y: (row ? row.bottom - 10 : unit ? unit.bottom : box.top) - origin.top,
           up: !unit,
           left: left - origin.left,
           right: right - origin.left,
+          beside: row && unit ? { left: unit.left - origin.left, right: unit.right - origin.left } : undefined,
           others,
         });
         const color = slot.hex.find(isHex) ?? NO_COLOR;
@@ -40,7 +42,7 @@
       });
     };
     const resized = new ResizeObserver(route);
-    for (const el of [bench, desk, ...bench.querySelectorAll(".tape")]) resized.observe(el);
+    for (const el of [bench, desk, ...bench.querySelectorAll(".tape, .own")]) resized.observe(el);
     return () => resized.disconnect();
   };
 </script>

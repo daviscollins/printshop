@@ -2,17 +2,23 @@
   import { openSetup } from "./setup/open";
   import { onMount } from "svelte";
   import Desk from "./desk/Desk.svelte";
+  import { lamp } from "./desk/lamp.svelte";
+  import { deskFor, explains } from "./desk/minimal";
+  import MinimalDesk from "./desk/MinimalDesk.svelte";
+  import Whimsy from "./desk/Whimsy.svelte";
   import Equipment from "./equipment/Equipment.svelte";
   import Filament from "./filament/Filament.svelte";
   import { loadUsage, maySeeUsage, openUsage } from "./filament/used.svelte";
   import { USAGE_URL } from "./lib/address";
-  import { GUEST, replay } from "./lib/browser";
+  import { GUEST, replay, storage } from "./lib/browser";
   import { dialog } from "./lib/dialog.svelte";
   import DialogHost from "./lib/DialogHost.svelte";
   import { ignoreDrop } from "./lib/drop";
+  import { modelOf } from "./lib/models";
   import { prefs } from "./lib/prefs.svelte";
   import ToastHost from "./lib/ToastHost.svelte";
   import { titleOf } from "./printer/progress";
+  import MinimalPanel from "./printer/MinimalPanel.svelte";
   import PrinterPanel from "./printer/PrinterPanel.svelte";
   import { lightbox } from "./projects/lightbox.svelte";
   import LightboxHost from "./projects/LightboxHost.svelte";
@@ -98,8 +104,23 @@
     shownTab = shop.tab;
   });
 
+  // Until the printer is known, the desk is the one from last time
+  const model = $derived(modelOf(shop.data?.model));
+  const lastDesk = storage.get("deskLast") === "minimal" ? "minimal" : "standard";
+  const desk = $derived(shop.data ? deskFor(prefs.desk, model?.tools ?? 0) : (prefs.desk ?? lastDesk));
+  $effect(() => {
+    if (shop.data) storage.set("deskLast", desk);
+  });
+  $effect(() => {
+    if (!model || dialog.card || !explains(prefs.desk, model.tools, prefs.toldOfDesk, GUEST)) return;
+    prefs.tellOfDesk();
+    dialog.open(Whimsy, { model });
+  });
+
   // The stylesheets go by these
   $effect.pre(() => {
+    document.documentElement.dataset.lamp = lamp.on ? "on" : "off";
+    document.documentElement.dataset.desk = desk;
     document.documentElement.dataset.motion = prefs.motion;
     document.documentElement.dataset.sparkles = prefs.has("sparkles") ? "on" : "off";
   });
@@ -119,13 +140,21 @@
 <svelte:document {onvisibilitychange} />
 <svelte:window ondragover={ignoreDrop} ondrop={ignoreDrop} {onkeydown} onhashchange={followOldLink} />
 
-<Desk>
-  <Header />
-  <div id="printer" role="region" aria-label="Printer">
-    {#if shop.data}<PrinterPanel printer={shop.data.printer} spools={shop.data.spools} />{/if}
-  </div>
-</Desk>
-<div class="edge"></div>
+{#if desk === "minimal"}
+  <MinimalDesk>
+    <div id="printer" role="region" aria-label="Printer">
+      {#if shop.data}<MinimalPanel printer={shop.data.printer} spools={shop.data.spools} />{/if}
+    </div>
+  </MinimalDesk>
+{:else}
+  <Desk>
+    <Header />
+    <div id="printer" role="region" aria-label="Printer">
+      {#if shop.data}<PrinterPanel printer={shop.data.printer} spools={shop.data.spools} />{/if}
+    </div>
+  </Desk>
+  <div class="edge"></div>
+{/if}
 <div class="wall" bind:this={wall}>
   <div class="wrap">
     <Tabs />

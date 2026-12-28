@@ -6,7 +6,8 @@
   import { openSetup } from "../setup/open";
   import type { Part, State } from "../types";
   import AmsArt from "./AmsArt.svelte";
-  import { airText, jobText, arrange, wallFrom, type AmsOnDesk } from "./setup";
+  import { airText, arrange, fittedTools, jobText, wallFrom, type AmsOnDesk } from "./setup";
+  import { airOf } from "../printer/bays";
   import Maintenance from "./Maintenance.svelte";
   import PartEditor from "./PartEditor.svelte";
   import { partState } from "./parts";
@@ -17,6 +18,8 @@
   const online = $derived(data.printer.status === "online");
   const job = $derived(online ? data.printer.job : null);
   const setup = $derived(arrange(data.parts, data.printer, data.model));
+  /** The readings of the printer's own AMS. */
+  const air = $derived(setup.own && online ? airOf(setup.own) : []);
   const size = (x: AmsOnDesk) => (x.lite ? "al" : x.ht ? "ah" : "ab");
   const connected = $derived(online ? "Connected" : "Not connected");
   // The hour meter and the clipboard hang on the wall above the desk when there's room beside what's standing
@@ -76,8 +79,10 @@
       : openSetup();
 </script>
 
-{#snippet label(name: string, sub: string, onclick: () => void, disabled = false)}
-  <button class="lb" {onclick} {disabled}><b>{name}</b><small>{sub}</small></button>
+{#snippet label(name: string, sub: string, onclick: () => void, disabled = false, air: string[] = [])}
+  <button class="lb" {onclick} {disabled}>
+    <b>{name}</b><small>{sub}</small>{#each air as line}<small class="air">{line}</small>{/each}
+  </button>
 {/snippet}
 
 {#snippet amsLabel(x: AmsOnDesk)}
@@ -94,14 +99,23 @@
       <div class="stand prnt">
         <div class="stack">
           {#if setup.top}<div class="eq ab"><AmsArt unit={setup.top.unit} /></div>{/if}
-          <div class="eq prn"><PrinterArt {job} on={online} model={data.model} /></div>
+          <div class={["eq prn", data.model?.toLowerCase()]}>
+            <PrinterArt
+              {job}
+              on={online}
+              model={data.model}
+              unit={setup.own}
+              fitted={fittedTools(data.parts, data.printer)}
+              out={data.printer.tools?.find(t => t.state === "head")?.n}
+            />
+          </div>
         </div>
         <div class="tags">
           {#if setup.main}
             {const main = $derived(setup.main)}
-            {@render label(main.name, jobText(job, online), () => edit(main))}
+            {@render label(main.name, jobText(job, online), () => edit(main), false, air)}
           {:else}
-            {@render label(model?.name ?? "Printer", jobText(job, online), addPrinter, GUEST)}
+            {@render label(model?.name ?? "Printer", jobText(job, online), addPrinter, GUEST, air)}
           {/if}
           {#if setup.top}
             {const top = $derived(setup.top)}
@@ -135,7 +149,7 @@
     <div class="ledge">
       {#each setup.stored.printers as p (p.id)}
         <div class={["stand", gone(p) && "gn"]}>
-          <div class="eq prn">
+          <div class={["eq prn", printerNamed(p.name)?.toLowerCase()]}>
             <PrinterArt model={printerNamed(p.name)} />
           </div>
           <div class="tags">{@render label(p.name, partState(p) || "In storage", () => edit(p))}</div>

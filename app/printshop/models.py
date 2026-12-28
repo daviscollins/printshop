@@ -10,11 +10,15 @@ from typing import NamedTuple
 BOXED_AMS = ("AMS 2 Pro", "AMS", "AMS HT")
 AMS_LITE = "AMS lite"
 
+GREASE_Z = "0501-0400-0003-0002"  # the printer's warning that the Z lead screws need grease
+
 # Bambu ties the P2S axes to how much it prints: (hours a day at least, months between) for each
 P2S_AXES = {"xy": ((5, 1), (1, 2), (0, 3)), "z": ((5, 3), (1, 4), (0, 5))}
 
-# Each comes round after a number of `prints` or `days`, or by the axes above. `must` is what Bambu requires,
-# and `uses` finds the spares it takes among the accessories.
+# Each comes round after a number of `prints`, `days` or `hours` of printing, or by the axes above. `codes` are the
+# printer's warnings that make it due at once, and a job with nothing else waits for one. `must` is what Bambu
+# requires, `uses` finds the spares it takes among the accessories, and `needs` names something not every one of these
+# printers has, without which the job is left out.
 P2S_TASKS = [
     {
         "id": "xy",
@@ -26,6 +30,7 @@ P2S_TASKS = [
     },
     {
         "id": "z",
+        "codes": (GREASE_Z,),
         "name": "Grease the Z screws",
         "must": True,
         "uses": "grease",
@@ -101,6 +106,7 @@ P1S_TASKS = [
     },
     {
         "id": "z",
+        "codes": (GREASE_Z,),
         "name": "Grease the Z screws",
         "must": True,
         "days": 90,
@@ -172,6 +178,7 @@ A1_TASKS = [
     },
     {
         "id": "z",
+        "codes": (GREASE_Z,),
         "name": "Grease the Z screws",
         "must": True,
         "days": 90,
@@ -287,6 +294,7 @@ A1_MINI_TASKS = [
     _a1_job("y"),
     {
         "id": "z",
+        "codes": (GREASE_Z,),
         "name": "Grease the lead screw",
         "must": True,
         "days": 90,
@@ -383,6 +391,85 @@ X2D_TASKS = [
 ]
 
 
+LOOSE_BELT = ("0300-1000-0002-0001", "0300-1100-0002-0001", "0300-2000-0001-0003", "0300-2000-0001-0004",
+              "1A00-E400-0001-0062")
+OIL_AXES = "0501-0400-0003-0004"
+OIL_RACK = "0501-0400-0003-0005"
+FILTER_LOW = "2900-0000-0003-0001"
+
+# From Bambu's H3C and P3C maintenance pages (specs/008-h3c-p3c-support/printer-notes.md). They check their own axes
+# and belts and ask for it, and only the filter has a number.
+H3C_TASKS = [
+    {"id": "axes", "name": "Oil the X, Y and Z axes", "must": True, "uses": "lubricant oil", "codes": (OIL_AXES,),
+     "how": "Printer off. Wipe the X rails and the Y and Z rods with a lint-free cloth, then put on lubricant oil and "
+     "move everything along to spread it. Never put grease on X or Y. If an idler pulley is noisy, oil that too."},
+    {"id": "z", "name": "Grease the Z screws", "must": True, "uses": "lubricant grease", "codes": (GREASE_Z,),
+     "how": "Clean the three screws and put on a thin layer of lubricant grease, then run the bed up and down. "
+     "Afterwards run Vibration Compensation in the printer's calibration."},
+    {"id": "belts", "name": "Tension the belts", "must": True, "codes": LOOSE_BELT,
+     "how": "The printer checks them before it prints. Tension the X and Y belts as Bambu's wiki shows, then run "
+     "Vibration Compensation in the printer's calibration."},
+    {"id": "filter", "name": "Replace the air filter", "must": True, "hours": 1440, "uses": "filter",
+     "codes": (FILTER_LOW,), "how": "Bambu says after 1440 hours of printing."},
+    _ours("rack", "Oil the tool rack", 90, "Wipe the rack's rods and put lubricant oil on them and on the bearings at "
+          "both ends.", uses="lubricant oil", codes=(OIL_RACK,)),
+    _ours("lock", "Grease the toolhead's lock", 90, "Put Grease for Toolhead on the cam and the pin that hold a tool "
+          "in place. The other grease won't do here.", uses="toolhead", codes=(OIL_RACK,)),
+    _ours("tools", "Wipe the tools' hotends", 30, "Clean burnt plastic off each. Before TPU goes in a tool that "
+          "printed something else, do a cold pull."),
+    _ours("wheel", "Clean the extruder wheel", 90, "Clear out filament dust. Sooner if you see scraps or it slips."),
+    _ours("cameras", "Wipe the cameras", 90, "The live view, toolhead and BirdsEye cameras, with a soft dry cloth."),
+    _ours("dust", "Clean inside the chamber", 30, "Pick out scraps, and wipe the part cooling, hotend and chamber "
+          "fans."),
+    {"id": "plate", "name": "Wash the build plate", "prints": 10,
+     "how": "Warm water and dish soap once it's cool, then don't touch the surface. Worth doing sooner if prints "
+     "stop sticking." + OURS},
+    _ours("tubes", "Check the tools' and AMS's tubes", 60, "A hot chamber can bend a tool's tube. Straighten it, or "
+          "replace any that's bent for good, grooved or worn.", uses="ptfe|fep|tube"),
+    _ours("dry", "Check the AMS's desiccant", 30, "It's in the box and in the dryer's lid. Dry or swap what's used "
+          "up.", uses="desiccant"),
+    _ours("inlets", "Clean the AMS's inlets", 180, "Clear the dust out of each, and put lubricant grease on their "
+          "five sets of gears.", uses="lubricant grease"),
+    _ours("dryer", "Dust the AMS's dryer", 90, "Clean its fan, and lubricate the air flap's gears."),
+]
+
+
+def _h3c_job(job_id, **changed):
+    return next(job for job in H3C_TASKS if job["id"] == job_id) | changed
+
+
+P3C_TASKS = [
+    _h3c_job("axes"),
+    _h3c_job("z"),
+    _h3c_job("belts", how="The printer checks them before it prints. Tension the X and Y belts as Bambu's wiki shows, "
+             "then run Vibration Compensation in the printer's calibration. If you fitted the Z tensioner's screws "
+             "from the toolbox, check the belts every 2 months."),
+    _h3c_job("filter"),
+    _h3c_job("rack"),
+    _h3c_job("lock"),
+    _h3c_job("tools"),
+    _h3c_job("wheel"),
+    _h3c_job("cameras", how="The live view camera, and the BirdsEye if you have one, with a soft dry cloth." + OURS),
+    _h3c_job("dust", how="Pick out scraps, and wipe the part cooling and hotend fans and the one behind the filter."
+             + OURS),
+    _h3c_job("plate"),
+    _h3c_job("tubes"),
+    _h3c_job("dry", how="It's on both sides, and in the cover of the dry box if you have one. Dry or swap what's used "
+             "up." + OURS),
+    _h3c_job("dryer", how="Clean the fan of the optional dryer." + OURS, needs="dryer"),
+]
+
+RACK_SPARES = ("Unclogging pin", "Nozzle wiping pad", "Flow blocker", "Scraper", "Lubricant oil", "Lubricant grease",
+               "Grease for Toolhead", *["FEP tube"] * 3, *["Desiccant"] * 4)
+
+
+def rack_stock(count, for_thick=0):
+    """The plate and tools a printer comes with, on it. `for_thick` is the position of the one for 2.85 mm filament."""
+    plate, hotend = stock_parts("Hardened steel")
+    tool = hotend | {"kind": "tool", "name": "PrintTool"}
+    return (plate, *(tool | {"position": n, "for_thick": n == for_thick} for n in range(1, count + 1)))
+
+
 class Model(NamedTuple):
     serial: str  # what its serial numbers start with
     offered: bool  # whether setup lets it be picked yet
@@ -391,7 +478,7 @@ class Model(NamedTuple):
     partial: bool  # after the full status, it only reports what changed
     tasks: list  # the upkeep jobs
     axes: dict  # how often, for the jobs that go by hours of printing a day
-    stock: tuple  # the plate and hotend it comes with
+    stock: tuple  # the plate, and the hotend or tools, it comes with
     spares: tuple  # the other things in the box that are worth keeping track of
     ams: tuple  # the AMS units it takes, in the order setup offers them
     hotends: str  # the hotends it takes go by this, which printers that share them have in common
@@ -399,6 +486,8 @@ class Model(NamedTuple):
     family: str  # how an order's lines are matched to it
     lite_spares: tuple = ()  # also in the box when it comes with an AMS lite
     nozzles: tuple = ()  # on a printer with two, their names by the id it reports them under
+    tools: int = 0  # positions in its rack of tools, on a printer that changes them
+    own_ams: str = ""  # the AMS that is part of it, which is never an accessory
 
 
 MODELS = {
@@ -407,6 +496,14 @@ MODELS = {
     "A1": Model("039", True, ("nozzle", "bed", "wifi"), 300, True, A1_TASKS, {}, stock_parts("Stainless steel"), A1_SPARES, (AMS_LITE, *BOXED_AMS), "A1", 256, "A1", ("Filament cutter",)),
     "A1 mini": Model("030", True, ("nozzle", "bed", "wifi"), 300, True, A1_MINI_TASKS, {}, stock_parts("Stainless steel"), A1_MINI_SPARES, (AMS_LITE, *BOXED_AMS), "A1", 180, "AM"),
     "X2D": Model("20P", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, X2D_TASKS, P2S_AXES, x2d_stock(), X2D_SPARES, BOXED_AMS, "P2S", 256, "X2", nozzles=("auxiliary", "main")),
+    "H3C": Model(
+        "32X", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, H3C_TASKS, {}, rack_stock(9, for_thick=8), RACK_SPARES,
+        BOXED_AMS, "H3C", 330, "H3C", tools=9, own_ams="AMS 3H",
+    ),
+    "P3C": Model(
+        "331", True, ("nozzle", "bed", "chamber", "wifi"), 0, False, P3C_TASKS, {}, rack_stock(5), RACK_SPARES,
+        BOXED_AMS, "H3C", 256, "P3C", tools=7, own_ams="AMS 3P",
+    ),
 }
 
 # Other printers' serial numbers start like this. From community lists, not from Bambu.
@@ -427,6 +524,11 @@ def model_of_serial(serial):
 def nozzles_of(model):
     """The names of a printer's two nozzles, by id. Empty for one with one."""
     return MODELS[model].nozzles if model in MODELS else ()
+
+
+def tools_of(model):
+    """How many positions a printer's rack of tools has, or 0 without one."""
+    return MODELS[model].tools if model in MODELS else 0
 
 
 def bed_of(model):

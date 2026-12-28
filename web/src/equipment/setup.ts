@@ -43,7 +43,9 @@ export function arrange(parts: Part[], printer: Printer, model = "") {
   const main = here.find(p => p.on) ?? (printer.status === "off" ? undefined : here[0]);
 
   // Match the units the printer reports to the ones in the inventory, the ones in use first
-  const big = (printer.units ?? []).filter(u => !/HT/.test(u.name));
+  // The one that's part of the printer is drawn on it, and is never in the inventory
+  const own = (printer.units ?? []).find(u => u.built_in) ?? null;
+  const big = (printer.units ?? []).filter(u => !u.built_in && !/HT/.test(u.name));
   const ht = (printer.units ?? []).filter(u => /HT/.test(u.name));
   const units: AmsOnDesk[] = gear
     .filter(p => !isPrinter(p))
@@ -70,6 +72,7 @@ export function arrange(parts: Part[], printer: Printer, model = "") {
     /** Nothing to draw: no gear, and no printer connected. */
     empty: !gear.length && printer.status === "off",
     main,
+    own,
     top,
     rest: units.filter(x => x !== top && inUse(x)),
     stored: {
@@ -78,6 +81,12 @@ export function arrange(parts: Part[], printer: Printer, model = "") {
     },
   };
 }
+
+/** The positions in a rack that have a tool, by the printer, or else by the inventory. */
+export const fittedTools = (parts: Part[], { tools = [] }: Printer): number[] =>
+  tools.some(t => t.state !== "unknown")
+    ? tools.filter(t => t.state === "head" || t.state === "rack").map(t => t.n)
+    : parts.flatMap(p => (p.kind === "tool" && p.on && p.position ? [p.position] : []));
 
 /**
  * How wide the page has to be for the hour meter and the clipboard to both hang above the desk. An AMS HT is

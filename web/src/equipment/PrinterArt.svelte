@@ -5,14 +5,27 @@
   import LivePrint from "../printer/LivePrint.svelte";
   import { openPrintingProject } from "../projects/open.svelte";
   import { livePrint, printing } from "../projects/projects";
-  import type { Job } from "../types";
+  import type { AmsUnit, Job } from "../types";
   import { canShow3d } from "../viewer/gpu";
+  import TowerArt from "./TowerArt.svelte";
 
   const CAMERA = { pitch: 0.3, yaw: -0.5, fov: 0.3, pad: 0.94 };
 
-  let { job = null, on = false, model = "" }: { job?: Job | null; on?: boolean; model?: string } = $props();
+  interface Props {
+    job?: Job | null;
+    on?: boolean;
+    model?: string;
+    /** On one with an AMS of its own: that, and the positions of its rack that have a tool. */
+    unit?: AmsUnit | null;
+    fitted?: number[];
+    /** The one whose tool is on the head. */
+    out?: number;
+  }
+  let { job = null, on = false, model = "", unit = null, fitted = [], out }: Props = $props();
   /** Which drawing, or none of them when it can't be told which printer this is. */
   const art = $derived(modelOf(model)?.art);
+  const tower = $derived(art === "h3c" || art === "p3c");
+  const docks = $derived(Array.from({ length: modelOf(model)?.tools ?? 0 }, (_, i) => fitted.includes(i + 1)));
   const p1s = $derived(art === "p1s");
   /** An X2D is the P2S's shape in a darker grey, behind darker glass. */
   const dark = $derived(art === "x2d");
@@ -43,6 +56,8 @@
     />
     <text x="140" y="178" text-anchor="middle" font-size="64" font-weight="700" fill="#5a677a">?</text>
   </svg>
+{:else if tower}
+  <TowerArt slim={art === "p3c"} {on} printing={!!job && !job.paused && !job.preparing} {unit} {docks} {out} />
 {:else if art === "a1"}
   <!-- open at the front and sides: two columns, the rail the head rides, and a bed that comes forward -->
   <svg viewBox="0 0 280 318" aria-hidden="true">
@@ -268,10 +283,13 @@
   </svg>
 {/if}
 {#if art}
-  <div class={["scr", { p1s, a1: art === "a1", a1mini: art === "a1mini" }]}>
+  <div class={["scr", { h3c: art === "h3c", p3c: art === "p3c", p1s, a1: art === "a1", a1mini: art === "a1mini" }]}>
     <b>{job ? pct + "%" : on ? "Ready" : "Off"}</b>{#if job}<i style:--p={pct / 100}></i>{/if}
   </div>
-  <div class={["chm", { a1: art === "a1", a1mini: art === "a1mini" }]} bind:clientWidth={chamberWidth}>
+  <div
+    class={["chm", { h3c: art === "h3c", p3c: art === "p3c", a1: art === "a1", a1mini: art === "a1mini" }]}
+    bind:clientWidth={chamberWidth}
+  >
     {#if live && chamberWidth >= 60}{#key live.sha}<LivePrint file={live} className="live3b" camera={CAMERA} />{/key}
     {:else if picture}<button
         class="live3b in"
@@ -281,7 +299,18 @@
         <img src={thumbUrl(picture)} alt="" />
       </button>{/if}
   </div>
-  {#if art !== "a1" && art !== "a1mini"}
+  {#if tower}
+    {const top = $derived(art === "p3c" ? 313 : 267)}
+    {const bottom = $derived(art === "p3c" ? 603 : 538)}
+    <svg class="gls" viewBox="0 0 280 {art === 'p3c' ? 636 : 571}" aria-hidden="true">
+      <path d="M27 {top}h226V{bottom}H27z" fill="#05080b" opacity={on ? 0.3 : 0.45} />
+      <path d="M64 {bottom}L144 {top}h32L96 {bottom}z" fill="#fff" opacity=".07" />
+      <g fill="#5d6166" stroke="#000" stroke-opacity=".5">
+        {#each [top + 9, bottom - 9] as cy}<circle cx="36" {cy} r="4.5" />{/each}
+      </g>
+      <rect x="244" y={(top + bottom) / 2 - 28} width="12" height="56" rx="6" fill="#d9dde1" />
+    </svg>
+  {:else if art !== "a1" && art !== "a1mini"}
     <svg class="gls" viewBox="0 0 280 318" aria-hidden="true">
       <path
         d={p1s ? "M32 70h216v210H32z" : "M27 62h226v228H27z"}

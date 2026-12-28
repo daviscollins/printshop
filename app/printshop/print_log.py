@@ -118,6 +118,14 @@ class PrintLog:
             entry["file"] = path
             self.write()
 
+    def change_model(self, model, before):
+        """The printer was this model all along, so what was logged under the other is its own."""
+        with self.lock:
+            for entry in self.prints:
+                if entry.get("model", FIRST) == before:
+                    entry["model"] = model
+            self.write()
+
     def rename_project(self, old, new):
         for entry in self.prints:
             if str(entry.get("file") or "").startswith(old + "/"):

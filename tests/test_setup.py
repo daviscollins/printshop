@@ -4,8 +4,11 @@ from unittest import mock
 
 import support
 from printshop import bambu
+from printshop.library import Library
 from printshop.mqtt import Refused
+from printshop.settings import Settings
 from printshop.setup_wizard import Setup
+from printshop.state import Shop
 from printshop.web import starter_kit
 
 SERIAL = "22E8AJ000000000"
@@ -149,6 +152,18 @@ class PrinterTest(SetupTest):
                 self.assertEqual(self.saved(), {"model": found})
         self.assertEqual(self.tries, [])
 
+    def test_an_h3c_and_a_p3c_are_told_by_their_serial_and_need_no_ams(self):
+        self.offer("H3C", "P3C")
+        for model, serial in (("H3C", "32X00A000000000"), ("P3C", "33100A000000000")):
+            with self.subTest(model):
+                reply = self.setup.set_printer(PRINTER | {"serial": serial, "ams": "AMS 2 Pro"})
+                self.assertEqual(reply["mismatch"], model)
+                reply = self.setup.set_printer(PRINTER | {"model": model, "serial": serial})
+                self.assertEqual(reply, {"saved": True, "connected": True})
+                for ams in ("AMS lite", "AMS 3H", "AMS 3P"):
+                    with self.assertRaises(ValueError):
+                        self.setup.set_printer({"model": model, "ams": ams})
+
     def test_only_addresses_at_home(self):
         for ip in ("8.8.8.8", "127.0.0.1", "169.254.1.1", "printer.local", "192.168.1", ""):
             with self.subTest(ip), self.assertRaises(ValueError):
@@ -170,6 +185,61 @@ class PrinterTest(SetupTest):
         self.assertTrue(view["signed_in"])
         for secret in (CODE, "fingerprint", "secret-token"):
             self.assertNotIn(secret, json.dumps(view))
+
+
+class SavedAsAnotherModelTest(SetupTest):
+    """An H3C that was connected before printshop knew what one is, and was saved as a P2S."""
+
+    def setUp(self):
+        super().setUp()
+        self.connection = {"ip": "192.168.1.20", "serial": "32X00A000000000", "code": CODE, "pin": "fingerprint"}
+        self.write("printer.json", {"model": "P2S", "ams": "AMS 2 Pro"} | self.connection)
+        self.corrected = []
+        self.setup.corrected = lambda *given: self.corrected.append(given)
+
+    def test_it_is_found_and_nothing_switches_by_itself(self):
+        self.setup.migrate()
+        self.assertEqual((self.setup.found(), self.setup.model()), ("H3C", "P2S"))
+        self.assertEqual(self.corrected, [])
+
+    def test_switching_keeps_the_connection(self):
+        reply = self.setup.set_printer({"model": "H3C"})
+        self.assertEqual(reply, {"saved": True, "connected": False})
+        self.assertEqual({key: self.saved()[key] for key in self.connection}, self.connection)
+        self.assertEqual((self.setup.found(), self.setup.model()), ("", "H3C"))
+        self.assertEqual(self.corrected, [("H3C", "P2S")])
+
+    def test_a_new_printer_is_not_a_correction(self):
+        self.write("printer.json", PRINTER)
+        self.assertEqual(self.setup.found(), "")
+        self.setup.set_printer({"model": "H3C"})
+        self.setup.set_printer({"model": "H3C"} | self.connection)
+        self.assertEqual(self.corrected, [])
+
+    def test_only_the_owner_is_told(self):
+        library = Library(self.folder)
+        care = {"longest": None, "tasks": []}
+        shop = Shop(
+            library=library,
+            accessories=None,
+            order_import=None,
+            printer=mock.Mock(view=lambda: {"status": "off"}, care_view=lambda *_: dict(care)),
+            account=mock.Mock(view=dict),
+            projects=mock.Mock(),
+            care=None,
+            auth=None,
+            settings=Settings(self.folder),
+            setup=self.setup,
+        )
+        self.assertEqual(shop.state()["found"], "H3C")
+        self.assertNotIn("found", shop.guest_state())
+        self.setup.set_printer({"model": "H3C"})
+        self.assertNotIn("found", shop.state())
+
+    def test_an_h3c_and_a_p3c_can_be_picked_without_an_ams(self):
+        for model in ("H3C", "P3C"):
+            reply = self.setup.set_printer({"model": model})
+            self.assertEqual((reply["saved"], self.setup.model()), (True, model))
 
 
 class StarterKitTest(SetupTest):

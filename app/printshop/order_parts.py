@@ -39,6 +39,8 @@ PRODUCTS = [
         ("care", "Silicone desiccant", r"silic(?:one|a)(?:\s+gel)?\s+desiccant"),
         ("care", "Desiccant", r"\bdesiccants?\b"),
         ("care", "PTFE tube", r"\bPTFE\s+tub(?:e|es|ing)\b(?!\s+bracket)"),
+        ("care", "FEP tube", r"\bFEP\s+tub(?:e|es|ing)\b"),
+        ("care", "Grease for Toolhead", r"\bgrease\s+for\s+(?:the\s+)?tool\s?head|tool\s?head\s+grease"),
         ("care", "Lubricant grease", r"\bgrease\b"),
         ("care", "Lubricant oil", r"lubricant\s+oil|lubricating\s+oil"),
         ("care", "Glue stick", r"glue\s+sticks?"),
@@ -70,6 +72,12 @@ PRODUCTS = [
             r"\b(?:build|cool|print|PEI|PEO|PET|glacier|temp(?:erature)?|spring\s+steel)\s+(?:plate|sheet)s?\b",
         ),
         ("other", "AMS 2 Pro switching adapter", r"switching\s+adapter"),
+        ("other", "AMS 3P filament dryer", r"filament\s+dryer\b.{0,12}\bAMS\s?3P|\bAMS\s?3P\b.{0,12}\bdryer"),
+        ("other", "External AMS buffer", r"buffer\s+for\s+external\s+AMS|external\s+AMS\s+buffer"),
+        ("other", "Ceramic bypass feed", r"ceramic\s+bypass"),
+        ("other", "BirdsEye camera", r"birds?.?\s?eye\s+camera"),
+        ("other", "DrawTool", r"\bdraw\s?tool"),
+        ("other", "CutTool", r"\bcut\s?tool"),
         ("other", "Filament Track Switch", r"filament\s+track\s+switch"),
         (
             "other",
@@ -79,8 +87,10 @@ PRODUCTS = [
         ("gear", "AMS 2 Pro", r"\bAMS\s?2\s?Pro\b"),
         ("gear", "AMS HT", r"\bAMS\s?HT\b"),
         ("gear", "AMS lite", r"\bAMS\s?lite\b"),
-        ("gear", "AMS", r"^\W*(?:bambu(?:\s+lab)?\s+)?AMS\b"),
-        ("gear", "", r"\b3D\s+printer\b(?!\s+(?:tool|part|stand|mat|accessor))|\b(?:P2S|P1S|A1(?:\s?mini)?)\s+combo\b"),
+        ("gear", "AMS", r"^\W*(?:bambu(?:\s+lab)?\s+)?AMS\b(?!\s?3[HP])"),
+        ("gear", "", r"\b3D\s+printer\b(?!\s+(?:tool|part|stand|mat|accessor))|\b(?:P2S|P1S|A1(?:\s?mini)?|[HP]3C)\s+combo\b"),
+        ("tool", "PrintTool", r"\bprint\s?tool\b"),
+        ("nozzle", "Hotend for 2.85 mm filament", r"hot\s?ends?\b.{0,12}\b2\.85|\b2\.85.{0,20}\bhot\s?ends?\b"),
         ("nozzle", "High flow hotend", r"high[- ]flow.{0,40}(?:hot\s?end|nozzle)"),
         ("nozzle", "Hotend kit", r"hot\s?ends?\s+kit"),
         ("nozzle", "Hotend", r"hot\s?ends?\b"),
@@ -100,7 +110,7 @@ NOZZLE_SIZE = re.compile(r"(?<![\d.])(0\.[2-8])0?(?:\s?mm|(?=\s*(?:[+/&,]|and\b)
 
 # Capitals only: "x1" is a quantity
 PRINTER = re.compile(
-    r"(?<![\w-])(?:X1(?:\s?-?Carbon|C|E)?|X2D?|P1[SP]?|P2S?|A1(?:\s?mini)?|A2L?|H2[DSC]?|H3C?)(?![\w-])"
+    r"(?<![\w-])(?:X1(?:\s?-?Carbon|C|E)?|X2D?|P1[SP]?|P2S?|A1(?:\s?mini)?|A2L?|H2[DSC]?|H3C?|P3C)(?![\w-])"
 )
 TOTALS = re.compile(r"\b(?:sub\s?total|order\s+total|grand\s+total|order\s+summary)\b", re.IGNORECASE)
 ADS = re.compile(r"you\s+may\s+also|also\s+(?:like|bought)|recommend|best\s?sellers?|shop\s+now", re.IGNORECASE)
@@ -274,10 +284,9 @@ def make_item(head, block, quantity):
         name = next(exact, name)
     title = clean(block[0])
     line, size = name or title, ""
-    if kind == "nozzle":
-        found = re.search(r"(?<![\d.])(0\.[2-8])\s?mm", text)
-        if found:
-            size = found[1]
+    if kind in ("nozzle", "tool") and (found := re.search(r"(?<![\d.])(0\.[2-8])\s?mm", text)):
+        size = found[1]
+        if kind == "nozzle":
             line = f"{size} mm {line[0].lower()}{line[1:]}"
     detail = describe(kind, name, title, find_option(block), text)
 
@@ -352,6 +361,8 @@ def find_option(block):
 
 
 def describe(kind, name, title, option, text):
+    if kind == "tool":
+        return "For 2.85 mm filament" if "2.85" in text else ""
     detail = option
     if name and not option and normalize(title) != normalize(name):
         detail = title
@@ -369,7 +380,8 @@ def describe(kind, name, title, option, text):
 def listed_printers(kind, text):
     """The printer families a product says it's for, like "P2" or "H2". None means it doesn't say, or says all."""
     named = (re.sub(r"\s", "", printer).upper() for printer in PRINTER.findall(text))
-    families = {"AM" if "MINI" in name else name[:2] for name in named}  # an A1 mini isn't an A1
+    # An A1 mini isn't an A1, and an H3C and P3C aren't an H3 and P3
+    families = {"AM" if "MINI" in name else name if name in ("H3C", "P3C") else name[:2] for name in named}
     if re.search(r"(?i)\bA1\s+series\b", text):  # but the series is both
         families |= {"A1", "AM"}
     universal = kind == "care" and re.search(r"(?i)universal|all printers", text)

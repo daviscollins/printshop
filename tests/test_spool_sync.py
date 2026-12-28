@@ -1,6 +1,7 @@
 import support
 from printshop import printer, spool_sync
 from printshop.library import Library, new_spool
+from printshop.state import find_loaded
 
 BLACK = {"line": "PLA Basic", "color": "Black", "hex": ["#000000"]}
 
@@ -85,6 +86,41 @@ class SpoolSyncTest(support.TestInFolder):
                     tray = state["ams"]["ams"]["0"]["tray"]["0"]
                     spool_sync.from_printer(self.library, {"0-0": printer.parse_tray(tray, True)})
                 self.assertEqual(spool["left"], 750)
+
+    def follow(self, model, state, report):
+        """What the library hears of a report from a printer with an AMS of its own. Returns its slots."""
+        printer.merge_report(state, report)
+        trays = printer.read_trays(state["ams"])
+        spool_sync.from_printer(self.library, trays)
+        return trays
+
+    def test_filament_used_comes_off_in_every_slot_of_a_built_in_ams(self):
+        for model, (unit, _, count, _) in support.RACKS.items():
+            with self.subTest(model):
+                self.library.data["spools"].clear()
+                spools = [self.add(rfid=f"{n + 1:032X}", left=500) for n in range(count)]
+                state, every = {}, range(1, count + 1)
+                self.follow(model, state, support.rack_report(model, loaded=every))
+                for n in range(count):
+                    changed = {"id": str(unit), "tray": [{"id": str(n), "remain": 40}]}
+                    self.follow(model, state, {"ams": {"ams": [changed]}})
+                self.assertEqual([spool["left"] for spool in spools], [400] * count)
+
+    def test_a_built_in_slot_without_a_tag_is_set_by_hand(self):
+        spool, slot = self.add(), "33-6"
+        report = support.rack_report("P3C", loaded=[7])
+        for tray in report["ams"]["ams"][0]["tray"]:
+            tray.pop("tray_uuid", None)
+        state = {}
+        trays = self.follow("P3C", state, report)
+        self.library.assign_slot(slot, spool["id"], trays[slot])
+        trays = self.follow("P3C", state, report)
+        self.assertEqual(find_loaded(trays[slot] | {"id": slot}, "", self.library.data), spool["id"])
+        # A P3C can say a spool is still there once it's taken out: clearing the slot by hand lasts
+        self.library.assign_slot(slot, None, trays[slot])
+        trays = self.follow("P3C", state, report)
+        self.assertTrue(trays[slot]["loaded"])
+        self.assertIsNone(find_loaded(trays[slot] | {"id": slot}, "", self.library.data))
 
     def test_a_new_tag_takes_over_the_spool_that_was_ordered(self):
         ordered = self.add(state="ordered", note="Order US123.")

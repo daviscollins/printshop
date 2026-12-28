@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { connectPrinter, HINT, swapPrinter } from "../demo/setup";
-import { modelOf } from "../lib/models";
+import { asksAms, modelOf } from "../lib/models";
 import type { Part } from "../types";
 
 const printer = { model: "P2S", ip: "192.168.1.20", serial: "22E8AJ000000000", code: "12345678" };
@@ -8,6 +8,14 @@ const printer = { model: "P2S", ip: "192.168.1.20", serial: "22E8AJ000000000", c
 test("no model shows no model's details", () => {
   expect(modelOf("")).toBeUndefined();
   expect(modelOf("P2S")?.help).toBeDefined();
+});
+
+test("only a printer with an AMS of its own isn't asked which it has", () => {
+  expect((["P2S", "P1S", "A1", "A1 mini", "X2D", "H3C", "P3C"] as const).filter(id => !asksAms(id))).toEqual([
+    "H3C",
+    "P3C",
+  ]);
+  expect(asksAms("")).toBe(true);
 });
 
 test("the demo plays out what its hint names, and anything else works", () => {

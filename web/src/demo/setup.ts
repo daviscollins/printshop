@@ -3,6 +3,7 @@
 import { isPrinter } from "../equipment/parts";
 import { amsKind } from "../equipment/setup";
 import { hotendsOf, modelOf, MODELS, plateBed, printerNamed } from "../lib/models";
+import { HOURS, toolsIn } from "./rack";
 import type { ModelId, Part, SetupView } from "../types";
 
 const WRONG_CODE = "00000000";
@@ -31,7 +32,8 @@ const blank = (id: string, fields: Pick<Part, "kind" | "name"> & Partial<Part>):
 
 /** As Accessories.fit_hotends does it. */
 export function fitHotends(parts: Part[], model: string, keep?: Part, before = "") {
-  const room = modelOf(model)?.nozzles.length || 1;
+  // With a rack of tools, a hotend is only on as part of one
+  const room = modelOf(model)?.tools ? 0 : modelOf(model)?.nozzles.length || 1;
   const age = (p: Part) => (p === keep ? Infinity : (p.on_at ?? 0));
   const on = parts.filter(p => p.kind === "nozzle" && p.on).sort((a, b) => age(b) - age(a));
   // Bambu prints with two nozzles of one size only
@@ -49,7 +51,7 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
   if (mine) mine.on = true;
   else parts.push(blank(`printer-${model}`, { kind: "gear", name: `Bambu Lab ${model}` }));
 
-  const fitted = parts.filter(p => p.kind === "plate" || p.kind === "nozzle");
+  const fitted = parts.filter(p => ["plate", "nozzle", "tool"].includes(p.kind));
   const group = hotendsOf(model);
   const shared = (p: Part) => p.kind === "nozzle" && (p.fits ?? "P2S") === group;
   if (before && before !== model)
@@ -57,10 +59,12 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
   for (const p of fitted)
     if ((p.was_on === model || (p.was_on && shared(p))) && p.state === "here" && p.qty)
       Object.assign(p, { on: true, was_on: undefined });
+  forgetHours(parts);
   fitHotends(parts, model, undefined, before);
   // AMS units the new printer can't take go to storage, and come back with the one they were on
   const units = parts.filter(p => p.kind === "gear" && !isPrinter(p));
-  const takes = modelOf(model)!.ams;
+  // One with an AMS of its own doesn't need them, but an HT is still plugged in
+  const takes = modelOf(model)!.ownAms ? ["AMS HT"] : modelOf(model)!.ams;
   if (before && before !== model)
     for (const p of units) if (p.on && !takes.includes(p.name)) Object.assign(p, { on: false, was_on: before });
   for (const p of units) if (p.was_on === model && p.state === "here" && p.qty) p.on = true;
@@ -81,7 +85,22 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
         ...(plateBed(model) && { bed: plateBed(model) }),
       }),
     );
-  if (!parts.some(p => p.kind === "nozzle" && p.on))
+  if (modelOf(model)!.tools)
+    for (let position = 1; position <= toolsIn(model); position++)
+      parts.push(
+        blank(`tool-${model}-${position}`, {
+          kind: "tool",
+          name: "PrintTool",
+          size: "0.4",
+          material,
+          fits: model,
+          note,
+          position,
+          for_thick: model === "H3C" && position === 8,
+          hours: HOURS[position - 1],
+        }),
+      );
+  else if (!parts.some(p => p.kind === "nozzle" && p.on))
     parts.push(
       blank(`hotend-${model}`, {
         kind: "nozzle",
@@ -93,6 +112,39 @@ export function swapPrinter(parts: Part[], model: ModelId, before: ModelId | "" 
         qty: model === "X2D" ? 3 : 1,
       }),
     );
+}
+
+/** What the printer would say of a tool that's back in the rack. */
+const counted = new Map<string, number>();
+
+/** As tool_items.forget_hours. The H3C here gives its tools serial numbers and the P3C doesn't, to show both. */
+export function forgetHours(parts: Part[]) {
+  for (const p of parts) {
+    if (p.kind !== "tool" || p.fits !== "P3C") continue;
+    if (p.on) p.hours ??= counted.get(p.id);
+    else if (p.hours != null) {
+      counted.set(p.id, p.hours);
+      delete p.hours;
+    }
+  }
+}
+
+/** As Accessories.place_tool does it. */
+export function placeTool(parts: Part[], tool: Part, model: string, chosen: boolean) {
+  tool.qty = 1;
+  tool.fits ??= model as ModelId;
+  tool.on = tool.on && tool.fits === model;
+  if (!tool.on) return void delete tool.position;
+  const count = modelOf(model)!.tools;
+  const at = (position?: number) =>
+    parts.find(p => p.id !== tool.id && p.on && p.kind === "tool" && p.position === position);
+  const other = at(tool.position);
+  if (tool.position && (chosen || !other)) {
+    if (other) Object.assign(other, { on: false, position: undefined });
+    return;
+  }
+  tool.position = Array.from({ length: count }, (_, i) => i + 1).find(position => !at(position));
+  if (!tool.position) throw new Error(`All ${count} slots are taken. Pick the one it goes in.`);
 }
 
 /** As maintenance.py: some jobs are for the boxed units, and some for a lite. */
@@ -158,7 +210,7 @@ export function connectPrinter(body: Record<string, any>): Answer {
   const [ip, serial, code] = [body.ip, body.serial, body.code].map(value => String(value ?? "").trim());
   const model = picked.id;
   if (!ip && !serial && !code) return { saved: { model }, connected: false };
-  const detected = MODELS.find(m => serial.toUpperCase().startsWith(m.serial))?.id;
+  const detected = MODELS.find(m => m.offered && serial.toUpperCase().startsWith(m.serial))?.id;
   // The one that was found is saved, never the one picked in its place
   if (detected && detected !== model) return { saved: { model: detected }, connected: false, mismatch: detected };
   if (code === WRONG_CODE)

@@ -1,7 +1,7 @@
 // The shape of what the server sends. Keep in step with app/printshop: state.py, Printer.view() in printer.py,
 // Maintenance.view() in maintenance.py, and project_view.py.
 
-export type PartKind = "gear" | "plate" | "nozzle" | "care" | "other";
+export type PartKind = "gear" | "plate" | "nozzle" | "tool" | "care" | "other";
 export type Surface = "" | "smooth" | "textured" | "holographic";
 
 /** Anything that isn't filament: the printer, AMS units, plates, hotends and spares. */
@@ -24,7 +24,13 @@ export interface Part {
   note: string;
   /** When a hotend was last put on. A printer with two nozzles takes off the oldest first. */
   on_at?: number;
-  /** The model a hotend fits. Missing means P2S. */
+  /** Where a tool is in the rack, while it's on. */
+  position?: number;
+  /** A tool for 2.85 mm filament. */
+  for_thick?: boolean;
+  /** How long a tool has printed, as the printer last said. */
+  hours?: number;
+  /** The model a hotend or tool fits. Missing means P2S. */
   fits?: ModelId;
   /** The size of bed a plate is for, when it isn't 256 mm. */
   bed?: string;
@@ -101,17 +107,52 @@ export interface LoadedSlot extends SlotBase, Look {
 
 export type Slot = EmptySlot | LoadedSlot;
 
+export interface AmsZone {
+  /** Numbered as on the printer. */
+  slots: number[];
+  humidity: number | null;
+  temp: number | null;
+  drying: number;
+}
+
 export interface AmsUnit {
   id: string;
   name: string;
   /** "AMS 2 Pro", "AMS HT" and so on, or "" if it didn't say. */
   model?: string;
+  /** It's part of the printer, not an accessory. */
+  built_in?: boolean;
+  /** Null, like the temperature, when it has no reading or one for each zone. */
   humidity: number | null;
   temp: number | null;
+  /** Minutes left, or 0. */
   drying: number;
-  /** Which of two nozzles it feeds, or "" if there's one or the printer didn't say. */
-  feeds?: "" | "main" | "auxiliary" | "both";
+  /** Only when parts of it have air of their own. */
+  zones?: AmsZone[];
+  /** Which of two nozzles it feeds, the first tool of a rack, or "" if there's one or the printer didn't say. */
+  feeds?: "" | "main" | "auxiliary" | "both" | "tool1";
   slots: Slot[];
+}
+
+/** A position in a tool changer's rack, and the tool there. */
+export interface Tool {
+  /** As on the printer. The slot of the same number feeds it. */
+  n: number;
+  state: "head" | "rack" | "empty" | "unknown";
+  /** On the head with a print running, and no tool change under way. */
+  printing: boolean;
+  kind: "print" | "cut" | "other" | "";
+  size: string;
+  made: string;
+  flow: "" | "high";
+  /** Made for 2.85 mm filament. */
+  thick: boolean;
+  temp: number | null;
+  hours: number | null;
+  /** The slot feeding it, or "". */
+  from: string;
+  /** Filament that reaches it without an AMS. */
+  outside: Look | null;
 }
 
 export interface Job {
@@ -131,6 +172,8 @@ export interface Printer {
   units?: AmsUnit[];
   job?: Job | null;
   nozzles?: { which: "" | "main" | "auxiliary"; size: string; made: string }[];
+  /** Every position of its rack, only on a printer that changes tools. */
+  tools?: Tool[];
   /** A printer with two nozzles sends `main` and `auxiliary` instead of `nozzle`. */
   live?: { nozzle?: number; main?: number; auxiliary?: number; bed?: number; chamber?: number; wifi?: number };
 }
@@ -144,8 +187,9 @@ export interface CareTask {
   /** Seconds since 1970, or 0 if it was never logged. */
   last: number;
   from: number;
-  left: number;
-  unit: "days" | "prints";
+  /** In `unit`. Null for a job that waits until the printer asks for it. */
+  left: number | null;
+  unit: "days" | "prints" | "hours" | "asked";
   count?: number;
   says?: boolean;
   have: string[];
@@ -222,6 +266,8 @@ export interface State {
   local_https: boolean;
   /** The printer picked in setup, or "" if none was. */
   model: ModelId | "";
+  /** What the connected printer really is, when it's saved as another model. Guests don't get it. */
+  found?: ModelId;
   spools: Spool[];
   parts: Part[];
   printer: Printer;
@@ -239,7 +285,7 @@ export interface Cloud {
 
 // ── Setup ──
 
-export type ModelId = "P2S" | "P1S" | "A1" | "A1 mini" | "X2D";
+export type ModelId = "P2S" | "P1S" | "A1" | "A1 mini" | "X2D" | "H3C" | "P3C";
 
 /** What the wizard starts from. It never holds the access code or the Bambu token. */
 export interface SetupView {

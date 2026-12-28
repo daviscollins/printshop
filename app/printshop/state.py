@@ -6,6 +6,7 @@ from . import usage
 from .config import LOCAL_HTTPS, PUBLIC_HOST
 
 BOOKKEEPING = ("rfid", "seen", "bambu", "mount", "cloud_id", "gone")  # for syncing, not for the page
+IDENTIFYING = ("sn",)  # a tool's serial number, never sent to anyone
 
 
 class Shop:
@@ -21,7 +22,7 @@ class Shop:
         with self.library.lock:
             data = copy.deepcopy(self.library.data)
             rev = self.library.rev
-        parts = data.get("parts") or []
+        parts = [{k: v for k, v in p.items() if k not in IDENTIFYING} for p in data.get("parts") or []]
         model = self.setup.model()
         printer = self.printer.view()
         loaded = fill_slots(printer, data)
@@ -34,6 +35,7 @@ class Shop:
             "spools": [view_spool(s, loaded.get(s["id"], ""), s["id"] in in_print) for s in data["spools"]],
             "parts": parts,
             "model": model,
+            **({"found": found} if (found := self.setup.found()) else {}),
             "printer": printer,
             "cloud": self.account.view(),
             "care": self.printer.care_view(parts, model),
@@ -64,6 +66,7 @@ class Shop:
     def guest_state(self):
         """Without order numbers, prices, addresses and secret print names."""
         state = self.state()
+        state.pop("found", None)
         for item in state["spools"] + state["parts"]:
             item |= {"note": "", "price": None, "link": ""}
         printer, job, longest = state["printer"], state["printer"].get("job"), state["care"]["longest"]

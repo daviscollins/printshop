@@ -4,7 +4,7 @@ import ssl
 import threading
 import time
 
-from . import maintenance, models, spool_sync
+from . import maintenance, models, spool_sync, tools
 from .catalog import find_color, hex_colors
 from .common import log, number, read_json, write_json
 from .mqtt import PrinterConnection, Refused
@@ -15,12 +15,16 @@ FULL_STATUS_EVERY = 600
 READ_TIMEOUT = 4
 QUIET_READS = 20  # this many timeouts in a row and the printer is gone
 FIRST_AMS_HT = 128  # AMS HT units are numbered from here
-AMS_MODELS = {1: "AMS", 2: "AMS lite", 3: "AMS 2 Pro", 4: "AMS HT", 5: "AMS lite"}  # as Bambu Studio numbers them
+# As Bambu Studio numbers them
+AMS_MODELS = {1: "AMS", 2: "AMS lite", 3: "AMS 2 Pro", 4: "AMS HT", 5: "AMS lite", 6: "AMS 3H", 7: "AMS 3P"}
+BUILT_IN = {"AMS 3H": 28, "AMS 3P": 37}  # part of the printer, and where their slots start in `tray_exist_bits`
+NOTHING = 255
+DRYING = (1, 2)  # checking whether it can, and drying
 
 PRINTING = ("RUNNING", "PAUSE", "PREPARE", "SLICING")
 NOZZLES = {"hardened": "hardened steel", "stainless": "stainless steel", "tungsten": "tungsten carbide"}
 # The last two characters of a code like HS01, on a printer that reports a nozzle apiece
-NOZZLE_CODES = {"00": "stainless steel", "01": "hardened steel", "05": "tungsten carbide"}
+NOZZLE_CODES = tools.MADE
 BOTH_NOZZLES = 0xE  # in an AMS's `info`: not one nozzle
 SWITCH_BIT = 29  # in the report's `aux`: a Filament Track Switch is fitted
 
@@ -30,8 +34,10 @@ def feeding(state, model=""):
     The slots being printed from, as "<unit>-<tray>". With two nozzles it's what each one holds. Empty without a
     print, from the spool on the side, or if the report makes no sense.
     """
-    if str(state.get("gcode_state") or "").upper() not in PRINTING:
+    if not is_printing(state):
         return set()
+    if models.tools_of(model):
+        return feeding_a_tool(state)
     if models.nozzles_of(model):
         extruders = ((state.get("device") or {}).get("extruder") or {}).get("info")
         extruders = extruders if isinstance(extruders, list) else []
@@ -42,6 +48,23 @@ def feeding(state, model=""):
         # 0-15 counts the slots of four units; an AMS HT goes by its own number. 254 and 255 are no AMS slot.
         slots = [(now // 4, now % 4)] if 0 <= now < 16 else [(now, 0)] if now >= FIRST_AMS_HT else []
     return {f"{unit}-{tray}" for unit, tray in slots if (unit < 4 or FIRST_AMS_HT <= unit < 254) and tray < 4}
+
+
+def feeding_a_tool(state):
+    """
+    As `feeding`, on a printer that changes tools. `tray_now` is only a slot's number, and outside filament on tool 1
+    reads as slot 1. `snow` has the unit too, but names the next slot before the change is done. So it takes both, and
+    no change under way.
+    """
+    extruder = (state.get("device") or {}).get("extruder")
+    if not isinstance(extruder, dict) or not isinstance(extruder.get("info"), list):
+        return set()
+    held = next((int(number(item.get("snow"), -1)) for item in with_ids(extruder["info"])), -1)
+    now = int(number((state.get("ams") or {}).get("tray_now"), NOTHING))
+    unit, tray = held >> 8, held & 0xFF
+    if held < 0 or now == NOTHING or now != tray or tools.is_changing(state) or unit >= tools.FED_FROM_OUTSIDE:
+        return set()
+    return {f"{unit}-{tray}"}
 
 
 def merge_report(state, report, partial=False):
@@ -55,6 +78,8 @@ def merge_report(state, report, partial=False):
                 merge_ams(state.setdefault("ams", {}), value, partial)
         elif key == "device" and isinstance(value, dict):
             merge_device(state.setdefault("device", {}), value)
+        elif key == "vir_slot" and isinstance(value, list):
+            state[key] = tools.merge_outside(state.get(key), value)
         elif isinstance(value, dict) and isinstance(state.get(key), dict):
             state[key].update(value)
         else:
@@ -65,7 +90,10 @@ def merge_device(known, report):
     """`device` holds a block for each part of the printer, and a report may carry only some."""
     for part, value in report.items():
         if isinstance(value, dict) and isinstance(known.get(part), dict):
-            known[part].update(value)
+            if part == "nozzle":
+                tools.merge(known[part], value)
+            else:
+                known[part].update(value)
         else:
             known[part] = value
 
@@ -81,7 +109,7 @@ def merge_ams(known, report, partial=False):
         trays = known_unit["tray"]
         for tray in with_ids(unit.get("tray")):
             bare = set(tray) <= {"id", "state"}
-            felt = bare and is_occupied(bits, str(unit["id"]), str(tray["id"]))
+            felt = bare and is_occupied(bits, str(unit["id"]), str(tray["id"]), model_of(unit["id"], known_unit))
             if "tray_type" in tray or (bare and not felt):
                 trays[str(tray["id"])] = tray  # a full tray, or an emptied one
             else:
@@ -89,7 +117,7 @@ def merge_ams(known, report, partial=False):
     if bits is not None:  # a slot the AMS says is empty, though nothing was said about its tray
         for unit_id, unit in units.items():
             for tray_id in unit["tray"]:
-                if is_occupied(bits, unit_id, tray_id) is False:
+                if is_occupied(bits, unit_id, tray_id, model_of(unit_id, unit)) is False:
                     unit["tray"][tray_id] = {"id": tray_id}
 
 
@@ -155,12 +183,17 @@ def unit_model(unit_id, unit, printer_model="", picked=""):
     return kind or (picked if picked == models.AMS_LITE and picked in takes else "")
 
 
-def is_occupied(bits, unit, tray):
-    """Reads one slot from the AMS's bit field: four bits to a unit, then one for each AMS HT."""
+def is_occupied(bits, unit, tray, kind=""):
+    """
+    Reads one slot from the AMS's bit field: four bits to a unit, then one for each AMS HT, then a built-in one's.
+    That one is told by its `kind`, not by its number.
+    """
     if bits is None or not unit.isdigit() or not tray.isdigit():
         return None
     unit, tray = int(unit), int(tray)
-    if unit < 4:
+    if kind in BUILT_IN:
+        bit = BUILT_IN[kind] + tray
+    elif unit < 4:
         bit = unit * 4 + tray
     elif unit >= FIRST_AMS_HT:
         bit = 16 + unit - FIRST_AMS_HT + tray
@@ -291,6 +324,8 @@ class Printer(threading.Thread):
             self.last_report = time.time()
         self.care.record_counters(report.get("care"))
         self.status, self.error = "online", ""
+        if models.tools_of(self.model):
+            self.follow_rack(report)
         if not {"ams", "gcode_state", "subtask_name"} & set(report):
             return
         trays = self.trays()
@@ -305,6 +340,17 @@ class Printer(threading.Thread):
         ran_out = self.projects.prints.track(job, self.weights(trays), fed, emptied)
         if ran_out:
             spool_sync.ran_out(self.library, ran_out)
+
+    def follow_rack(self, report):
+        """Tools are only taken out or put in between prints, so nothing is concluded during one."""
+        with self.lock:
+            busy = is_printing(self.state) or tools.is_moving(self.state)
+            found = tools.fitted(self.state, models.tools_of(self.model)) if "device" in report and not busy else []
+            dryer = has_dryer(self.state) if "ams" in report else None
+        if found:
+            self.accessories.follow_tools(self.model, found)
+        if dryer is not None:
+            self.care.remember_dryer(dryer)
 
     def rolls(self, trays, slots):
         """{spool id: its slot, material and color} for the spools in `slots`."""
@@ -322,10 +368,11 @@ class Printer(threading.Thread):
         return rolls
 
     def models(self):
-        """Which AMS units are connected."""
+        """Which AMS units are connected, without one that's part of the printer."""
         with self.lock:
             units = (self.state.get("ams") or {}).get("ams") or {}
-            return [unit_model(unit_id, unit, self.model, self.ams) for unit_id, unit in units.items()]
+            kinds = [unit_model(unit_id, unit, self.model, self.ams) for unit_id, unit in units.items()]
+        return [kind for kind in kinds if kind not in BUILT_IN]
 
     def weights(self, trays):
         """{spool id: grams left} for the tagged spools now loaded."""
@@ -340,30 +387,20 @@ class Printer(threading.Thread):
     # ── what the page shows ──
 
     def trays(self):
-        """{"<unit>-<tray>": tray}, counted from 0 like the printer does."""
         with self.lock:
-            ams = self.state.get("ams") or {}
-            bits = slot_bits(ams)
-            return {
-                f"{unit_id}-{tray_id}": parse_tray(tray, is_occupied(bits, unit_id, tray_id))
-                for unit_id, unit in (ams.get("ams") or {}).items()
-                for tray_id, tray in unit["tray"].items()
-            }
+            return read_trays(self.state.get("ams") or {})
 
     def view(self):
         if self.status == "off":
             return {"status": "off"}
-        trays = self.trays()
         with self.lock:
             state = self.state
-            units = (state.get("ams") or {}).get("ams") or {}
-            in_order = sorted(units.items(), key=lambda item: number(item[0], 0))
-            shown = view_units(in_order, trays, self.model, self.ams, state.get("aux"))
+            shown = view_ams(state, self.model, self.ams)
             in_use = feeding(state, self.model) if self.status == "online" else set()
             for unit in shown:
                 for slot in unit["slots"]:
                     slot["feeding"] = slot["id"] in in_use
-            return {
+            view = {
                 "status": self.status,
                 "error": self.error,
                 "last": self.last_report,
@@ -372,11 +409,15 @@ class Printer(threading.Thread):
                 "nozzles": view_nozzles(state, self.model),
                 "live": maintenance.live_readings(state, self.model) if self.status == "online" else {},
             }
+            if models.tools_of(self.model):
+                view["tools"] = view_tools(state, self.model, shown, self.status == "online")
+            return view
 
     def care_view(self, parts, model):
         with self.lock:
             codes = maintenance.health_codes(self.state) if self.status == "online" else []
-        return self.care.view(self.projects.prints.copy(), self.serial, codes, parts, model)
+            has = ("dryer",) if self.care.has_dryer() else ()
+        return self.care.view(self.projects.prints.copy(), self.serial, codes, parts, model, has)
 
 
 def unit_names(models):
@@ -405,7 +446,9 @@ def hex_bits(value):
 
 
 def feeds(unit, aux, printer_model):
-    """Which nozzle an AMS feeds: a name, "both", or "" if there's one nozzle or the printer doesn't say."""
+    """Which nozzle an AMS feeds: a name, "both", "tool1" on one with a rack of them, or "" if there's one or it doesn't say."""
+    if models.tools_of(printer_model):
+        return "" if model_of("", unit) in BUILT_IN else "tool1"
     names = models.nozzles_of(printer_model)
     info = hex_bits(unit.get("info"))
     if not names or info is None:
@@ -414,6 +457,24 @@ def feeds(unit, aux, printer_model):
     if at == BOTH_NOZZLES:
         return "both" if (hex_bits(aux) or 0) >> SWITCH_BIT & 1 else ""
     return names[at] if at < len(names) else ""
+
+
+def read_trays(ams):
+    """{"<unit>-<tray>": tray}, counted from 0 like the printer does."""
+    bits = slot_bits(ams)
+    return {
+        f"{unit_id}-{tray_id}": parse_tray(tray, is_occupied(bits, unit_id, tray_id, model_of(unit_id, unit)))
+        for unit_id, unit in (ams.get("ams") or {}).items()
+        for tray_id, tray in unit["tray"].items()
+    }
+
+
+def view_ams(state, printer_model="", picked=""):
+    """Every unit with its slots, the one that's part of the printer first."""
+    ams = state.get("ams") or {}
+    units = (ams.get("ams") or {}).items()
+    in_order = sorted(units, key=lambda item: (model_of(*item) not in BUILT_IN, number(item[0], 0)))
+    return view_units(in_order, read_trays(ams), printer_model, picked, state.get("aux"))
 
 
 def view_units(units, trays, printer_model="", picked="", aux=None):
@@ -430,16 +491,60 @@ def view_unit(unit_id, unit, kind, name, trays):
     for tray_id in sorted(unit["tray"], key=lambda t: number(t, 0)):
         slot = f"{unit_id}-{tray_id}"
         slots.append(trays[slot] | {"id": slot, "n": int(number(tray_id, 0)) + 1})
-    boxed = kind != models.AMS_LITE  # an open one has no sensors or heater
+    view = {"id": unit_id, "model": kind, "name": name, "built_in": kind in BUILT_IN, "slots": slots}
+    if kind == models.AMS_LITE:  # an open one has no sensors or heater
+        return view | {"humidity": None, "temp": None, "drying": 0}
+    if kind not in BUILT_IN:
+        return view | air_in(unit) | {"drying": int(number(unit.get("dry_time"), 0))}
+    zones = unit.get("zone_info")
+    zones = [view_zone(zone) for zone in zones if isinstance(zone, dict)] if isinstance(zones, list) else []
+    if len(zones) > 1:
+        return view | {"humidity": None, "temp": None, "drying": 0, "zones": zones}
+    whole = zones[0] if zones else view_zone(unit)
+    return view | {key: whole[key] for key in ("humidity", "temp", "drying")}
+
+
+def air_in(block):
+    return {"humidity": number(block.get("humidity_raw")) or None, "temp": number(block.get("temp")) or None}
+
+
+def view_zone(zone):
+    """A part of a built-in AMS with its own air. `dry_time` means nothing unless its `info` says it's drying."""
+    slots = zone.get("zone_slots")
+    drying = (hex_bits(zone.get("info")) or 0) >> 4 & 0xF in DRYING
     return {
-        "id": unit_id,
-        "model": kind,
-        "name": name,
-        "humidity": (number(unit.get("humidity_raw")) or None) if boxed else None,
-        "temp": (number(unit.get("temp")) or None) if boxed else None,
-        "drying": int(number(unit.get("dry_time"), 0)) if boxed else 0,
-        "slots": slots,
+        "slots": [int(number(slot, 0)) + 1 for slot in slots] if isinstance(slots, list) else [],
+        **air_in(zone),
+        "drying": int(number(zone.get("dry_time"), 0)) if drying else 0,
     }
+
+
+def has_dryer(state):
+    """Whether the printer's own AMS can dry: then two of its slots are a zone apart. None if it doesn't say."""
+    for unit_id, unit in ((state.get("ams") or {}).get("ams") or {}).items():
+        zones = unit.get("zone_info")
+        if model_of(unit_id, unit) in BUILT_IN and isinstance(zones, list) and zones:
+            return any(isinstance(z, dict) and len(z.get("zone_slots") or ()) == 2 for z in zones)
+    return None
+
+
+def view_tools(state, printer_model, units, online=True):
+    loaded = {slot["id"] for unit in units for slot in unit["slots"] if slot["loaded"]}
+    trays = {}
+    for item in with_ids(state.get("vir_slot")):
+        kind = item.get("tray_type") or (item.get("tray_info_idx") and "Filament")
+        trays[tools.tool_of_outside(item)] = parse_tray(item | {"tray_type": kind})
+    outside = {
+        tool: {key: tray[key] for key in ("line", "hex", "clear")} for tool, tray in trays.items() if tray["loaded"]
+    }
+    # Outside filament counts as something here, so nothing means a tool change isn't over
+    has_filament = int(number((state.get("ams") or {}).get("tray_now"), NOTHING)) != NOTHING
+    printing = online and is_printing(state) and has_filament
+    return tools.view(state, models.tools_of(printer_model), printing, loaded, outside)
+
+
+def is_printing(state):
+    return str(state.get("gcode_state") or "").upper() in PRINTING
 
 
 def view_job(state):

@@ -74,6 +74,7 @@ class Setup:
         self.code_sent = 0
         self.sync_soon = lambda: None  # set once the account is being followed
         self.model_changed = lambda model, before: None  # set to what keeps things for each model
+        self.corrected = lambda model, before: None  # set to what else changes if it was that model all along
         self.ams_picked = lambda ams, before: None  # set to what lists it as equipment
         self.status_found = lambda model, serial, status: None  # set to what follows the printer
 
@@ -128,6 +129,12 @@ class Setup:
             "signed_in": self.account_file.exists(),
         }
 
+    def found(self):
+        """The model the connected printer's serial number is, if it's saved as another. The owner switches it."""
+        saved = self.saved()
+        model = models.model_of_serial(saved.get("serial")) if saved.get("ip") else ""
+        return model if models.is_offered(model) and model != self.model() else ""
+
     # ── the printer ──
 
     def set_printer(self, body):
@@ -176,6 +183,7 @@ class Setup:
         """Keeps what else is in the file. A connection that's another model's goes."""
         with self.lock:
             before = self.model()
+            was_wrong = self.found() == model
             saved = load_json(self.file, dict)
             another = models.model_of_serial(saved.get("serial")) not in (model, "")
             if connection or another:
@@ -189,6 +197,8 @@ class Setup:
             write_json(self.file, saved | {"model": model} | picked | (connection or {}), 0o600)
             if model != before:
                 self.model_changed(model, before)
+                if was_wrong:
+                    self.corrected(model, before)
             if ams and ams != ams_before:
                 self.ams_picked(ams, ams_before)
 

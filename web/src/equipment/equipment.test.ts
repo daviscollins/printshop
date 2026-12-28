@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { AmsUnit, CareTask, Part, Printer } from "../types";
 import * as care from "./care";
 import * as parts from "./parts";
-import { arrange, misfits, wallFrom } from "./setup";
+import { arrange, fittedTools, misfits, wallFrom } from "./setup";
 
 const part = (p: Partial<Part>): Part => ({
   id: p.name ?? "x",
@@ -108,6 +108,18 @@ test("the AMS in use goes on the printer and the rest beside it", () => {
     ["AMS HT", undefined],
   ]);
   expect(arrange([], { status: "off" }).empty).toBe(true);
+});
+
+test("a job can count hours of printing, or wait until the printer asks", () => {
+  const filter = (left: number) => task({ id: "filter", unit: "hours", left });
+  expect([1439, 1, 0].map(left => care.dueOf(filter(left)))).toEqual(["in 1439 hours", "in 1 hour", "Due now"]);
+  expect([25, 24, 0].map(left => care.lateOf(filter(left)))).toEqual(["", "soon", "due"]);
+  const belts = task({ id: "belts", unit: "asked", left: null });
+  expect([care.dueOf(belts), care.lateOf(belts)]).toEqual(["When asked", ""]);
+  const asked = { ...belts, id: "asked", left: 0, says: true };
+  expect([care.dueOf(asked), care.lateOf(asked)]).toEqual(["Due now", "due"]);
+  const order = care.byUrgency([belts, filter(100), task({ id: "days", left: 20 }), asked]);
+  expect(order.map(t => t.id)).toEqual(["asked", "days", "filter", "belts"]);
 });
 
 test("two nozzles read as main and auxiliary, and one as the nozzle", () => {
@@ -219,4 +231,43 @@ test("an AMS the printer can't take is told apart", () => {
   expect(misfits("gear", "Bambu Lab AMS 2 Pro", "A1")).toBe(false);
   expect(misfits("care", "AMS lite", "P2S")).toBe(false);
   expect(misfits("gear", "AMS lite", "")).toBe(false);
+});
+
+const tool = (id: string, p: Partial<Part>) => part({ id, kind: "tool", name: "PrintTool", size: "0.4", ...p });
+
+test("the rack lists every position, then the tools that aren't in it", () => {
+  const all = [
+    tool("spare", {}),
+    tool("wish", { state: "wishlist" }),
+    tool("b", { on: true, position: 5 }),
+    tool("a", { on: true, position: 2 }),
+  ];
+  const { positions, others } = parts.rackOf(all, "P3C");
+  expect(positions.map(p => p.part?.id ?? p.says)).toEqual(["Empty", "a", "Empty", "Empty", "b", "Empty", "Empty"]);
+  expect(others.map(p => p.id)).toEqual(["spare", "wish"]);
+  expect(parts.rackOf(all, "P2S")).toMatchObject({ positions: [], others: [{}, {}, {}, {}] });
+  expect(parts.pegboard(all)).toEqual([]); // they aren't hung a second time
+  expect(parts.partName(all[0])).toBe("0.4 mm PrintTool");
+  expect([parts.hoursOf(tool("x", { hours: 13.6 })), parts.hoursOf(tool("x", {}))]).toEqual(["14 h printed", ""]);
+});
+
+test("a printer's own AMS is part of its drawing, with the external ones beside it", () => {
+  const own = { ...unit("AMS"), model: "AMS 3H", built_in: true };
+  const pro = { ...unit("AMS 2 Pro"), model: "AMS 2 Pro" };
+  const gear = [
+    part({ kind: "gear", name: "Bambu Lab H3C", on: true }),
+    part({ kind: "gear", name: "AMS 2 Pro", on: true }),
+  ];
+  const printer: Printer = { status: "online", units: [own, pro] };
+  const desk = arrange(gear, printer, "H3C");
+  expect([desk.own, desk.top, desk.rest.map(x => x.unit)]).toEqual([own, null, [pro]]);
+  expect(fittedTools([tool("a", { on: true, position: 2 })], printer)).toEqual([2]);
+});
+
+test("a tool can be put in any slot of the rack, also with every tool taken off", () => {
+  const tool = (position: number, on = true) => ({ id: `t${position}`, kind: "tool", on, position }) as Part;
+  expect(parts.slotsOf([], "H3C").map(s => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const slots = parts.slotsOf([tool(2), tool(3, false)], "P3C");
+  expect(slots.map(s => s.part?.id)).toEqual([undefined, "t2", undefined, undefined, undefined, undefined, undefined]);
+  expect(parts.slotsOf([], "P2S")).toEqual([]);
 });

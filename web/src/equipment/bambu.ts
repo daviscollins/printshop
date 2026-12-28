@@ -3,7 +3,7 @@
 import { FIRST, hotendsOf, modelOf, plateBed } from "../lib/models";
 import type { ModelId, Part, PartKind } from "../types";
 
-export type Product = Pick<Part, "kind" | "name" | "size" | "material" | "surface" | "finish"> & {
+export type Product = Pick<Part, "kind" | "name" | "size" | "material" | "surface" | "finish" | "for_thick"> & {
   /** What it's for, in a few words. */
   about: string;
   /** The printers it fits, when not all of them. */
@@ -84,23 +84,37 @@ export const hotend = ({ size, material, flow }: HotendChoice) =>
 export const EFFECT_PLATE = "3D Effect plate";
 export const PATTERNS = ["Starry", "Galaxy", "Diamond", "Carbon fiber"];
 
+/** The printers without a rack of tools. */
+const ONE_TOOL: ModelId[] = ["P2S", "P1S", "A1", "A1 mini", "X2D"];
+const RACKED: ModelId[] = ["H3C", "P3C"];
+const steel = { size: "0.4", material: "Hardened steel", models: RACKED };
+
 export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
   plate: [
     product("plate", "Textured PEI plate", "The one it came with", { surface: "textured" }),
-    product("plate", "Smooth PEI plate", "Glossy undersides", { surface: "smooth" }),
+    product("plate", "Smooth PEI plate", "Glossy undersides", { surface: "smooth", models: ONE_TOOL }),
     product("plate", "Dual-texture PEI plate", "Smooth and textured sides", {
       surface: "textured",
       finish: "Dual-texture",
+      models: [...ONE_TOOL, "P3C"],
     }),
     product("plate", "Cool Plate SuperTack", "Extra grip for PLA", {
       surface: "smooth",
-      models: ["P2S", "P1S", "A1", "X2D"],
+      models: ["P2S", "P1S", "A1", "X2D", ...RACKED],
     }),
     product("plate", "Engineering plate", "Hotter materials", {
       surface: "smooth",
-      models: ["P2S", "P1S", "A1", "X2D"],
+      models: ["P2S", "P1S", "A1", "X2D", ...RACKED],
     }),
-    product("plate", EFFECT_PLATE, "Patterned undersides", { surface: "holographic", finish: PATTERNS[0] }),
+    product("plate", EFFECT_PLATE, "Patterned undersides", {
+      surface: "holographic",
+      finish: PATTERNS[0],
+      models: [...ONE_TOOL, "P3C"],
+    }),
+  ],
+  tool: [
+    product("tool", "PrintTool", "For 1.75 mm filament", steel),
+    product("tool", "PrintTool", "For 2.85 mm filament", { ...steel, for_thick: true }),
   ],
   gear: [
     product("gear", "AMS lite", "Four spools, open"),
@@ -110,21 +124,23 @@ export const PRODUCTS: Partial<Record<PartKind, Product[]>> = {
   ],
   care: (
     [
-      ["Silicone sock"],
+      ["Silicone sock", { models: ONE_TOOL }],
       ["Nozzle wiping pad"],
       ["Purge wiper", { models: ["A1", "A1 mini", "X2D"] }],
-      ["Flow blocker", { models: ["X2D"] }],
-      ["Filament cutter"],
+      ["Flow blocker", { models: ["X2D", ...RACKED] }],
+      ["Filament cutter", { models: ONE_TOOL }],
       ["Unclogging pin"],
       ["PTFE tube"],
+      ["FEP tube", { models: RACKED }],
       ["Lubricant oil"],
       ["Lubricant grease"],
+      ["Grease for Toolhead", { models: RACKED }],
       ["Nozzle cleaning sponge", { models: ["A1", "A1 mini"] }],
       ["Cleaning wipes", { models: ["A1", "A1 mini"] }],
       ["Glue stick"],
       ["Liquid glue"],
       ["Scraper"],
-      ["Air filter", { models: ["P2S", "P1S", "X2D"] }],
+      ["Air filter", { models: ["P2S", "P1S", "X2D", ...RACKED] }],
       ["Desiccant", { needs: "boxed" }],
       ["Silicone desiccant", { needs: "boxed" }],
       ["Molecular sieve desiccant", { needs: "boxed" }],
@@ -159,6 +175,7 @@ export const owned = (parts: Part[], p: Product, model: string = FIRST) =>
     x =>
       x.kind === p.kind &&
       (p.kind !== "nozzle" || (x.fits ?? FIRST) === hotendsOf(model)) &&
+      (p.kind !== "tool" || (x.fits === model && !!x.for_thick === !!p.for_thick)) &&
       (p.kind !== "plate" || (x.bed ?? "") === plateBed(model)) &&
       same(x.name, p.name) &&
       x.size === p.size &&
@@ -173,6 +190,7 @@ export function fieldsOf(
   state: Part["state"],
   model: string = FIRST,
 ) {
+  if (p.kind === "tool") return { ...p, fits: model }; // each is its own item
   const there = owned(parts, { ...p, about: "" }, model);
   const like = there.find(x => x.state === state) ?? there[0];
   const bed = plateBed(model);

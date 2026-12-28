@@ -112,3 +112,24 @@ test("a mini isn't offered a SuperTack or Engineering plate", () => {
   expect(names("care", "A1 mini", "AMS lite")).toContain("Purge wiper");
   expect(names("gear", "A1 mini").at(-1)).toBe("Bambu Lab A1 mini");
 });
+
+test("an H3C and a P3C are offered tools, their plates and spares, and never their own AMS", () => {
+  expect(names("tool", "H3C")).toEqual(["PrintTool", "PrintTool"]);
+  expect(names("tool", "P2S")).toEqual([]);
+  expect(names("plate", "H3C")).toEqual(["Textured PEI plate", "Cool Plate SuperTack", "Engineering plate"]);
+  expect(names("plate", "P3C")).toEqual(expect.arrayContaining(["Dual-texture PEI plate", EFFECT_PLATE]));
+  for (const model of ["H3C", "P3C"]) {
+    expect(names("gear", model)).toEqual(["AMS 2 Pro", "AMS", "AMS HT", `Bambu Lab ${model}`]);
+    expect(names("care", model)).toEqual(expect.arrayContaining(["Grease for Toolhead", "FEP tube", "Air filter"]));
+  }
+  expect(names("care", "P2S")).not.toContain("Grease for Toolhead");
+});
+
+test("a tool counts only with ones for the same printer and filament", () => {
+  const [thin, thick] = productsFor("tool", "P3C", []);
+  const mine = part({ ...thin, fits: "P3C" });
+  expect(owned([mine], thin, "P3C")).toHaveLength(1);
+  expect(owned([mine], thick, "P3C")).toEqual([]);
+  expect(owned([mine], thin, "H3C")).toEqual([]);
+  expect(fieldsOf([mine], thick, "here", "P3C")).toMatchObject({ kind: "tool", fits: "P3C", for_thick: true });
+});

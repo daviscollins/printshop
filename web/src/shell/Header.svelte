@@ -1,5 +1,6 @@
 <script lang="ts">
   // The name, and what can be added on the open tab
+  import type { Snippet } from "svelte";
   import Wordmark from "../desk/Wordmark.svelte";
   import AddPart from "../equipment/AddPart.svelte";
   import { addSpool } from "../filament/pick-up.svelte";
@@ -8,6 +9,8 @@
   import ImportOrder from "../orders/ImportOrder.svelte";
   import NewProject from "../projects/NewProject.svelte";
   import { shop } from "../store.svelte";
+
+  let { children }: { /** Goes after the buttons. */ children?: Snippet } = $props();
 </script>
 
 <header>
@@ -27,4 +30,5 @@
       {:else}<button class="key y" onclick={() => dialog.open(NewProject, {})}>New project</button>{/if}
     </div>
   {/if}
+  {@render children?.()}
 </header>

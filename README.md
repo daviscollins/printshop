@@ -26,14 +26,14 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 | | Tried on real hardware | Beta |
 | --- | --- | --- |
-| **Printer** | P2S | X2D, P1S, A1, A1 mini |
-| **AMS** | AMS 2 Pro | AMS, AMS HT, AMS lite (A1 and A1 mini only) |
+| **Printer** | P2S | X2D, H3C, P3C, P1S, A1, A1 mini |
+| **AMS** | AMS 2 Pro | The one built into an H3C or P3C, AMS, AMS HT, AMS lite (A1 and A1 mini only) |
 
 **Your Bambu account's email and inbox.** Bambu emails a sign-in code. Authenticator apps aren't supported yet.
 
 **Your printer's details**, for the setup wizard:
 
-| | P2S, X2D, A1, A1 mini | P1S |
+| | P2S, X2D, H3C, P3C, A1, A1 mini | P1S |
 | --- | --- | --- |
 | **IP address** | Settings, on the LAN Only page | The screen, under WLAN |
 | **Access code** | Same page | Same place |

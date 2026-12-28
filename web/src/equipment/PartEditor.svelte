@@ -11,8 +11,20 @@
   import { load, shop } from "../store.svelte";
   import type { Part } from "../types";
   import PartArt from "./PartArt.svelte";
+  import RackSlots from "./RackSlots.svelte";
   import { misfits } from "./setup";
-  import { KINDS, MATERIALS, fittedCount, partState, madeOf, nameFor, partName, SURFACES } from "./parts";
+  import {
+    hoursOf,
+    KINDS,
+    MATERIALS,
+    fittedCount,
+    partState,
+    madeOf,
+    nameFor,
+    partName,
+    slotsOf,
+    SURFACES,
+  } from "./parts";
 
   let { id, fresh = {} }: { id?: string; fresh?: Partial<Part> } = $props();
 
@@ -43,7 +55,9 @@
       ? listed(
           madeOf(old),
           old.detail,
-          old.qty + { here: " on hand", ordered: " on the way", wishlist: " on the wishlist" }[old.state],
+          hoursOf(old),
+          (old.kind !== "tool" || old.state !== "here") &&
+            old.qty + { here: " on hand", ordered: " on the way", wishlist: " on the wishlist" }[old.state],
           old.state === "here" &&
             partState(old, fittedCount(old, shop.data?.parts ?? [], shop.data?.model)).toLowerCase(),
         )
@@ -63,16 +77,29 @@
     size: first.size,
     material: first.material,
     surface: first.surface,
+    for_thick: !!first.for_thick,
   });
+  /** Where a tool goes in the rack, or "" to leave it out. */
+  let position = $state(first.on && first.position ? String(first.position) : "");
   let standing = $state(first.state);
   const saver = new Saver();
   const nozzle = $derived(draft.kind === "nozzle");
+  const tool = $derived(draft.kind === "tool");
   const plate = $derived(draft.kind === "plate");
+  const kinds = $derived(
+    Object.entries(KINDS).filter(([kind]) => kind !== "tool" || tool || !!modelOf(shop.data?.model)?.tools),
+  );
   const fallback = $derived(nameFor(draft));
   const holo = $derived(draft.surface === "holographic");
   const finish = $derived(plate && (holo || draft.surface === "textured"));
 
   const model = $derived(modelOf(shop.data?.model));
+  const rack = $derived(slotsOf(shop.data?.parts ?? [], shop.data?.model));
+  const count = $derived(model?.tools ?? 0);
+  /** Whether a tool can go in this printer's rack: it's here, and made for it. */
+  const racks = $derived(tool && standing === "here" && !!count && (!old || (p.fits ?? model?.id) === model?.id));
+  /** The slot picked at the top for a tool that's going on, or undefined until it's asked. */
+  let slot = $state<string>();
   /** Whether this is an AMS the printer can't take. It's kept in storage, whatever is asked. */
   const misfit = $derived(misfits(draft.kind, draft.name, shop.data?.model));
 
@@ -94,10 +121,16 @@
       const now = shop.data?.parts.find(x => x.id === id);
       if (!now || (!stay && !dialog.dirty)) return dialog.close();
       if (now.state !== before.state) standing = now.state;
+      if (now.on !== before.on) position = now.on && now.position ? String(now.position) : "";
+      slot = undefined;
       old = now;
     }, message);
   const change = (body: Partial<Part>, message: string) => quick("/api/part", body, message);
 
+  function putOn(e: SubmitEvent) {
+    e.preventDefault();
+    change({ on: true, position: Number(slot) }, `In slot ${slot}`);
+  }
   function save(e: SubmitEvent) {
     e.preventDefault();
     // Fields that don't apply are disabled, so they aren't sent
@@ -106,7 +139,12 @@
     const done = old ? "Saved" : "Accessory added";
     run(
       "/api/part",
-      { ...fields, name, ...(old ? { id } : { on: p.on }) },
+      {
+        ...fields,
+        name,
+        ...(old ? { id } : { on: p.on }),
+        ...(tool && { for_thick: draft.for_thick, on: racks && !!position }),
+      },
       misfit && standing === "here" ? `${done}. Your ${model!.name} can't use it, so it's in storage.` : done,
     );
   }
@@ -129,7 +167,7 @@
   <dl class="facts">
     <dt>Kind</dt>
     <dd>{KINDS[p.kind]}</dd>
-    {#if p.kind === "nozzle"}<dt>Material</dt>
+    {#if p.kind === "nozzle" || p.kind === "tool"}<dt>Material</dt>
       <dd>{p.material || "Not set"}</dd>
     {:else if p.surface}<dt>Surface</dt>
       <dd>{[SURFACES[p.surface], p.finish].filter(Boolean).join(", ")}</dd>{/if}
@@ -144,6 +182,21 @@
       {:else if p.state === "wishlist"}
         <button class="btn go" onclick={() => change({ state: "ordered" }, "On the way")}>I ordered it</button>
         <button class="btn" onclick={() => quick("/api/part/arrived", {}, "Added to the board")}>I have it</button>
+      {:else if p.kind === "tool"}
+        {#if p.on}<button class="btn" onclick={() => change({ on: false }, "Off the printer")}>
+            Take it off the printer
+          </button>
+        {:else if racks && slot === undefined}<button class="btn" onclick={() => (slot = "")}>
+            Put it on the printer
+          </button>
+        {:else if racks && slot !== undefined}
+          <form class="goes" onsubmit={putOn}>
+            <RackSlots parts={shop.data?.parts ?? []} model={shop.data?.model} bind:slot />
+            <div class="goesacts">
+              <button type="button" class="btn quiet" onclick={() => (slot = undefined)}>Cancel</button>
+              <button class="btn go" disabled={!slot}>Put it in</button>
+            </div>
+          </form>{/if}
       {:else}
         <div class="count" role="group" aria-label="How many you have">
           <button
@@ -167,7 +220,7 @@
           <button class="btn" onclick={() => change({ on: !p.on }, "Saved")}>
             {p.on ? "Put it in storage" : "It's set up"}
           </button>
-        {:else if p.qty && (p.kind === "plate" || p.kind === "nozzle")}
+        {:else if p.qty && (p.kind === "plate" || (p.kind === "nozzle" && !count))}
           <button class="btn" onclick={() => change({ on: !p.on }, p.on ? "Back on the board" : "On the printer")}>
             {p.on ? "Take it off the printer" : "Put it on the printer"}
           </button>
@@ -186,7 +239,7 @@
   <form id="ed" onsubmit={save}>
     <label>
       Kind<select name="kind" bind:value={draft.kind}>
-        {#each Object.entries(KINDS) as [value, name]}<option {value}>{name}</option>{/each}
+        {#each kinds as [value, name]}<option {value}>{name}</option>{/each}
       </select>
     </label>
     <label>
@@ -198,16 +251,30 @@
         placeholder={fallback || NAMES[draft.kind] || "Name"}
       />
     </label>
-    <label hidden={!nozzle}>
-      Size<select name="size" bind:value={draft.size} disabled={!nozzle} required={nozzle}>
-        <option value="">Pick one</option>
+    <label hidden={!nozzle && !tool}>
+      Size<select name="size" bind:value={draft.size} disabled={!nozzle && !tool} required={nozzle}>
+        <option value="">{tool ? "None" : "Pick one"}</option>
         {#each sizes as value}<option {value}>{value} mm</option>{/each}
       </select>
     </label>
-    <label hidden={!nozzle}>
-      Material<select name="material" bind:value={draft.material} disabled={!nozzle} required={nozzle}>
-        <option value="">Pick one</option>
+    <label hidden={!nozzle && !tool}>
+      Material<select name="material" bind:value={draft.material} disabled={!nozzle && !tool} required={nozzle}>
+        <option value="">{tool ? "Not known" : "Pick one"}</option>
         {#each MATERIALS as value}<option {value}>{value}</option>{/each}
+      </select>
+    </label>
+    <label hidden={!racks}>
+      Slot in the rack<select name="position" bind:value={position} disabled={!racks}>
+        <option value="">Not in the rack</option>
+        {#each { length: count } as _, i}
+          {const other = $derived(rack[i]?.part)}
+          <option value={String(i + 1)}>{i + 1}{other && other.id !== id ? ", taking the other one off" : ""}</option>
+        {/each}
+      </select>
+    </label>
+    <label hidden={!tool}>
+      Filament<select bind:value={draft.for_thick} disabled={!tool}>
+        <option value={false}>1.75 mm</option><option value={true}>2.85 mm</option>
       </select>
     </label>
     <fieldset class="full sf" hidden={!plate}>
@@ -232,10 +299,12 @@
         name="detail"
         bind:value={draft.detail}
         maxlength="80"
-        placeholder={nozzle ? "High flow" : plate ? "2 pack" : ""}
+        placeholder={nozzle || tool ? "High flow" : plate ? "2 pack" : ""}
       />
     </label>
-    <label>How many<input name="qty" type="number" min="0" max="999" required value={p.qty} /></label>
+    <label hidden={tool}>
+      How many<input name="qty" type="number" min="0" max="999" required value={p.qty} disabled={tool} />
+    </label>
     <label>
       Status<select name="state" bind:value={standing}>
         <option value="here">Here</option><option value="ordered">On the way</option><option value="wishlist">
@@ -243,8 +312,16 @@
         </option>
       </select>
     </label>
-    <label>
-      Running low at<input name="low" type="number" min="0" max="999" placeholder="Never" value={p.low ?? ""} />
+    <label hidden={tool}>
+      Running low at<input
+        name="low"
+        type="number"
+        min="0"
+        max="999"
+        placeholder="Never"
+        value={p.low ?? ""}
+        disabled={tool}
+      />
     </label>
     <label>Where it's kept<input name="place" list="places" placeholder="Rack, bin 1" value={p.place} /></label>
     <label>Price ($)<input name="price" type="number" min="0" step="0.01" value={p.price ?? ""} /></label>
@@ -261,6 +338,16 @@
 {/if}
 
 <style>
+  .quick .goes {
+    flex: 1 1 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .goesacts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+  }
   /* on the same edge as the box above it and the fields below */
   .misfit {
     margin: 12px 24px 14px;

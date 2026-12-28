@@ -9,6 +9,8 @@ export interface TubeRoute {
   /** The desk's sides. */
   left: number;
   right: number;
+  /** The unit's own sides, for a slot in a row with another in front of it: its tube comes out beside the row. */
+  beside?: { left: number; right: number };
   /** What it keeps above: the print's label, or a unit standing below. */
   others: { left: number; right: number; top: number }[];
 }
@@ -16,8 +18,14 @@ export interface TubeRoute {
 const WALL = 5; // half its width
 const DEEPEST = 120;
 
-export function tubePath({ x, y, up, left, right, others }: TubeRoute) {
+export function tubePath({ x, y, up, left, right, beside, others }: TubeRoute) {
   const end = x - left < right - x ? left - 8 : right + 8;
+  const n = (value: number) => +value.toFixed(1);
+  if (beside) {
+    const start = end < x ? beside.left + 14 : beside.right - 14; // hidden behind the unit
+    const across = end - start;
+    return `M${n(start)} ${n(y)}C${n(start + across * 0.5)} ${n(y)} ${n(start + across * 0.6)} ${n(y + 7)} ${n(end)} ${n(y + 7)}`;
+  }
   const across = end - x;
   const from = Math.min(x, end);
   const to = Math.max(x, end);
@@ -29,6 +37,5 @@ export function tubePath({ x, y, up, left, right, others }: TubeRoute) {
     }
   depth = Math.max(13, depth) * (up ? -1 : 1);
   const start = up ? y + 4 : y - 14; // hidden behind the unit
-  const n = (value: number) => +value.toFixed(1);
   return `M${n(x)} ${n(start)}C${n(x)} ${n(y + depth * 0.62)} ${n(x + across * 0.3)} ${n(y + depth)} ${n(end)} ${n(y + depth)}`;
 }
