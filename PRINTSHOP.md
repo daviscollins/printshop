@@ -88,6 +88,7 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 - Bambu's Filament Manager (unofficial cloud API), every 15 minutes: read-only. Changes made here never go to Bambu.
 - A spool weighed by hand keeps that weight; later usage is subtracted from it. The printer's estimate going up by 10 g or less is ignored; more counts as a refill.
 - Which slot is printing comes from `tray_now` in the report's `ams` (with two nozzles, `snow` of each extruder), in `feeding` in `printer.py`. A print notes the spools it used (`fed`) and those whose slot emptied during it (`ran_out`). All of this is from community notes and not yet checked against a real report.
+- A project with the status idea moves to in progress (`active` in its `project.json`) once one of its files is printing or has been printed. Made an idea again by hand, it stays one until its next print (`idea_again`).
 - Ideas: with the same sync, models in the account's MakerWorld collection called `Ideas` become projects with the status
   idea, their 3MF, cover picture and a `link` in `project.json` (`ideas.py`). Each is added once: `data/ideas.json` remembers
   them, so renaming or deleting the project, or taking the model out of the collection, changes nothing. "Sync now" on the

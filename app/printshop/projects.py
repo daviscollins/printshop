@@ -57,7 +57,7 @@ class Projects(threading.Thread):
         self.lock = threading.RLock()
         self.scanning = threading.Lock()  # one scan at a time. Taken before `lock`, never while holding it
         self.saves = SaveStore(data, self.lock)
-        self.prints = PrintLog(data, self.lock, self.changed)
+        self.prints = PrintLog(data, self.lock, self.print_changed)
         self.pictures = SmallPictures(data)
         # Favorites outside any project, as {name: sha}. The rest are in project.json.
         self.favorites_file = data / "favorites.json"
@@ -76,6 +76,10 @@ class Projects(threading.Thread):
 
     def changed(self):
         self.rev += 1
+
+    def print_changed(self):
+        self.changed()
+        self.asked.set()  # it may have been an idea
 
     # ── watching the folder ──
 
@@ -113,6 +117,30 @@ class Projects(threading.Thread):
             if copied or tree != self.tree or notes != self.notes:
                 self.tree, self.notes = tree, notes
                 self.changed()
+            self.start_ideas()
+
+    def start_ideas(self):
+        """An idea with a print is in progress. One made an idea again by hand waits for a new print."""
+        ideas = {p for p, notes in self.notes.items() if notes.get("status") == "idea" and not notes.get("_bad")}
+        if not ideas:
+            return
+        latest = {}  # {idea: when its last print started}
+        for path, prints in project_view.ProjectView(self, []).prints_of.items():
+            if (project := split_path(path)[0]) in ideas:
+                latest[project] = max(latest.get(project, 0), *(p["started"] for p in prints))
+        for project, started in latest.items():
+            if started <= (self.notes[project].get("idea_again") or 0):
+                continue
+            folder = self.folder.root / project
+            try:
+                with self.folder.edit_notes(folder) as notes:
+                    notes["status"] = "active"
+                    notes.pop("idea_again", None)
+            except (OSError, Problem) as error:
+                log("projects:", f"couldn't move an idea to in progress ({type(error).__name__})")
+                continue
+            self.notes[project] = self.folder.read_notes(folder)
+            self.changed()
 
     def scan_now(self):
         """After a change from the page, so its next request shows it."""
@@ -198,8 +226,11 @@ class Projects(threading.Thread):
             folder = self.folder.project(body.get("project"))
             if body.keys() & {"status", "notes", "secret"}:
                 with self.folder.edit_notes(folder) as notes:
-                    if body.get("status") in STATUSES:
+                    if body.get("status") in STATUSES and body["status"] != notes.get("status"):
                         notes["status"] = body["status"]
+                        notes.pop("idea_again", None)
+                        if body["status"] == "idea":
+                            notes["idea_again"] = time.time()  # the prints so far don't count, see start_ideas()
                     if "notes" in body:
                         notes["notes"] = str(body["notes"] or "")[:20000]
                     if "secret" in body:

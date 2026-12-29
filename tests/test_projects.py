@@ -473,6 +473,36 @@ class ProjectsTest(support.TestInFolder):
                     log.track(job | {"gcode_state": stage}, {})
                 self.assertEqual(log.prints[-1].get("wins", []), wins)
 
+    def test_a_print_moves_an_idea_to_in_progress(self):
+        log, job = self.projects.prints, {"gcode_state": "RUNNING", "subtask_name": "roller_flat_side"}
+        self.projects.edit({"project": "Roller", "status": "idea"})
+        self.assertEqual(self.view()["status"], "idea")
+        log.track(job | {"subtask_id": "1"}, {})
+        self.assertTrue(self.projects.asked.is_set())  # so it doesn't wait for the next scan
+        self.projects.scan()
+        self.assertEqual((self.view()["status"], self.notes()["status"]), ("active", "active"))
+        log.track(job | {"subtask_id": "1", "gcode_state": "FINISH"}, {})
+
+        self.projects.edit({"project": "Roller", "status": "idea"})  # by hand, so that print doesn't count anymore
+        self.projects.scan()
+        self.assertEqual(self.view()["status"], "idea")
+        log.track(job | {"subtask_id": "2"}, {})
+        self.projects.scan()
+        self.assertEqual(self.view()["status"], "active")
+        self.assertNotIn("idea_again", self.notes())
+
+    def test_an_idea_printed_before_moves_too_and_nothing_else_does(self):
+        self.projects.prints.track({"gcode_state": "RUNNING", "subtask_name": "roller_flat_side"}, {})
+        for status, expected in (("idea", "active"), ("paused", "paused"), ("done", "done")):
+            with self.subTest(status):
+                support.write_file(self.root / "Roller/project.json", json.dumps({"status": status}).encode())
+                self.projects.scan()
+                self.assertEqual(self.view()["status"], expected)
+        support.write_file(self.root / "Other/thing.stl")
+        support.write_file(self.root / "Other/project.json", b'{"status": "idea"}')
+        self.projects.scan()
+        self.assertEqual(self.view("Other")["status"], "idea")
+
     def test_every_print_is_kept(self):
         log = self.projects.prints
         log.prints = [{"id": str(n), "name": "old", "ended": 1} for n in range(600)]
