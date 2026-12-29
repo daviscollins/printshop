@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import catalog from "../../demo/public/catalog.json";
-import type { ProjectList, ServerState, SetupView } from "../types";
+import type { ProjectList, ServerState, SetupView, UpdatesView } from "../types";
 
 const A1_MINI = { printer: "new", model: "A1 mini", ams: "AMS lite", ip: "192.168.1.21", serial: "0300AA0", code: "1" };
 
@@ -27,8 +27,8 @@ const usedAt = ({ parts }: ServerState, id: string) =>
 
 test("the demo starts with one printer", async () => {
   const { printers, spools } = await state();
-  expect(printers.map(p => [p.id, p.name, p.printer.job?.name])).toEqual([["first", "P2S", "ripple_shade"]]);
-  expect(spools.find(s => s.in_print)?.loaded).toBe("AMS slot 2");
+  expect(printers.map(p => [p.id, p.name, p.printer.job?.name])).toEqual([["first", "P2S", "ripple_vase"]]);
+  expect(spools.find(s => s.in_print)?.loaded).toBe("AMS slot 3");
 });
 
 test("one that's added has spools and a print of its own, and the first stays as it was", async () => {
@@ -128,6 +128,16 @@ test("the demo's own printer can go, and a scene brings it back", async () => {
   expect([back.printers[0].name, usedAt(back, "first").length]).toEqual(["P2S", 4]);
 });
 
+test("a look is saved for every spool of the filament, and reset gives back the maker's colors", async () => {
+  const dawn = async () => (await state()).spools.find(s => s.color === "Dawn Radiance")!;
+  const { id, hex } = await dawn();
+  await ask("/api/spool", { id, look: { hex: ["#000000"] } });
+  expect([(await dawn()).look, (await dawn()).hex]).toEqual([{ hex: ["#000000"] }, hex]);
+  expect(Object.keys((await state()).looks!)).toEqual(["bambu lab|pla silk|dawn radiance"]);
+  await ask("/api/spool", { id, reset: true, hex, clear: false });
+  expect([(await dawn()).look, (await state()).looks]).toEqual([undefined, {}]);
+});
+
 /** Every spool is in one slot at most, and nothing's in use more often than there is of it. */
 async function expectNothingTwice() {
   const now = await state();
@@ -216,4 +226,91 @@ test("only the owner marks the one to print, and differences name the file they'
   expect(await mark("toy rocket")).toEqual(["silk", "rocket"]);
   await ask("/api/project/piece", { path: "toy rocket/rocket.3mf", alone: true });
   expect((await files("toy rocket"))[0].changes).toBeNull();
+});
+
+test("checking finds the made-up update, and looking at it puts the notice away", async () => {
+  expect((await state()).update).toMatchObject({ newest: "", notice: false });
+  const { releases, install } = await ask<UpdatesView>("/api/updates/check", {});
+  expect([releases.length, install]).toEqual([2, "yes"]);
+  expect((await state()).update).toMatchObject({ newest: releases[0].version, notice: true });
+  await ask("/api/updates/seen", { version: releases[0].version });
+  expect((await state()).update).toMatchObject({ newest: releases[0].version, notice: false });
+  await ask("/api/demo/scene", { scene: "standard" });
+  expect((await state()).update).toMatchObject({ newest: "" });
+});
+
+test("an update that fails plays from start to finish", async () => {
+  await ask("/api/demo/scene", { scene: "updateFails" });
+  const start = Math.floor(Date.now() / 1000) * 1000;
+  vi.useFakeTimers({ now: start, toFake: ["Date"] });
+  try {
+    await ask("/api/updates/install", { version: "1.6.0" });
+    const seen = [];
+    for (const seconds of [0, 2, 4, 8]) {
+      vi.setSystemTime(start + seconds * 1000 + 100);
+      seen.push((await state()).update?.progress?.step);
+    }
+    expect(seen).toEqual(["checking", "downloading", "preparing", "switching"]);
+    vi.setSystemTime(start + 10_000);
+    await expect(state()).rejects.toThrow("Restarting");
+    vi.setSystemTime(start + 14_000);
+    expect((await state()).update).toMatchObject({
+      version: "1.5.0",
+      progress: { step: "put-back", reason: "no-start" },
+    });
+    expect((await ask<UpdatesView>("/api/updates")).install).toBe("yes");
+  } finally {
+    vi.useRealTimers();
+    await ask("/api/demo/scene", { scene: "standard" });
+  }
+});
+
+test("the hours typed from a printer's screen are its own, and come back with it", async () => {
+  const { printer } = await ask<{ printer: string }>("/api/setup/printer", A1_MINI);
+  const type = (hours: string, more = {}) => ask("/api/setup/printer/hours", { printer: "first", hours, ...more });
+  const hours = async () => (await state()).printers.map(p => p.care!.hours);
+  expect(await type("968")).toEqual({ saved: true });
+  expect(await hours()).toEqual([968, 0]);
+  expect(await type("10")).toEqual({ saved: false, known: 144 });
+  expect(await hours()).toEqual([968, 0]);
+  expect(await type("10", { sure: true })).toEqual({ saved: true });
+  await type("");
+  expect(await hours()).toEqual([144, 0]);
+  await ask("/api/setup/printer/hours", { printer, hours: "12" });
+  await ask("/api/setup/printer/remove", { printer });
+  await ask("/api/setup/printer", A1_MINI);
+  expect(await hours()).toEqual([144, 12]);
+});
+
+test("an air filter that was never logged counts all hours on the printer", async () => {
+  await ask("/api/setup/printer", { printer: "first", model: "H3C" });
+  const filter = async () => (await state()).printers[0].care!.tasks.find(t => t.id === "filter")!;
+  const others = async () => (await state()).printers[0].care!.tasks.filter(t => t.id !== "filter").map(t => t.left);
+  const before = await others();
+  await ask("/api/setup/printer/hours", { printer: "first", hours: "1300" });
+  expect(await filter()).toMatchObject({ left: 140, count: 1300, all: true });
+  expect(await others()).toEqual(before);
+  await ask("/api/care", { printer: "first", task: "filter" });
+  expect(await filter()).toMatchObject({ left: 1440, count: 0 });
+  expect((await filter()).all).toBeUndefined();
+});
+
+test("signing in on a fresh start finds past prints after a moment", async () => {
+  await ask("/api/demo/fresh", {});
+  await ask("/api/setup/printer", { printer: "new", model: "P2S", ams: "AMS 2 Pro" });
+  const start = Date.now();
+  vi.useFakeTimers({ now: start, toFake: ["Date"] });
+  try {
+    const seen = async () => {
+      const { cloud, printers } = await state();
+      return [cloud.reading, printers[0].care!.known];
+    };
+    expect(await seen()).toEqual([false, 0]);
+    await ask("/api/setup/bambu/login", {});
+    expect(await seen()).toEqual([true, 0]);
+    vi.setSystemTime(start + 10_000);
+    expect(await seen()).toEqual([false, 144]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

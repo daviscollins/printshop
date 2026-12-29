@@ -1,11 +1,21 @@
 import json
 import threading
 import time
+import unittest
 from unittest import mock
 
 import support
 from printshop import models
-from printshop.maintenance import DAY, HOUR, Maintenance, correct_model, health_codes, live_readings, parse_task
+from printshop.maintenance import (
+    DAY,
+    HOUR,
+    Maintenance,
+    correct_model,
+    health_codes,
+    live_readings,
+    parse_hours,
+    parse_task,
+)
 from printshop.print_log import PrintLog
 from printshop.printer import merge_report
 
@@ -249,6 +259,33 @@ class MaintenanceTest(support.TestInFolder):
         self.care.mark({"task": "filter"}, self.model)
         self.assertEqual(after(1440)["left"], 1440)
 
+    def test_hours_from_the_printers_screen_count_until_its_first_logged(self):
+        self.with_jobs(
+            {"id": "filter", "must": True, "hours": 1440}, {"id": "plate", "prints": 10}, {"id": "dust", "days": 30}
+        )
+        log = [{"name": "x", "job": "1", "started": self.now - 50 * HOUR, "ended": self.now - 40 * HOUR}]
+        log[0]["result"] = "finished"
+        jobs = lambda: self.view(log)[1]  # noqa: E731
+        before = jobs()
+        self.assertEqual((before["filter"]["left"], "all" in before["filter"]), (1430, False))
+        self.care.set_reading("first", "", self.model, 1300)
+        after = jobs()
+        self.assertEqual([after["filter"][k] for k in ("left", "count", "all")], [140, 1300, True])
+        self.assertEqual([after[job] for job in ("plate", "dust")], [before[job] for job in ("plate", "dust")])
+        self.care.set_reading("first", "", self.model, 1500)
+        self.assertLessEqual(jobs()["filter"]["left"], 0)
+        self.care.mark({"task": "filter"}, self.model)
+        self.assertEqual((jobs()["filter"]["left"], "all" in jobs()["filter"]), (1440, False))
+        self.care.mark({"task": "filter", "undo": True}, self.model)
+        self.assertTrue(jobs()["filter"]["all"])
+
+    def test_the_axes_dont_go_by_the_printers_screen(self):
+        log = [{"name": "x", "job": "1", "started": self.now - 50 * HOUR, "ended": self.now - 10 * HOUR}]
+        log[0]["result"] = "finished"
+        before = self.view(log)[1]
+        self.care.set_reading("first", "", self.model, 5000)
+        self.assertEqual(self.view(log)[1], before)
+
     def test_a_job_can_wait_until_the_printer_asks(self):
         self.with_jobs({"id": "belts", "must": True, "codes": ("A", "B")})
         waiting = self.view(codes=["C"])[1]["belts"]
@@ -285,6 +322,175 @@ class MaintenanceTest(support.TestInFolder):
     def test_live_readings_leave_out_what_is_unknown(self):
         state = {"nozzle_temper": 219.6, "bed_temper": "n/a", "wifi_signal": "-48dBm"}
         self.assertEqual(live_readings(state, "P2S"), {"nozzle": 220, "wifi": -48})
+
+
+class TypedHoursTest(unittest.TestCase):
+    def test_what_is_understood(self):
+        for typed, hours in {
+            "968": 968,
+            " 968 h ": 968,
+            "968 hours": 968,
+            "968.5": 968.5,
+            "968,5": 968.5,
+            "1 234": 1234,
+            "1\u202f234": 1234,
+            "1'234": 1234,
+            "1,234.5": 1234.5,
+            "1.234,5": 1234.5,
+            "0": 0,
+            "100000": 100000,
+            968: 968,
+        }.items():
+            with self.subTest(typed):
+                self.assertEqual(parse_hours(typed), hours)
+
+    def test_nothing_clears_it(self):
+        self.assertIsNone(parse_hours("  "))
+
+    def test_what_could_be_two_numbers_is_refused(self):
+        for typed in ("1,234", "1.234", "12,345,678"):
+            with self.subTest(typed), self.assertRaisesRegex(ValueError, "Leave out the comma or point"):
+                parse_hours(typed)
+
+    def test_what_makes_no_sense_is_refused(self):
+        for typed in ("-1", "abc", "nan", "inf", "1e3", "12 34", "h", "100001", "100000.01", "5.6.7", None, True, [5]):
+            with self.subTest(typed), self.assertRaises(ValueError):
+                parse_hours(typed)
+
+
+class ReadingTest(support.TestInFolder):
+    """What the printer's screen said, whose that is, and what it does to the hours."""
+
+    A, B = "22E8AJ000000001", "22E8AJ000000002"
+
+    def setUp(self):
+        super().setUp()
+        self.care = Maintenance(self.folder)
+        self.now = time.time()
+
+    def saved(self):
+        return json.loads((self.folder / "care.json").read_text())
+
+    def hours(self, *who):
+        found = self.care.reading(*who)
+        return found and found["hours"]
+
+    def printed(self, ago, hours, **more):
+        """A print in printshop's own log that started so many hours ago."""
+        start = self.now - ago * HOUR
+        entry = {"name": "x", "job": str(ago), "started": start, "ended": start + hours * HOUR, "result": "finished"}
+        return entry | more
+
+    def task(self, number, ago, hours):
+        """The same in the account."""
+        start = self.now - ago * HOUR
+        times = {"startTime": iso(start), "endTime": iso(start + hours * HOUR)}
+        return {"id": number, "title": "x", "status": 2, "weight": 20, "deviceId": self.A} | times
+
+    def import_(self, *tasks):
+        self.care.fetch_history(lambda path: {"hits": [] if "after" in path else list(tasks)})
+
+    def read_ago(self, hours, ago):
+        """Enters a reading, as if that was a while ago."""
+        with mock.patch("printshop.maintenance.time.time", return_value=self.now - ago * HOUR):
+            self.care.set_reading("first", self.A, "P2S", hours)
+
+    def view(self, log=()):
+        return self.care.view(list(log), self.A, [], [], "P2S")
+
+    # ── whose it is ──
+
+    def test_it_belongs_to_a_serial_number(self):
+        self.care.set_reading("first", self.A, "P2S", 968)
+        self.assertEqual(self.hours("first", self.A, "P2S"), 968)
+        self.assertEqual(self.hours("first", self.A, "H3C"), 968)  # the model was corrected
+        self.assertEqual(self.hours("b2", self.A, "P2S"), 968)
+        self.assertIsNone(self.hours("first", self.B, "P2S"))  # another machine took its place
+        self.assertIsNone(self.hours("first", "", "P1S"))
+        self.assertEqual(self.hours("first", "", "P2S"), 968)  # the old model is back, not connected yet
+
+    def test_before_connecting_it_goes_by_id_and_model(self):
+        self.care.set_reading("b2", "", "P2S", 12.5)
+        self.assertEqual((self.hours("b2", "", "P2S"), self.hours("b2", self.A, "P2S")), (12.5, 12.5))
+        self.assertIsNone(self.hours("first", "", "P2S"))
+        self.assertIsNone(self.hours("b2", "", "P1S"))
+        self.care.claim_reading("b2", self.A, "P2S")
+        self.assertEqual(self.hours("b2", self.A, "P2S"), 12.5)
+        self.assertIsNone(self.hours("b2", self.B, "P2S"))
+
+    def test_the_newer_of_two_for_one_printer_stays(self):
+        self.read_ago(100, ago=5)
+        self.care.set_reading("b2", "", "P2S", 200)
+        self.care.claim_reading("b2", self.A, "P2S")
+        self.assertEqual([r["hours"] for r in self.saved()["readings"]], [200])
+
+    def test_each_machine_keeps_its_own(self):
+        self.care.set_reading("first", self.A, "P2S", 100)
+        self.care.set_reading("first", self.B, "P2S", 200)
+        self.assertEqual((self.hours("first", self.A, "P2S"), self.hours("first", self.B, "P2S")), (100, 200))
+
+    def test_replacing_and_clearing(self):
+        self.care.set_reading("first", self.A, "P2S", 100)
+        self.care.set_reading("first", self.A, "P2S", 200)
+        self.assertEqual([r["hours"] for r in self.saved()["readings"]], [200])
+        self.care.set_reading("first", self.A, "P2S", None)
+        self.assertIsNone(self.hours("first", self.A, "P2S"))
+
+    def test_the_rest_of_the_file_stays(self):
+        support.write_data(self.folder, care={"done": {"xy": {"at": 5}}, "since": 1, "unknown": 2, "readings": ["odd"]})
+        self.care = Maintenance(self.folder)
+        self.care.set_reading("first", self.A, "P2S", 100)
+        saved = self.saved()
+        self.assertEqual((saved["done"], saved["since"], saved["unknown"]), ({"xy": {"at": 5}}, 1, 2))
+        self.assertEqual(saved["readings"][0], "odd")
+        self.assertEqual(Maintenance(self.folder).reading("first", self.A, "P2S")["hours"], 100)
+
+    def test_a_damaged_one_is_none(self):
+        base = {"printer": "first", "model": "P2S", "serial": self.A, "hours": 5, "at": 5}
+        for odd in ("x", {"a": 1}, [None], [base | {"hours": "x"}], [base | {"at": None}], [base | {"hours": -1}]):
+            with self.subTest(odd):
+                support.write_data(self.folder, care={"readings": odd})
+                self.care = Maintenance(self.folder)
+                self.assertIsNone(self.hours("first", self.A, "P2S"))
+                self.assertEqual(self.view()["hours"], 0)
+
+    # ── counting ──
+
+    def test_it_counts_on_from_what_the_screen_said(self):
+        log = [self.printed(ago=50, hours=5.6)]
+        self.assertEqual((self.view(log)["hours"], self.view(log)["reading"]), (5.6, None))
+        self.read_ago(968, ago=10)
+        self.assertEqual((self.view(log)["hours"], self.view(log)["known"]), (968, 5.6))
+        log.append(self.printed(ago=8, hours=2))
+        view = self.view(log)
+        self.assertEqual((view["hours"], view["known"]), (970, 7.6))
+        self.assertEqual(view["reading"], {"hours": 968, "at": self.now - 10 * HOUR})
+
+    def test_only_the_total_changes(self):
+        log = [self.printed(ago=50, hours=5.6), self.printed(ago=8, hours=2)]
+        before = self.view(log)
+        self.read_ago(968, ago=10)
+        after = self.view(log)
+        self.assertEqual({k for k in before if before[k] != after[k]}, {"hours", "reading"})
+
+    def test_older_prints_that_come_in_later_add_nothing(self):
+        self.read_ago(968, ago=10)
+        self.import_(self.task(3, ago=6, hours=4), self.task(2, ago=300, hours=200), self.task(1, ago=600, hours=100))
+        view = self.view()
+        self.assertEqual((view["hours"], view["known"], view["prints"]), (972, 304, 3))
+
+    def test_a_print_in_the_log_and_the_account_counts_once(self):
+        self.read_ago(968, ago=10)
+        self.import_(self.task(1, ago=8, hours=2))
+        self.assertEqual(self.view([self.printed(ago=8, hours=2)])["hours"], 970)
+
+    def test_a_print_across_the_reading_counts_from_there(self):
+        self.read_ago(968, ago=10)
+        running = self.printed(ago=13, hours=0, ended=None, result="")
+        self.assertEqual(self.view([running])["hours"], 978)
+        self.assertEqual(self.view([self.printed(ago=13, hours=5)])["hours"], 970)
+        self.import_(self.task(1, ago=13, hours=5))
+        self.assertEqual(self.view()["hours"], 970)
 
 
 class RackUpkeepTest(support.TestInFolder):

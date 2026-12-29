@@ -53,11 +53,28 @@ export interface Look {
   /** The material as Bambu names it, like "PETG Basic". */
   line: string;
   clear?: boolean;
+  /** Two or more colors side by side, not blending into each other. */
+  split?: boolean;
+  finish?: Finish;
+  /** The colors of the flecks in it: shiny ones, dull ones, and a metallic filament's fine ones. */
+  glitter?: string[];
+  specks?: string[];
+  shimmer?: string;
+  fiber?: boolean;
 }
+
+export type Finish = "regular" | "silk" | "matte" | "metallic" | "glow";
+
+/** What the owner saved about how a filament looks. */
+export type SavedLook = Partial<Omit<Look, "line">>;
 
 export type SpoolState = "ordered" | "sealed" | "open" | "finished";
 
 export interface Spool extends Look {
+  /** What the owner saved for its filament. */
+  look?: SavedLook;
+  /** The colors the printer, Bambu or the order gave, where `hex` and `clear` are how it looks. */
+  given?: { hex: string[]; clear: boolean };
   id: string;
   brand: string;
   type: string;
@@ -91,6 +108,8 @@ export interface Spool extends Look {
 export interface CatalogColor extends Look {
   name: string;
   sku: string;
+  /** Bambu's color code. One starting with T is side by side. */
+  code?: string;
 }
 
 interface SlotBase {
@@ -201,12 +220,19 @@ export interface CareTask {
   left: number | null;
   unit: "days" | "prints" | "hours" | "asked";
   count?: number;
+  /** It was never logged, so `count` is all hours printed. */
+  all?: boolean;
   says?: boolean;
   have: string[];
 }
 
 export interface Care {
+  /** What the printer's screen said and what was printed since, or else `known`. */
   hours: number;
+  /** Hours of the prints printshop knows of. Guests don't get it. */
+  known?: number;
+  /** What the owner typed from the printer's screen, and when. Guests get only when. */
+  reading: { hours?: number; at: number } | null;
   prints: number;
   good: number;
   kg: number;
@@ -230,10 +256,91 @@ export interface Settings {
   edge_g: number;
   /** Guests get no usage figures. */
   hide_usage: boolean;
+  /** Look for a new release once a day. Guests aren't told. */
+  check_updates?: boolean;
+}
+
+/** Which version this is. Only the owner is told. See updates.py. */
+export interface Update {
+  /** "1.5.0", or "" if it can't be told. */
+  version: string;
+  /** Exactly that release, and not something made after it. */
+  release: boolean;
+  /** The newest release, or "" if there's nothing newer. */
+  newest: string;
+  /** The owner hasn't looked at the newest one yet. */
+  notice: boolean;
+  /** The last update that was asked for in the page, running or not. */
+  progress: UpdateProgress | null;
+}
+
+/** What update.sh says about an update. */
+export interface UpdateProgress {
+  id: string;
+  /** "" if it couldn't be told. */
+  from: string;
+  to: string;
+  step: UpdateStep;
+  /** Why it ended badly, or "". A newer update.sh may have others. */
+  reason: UpdateReason | "" | (string & {});
+  at: number;
+}
+export type UpdateStep =
+  | "checking"
+  | "downloading"
+  | "preparing"
+  | "switching"
+  | "starting"
+  | "going-back"
+  /** From here on it's over */
+  | "installed"
+  | "refused"
+  | "failed"
+  | "put-back"
+  | "stuck";
+export type UpdateReason =
+  | "not-newest"
+  | "withdrawn"
+  | "big"
+  | "not-a-release"
+  | "changed-by-hand"
+  | "not-a-successor"
+  | "no-projects-folder"
+  | "no-docker"
+  | "offline"
+  | "download"
+  | "build"
+  | "switch"
+  | "no-start"
+  | "cut-off";
+
+/** What /api/updates sends. */
+export interface UpdatesView {
+  /** When a check was last tried, and when one last worked. Seconds since 1970, or 0. */
+  tried: number;
+  worked: number;
+  /** Everything after the installed version, newest first. */
+  releases: Release[];
+  /** Whether the newest can be installed from the page, or why not. */
+  install: "yes" | "off" | "big" | "not-a-release" | "current" | "running";
+  /** What to run to update by hand. */
+  commands: string[];
+}
+
+export interface Release {
+  version: string;
+  /** 2027-01-04, or "". */
+  date: string;
+  /** Markdown, as written on GitHub. */
+  notes: string;
+  url: string;
+  /** Its first number went up, so it needs something from the owner. */
+  big: boolean;
 }
 
 /** Some grams of one filament, used by a print or taken off by hand. See usage.py. */
 export interface UsageLine {
+  split?: boolean;
   /** Seconds since 1970. */
   at: number;
   grams: number;
@@ -291,10 +398,13 @@ export interface ServerState {
   /** Whether https://printshop.local is set up, for devices that trust its certificate. */
   local_https: boolean;
   spools: Spool[];
+  /** Every saved look, by filament. Guests don't get it. */
+  looks?: Record<string, SavedLook>;
   parts: Part[];
   /** In the order they were added. */
   printers: PrinterDesk[];
   cloud: Cloud;
+  update?: Update;
 }
 
 /** The same, with the things of the printer whose desk is in front. See lib/desks.ts. */
@@ -309,6 +419,8 @@ export interface Cloud {
   error: string;
   last: number;
   count: number | null;
+  /** The account's past prints may still come in. */
+  reading: boolean;
 }
 
 // ── Setup ──
@@ -358,7 +470,7 @@ export interface FileFilament {
   hex: string | null;
   clear?: boolean;
   /** The spool in the library that matches. */
-  have: { color: string; left: number; loaded: string; ordered?: boolean; hex?: string[] } | null;
+  have: { id?: string; color: string; left: number; loaded: string; ordered?: boolean; hex?: string[] } | null;
 }
 
 /** A picture, or a still from a video. `small` means the server has a small copy. */
@@ -443,7 +555,7 @@ export interface Project {
   /** How many model files. */
   count: number;
   printing: boolean;
-  /** One of its prints was won. */
+  /** One of its prints finished on a spool that read empty. */
   won: boolean;
   /** When it was last printed, or 0. */
   printed: number;

@@ -5,6 +5,7 @@ import { GUEST } from "../lib/browser";
 import { dialog } from "../lib/dialog.svelte";
 import { morph } from "../lib/morph";
 import { shop } from "../store.svelte";
+import { dressUsage } from "./looks";
 import type { Usage } from "../types";
 import UsageCard from "./UsageCard.svelte";
 
@@ -15,7 +16,7 @@ export const maySeeUsage = () => !GUEST || !shop.data?.settings.hide_usage;
 
 export async function loadUsage() {
   try {
-    used.usage = await get<Usage>("/api/usage");
+    used.usage = dressUsage(await get<Usage>("/api/usage"), shop.data?.spools ?? []);
   } catch {
     // It's asked again when something changes, and load() says when the server is gone
   }

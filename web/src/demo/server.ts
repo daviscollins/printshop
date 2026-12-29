@@ -1,5 +1,6 @@
 // Stands in for app/printshop when there's no server: it answers /api/ from data.ts and remembers changes until
 // the page is reloaded.
+import { kindOf } from "../filament/looks";
 import { isHex } from "../lib/color";
 import type {
   CareTask,
@@ -18,11 +19,17 @@ import type {
   Settings,
   SetupView,
   Spool,
+  SavedLook,
   ServerState,
+  Update,
+  UpdateProgress,
+  UpdateStep,
+  UpdatesView,
   Usage,
   AmsUnit,
 } from "../types";
 import { amsOf, modelOf } from "../lib/models";
+import { isRunning } from "../lib/updates";
 import assets from "./assets.json";
 import * as data from "./data";
 import {
@@ -40,7 +47,7 @@ import {
 } from "./places";
 import { isScene, playScene } from "./scenarios";
 import { demoTools, fillTower, isTower, ownAms, printingFrom, slotOn } from "./rack";
-import { connectPrinter, demoJobs, HINT, fitHotends, fitToPrinter, forgetHours, placeTool } from "./setup";
+import { connectPrinter, demoJobs, HINT, fitHotends, fitToPrinter, forgetHours, parseHours, placeTool } from "./setup";
 
 type Body = Record<string, any>;
 
@@ -49,12 +56,32 @@ const ASSETS: Record<string, { sha: string; size: number }> = assets;
 
 let catalog: CatalogColor[];
 let spools: Spool[];
+/** What was saved about how filaments look. */
+let looks: Record<string, SavedLook> = {};
 let parts: Part[];
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
-let settings: Settings = { cost: true, kg_price: 22.99, edge_g: 30, hide_usage: false };
+let settings: Settings = { cost: true, kg_price: 22.99, edge_g: 30, hide_usage: false, check_updates: true };
 let rev = 1;
+/** Whether the made-up release has been found, and looked at. */
+let updateFound = false;
+let updateSeen = false;
+let updateChecked = 0;
+/** When the pretend installation began, or 0. It's played by the clock. */
+let updateStarted = 0;
+let updateFails = false;
+/** The page reloads once it's "installed", so that's remembered until another scene is picked. */
+const INSTALLED = "demoInstalled";
+const isInstalled = () => !!globalThis.sessionStorage?.getItem(INSTALLED);
+/** Seconds after the start at which each step begins. */
+const PLAY: [number, UpdateStep][] = [
+  [0, "checking"],
+  [2, "downloading"],
+  [4, "preparing"],
+  [8, "switching"],
+];
+const BACK = 13;
 /** The demo's own printer, which is there from the start. */
 const ours = (): Place => ({
   ...newPlace("first"),
@@ -63,7 +90,7 @@ const ours = (): Place => ({
   ams: "AMS 2 Pro",
   connection: { ip: "192.168.1.20", serial: "22E8AJ000000000", has_code: true },
   slots: { ...data.SLOTS },
-  feeding: "0-1",
+  feeding: data.PRINT_SLOT,
   print: data.PRINTING,
   used: new Set(["P2S"]),
   isNew: false,
@@ -79,6 +106,12 @@ const byHand: { id: string; grams: number; at: number }[] = [];
 /** The spool the scenes are about, as it was. */
 let scenic: Spool;
 const opened = data.now();
+
+/** Hours of the made-up prints on the demo's own printer. */
+const KNOWN = 144;
+/** The new printer that signing in brings them to, and when they're all in. */
+let imported = { place: "", at: 0 };
+const PRINTS_TAKE = 6000; // ms
 
 // ── Setting up ──
 
@@ -194,7 +227,8 @@ function makeProject({ id, status, notes = "", favorite = false, age, pieces }: 
 async function setUp(load: typeof fetch) {
   catalog = await (await load("/catalog.json")).json();
   spools = data.makeSpools(catalog);
-  scenic = { ...spools.find(s => s.id === data.SLOTS["0-1"])! };
+  looks = {};
+  scenic = { ...spools.find(s => s.id === data.SLOTS[data.PRINT_SLOT])! };
   parts = data.makeParts();
   for (const p of parts) if (p.on) p.in_use = { first: 1 };
   projects = data.PROJECTS.map(makeProject);
@@ -213,7 +247,9 @@ function startFresh() {
   places = [];
   gone = [];
   signedIn = false;
+  imported = { place: "", at: 0 };
   spools = [];
+  looks = {};
   parts = [];
   projects = [];
   loose = [];
@@ -256,7 +292,7 @@ function loadFromShelf(place: Place) {
   place.slots = Object.fromEntries(picked.map((s, n) => [`${unit}-${n}`, s.id]));
   if (fresh) return;
   const next = data.MORE_PRINTS.find(print => !places.some(p => p.print?.path === print.path));
-  if (next) Object.assign(place, { print: next, feeding: "0-1" });
+  if (next) Object.assign(place, { print: next, feeding: data.PRINT_SLOT });
 }
 
 /** Moves the spools to the printer's own AMS, with a few more from the shelf. */
@@ -319,16 +355,55 @@ function printing({ feeding, model }: Place) {
   if (!isTower(model)) return { uses: [feeding], from: feeding };
   const from = printingFrom(feeding, data.now() - opened);
   return {
-    uses: (feeding === "0-1" ? ["0-1", "0-2"] : [feeding]).map(slot => slotOn(model, slot)),
+    uses: (feeding === data.PRINT_SLOT ? [data.PRINT_SLOT, data.NEXT_SLOT] : [feeding]).map(slot =>
+      slotOn(model, slot),
+    ),
     from: from && slotOn(model, from),
   };
 }
+
+function updateProgress(): UpdateProgress | null {
+  const ends = { id: "3f9a01bc", from: data.VERSION, to: data.RELEASES[0].version, reason: "", at: data.now() };
+  if (isInstalled()) return { ...ends, step: "installed" };
+  if (!updateStarted) return null;
+  const since = data.now() - updateStarted;
+  if (since >= BACK && updateFails) return { ...ends, step: "put-back", reason: "no-start" };
+  return { ...ends, step: PLAY.findLast(([from]) => since >= from)?.[1] ?? "checking" };
+}
+
+/** printshop is away while it restarts. */
+function playRestart() {
+  if (!updateStarted) return;
+  const since = data.now() - updateStarted;
+  if (since > 8.5 && since < BACK) throw new Error("Restarting");
+  if (since < BACK || updateFails) return;
+  globalThis.sessionStorage?.setItem(INSTALLED, "1");
+  updateStarted = 0;
+}
+
+const hasUpdate = () => updateFound && !isInstalled();
+const updateState = (): Update => ({
+  version: isInstalled() ? data.RELEASES[0].version : data.VERSION,
+  release: true,
+  newest: hasUpdate() ? data.RELEASES[0].version : "",
+  notice: hasUpdate() && !updateSeen,
+  progress: updateProgress(),
+});
+
+const updatesView = (): UpdatesView => ({
+  tried: updateChecked || opened - 3600,
+  worked: updateChecked || opened - 3600,
+  releases: hasUpdate() ? data.RELEASES : [],
+  install: !hasUpdate() ? "current" : isRunning(updateProgress()) ? "running" : "yes",
+  commands: ["cd ~/printshop", "git pull", "./setup.sh"],
+});
 
 function state(): ServerState {
   const shown = spools.map(s => {
     const at = loadedIn(s.id);
     return {
       ...s,
+      look: looks[kindOf(s)],
       loaded: whereIs(s.id),
       loaded_in: at?.place.id ?? "",
       in_print: !!at && printing(at.place).uses.includes(at.slot),
@@ -341,11 +416,13 @@ function state(): ServerState {
     site: "",
     local_https: false,
     spools: shown,
+    looks,
     parts,
     printers: places.map(deskOf),
     cloud: signedIn
-      ? { status: "ok", error: "", last: data.now() - 240, count: spools.length }
-      : { status: "off", error: "", last: 0, count: null },
+      ? { status: "ok", error: "", last: data.now() - 240, count: spools.length, reading: Date.now() < imported.at }
+      : { status: "off", error: "", last: 0, count: null, reading: false },
+    update: updateState(),
   };
 }
 
@@ -387,6 +464,7 @@ function deskOf(place: Place): PrinterDesk {
   if (isTower(model)) for (const unit of units.slice(1)) unit.feeds = "tool1";
   if (two) units.forEach((unit, i) => (unit.feeds = i ? "auxiliary" : "main"));
   const { started: _, ...running } = job(place) ?? {};
+  const reading = place.readings[model as ModelId] ?? null;
   return {
     id: place.id,
     name: place.name,
@@ -418,10 +496,22 @@ function deskOf(place: Place): PrinterDesk {
             },
           },
     care: {
-      ...(plain
-        ? { hours: 0, prints: 0, good: 0, kg: 0, meters: 0, month: 0, longest: null, since: null, account: false }
+      ...(plain && !(imported.place === place.id && Date.now() >= imported.at)
+        ? {
+            hours: reading?.hours ?? 0,
+            known: 0,
+            prints: 0,
+            good: 0,
+            kg: 0,
+            meters: 0,
+            month: 0,
+            longest: null,
+            since: null,
+            account: false,
+          }
         : {
-            hours: 144,
+            hours: reading?.hours ?? KNOWN,
+            known: KNOWN,
             prints: 51,
             good: 46,
             kg: 3.17,
@@ -431,10 +521,17 @@ function deskOf(place: Place): PrinterDesk {
             since: data.daysAgo(21),
             account: true,
           }),
-      tasks: model ? demoJobs(tasksOf(place), model, ams) : [],
+      reading,
+      tasks: model ? demoJobs(tasksOf(place), model, ams).map(t => countAll(t, reading?.hours)) : [],
       codes: [],
     },
   };
+}
+
+/** A job by hours that was never logged counts all of the printer's, once those are known. */
+function countAll(task: CareTask, hours: number | undefined): CareTask {
+  if (task.unit !== "hours" || task.last || hours === undefined) return task;
+  return { ...task, all: true, count: Math.floor(hours), left: Math.ceil(Number.parseInt(task.every) - hours) };
 }
 
 /** The positions with a tool, which in the demo is what the accessories say. */
@@ -456,11 +553,13 @@ function projectList(): ProjectList {
     const now = running.get(file.path);
     if (now) file.prints.unshift(now);
     for (const f of file.filaments) {
-      const spool = spools.find(s => s.line === f.line && s.hex[0] === f.hex && s.state !== "finished");
+      const colors = (s: Spool) => looks[kindOf(s)]?.hex ?? s.hex;
+      const spool = spools.find(s => s.line === f.line && colors(s)[0] === f.hex && s.state !== "finished");
       f.have = spool
         ? {
+            id: spool.id,
             color: spool.color,
-            hex: spool.hex,
+            hex: colors(spool),
             left: spool.left,
             loaded: whereIs(spool.id),
             ordered: spool.state === "ordered",
@@ -519,9 +618,9 @@ function usage(): Usage {
   lines.sort((a, b) => a.at - b.at);
   const wins = [71, 20].map(ago => ({
     at: data.daysAgo(ago),
-    spool: data.SLOTS["0-1"],
+    spool: data.SLOTS[data.PRINT_SLOT],
     print: `e${ago}`,
-    name: "ripple_shade",
+    name: "ripple_vase",
     file: data.PRINTING.path,
   }));
   return { since: lines[0]?.at ?? null, lines, wins };
@@ -604,6 +703,14 @@ function editSpool(body: Body) {
   spool.left = Math.min(spool.left, spool.total);
   if (old) spools[spools.indexOf(old)] = spool;
   else spools.push(spool);
+  const kind = kindOf(spool);
+  if (body.look) looks[kind] = body.look;
+  else if (body.reset) {
+    delete looks[kind];
+    if (body.hex)
+      for (const other of spools)
+        if (kindOf(other) === kind) Object.assign(other, { hex: spool.hex, clear: spool.clear });
+  }
   return { id: spool.id };
 }
 
@@ -694,9 +801,22 @@ const actions: Record<string, (body: Body) => object | void> = {
   },
   "/api/settings": body => {
     if ("cost" in body) settings = { ...settings, cost: body.cost === true };
+    if ("check_updates" in body) settings = { ...settings, check_updates: body.check_updates === true };
     if ("hide_usage" in body) settings = { ...settings, hide_usage: body.hide_usage === true };
     if ("edge_g" in body) settings = { ...settings, edge_g: Math.max(0, Number(body.edge_g) || 0) };
     if ("kg_price" in body) settings = { ...settings, kg_price: body.kg_price === "" ? null : Number(body.kg_price) };
+  },
+  "/api/updates/check": () => {
+    updateFound = true; // so there's something to see
+    updateChecked = data.now();
+    return updatesView();
+  },
+  "/api/updates/install": () => {
+    updateStarted = data.now();
+    return { id: "3f9a01bc" };
+  },
+  "/api/updates/seen": () => {
+    updateSeen = true;
   },
   "/api/low": body => {
     low = Math.max(0, Number(body.low) || 0);
@@ -848,6 +968,20 @@ const actions: Record<string, (body: Body) => object | void> = {
       throw new Error(`You already have a printer called ${name}`);
     place.name = name;
   },
+  "/api/setup/printer/hours": body => {
+    const place = placeFor(places, body.printer);
+    const typed = String(body.hours).trim();
+    const model = place.model as ModelId;
+    if (!typed) {
+      delete place.readings[model];
+      return { saved: true };
+    }
+    const hours = parseHours(typed);
+    const known = deskOf(place).care?.known ?? 0;
+    if (hours < known && !body.sure) return { saved: false, known };
+    place.readings[model] = { hours, at: data.now() };
+    return { saved: true };
+  },
   "/api/setup/printer/remove": body => removePlace(placeFor(places, body.printer)),
   "/api/part/kit": body => {
     const place = placeFor(places, body.printer);
@@ -858,6 +992,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   "/api/setup/bambu/code": () => {},
   "/api/setup/bambu/login": () => {
     signedIn = true;
+    if (fresh && places.length) imported = { place: places[0].id, at: Date.now() + PRINTS_TAKE };
     return { spools: spools.length, days: 90 };
   },
 };
@@ -908,9 +1043,11 @@ export function demoFetch(load: typeof fetch): typeof fetch {
     await ready;
     try {
       if ((init?.method ?? "GET") === "GET") {
+        playRestart();
         if (url.pathname === "/api/state") return reply(state());
         if (url.pathname === "/api/setup") return reply(setupView());
         if (url.pathname === "/api/usage") return reply(usage());
+        if (url.pathname === "/api/updates") return reply(updatesView());
         if (url.pathname === "/api/catalog") return reply(catalog);
         if (url.pathname === "/api/projects") {
           return reply(url.searchParams.get("rev") === `demo-${rev}` ? { same: true } : projectList());
@@ -934,8 +1071,13 @@ export function demoFetch(load: typeof fetch): typeof fetch {
         const [first] = places;
         if (scene === "standard") removeAdded();
         unload(scenic.id);
-        first.slots[slotOn(first.model, "0-1")] = scenic.id;
-        first.feeding = playScene(scene, spool, scenic, { its: "0-1", other: "0-3" });
+        first.slots[slotOn(first.model, data.PRINT_SLOT)] = scenic.id;
+        first.feeding = playScene(scene, spool, scenic, { its: data.PRINT_SLOT, other: data.NEXT_SLOT });
+        updateFails = scene === "updateFails";
+        updateFound = scene === "update" || updateFails;
+        updateSeen = false;
+        updateStarted = 0;
+        globalThis.sessionStorage?.removeItem(INSTALLED);
         if (scene === "printers" && places.length < 2) actions["/api/setup/printer"](SECOND);
         rev++;
         return reply({ ok: true });

@@ -227,3 +227,16 @@ export function connectPrinter(body: Record<string, any>): Answer {
     };
   return { saved: { model, connection: { ip, serial: serial.toUpperCase(), has_code: true } }, connected: true };
 }
+
+/** As maintenance.parse_hours. */
+export function parseHours(typed: string) {
+  const given = typed.trim().replace(/\s*(h|hours?)$/i, "");
+  if (/^\d{1,3}([.,]\d{3})+$/.test(given)) throw new Error("Leave out the comma or point between thousands, like 1234");
+  const plain = /^(\d+|\d{1,3}([\s'’]\d{3})+)([.,]\d{1,2})?$/;
+  const grouped = /^\d{1,3}((,\d{3})+\.|(\.\d{3})+,)\d{1,2}$/;
+  if (!plain.test(given) && !grouped.test(given)) throw new Error("Enter a number, like 968");
+  const [, whole, decimals = "0"] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(given.replace(/[\s'’]/g, ""))!;
+  const hours = Number(`${whole.replace(/[.,]/g, "")}.${decimals}`);
+  if (hours > 100000) throw new Error("That's too many hours");
+  return hours;
+}

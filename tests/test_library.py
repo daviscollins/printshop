@@ -83,6 +83,56 @@ class LibraryTest(support.TestInFolder):
         self.assertEqual(len(list((self.folder / "backups").iterdir())), 1)
 
 
+class LooksTest(support.TestInFolder):
+    def setUp(self):
+        super().setUp()
+        self.library = Library(self.folder)
+
+    def add(self, **fields):
+        body = {"brand": "Bambu Lab", "line": "PLA Silk", "color": "Dawn Radiance", "hex": ["#EC984C"]} | fields
+        return self.library.edit(body)["id"]
+
+    @property
+    def looks(self):
+        return self.library.data.get("looks", {})
+
+    def test_a_look_is_saved_for_the_filament(self):
+        look = {"hex": ["#ec984c", "#6CD4BC"], "split": True, "finish": "silk", "glitter": [], "shimmer": "#ffffff"}
+        self.add(brand=" Bambu Lab ", look=look | {"surprise": 1})
+        key = "bambu lab|pla silk|dawn radiance"
+        self.assertEqual(list(self.looks), [key])
+        self.assertEqual(self.looks[key], look | {"hex": ["#EC984C", "#6CD4BC"], "shimmer": "#FFFFFF"})
+
+    def test_an_unnamed_filament_goes_by_its_colors(self):
+        self.add(color="", look={"split": True})
+        self.assertEqual(list(self.looks), ["bambu lab|pla silk|#ec984c"])
+
+    def test_a_malformed_look_saves_nothing(self):
+        for wrong in ({"hex": []}, {"hex": ["red"]}, {"glitter": ["#000000"] * 5}, {"split": "yes"},
+                      {"finish": "shiny"}, {"specks": "#000000"}, "silk"):
+            with self.assertRaises(ValueError):
+                self.add(look=wrong)
+        with self.assertRaises(ValueError):
+            self.add(look={}, reset=True)
+        self.assertEqual((self.library.spools, self.looks), ([], {}))
+
+    def test_saving_without_a_look_leaves_it(self):
+        spool = self.add(look={"split": True})
+        self.library.edit({"id": spool, "note": "Nice"})
+        self.assertEqual(list(self.looks.values()), [{"split": True}])
+
+    def test_a_renamed_spool_leaves_the_look_behind(self):
+        spool = self.add(look={"split": True})
+        self.library.edit({"id": spool, "color": "South Beach"})
+        self.assertEqual(list(self.looks), ["bambu lab|pla silk|dawn radiance"])
+
+    def test_reset_gives_every_spool_the_makers_colors(self):
+        first, other = self.add(look={"split": True}), self.add()
+        self.library.edit({"id": first, "reset": True, "hex": ["#111111", "#222222"], "clear": False})
+        self.assertEqual(self.looks, {})
+        self.assertEqual(self.library.find(other)["hex"], ["#111111", "#222222"])
+
+
 class AccessoriesTest(support.TestInFolder):
     def setUp(self):
         super().setUp()

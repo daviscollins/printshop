@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { connectPrinter, HINT, swapPrinter } from "../demo/setup";
 import { asksAms, modelOf } from "../lib/models";
-import type { Part } from "../types";
+import type { Care, Cloud, Part, PrinterDesk } from "../types";
+import { asksHours, foundSoFar } from "./asking";
 
 const printer = { model: "P2S", ip: "192.168.1.20", serial: "22E8AJ000000000", code: "12345678" };
 
@@ -59,4 +60,22 @@ test("the demo gives stock parts only to a printer used for the first time", () 
   );
   swapPrinter(parts, "P1S", "P2S", used);
   expect(parts.filter(p => p.kind === "plate" && p.on)).toEqual([]);
+});
+
+const deskWith = (care: Partial<Care>) =>
+  ({ id: "first", model: "P2S", care: { reading: null, ...care } }) as PrinterDesk;
+const cloud = (reading: boolean) => ({ reading }) as Cloud;
+
+test("only a printer that was added and has no hours yet is asked for them", () => {
+  expect(asksHours("", deskWith({}))).toBe(true);
+  expect(asksHours("P2S", deskWith({}))).toBe(false); // it was only changed
+  expect(asksHours("", deskWith({ reading: { hours: 968, at: 1 } }))).toBe(false); // it was here before
+  expect(asksHours("", undefined)).toBe(false);
+});
+
+test("the step says what was found, and never that nothing was while prints are still being read", () => {
+  expect(foundSoFar(deskWith({ known: 144.4 }), cloud(false))).toBe("Optional. printshop already found 144 hours.");
+  expect(foundSoFar(deskWith({ known: 0 }), cloud(true))).toBe("Optional. Your past prints are still coming in.");
+  expect(foundSoFar(deskWith({ known: 12 }), cloud(true))).toBe("Optional. Your past prints are still coming in.");
+  expect(foundSoFar(deskWith({ known: 0 }), cloud(false))).toBe("Optional. For the hour meter.");
 });

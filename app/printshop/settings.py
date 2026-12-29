@@ -23,6 +23,7 @@ class Settings:
             "kg_price": number(saved.get("kg_price")),  # for spools without a price of their own
             "edge_g": max(0, number(saved.get("edge_g"), EDGE)),  # a spool with this much left or less gets nervous
             "hide_usage": saved.get("hide_usage") is True,  # guests get no usage figures
+            "check_updates": saved.get("check_updates") is not False,  # look for a new release once a day
         }
 
     def edit(self, body):
@@ -38,6 +39,8 @@ class Settings:
                 settings["kg_price"] = price
             if "hide_usage" in body:
                 settings["hide_usage"] = body["hide_usage"] is True
+            if "check_updates" in body:
+                settings["check_updates"] = body["check_updates"] is True
             if "edge_g" in body:
                 edge = number(body["edge_g"])
                 if edge is None or not 0 <= edge <= 10000:

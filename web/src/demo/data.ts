@@ -8,6 +8,7 @@ import type {
   PrintRating,
   PrintRun,
   ProjectStatus,
+  Release,
   Spool,
   SpoolState,
   ModelId,
@@ -30,6 +31,9 @@ const SPOOLS: Row[] = [
   ["PLA Basic", "Purple", 675, "open"],
   ["PLA Basic", "Black", 870, "open"],
   ["PLA Translucent", "Orange", 640, "open"],
+  ["PLA Matte", "Lemon Yellow", 750, "open"],
+  ["PETG Matte", "Turquoise", 710, "open"],
+  ["PLA Silk", "Purple", 880, "open"],
   ["PETG HF", "Forest Green", 760, "open"],
   ["PETG HF", "Lake Blue", 590, "open"],
   ["PETG HF", "Cream", 885, "open"],
@@ -44,12 +48,15 @@ const SPOOLS: Row[] = [
   ["PLA Silk+", "Rose Gold", 690, "open"],
   ["PLA Silk+", "Candy Green", 845, "open"],
   ["PLA Sparkle", "Royal Purple Sparkle", 740, "open"],
+  ["PLA Galaxy", "Nebulae", 810, "open"],
+  ["PLA Silk", "Blue Hawaii", 670, "open"],
+  ["PLA Silk", "Dawn Radiance", 930, "open"],
+  ["PLA Metal", "Oxide Green Metallic", 720, "open"],
   ["PLA Wood", "Classic Birch", 455, "open"],
   ["PLA Wood", "Black Walnut", 900, "open"],
   ["PLA-CF", "Burgundy Red", 865, "open"],
   ["PLA Basic", "Jade White", 1000, "sealed"],
   ["PLA Basic", "Cobalt Blue", 1000, "sealed"],
-  ["PLA Silk", "Dawn Radiance", 1000, "sealed"],
   ["PETG HF", "Lime Green", 1000, "sealed"],
   ["Support for PLA", "White", 500, "sealed", 500],
   ["PLA Basic", "Turquoise", 1000, "ordered"],
@@ -78,6 +85,7 @@ const PRICES: Record<string, number> = {
   "PLA Matte": 22.99,
   "PLA Silk": 24.99,
   "PLA Silk+": 22.99,
+  "PLA Galaxy": 24.99,
   "PLA Glow": 24.99,
   "PLA Marble": 24.99,
   "PLA Metal": 24.99,
@@ -86,13 +94,14 @@ const PRICES: Record<string, number> = {
   "PLA Wood": 24.99,
   "PLA-CF": 34.99,
   "PETG HF": 22.99,
+  "PETG Matte": 22.99,
   ABS: 22.99,
   "TPU 95A HF": 41.99,
   "Support for PLA": 34.99,
 };
 
 export function makeSpools(catalog: CatalogColor[]): Spool[] {
-  return SPOOLS.map(([line, color, left, state, total = 1000]) => {
+  const bambus = SPOOLS.map(([line, color, left, state, total = 1000]): Spool => {
     const official = catalog.find(c => c.line === line && c.name === color);
     return {
       id: spoolId(line, color),
@@ -121,14 +130,34 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
       empty: "",
     };
   });
+  // Another brand's, with more than one color
+  const other: Spool = {
+    ...bambus[0],
+    id: spoolId("eSUN PLA Silk", "Aurora"),
+    brand: "eSUN",
+    line: "PLA Silk",
+    type: "PLA",
+    color: "Aurora",
+    hex: ["#F2703A", "#7B4BC4", "#1FA7A0"],
+    clear: false,
+    left: 760,
+    price: 21.99,
+    tagged: false,
+    in_bambu: false,
+  };
+  return [...bambus, other];
 }
 
-/** Which spool is in each AMS slot. The logo blends their colors in this order, here from yellow to purple. */
+/** The slot the demo's print comes from. A print in two colors takes the next one too. */
+export const PRINT_SLOT = "0-2";
+export const NEXT_SLOT = "0-3";
+
+/** Which spool is in each AMS slot. The logo blends their colors in this order, here a rainbow from pink to purple. */
 export const SLOTS: Record<string, string> = {
-  "0-0": spoolId("PLA Basic", "Sunflower Yellow"),
-  "0-1": spoolId("PLA Translucent", "Orange"),
-  "0-2": spoolId("PLA Basic", "Pink"),
-  "0-3": spoolId("PLA Basic", "Purple"),
+  "0-0": spoolId("PLA Basic", "Pink"),
+  "0-1": spoolId("PLA Matte", "Lemon Yellow"),
+  "0-2": spoolId("PETG Matte", "Turquoise"),
+  "0-3": spoolId("PLA Silk", "Purple"),
   "128-0": spoolId("PLA-CF", "Burgundy Red"), // the AMS HT, numbered from 128 as the printer does
 };
 
@@ -525,7 +554,6 @@ export interface DemoProject {
 const pla = (hex: string): [string, string] => ["PLA Basic", hex];
 const matte = (hex: string): [string, string] => ["PLA Matte", hex];
 const silk = (hex: string): [string, string] => ["PLA Silk+", hex];
-const see = (hex: string): [string, string] => ["PLA Translucent", hex];
 
 const BLACK = pla("#000000");
 const WHITE = pla("#FFFFFF");
@@ -544,25 +572,25 @@ const BONE = matte("#CBC6B8");
 
 export const PROJECTS: DemoProject[] = [
   {
-    id: "ripple lamp",
+    id: "ripple vase",
     status: "active",
-    notes: "A twisted shade for a puck light. The translucent orange glows nicely.",
+    notes: "A twisted vase for dried stems, on a saucer to match.",
     favorite: true,
     age: 0.1,
     pieces: [
       [
-        "ripple shade",
+        "ripple vase",
         [
           {
-            file: "ripple_shade.3mf",
+            file: "ripple_vase.3mf",
             note: "Vase mode, one wall.",
             result: "good",
-            filaments: [see("#F74E02")],
+            filaments: [["PETG Matte", "#00C7B1"]],
             printed: [3],
           },
         ],
       ],
-      ["lamp base", [{ file: "lamp_base.3mf", result: "good", filaments: [BLACK], printed: [4] }]],
+      ["saucer", [{ file: "saucer.3mf", result: "good", filaments: [BLACK], printed: [4] }]],
     ],
   },
   {
@@ -749,14 +777,14 @@ export const PROJECTS: DemoProject[] = [
 /** The file that's "printing" while the demo is open. */
 /** Prints from before the ones in the projects: days ago, grams, material and color, and the file if it was one of these. */
 export const EARLIER: [ago: number, grams: number, line: string, color: string, file?: string][] = [
-  [20, 90, "PLA Translucent", "Orange", "ripple lamp/ripple_shade.3mf"],
+  [20, 90, "PETG Matte", "Turquoise", "ripple vase/ripple_vase.3mf"],
   [24, 95, "PLA Basic", "Sunflower Yellow"],
   [31, 240, "PETG HF", "Peanut Brown"],
   [37, 130, "PLA Basic", "Pink"],
   [44, 85, "", ""],
   [52, 210, "PETG HF", "Lake Blue"],
   [63, 320, "PLA Basic", "Purple", "marble run/funnel.3mf"],
-  [71, 200, "PLA Translucent", "Orange", "ripple lamp/ripple_shade.3mf"],
+  [71, 200, "PETG Matte", "Turquoise", "ripple vase/ripple_vase.3mf"],
   [80, 150, "PETG HF", "Lake Blue"],
   [96, 190, "PLA Basic", "Sunflower Yellow"],
   [109, 120, "PLA Matte", "Grass Green"],
@@ -764,10 +792,45 @@ export const EARLIER: [ago: number, grams: number, line: string, color: string, 
   [133, 90, "PLA Wood", "Classic Birch"],
 ];
 
-export const PRINTING = { path: "ripple lamp/ripple_shade.3mf", minutes: 95, layers: 420, done: 0.34 };
+export const PRINTING = { path: "ripple vase/ripple_vase.3mf", minutes: 95, layers: 420, done: 0.34 };
 /** What the printers that are added print, one each. */
 export const MORE_PRINTS: (typeof PRINTING)[] = [
   { path: "chess set/bishop.3mf", minutes: 74, layers: 310, done: 0.71 },
   { path: "lighthouse/lighthouse.3mf", minutes: 160, layers: 640, done: 0.12 },
   { path: "moon lantern/moon.3mf", minutes: 210, layers: 500, done: 0.52 },
+];
+
+// ── Updates ──
+
+export const VERSION = "1.5.0";
+
+/** Made up, like everything here. */
+export const RELEASES: Release[] = [
+  {
+    version: "1.6.0",
+    date: dateAgo(1),
+    big: false,
+    url: "",
+    notes: `Shelves can be **sorted by color**, and drying reminders know which filament needs them.
+
+## New
+
+- **Sort by color.** A shelf can go from light to dark. Choose it above the shelves.
+- **Drying reminders.** Spools that soak up water say when they were last dried.
+
+## Better
+
+- The desk opens faster on older phones.
+- Searching finds a spool by its order number.`,
+  },
+  {
+    version: "1.5.1",
+    date: dateAgo(9),
+    big: false,
+    url: "",
+    notes: `## Fixed
+
+- A sealed spool no longer counts as running low.
+- Photos taken sideways are shown upright.`,
+  },
 ];

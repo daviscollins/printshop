@@ -25,4 +25,10 @@ LOCAL_CERTIFICATE = DATA / "printshop-local.crt"
 DEMO_URL = os.environ.get("DEMO_URL", "")
 
 BAMBU_API = os.environ.get("BAMBU_API", "https://api.bambulab.com")
+# Where releases of printshop are listed, and the folder it's installed in, for the commands that update it
+RELEASES_API = os.environ.get("RELEASES_API", "https://api.github.com")
+INSTALL_DIR = os.environ.get("INSTALL_DIR", "")
+# Whether update.sh, on the computer itself, installs what's asked for in this folder. Set by setup.sh.
+UPDATES_ON = os.environ.get("UPDATES") == "1"
+UPDATES = Path(os.environ.get("UPDATES_DIR", "/updates"))
 MQTT_PORT = int(os.environ.get("BAMBU_MQTT_PORT", "8883"))

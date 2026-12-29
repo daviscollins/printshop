@@ -2,6 +2,9 @@
 # filament library, model copies and pictures. Never commit these.
 /data/
 
+# Requests for updates, their progress, and copies of the data from before each
+/updates/
+
 # Written by setup.sh for each machine
 .env
 .env.*

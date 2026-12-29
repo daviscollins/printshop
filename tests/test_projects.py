@@ -10,6 +10,7 @@ from printshop import models, threemf
 from printshop.model_names import file_labels, group
 from printshop.project_folder import Problem, put_in
 from printshop.print_log import PrintLog
+from printshop.project_view import find_stock
 from printshop.projects import Projects
 from printshop.saves import SAVES_PER_FILE
 
@@ -82,6 +83,15 @@ class NamesTest(unittest.TestCase):
         }.items():
             with self.subTest(piece):
                 self.assertEqual(file_labels(list(expected), piece), expected)
+
+
+class StockLookTest(unittest.TestCase):
+    def test_stock_is_found_and_colored_as_the_owner_says_it_looks(self):
+        spool = {"id": "a", "line": "PLA Basic", "color": "Mine", "hex": ["#000000"], "state": "open", "left": 500}
+        wanted = {"line": "PLA Basic", "hex": "#FF0000"}
+        self.assertEqual(find_stock(wanted, [spool]), {"have": None})
+        have = find_stock(wanted, [spool | {"look": {"hex": ["#FF0000", "#00FF00"]}}])["have"]
+        self.assertEqual((have["id"], have["hex"]), ("a", ["#FF0000", "#00FF00"]))
 
 
 class ThreeMFTest(support.TestInFolder):
@@ -473,6 +483,47 @@ class ProjectsTest(support.TestInFolder):
                     log.track(job | {"gcode_state": stage}, {})
                 self.assertEqual(log.prints[-1].get("wins", []), wins)
 
+    def test_a_spool_that_reads_empty_while_printing_is_noted(self):
+        log = self.projects.prints
+        job = {"gcode_state": "RUNNING", "subtask_name": "roller", "subtask_id": "7"}
+        roll = {"slot": "0-0", "line": "PLA", "color": "Red", "hex": [], "edge": True, "empty": False}
+        log.track(job, {}, {"a": roll}, set())
+        log.track(job, {}, {"a": roll}, set())
+        self.assertNotIn("empty", log.prints[-1])
+        log.track(job, {}, {"a": roll | {"empty": True}}, set())
+        log.track(job | {"gcode_state": "FINISH"}, {})
+        self.assertEqual((log.prints[-1]["wins"], log.prints[-1]["empty"]), (["a"], ["a"]))
+
+    def test_a_print_moves_an_idea_to_in_progress(self):
+        log, job = self.projects.prints, {"gcode_state": "RUNNING", "subtask_name": "roller_flat_side"}
+        self.projects.edit({"project": "Roller", "status": "idea"})
+        self.assertEqual(self.view()["status"], "idea")
+        log.track(job | {"subtask_id": "1"}, {})
+        self.assertTrue(self.projects.asked.is_set())  # so it doesn't wait for the next scan
+        self.projects.scan()
+        self.assertEqual((self.view()["status"], self.notes()["status"]), ("active", "active"))
+        log.track(job | {"subtask_id": "1", "gcode_state": "FINISH"}, {})
+
+        self.projects.edit({"project": "Roller", "status": "idea"})  # by hand, so that print doesn't count anymore
+        self.projects.scan()
+        self.assertEqual(self.view()["status"], "idea")
+        log.track(job | {"subtask_id": "2"}, {})
+        self.projects.scan()
+        self.assertEqual(self.view()["status"], "active")
+        self.assertNotIn("idea_again", self.notes())
+
+    def test_an_idea_printed_before_moves_too_and_nothing_else_does(self):
+        self.projects.prints.track({"gcode_state": "RUNNING", "subtask_name": "roller_flat_side"}, {})
+        for status, expected in (("idea", "active"), ("paused", "paused"), ("done", "done")):
+            with self.subTest(status):
+                support.write_file(self.root / "Roller/project.json", json.dumps({"status": status}).encode())
+                self.projects.scan()
+                self.assertEqual(self.view()["status"], expected)
+        support.write_file(self.root / "Other/thing.stl")
+        support.write_file(self.root / "Other/project.json", b'{"status": "idea"}')
+        self.projects.scan()
+        self.assertEqual(self.view("Other")["status"], "idea")
+
     def test_every_print_is_kept(self):
         log = self.projects.prints
         log.prints = [{"id": str(n), "name": "old", "ended": 1} for n in range(600)]
@@ -490,6 +541,10 @@ class ProjectsTest(support.TestInFolder):
 
         self.assertFalse(self.view()["won"])
         self.projects.prints.prints[-1]["wins"] = ["spool"]
+        self.assertFalse(self.view()["won"])  # nearly empty isn't magic
+        self.projects.prints.prints[-1]["empty"] = ["other"]
+        self.assertFalse(self.view()["won"])
+        self.projects.prints.prints[-1]["empty"] = ["spool"]
         self.assertTrue(self.view()["won"])
 
         self.projects.assign_print({"id": entry["id"], "path": ROLLER})

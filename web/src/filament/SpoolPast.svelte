@@ -28,7 +28,7 @@
 
 {#snippet list()}
   <span class="rod" aria-hidden="true">
-    {#each past.uses as use, i (i)}<i style:--f={fill(spool.hex)} style:--g={use.grams}></i>{/each}
+    {#each past.uses as use, i (i)}<i style:--f={fill(spool.hex, spool.split)} style:--g={use.grams}></i>{/each}
     {#if past.lost}<i class="lost" style:--g={past.lost}></i>{/if}
     {#if past.left}<i class="left" style:--g={past.left}></i>{/if}
   </span>

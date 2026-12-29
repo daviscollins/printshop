@@ -1,5 +1,6 @@
 <script lang="ts">
   // The one dialog that every card opens in. See dialog.svelte.ts.
+  import { shop } from "../store.svelte";
   import { dialog } from "./dialog.svelte";
   import { toaster } from "./toast.svelte";
 
@@ -39,12 +40,19 @@
   {/key}
   <!-- The page's own announcements aren't read out while a card is open -->
   <div class="sr" role="status">{toaster.showing ? toaster.text : ""}</div>
+  <!-- it was updated while this was open, and reloading now would lose what's in it -->
+  {#if shop.outdated && dialog.card && !dialog.card.onlyShows && !dialog.question}
+    <div class="ask" role="status">
+      <span>printshop was updated.</span>
+      <button class="btn go" onclick={() => location.reload()}>Reload</button>
+    </div>
+  {/if}
   {#if dialog.question}
-    {const { text, yes, no, act } = dialog.question}
+    {const { text, yes, no, act, harmless } = dialog.question}
     <div class="ask" role="alert">
       <span class={{ long: text.length > 60 }}>{text}</span>
-      <button class="btn quiet danger" onclick={() => answer(act)}>{yes}</button>
-      <button class="btn go" onclick={() => (dialog.question = null)}>{no}</button>
+      <button class={["btn", harmless ? "go" : "quiet danger"]} onclick={() => answer(act)}>{yes}</button>
+      <button class={["btn", harmless ? "quiet" : "go"]} onclick={() => (dialog.question = null)}>{no}</button>
     </div>
   {/if}
 </dialog>

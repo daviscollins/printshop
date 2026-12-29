@@ -231,6 +231,7 @@ class SavedAsAnotherModelTest(SetupTest):
             auth=None,
             settings=Settings(self.folder),
             setup=self.setup,
+            updates=mock.Mock(**{"state.return_value": {}}),
         )
         self.assertEqual(shop.state()["printers"][0]["found"], "H3C")
         self.assertNotIn("found", shop.guest_state()["printers"][0])

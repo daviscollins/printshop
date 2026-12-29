@@ -1,11 +1,11 @@
 {
-  "ripple lamp/ripple_shade.3mf": {
-    "sha": "2cf209609ee19e0c41fb7aa6f7e88eeb",
-    "size": 161560
+  "ripple vase/ripple_vase.3mf": {
+    "sha": "f33f8b2d3858e1d0efc9a54f2085564f",
+    "size": 161981
   },
-  "ripple lamp/lamp_base.3mf": {
-    "sha": "4e955fe4250801d3a5ba7c54cfa09c24",
-    "size": 9232
+  "ripple vase/saucer.3mf": {
+    "sha": "fe8503c8538da7e6788e592d626439c0",
+    "size": 7458
   },
   "headphone stand/headphone_stand.3mf": {
     "sha": "50c07b1c3ade5973c55e95b047ab3a3e",
@@ -155,8 +155,8 @@
     "sha": "2dfde911cb95c40f4e252f49c1976a0a",
     "size": 26250
   },
-  "ripple lamp/photo_1.jpg": {
-    "sha": "07091b74c194ade14d7285a1e73c27be",
-    "size": 21187
+  "ripple vase/photo_1.jpg": {
+    "sha": "8de3694f3c7b5c779154755e868581fb",
+    "size": 20974
   }
 }

@@ -25,6 +25,7 @@ COUNTERS_EVERY = HOUR
 HISTORY_PAGES = 60
 
 CODES_SHOWN = 6  # of the printer's warnings
+MOST_HOURS = 100_000  # that a printer's screen can say
 
 
 # ── what the printer says about itself ──
@@ -151,11 +152,42 @@ def tasks_in(reply):
     return [t for t in tasks if isinstance(t, dict) and re.fullmatch(r"\d{1,20}", str(t.get("id") or ""))]
 
 
-class Usage:
-    """Adds up the prints so far, including the one that's running."""
+# ── the hours already on a printer, typed from its screen ──
 
-    def __init__(self, prints, running_since, now):
-        self.prints, self.running_since, self.now = prints, running_since, now
+
+def parse_hours(typed):
+    """The hours as a number, or None for an empty field, which clears them."""
+    given = str(typed).strip()
+    if not given:
+        return None
+    given = re.sub(r"(?i)\s*(h|hours?)$", "", given)
+    if re.fullmatch(r"[0-9]{1,3}([.,][0-9]{3})+", given):  # 1.234 is a thousand in one country and one in another
+        raise ValueError("Leave out the comma or point between thousands, like 1234")
+    number_ = r"(?:[0-9]+|[0-9]{1,3}(?:[\s'’][0-9]{3})+)(?:[.,][0-9]{1,2})?"
+    grouped = r"[0-9]{1,3}(?:(?:,[0-9]{3})+\.|(?:\.[0-9]{3})+,)[0-9]{1,2}"
+    if not re.fullmatch(f"{number_}|{grouped}", given):
+        raise ValueError("Enter a number, like 968")
+    whole, _, decimals = re.sub(r"[\s'’]", "", given).replace(",", ".").rpartition(".")
+    hours = float(f"{whole.replace('.', '')}.{decimals}" if whole else decimals)
+    if hours > MOST_HOURS:
+        raise ValueError("That's too many hours")
+    return hours
+
+
+def is_reading(entry):
+    if not isinstance(entry, dict):
+        return False
+    return 0 <= number(entry.get("hours"), -1) <= MOST_HOURS and number(entry.get("at"), 0, limit=1e11) > 0
+
+
+class Usage:
+    """
+    Adds up the prints so far, including the one that's running. With a `reading` from the printer's screen, the total
+    is that and what was printed after it, so it doesn't matter when an older print turns up.
+    """
+
+    def __init__(self, prints, running_since, now, reading=None):
+        self.prints, self.running_since, self.now, self.reading = prints, running_since, now, reading
         self.running = now - running_since if running_since else 0
         starts = [p["start"] for p in prints] + ([running_since] if running_since else [])
         self.first = min(starts, default=0)
@@ -174,12 +206,22 @@ class Usage:
     def prints_since(self, start):
         return sum(p["start"] >= start for p in self.prints) + bool(self.running_since and self.running_since >= start)
 
+    def known(self):
+        return (sum(p["end"] - p["start"] for p in self.prints) + self.running) / HOUR
+
+    def hours(self):
+        if not self.reading:
+            return self.known()
+        return self.reading["hours"] + self.seconds_since(self.reading["at"]) / HOUR
+
     def totals(self):
         finished = [p for p in self.prints if p["ok"]]
         longest = max(finished, key=lambda p: p["end"] - p["start"], default=None)
         month = datetime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp()
         return {
-            "hours": round((sum(p["end"] - p["start"] for p in self.prints) + self.running) / HOUR, 1),
+            "hours": round(self.hours(), 1),
+            "known": round(self.known(), 1),
+            "reading": self.reading and {"hours": self.reading["hours"], "at": self.reading["at"]},
             "month": round(self.seconds_since(month) / HOUR, 1),
             "daily": round(self.hours_a_day(), 1),
             "prints": len(self.prints),
@@ -240,6 +282,61 @@ class Maintenance:
         with self.lock:
             return bool(self.of(printer).get("dryer"))
 
+    # ── the hours on the printer's screen ──
+
+    def readings(self):
+        """[(where it is in the list, a reading)], the newest first. Hold the lock."""
+        kept = self.data.get("readings")
+        found = [(i, r) for i, r in enumerate(kept if isinstance(kept, list) else []) if is_reading(r)]
+        return sorted(found, key=lambda pair: pair[1]["at"], reverse=True)
+
+    def find_reading(self, printer, serial, model):
+        """
+        Which reading is a printer's, as readings() gives it, or None. It's one machine's, told by its serial number,
+        and goes by the id and model only while a serial number is missing on either side. Hold the lock.
+        """
+        readings = self.readings()
+        if serial and (own := next((pair for pair in readings if pair[1].get("serial") == serial), None)):
+            return own
+        for pair in readings:
+            is_same = pair[1].get("printer") == printer and pair[1].get("model") == model
+            if is_same and not (serial and pair[1].get("serial")):
+                return pair
+        return None
+
+    def reading(self, printer, serial, model):
+        with self.lock:
+            found = self.find_reading(printer, serial, model)
+            return dict(found[1]) if found else None
+
+    def set_reading(self, printer, serial, model, hours):
+        """Keeps what the printer's screen says now in place of what it said before. None forgets it."""
+        with self.lock:
+            found = self.find_reading(printer, serial, model)
+            kept = self.data.get("readings")
+            kept = list(kept) if isinstance(kept, list) else []
+            if found:
+                del kept[found[0]]
+            if hours is not None:
+                about = {"printer": printer, "model": model, "serial": serial or ""}
+                kept.append(about | {"hours": hours, "at": time.time()})
+            self.data["readings"] = kept
+            write_json(self.file, self.data)
+
+    def claim_reading(self, printer, serial, model):
+        """The printer's serial number is known, so a reading entered before that is this machine's from now on."""
+        with self.lock:
+            own = [r for _, r in self.readings() if r.get("printer") == printer and r.get("model") == model]
+            unclaimed = next((r for r in own if not r.get("serial")), None)
+            if not serial or not unclaimed:
+                return
+            unclaimed["serial"] = serial
+            newest = self.find_reading(printer, serial, model)[1]
+            self.data["readings"] = [
+                r for r in self.data["readings"] if r is newest or not is_reading(r) or r.get("serial") != serial
+            ]
+            write_json(self.file, self.data)
+
     def fetch_history(self, call):
         """
         `call(path)` returns Bambu's parsed reply. Prints come newest first, so this stops at the first page
@@ -297,16 +394,18 @@ class Maintenance:
 
     # ── what the page shows ──
 
-    def view(self, log, serial, codes, parts, model, has=(), printer=FIRST_ID, others=(), strays=None):
+    def view(self, log, serial, codes, parts, model, has=(), printer=FIRST_ID, others=(), strays=None, known=""):
         """
         `log` is the printer's own prints, `codes` every warning it shows, and `has` what a job may need that not
-        every printer has. For `others` and `strays` see all_prints().
+        every printer has. For `others` and `strays` see all_prints(). `known` is the serial number of one that was
+        added again and isn't connected yet, which says only whose reading it is.
         """
         now = time.time()
         running = next((p["started"] for p in reversed(log) if not p.get("ended")), None)
         if running and now - running >= 30 * DAY:
             running = None
-        usage = Usage(self.all_prints(log, serial, model, others, strays), running, now)
+        reading = self.reading(printer, serial or known, model)
+        usage = Usage(self.all_prints(log, serial, model, others, strays), running, now, reading)
         with self.lock:
             own = self.of(printer)
             done, since = dict(own["done"]), own["since"]
@@ -377,7 +476,9 @@ class Maintenance:
                 "unit": "prints",
             }
         elif "hours" in task:
-            printed = usage.seconds_since(start) / HOUR
+            whole = bool(usage.reading and not last)  # never logged, so it's as old as the printer
+            printed = usage.hours() if whole else usage.seconds_since(start) / HOUR
+            view |= {"all": True} if whole else {}
             view |= {
                 "count": int(printed),
                 "every": f"{task['hours']} hours of printing",

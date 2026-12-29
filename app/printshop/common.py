@@ -61,13 +61,13 @@ def is_date(text):
     return bool(re.fullmatch(r"\d{4}-\d\d-\d\d", text))
 
 
-def number(value, default=None):
+def number(value, default=None, limit=1e7):
     """The value as a float, or the default if it isn't a sensible number."""
     try:
         result = float(value)
     except (TypeError, ValueError):
         return default
-    return result if abs(result) < 1e7 else default  # also turns away NaN
+    return result if abs(result) < limit else default  # also turns away NaN
 
 
 def text(value, length):

@@ -607,3 +607,283 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
     0 0 0 1px #0005,
     0 16px 36px #000a;
 }
+
+/* how a filament looks, on its card */
+.look {
+  border-radius: 11px;
+  padding: 14px 15px;
+  background: #c3ccd759;
+  box-shadow:
+    inset 0 1px 4px #1b26384d,
+    0 1px 0 #fff;
+  display: grid;
+  gap: 11px;
+}
+
+.lrow {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  align-items: center;
+  min-height: 42px;
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+
+.shades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shade {
+  position: relative;
+}
+
+.shades .add,
+#ed .shades input[type="color"] {
+  width: 42px;
+  height: 42px;
+}
+
+.shades .add {
+  border: 1px dashed #5a677a99;
+  border-radius: 8px;
+  padding: 0;
+  font-size: 20px;
+  color: var(--ink2);
+  background: #ffffff80;
+}
+
+.shade .unshade {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 19px;
+  height: 19px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: #fff;
+  background: #465160;
+  opacity: 0;
+}
+
+.shade:hover .unshade,
+.shade:focus-within .unshade {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .shade .unshade {
+    opacity: 1;
+  }
+}
+
+/* the two ways colors can meet fill the row */
+.lrow .seg2 {
+  flex-wrap: nowrap;
+}
+
+.lrow .seg2 label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  color: #1b222b;
+}
+
+#ed .lrow .seg2 label:has(:checked) {
+  color: #fff;
+}
+
+#ed .lrow .seg2 label > * {
+  width: auto;
+}
+
+.look select {
+  height: 42px;
+}
+
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+#ed .ticks label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #1b222b;
+}
+
+#ed .ticks label > * {
+  width: auto;
+}
+
+/* a dropdown and, under it, the field for an answer it doesn't have */
+.listed {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+
+#ed .listed :is(select, input) {
+  width: 100%;
+  height: 42px;
+}
+
+.listed :is(select, input) {
+  font-size: 15px;
+}
+
+/* Bambu's colors, by swatch and name */
+.colors {
+  display: grid;
+  gap: 5px;
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+
+.colors .picked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 11px;
+  border: 1px solid #5a677a80;
+  border-top-color: #3b4657a6;
+  border-radius: 8px;
+  font-size: 15px;
+  text-align: left;
+  color: #1b222b;
+  background: #fff;
+  box-shadow:
+    inset 0 2px 3px #1b26382e,
+    0 1px 0 #fff;
+}
+
+.colors .picked span {
+  flex: 1;
+}
+
+.colors .picked::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid var(--ink2);
+  border-width: 0 2px 2px 0;
+  translate: 0 -2px;
+  rotate: 45deg;
+}
+
+.colors i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px #0004,
+    0 1px 2px #0004;
+}
+
+.colors i.unknown {
+  border: 2px dashed #5a677a80;
+  box-shadow: none;
+}
+
+.colors .choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 4px;
+  max-height: 232px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid #5a677a66;
+  border-radius: 11px;
+  background: #fff;
+}
+
+#ed .colors .choices label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 6px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #1b222b;
+}
+
+#ed .colors .choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+#ed .colors .choices label > i {
+  width: 24px;
+}
+
+#ed .colors .choices label > span {
+  width: auto;
+}
+
+.colors .choices label:has(:checked) {
+  background: #1b7f8e1f;
+  box-shadow: inset 0 0 0 2px var(--teal);
+}
+
+.colors .choices label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -1px;
+}
+
+/* what a save will change, and the way back */
+.aside {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+
+.aside button {
+  margin-left: auto;
+  border: 0;
+  padding: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--teal);
+  background: none;
+}
+
+/* a row that's also a label keeps the row's columns */
+#ed label.lrow {
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  align-items: center;
+  align-content: center;
+}
+
+/* on a narrow phone the two ways share what width there is, without widening the card */
+.look {
+  min-width: 0;
+}
+
+#ed .lrow .seg2 label {
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 6px;
+  white-space: normal;
+}

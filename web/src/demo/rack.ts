@@ -1,6 +1,7 @@
 // The demo's H3C and P3C: their own AMS, their tools, and a print that changes them.
 import { modelOf } from "../lib/models";
 import type { AmsUnit, ModelId, Slot, Tool } from "../types";
+import { NEXT_SLOT, PRINT_SLOT } from "./data";
 
 export const isTower = (model: string) => !!modelOf(model)?.tools;
 /** The number the printer gives its own AMS. */
@@ -51,10 +52,10 @@ const CHANGE = 4;
 
 /** Which slot is printed from after so many seconds, or null while the printer changes tools. */
 export function printingFrom(slot: string | null, seconds: number): string | null {
-  if (slot !== "0-1") return slot; // the other scenes are about one spool
+  if (slot !== PRINT_SLOT) return slot; // the other scenes are about one spool
   const at = seconds % (2 * STAY);
   if (at % STAY >= STAY - CHANGE) return null;
-  return at < STAY ? "0-1" : "0-2";
+  return at < STAY ? PRINT_SLOT : NEXT_SLOT;
 }
 
 /** How many tools come in the box, which are the ones fitted. */

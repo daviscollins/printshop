@@ -181,12 +181,12 @@ def heart(size, steps=40):
     return out
 
 
-def ripple_shade():
+def ripple_vase():
     return cup(34, 48, 96, 1.4, lambda a, z: 1 + 0.07 * math.sin(11 * a + z / 8), 132)
 
 
-def lamp_base():
-    return lathe([(0, 0), (40, 0), (40, 5), (30, 12), (14, 16), (12, 24), (0, 24)])
+def saucer():
+    return lathe([(0, 0), (44, 0), (46, 7), (42, 7), (40, 3), (0, 3)])
 
 
 def headphone_stand(wide=False):
@@ -414,6 +414,7 @@ COLORS = {  # Bambu's own hex values, from app/printshop/catalog.json
     "silkgold": ("PLA Silk+", "#F4A925"),
     "silksilver": ("PLA Silk+", "#C8C8C8"),
     "orange": ("PLA Translucent", "#FF6A13"),
+    "petgteal": ("PETG Matte", "#00C7B1"),
     "clear": ("PETG Translucent", "#D5D5D5"),
 }
 
@@ -582,8 +583,8 @@ def pair(meshes, *colors):
 FINE = {"layer_height": "0.16"}
 VASE = {"spiral_mode": "1", "wall_loops": "1"}
 MODELS = {
-    "ripple lamp/ripple_shade.3mf": (one(ripple_shade(), "orange"), VASE),
-    "ripple lamp/lamp_base.3mf": (one(lamp_base(), "black"), {}),
+    "ripple vase/ripple_vase.3mf": (one(ripple_vase(), "petgteal"), VASE),
+    "ripple vase/saucer.3mf": (one(saucer(), "black"), {}),
     "headphone stand/headphone_stand.3mf": (pair(headphone_stand(), "black", "black"), {}),
     "headphone stand/headphone_stand_wide.3mf": (pair(headphone_stand(True), "purple", "sunflower"), {"wall_loops": "4"}),
     "marble run/marble_tower.3mf": (pair(marble_run(), "turquoise", "sunflower"), {}),
@@ -715,7 +716,7 @@ def headphones():
 
 def scenes():
     """{project: [what take() needs, one for each photo]}"""
-    lamp = printed("ripple lamp/ripple_shade.3mf", z=24) + printed("ripple lamp/lamp_base.3mf")
+    vase = printed("ripple vase/ripple_vase.3mf", z=3) + printed("ripple vase/saucer.3mf")
     return {
         "headphone stand": [
             dict(items=printed("headphone stand/headphone_stand_wide.3mf") + headphones() + books(-135, 70) + mug(115, 40),
@@ -765,8 +766,8 @@ def scenes():
                  + cookies([(42, 56, 0.4, "star"), (-46, -42, 0.2, "heart"), (-96, 8, 1.0, "star")]),
                  surface="walnut", wall=None, yaw=-0.15, pitch=0.95, zoom=0.82),
         ],
-        "ripple lamp": [
-            dict(items=lamp + books(-135, 60, 0.25) + leaves(120, 50, 40, 2, 24, 22) + pot_of_soil(120, 50),
+        "ripple vase": [
+            dict(items=vase + books(-135, 60, 0.25) + leaves(120, 50, 40, 2, 24, 22) + pot_of_soil(120, 50),
                  surface="walnut", wall=(58, 62, 78), yaw=-0.35, pitch=0.24, zoom=0.92),
         ],
     }

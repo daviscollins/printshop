@@ -41,3 +41,10 @@ export function otherBrands(spools: Spool[], most = 8) {
   for (const b of [...used, ...BRANDS]) if (!names.has(b.toLowerCase())) names.set(b.toLowerCase(), b);
   return [...names.values()].slice(0, most);
 }
+
+/** Every brand to choose from on a card. */
+export const brandChoices = (spools: Spool[]) => ["Bambu Lab", ...otherBrands(spools, Infinity)];
+
+/** The materials to choose from: Bambu's own, in groups, or the ones most brands sell. */
+export const materialChoices = (brand: string, catalog: CatalogColor[]) =>
+  isBambu(brand) && catalog.length ? familiesOf(catalog) : COMMON;

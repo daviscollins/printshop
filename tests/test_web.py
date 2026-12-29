@@ -17,6 +17,7 @@ from printshop.web import byte_range, sign_in_page
 
 MODEL = "/file/Roller/roller.stl"
 SECRET = "/file/Hidden/secret.stl"
+RELEASE = {"version": "1.6.0", "date": "2027-01-04", "notes": "New", "url": ""}
 ORIGIN = {"Origin": f"https://{support.PUBLIC}"}
 
 
@@ -63,6 +64,7 @@ class WebTest(unittest.TestCase):
             "PRINTS_DIR": str(cls.folder / "prints"),
             "PRINTS_ON": "1",
             "PORT": str(cls.port),
+            "RELEASES_API": "http://127.0.0.1:9",  # nobody there
         }
         server = subprocess.Popen(
             [sys.executable, "-B", cls.folder / "app/server.py"],
@@ -96,6 +98,10 @@ class WebTest(unittest.TestCase):
         support.write_file(cls.folder / "prints/Hidden/secret.stl", b"secret")
         support.write_file(cls.folder / "prints/Hidden/project.json", b'{"secret": true}')
         (cls.folder / "data").mkdir()
+        support.write_file(build / "version.json", b'{"version": "1.5.0", "release": true}')
+        support.write_file(build / "assets/version.json", b"{}")
+        found = {"tried": time.time(), "worked": time.time() - 60, "failures": 1, "releases": [RELEASE]}
+        support.write_file(cls.folder / "data/updates.json", json.dumps(found).encode())
 
     @classmethod
     def request(cls, method, path, body=None, headers=None, host="localhost"):
@@ -136,10 +142,27 @@ class WebTest(unittest.TestCase):
             body = {"printer": printer, "model": "A1", "ams": "AMS lite"}
             status = self.request("POST", "/api/setup/printer", json.dumps(body).encode(), self.guest | {"X-Printshop": "1"}, support.PUBLIC)[0]
             self.assertIn(status, (401, 403))
-        for path in ("name", "remove"):
-            body = json.dumps({"printer": "first", "name": "Mine"}).encode()
+        for path in ("name", "remove", "hours"):
+            body = json.dumps({"printer": "first", "name": "Mine", "hours": "5"}).encode()
             headers = self.guest | {"X-Printshop": "1"} | ORIGIN
             self.assertEqual(self.request("POST", f"/api/setup/printer/{path}", body, headers, support.PUBLIC)[0], 403)
+
+    def test_hours_from_the_printers_screen(self):
+        self.assertEqual(self.post("/api/setup/printer/hours", {"hours": "5"})[0], 400)  # there's no printer yet
+        self.post("/api/setup/printer", {"model": "P2S", "ams": "AMS 2 Pro"})
+        self.addCleanup(self.post, "/api/setup/printer/remove", {"printer": "first"})
+        self.assertEqual(self.post("/api/setup/printer/hours", {"hours": "1 234,5"}), (200, {"saved": True}))
+        self.addCleanup(self.post, "/api/setup/printer/hours", {"hours": ""})
+        care = self.get_json("/api/state")["printers"][0]["care"]
+        self.assertEqual((care["hours"], care["reading"]["hours"]), (1234.5, 1234.5))
+        status, reply = self.post("/api/setup/printer/hours", {"hours": "1,234"})
+        self.assertEqual((status, "Leave out the comma" in reply["error"]), (400, True))
+        seen = json.loads(self.as_guest("/api/state")[1])["printers"][0]["care"]
+        self.assertEqual((seen["hours"], list(seen["reading"]), "known" in seen), (1234.5, ["at"], False))
+
+    def test_guests_dont_hear_that_past_prints_are_being_read(self):
+        self.assertIs(self.get_json("/api/state")["cloud"]["reading"], False)
+        self.assertIs(json.loads(self.as_guest("/api/state")[1])["cloud"]["reading"], False)
 
     def test_guests_get_the_edge_but_no_prices(self):
         settings = json.loads(self.as_guest("/api/state")[1])["settings"]
@@ -242,6 +265,37 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.as_guest("/api/setup")[0], 403)
         self.assertEqual(json.loads(self.as_guest("/api/state")[1])["printers"][0]["model"], "P2S")
 
+    def test_only_the_owner_hears_about_updates(self):
+        update = self.get_json("/api/state")["update"]
+        self.assertEqual((update["version"], update["release"], update["newest"]), ("1.5.0", True, "1.6.0"))
+        self.assertEqual(self.get_json("/api/updates")["releases"], [RELEASE | {"big": False}])
+        seen = json.loads(self.as_guest("/api/state")[1])
+        self.assertNotIn("update", seen)
+        self.assertNotIn("check_updates", seen["settings"])
+        self.assertEqual(self.as_guest("/api/updates")[0], 403)
+        self.assertEqual(self.get("/api/updates", host=support.PUBLIC)[0], 401)
+        for path in ("/api/updates/check", "/api/updates/seen", "/api/updates/install"):
+            body = {"version": "1.6.0"}
+            self.assertEqual(self.post(path, body, ORIGIN | self.guest, host=support.PUBLIC)[0], 403)
+            self.assertEqual(self.post(path, body, ORIGIN, host=support.PUBLIC)[0], 401)
+
+    def test_a_check_that_fails_says_so(self):
+        status, reply = self.post("/api/updates/check", {})
+        self.assertEqual((status, "GitHub" in reply["error"]), (502, True))
+
+    def test_installing_where_setup_didnt_allow_it(self):
+        status, reply = self.post("/api/updates/install", {"version": "1.6.0"})
+        self.assertEqual((status, reply["error"]), (409, "This can't be installed from the page"))
+
+    def test_the_notice_can_be_put_away(self):
+        self.assertEqual(self.post("/api/updates/seen", {"version": "1.6.0"})[0], 200)
+        self.assertFalse(self.get_json("/api/state")["update"]["notice"])
+        self.assertEqual(self.post("/api/updates/seen", {"version": "7.0.0"})[0], 400)
+
+    def test_the_version_file_cant_be_fetched(self):
+        for path in ("/version.json", "/assets/version.json", "/assets/../version.json", "/assets/%2e%2e/version.json"):
+            self.assertEqual(self.get(path)[0], 404, path)
+
     def test_guests_can_look(self):
         self.assertIn(b"data-guest", self.as_guest("/")[1])
         self.assertEqual(self.as_guest(MODEL)[0], 200)
@@ -258,6 +312,14 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.post("/api/low", {"low": 1}, ORIGIN | self.guest, host=support.PUBLIC)[0], 403)
         rename = {"path": "Roller/roller.stl", "name": "mine"}
         self.assertEqual(self.post("/api/project/piece", rename, ORIGIN | self.guest, host=support.PUBLIC)[0], 403)
+
+    def test_guests_see_a_spools_look_but_not_the_list_of_them(self):
+        self.post("/api/spool", {"line": "PLA Matte", "color": "Looks", "look": {"split": True}})
+        owner = self.get_json("/api/state")
+        guest = json.loads(self.as_guest("/api/state")[1])
+        self.assertEqual(owner["looks"]["|pla matte|looks"], {"split": True})
+        self.assertNotIn("looks", guest)
+        self.assertEqual([s["look"] for s in guest["spools"] if s["color"] == "Looks"], [{"split": True}])
 
     def test_a_link_opens_one_file_without_signing_in(self):
         url = self.post("/api/project/link", {"path": "Roller/roller.stl"})[1]["url"]

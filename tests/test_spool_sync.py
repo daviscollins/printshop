@@ -27,6 +27,15 @@ class SpoolSyncTest(support.TestInFolder):
         self.library.spools.append(spool)
         return spool
 
+    def test_a_look_survives_syncing_and_doesnt_change_matching(self):
+        spool = self.add(color="Black", rfid="AA" * 16, left=800)
+        self.library.edit({"id": spool["id"], "look": {"hex": ["#FF0000"]}})
+        looks = dict(self.library.data["looks"])
+        spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA" * 16, left=700)})
+        spool_sync.from_cloud(self.library, [entry(RFID="AA" * 16, netWeight=600)])
+        self.assertEqual(self.library.data["looks"], looks)
+        self.assertEqual([s["hex"] for s in self.library.spools], [["#000000"]])
+
     def test_syncing_never_finishes_or_reopens_a_spool(self):
         spool = self.add(rfid="AA" * 16, left=800)
         spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA" * 16, left=0)})

@@ -30,3 +30,8 @@ test("a name is matched whole", () => {
 test("a mini takes the A1's hotends and its own size of plate", () => {
   expect([hotendsOf("A1 mini"), plateBed("A1 mini"), plateBed("A1")]).toEqual(["A1", "180", ""]);
 });
+
+test("every printer that's offered says where its screen shows the hours", () => {
+  const offered = MODELS.filter(m => m.offered);
+  expect(offered.filter(m => !m.help?.hours.startsWith("Settings > Device"))).toEqual([]);
+});

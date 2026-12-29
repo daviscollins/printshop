@@ -15,6 +15,31 @@ export function seeded(seed: number) {
   };
 }
 
+/**
+ * Scatters dots over a square that repeats, none too close to another: at least `apart` times their two sizes. Leaves
+ * out what doesn't fit. `taken` are dots that are there already.
+ */
+export function scatter(
+  sizes: number[],
+  side: number,
+  apart: number,
+  taken: { x: number; y: number; size: number }[] = [],
+  random = Math.random,
+) {
+  const dots: typeof taken = [];
+  const across = (a: number, b: number) => Math.min(Math.abs(a - b), side - Math.abs(a - b));
+  for (const size of sizes)
+    for (let tries = 0; tries < 60; tries++) {
+      const [x, y] = [random() * side, random() * side];
+      const isFree = (dot: (typeof taken)[number]) =>
+        Math.hypot(across(x, dot.x), across(y, dot.y)) >= apart * (size + dot.size);
+      if (![...taken, ...dots].every(isFree)) continue;
+      dots.push({ x, y, size });
+      break;
+    }
+  return dots;
+}
+
 /** Smooth random hills between the heights that `at` gives for each point of a grid. */
 export function smoothNoise(at: (column: number, row: number) => number) {
   const ease = (t: number) => t * t * (3 - 2 * t);

@@ -1,12 +1,17 @@
 <script lang="ts">
-  // Settings, who's here, and signing out
+  // Settings, who's here, signing out, and whether there's an update
   import Guests from "../guests/Guests.svelte";
   import { get, post } from "../lib/api";
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
-  import { attempt } from "../store.svelte";
+  import { attempt, shop } from "../store.svelte";
   import Settings from "./Settings.svelte";
+  import { isRunning } from "../lib/updates";
+  import { openUpdates } from "./updates";
   import type { Guest } from "../types";
+
+  const update = $derived(shop.data?.update);
+  const installing = $derived(isRunning(update?.progress));
 
   let { site }: { /** The public address, or "" if there isn't one. */ site: string } = $props();
   const signedIn = $derived(GUEST || site === location.hostname); // nobody has to sign in at home
@@ -33,4 +38,9 @@
         Guests
       </button>{/if}{/if}
   {#if signedIn}<button class="linkish etch" onclick={signOut}>Sign out</button>{/if}
+  {#if installing || update?.notice}<button class="linkish etch" onclick={openUpdates}>
+      {installing ? "Installing update" : "Update available"}
+    </button>{/if}
+  <!-- updated, but reloading by itself would lose what's being typed -->
+  {#if shop.outdated}<button class="linkish etch" onclick={() => location.reload()}>Reload</button>{/if}
 </footer>

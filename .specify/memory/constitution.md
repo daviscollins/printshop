@@ -65,6 +65,8 @@ Rationale: the page runs against real data, so mistakes land immediately.
   looking.
 - A visual change MUST be shown before and after, and approved, before it lands on `dev` or is
   deployed. Refining a design keeps the design.
+- Words in the app MUST be few. A label says it alone where it can; help under it is at most one short line, and only
+  what's needed to act. Explanations belong in the manual or README, not on the page.
 - Drawings of real tools and hardware MUST be true to the real thing.
 - Anything that moves MUST follow the motion settings in `prefs`, and animate only
   `translate`, `scale`, `rotate` and `opacity`, apart from canvas and WebGL drawing and the
@@ -89,8 +91,9 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
   need. It has a real P2S, so it MAY be smoke tested by looking, without changing its data. A fault found there
   is reproduced and its fix tried on the dev demo. A change with nothing to see there rests on
   tests. The repository is public. Changes to documents alone need no trial.
-- Approved work lands on `dev`. `main` holds releases only: it moves forward to `dev` when the
-  owner releases, and each release is tagged `vMAJOR.MINOR.PATCH`. MAJOR: an update needs the
+- Approved work lands on `dev`. `main` holds releases only: when the owner releases,
+  it gets one commit with everything on `dev` plus the finished page, tagged `vMAJOR.MINOR.PATCH`. Every release
+  MUST contain the finished page, and `dev` MUST NOT. MAJOR: an update needs the
   owner to do something, or saved data no longer works with the old version. MINOR: something
   new. PATCH: fixes only. Published tags MUST NOT be moved. Every release MUST have notes on GitHub,
   published right after its tag, that say what changed and how to update.
@@ -114,4 +117,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.5.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-26
+**Version**: 1.7.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-29

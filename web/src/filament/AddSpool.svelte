@@ -3,15 +3,17 @@
   // Other brands, and Bambu colors that aren't in it, are described by hand.
   import { tick } from "svelte";
   import { post } from "../lib/api";
-  import { isHex } from "../lib/color";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
-  import { listed } from "../lib/format";
+  import { listed, plural } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
   import { load, shop } from "../store.svelte";
   import type { CatalogColor, SpoolState } from "../types";
-  import { COMMON, familiesOf, isBambu, otherBrands, typeFromLine } from "./materials";
-  import { NO_COLOR, paint } from "./paint";
+  import ListField from "./ListField.svelte";
+  import LookFields from "./LookFields.svelte";
+  import { alike, catalogLook, kindOf, lookFrom, lookOf, lookToSave, offers } from "./looks";
+  import { brandChoices, familiesOf, isBambu, materialChoices, otherBrands, typeFromLine } from "./materials";
+  import { paint } from "./paint";
   import SpoolArt from "./SpoolArt.svelte";
   import { hueOf, onHand } from "./spools";
 
@@ -26,15 +28,15 @@
   let brand = $state("");
   let line = $state("");
   let color = $state("");
-  let hex = $state.raw<string[]>([]);
-  let clear = $state(false);
+  let look = $state.raw(lookFrom({}));
+  /** The look was changed here, so it's saved for the filament. */
+  let restyled = $state(false);
   let where = $state<SpoolState>("sealed");
   let total = $state<number | null>(1000);
   let left = $state<number | null>(1000);
   /** The step before the details, to go back to. */
   let from = $state<"color" | "describe">("color");
   let heading = $state<HTMLElement>();
-  let colorField = $state<HTMLElement>();
   const saver = new Saver();
 
   const spools = $derived(shop.data?.spools ?? []);
@@ -50,6 +52,20 @@
       details: color || line,
     }[step],
   );
+  const filament = $derived({ brand: brand.trim(), line: line.trim(), color: color.trim(), hex: look.hex });
+  const offer = $derived(offers(filament, shop.catalog));
+  const others = $derived(alike(spools, filament).length);
+
+  /** A filament as it looks on the shelf. */
+  function drawn(of: { brand: string; line: string; color: string; hex: string[]; clear?: boolean }) {
+    return lookOf(of, shop.data?.looks?.[kindOf(of)], shop.catalog);
+  }
+  /** Starts from how the filament already looks, unless the look was being changed here. */
+  function relook() {
+    if (restyled) return;
+    look = lookFrom(drawn({ ...filament, clear: look.clear }));
+  }
+  const listedLook = (c: CatalogColor) => catalogLook(c, shop.data?.looks, shop.catalog);
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const like = $derived(spools.filter(s => same(s.brand, brand) && same(s.line, line) && same(s.color, color)));
   const already = $derived.by(() => {
@@ -77,8 +93,8 @@
   }
   function forget() {
     line = color = "";
-    hex = [];
-    clear = false;
+    look = lookFrom({});
+    restyled = false;
   }
   const bambu = () =>
     go(() => {
@@ -102,23 +118,23 @@
   const pickColor = (c: CatalogColor) =>
     go(() => {
       color = c.name;
-      hex = c.hex;
-      clear = !!c.clear;
+      look = lookFrom(listedLook(c));
+      restyled = false;
       from = "color";
       step = "details";
     });
   const notListed = () =>
     go(() => {
       color = "";
-      hex = [];
-      clear = false;
+      look = lookFrom({});
+      restyled = false;
       step = "describe";
     });
   function describe(e: SubmitEvent) {
     e.preventDefault();
-    if (!hex.length) {
+    if (!look.hex.length) {
       saver.error = "Pick a color too, so the spool looks right on the shelf.";
-      colorField?.focus();
+      (e.currentTarget as HTMLElement).querySelector<HTMLElement>('input[type="color"]')?.focus();
       return;
     }
     go(() => {
@@ -136,14 +152,17 @@
 
   function save(e: SubmitEvent) {
     e.preventDefault();
+    // A listed color of Bambu's keeps the list's colors, whatever its saved look
+    const listedColor = from === "color" ? colors.find(c => c.name === color) : undefined;
     const body = {
       ...Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement)),
       brand: brand.trim(),
       line: line.trim(),
       type: typeFromLine(line.trim()),
       color: color.trim(),
-      hex,
-      clear,
+      hex: listedColor?.hex ?? look.hex,
+      clear: listedColor ? !!listedColor.clear : !!look.clear,
+      ...(restyled && { look: lookToSave(look, offer, line) }),
       state: where,
       total,
       left: where === "open" ? left : total,
@@ -167,7 +186,7 @@
 <div class="dh">
   {#if step === "details" || step === "describe"}
     <span style="line-height:0">
-      <SpoolArt look={{ hex, clear, line }} full={where === "open" ? (left ?? 0) / (total || 1000) : 1} />
+      <SpoolArt look={{ ...look, line }} full={where === "open" ? (left ?? 0) / (total || 1000) : 1} />
     </span>
   {/if}
   <div>
@@ -201,37 +220,49 @@
   <div class="pick hues">
     {#each colors as c (c.sku + c.name)}
       <button type="button" aria-pressed={c.name === color} onclick={() => pickColor(c)}>
-        <i style:background={paint(c).css}></i><span>{c.name}</span>
+        <i style:background={paint(listedLook(c)).css}></i><span>{c.name}</span>
       </button>
     {/each}
   </div>
 {:else if step === "describe"}
   <form id="ed" onsubmit={describe}>
     {#if !isBambu(brand) || !shop.catalog.length}
-      <div class="full">
-        <label>
-          Brand<input list="brands" required maxlength="60" placeholder="Who makes it?" bind:value={brand} />
-        </label>
-        {@render suggestions(brands, brand, name => (brand = name))}
-      </div>
-    {/if}
-    <div class="full">
-      <label>Material<input required maxlength="60" placeholder="PLA Matte" bind:value={line} /></label>
-      {#if !isBambu(brand)}{@render suggestions(COMMON, line, name => (line = name))}{/if}
-    </div>
-    <label>Color name<input maxlength="60" placeholder="As it says on the box" bind:value={color} /></label>
-    <label>
-      {hex.length ? "Color" : "Color (not picked yet)"}<input
-        type="color"
-        bind:this={colorField}
-        value={isHex(hex[0] ?? "") ? hex[0] : NO_COLOR}
-        oninput={e => {
-          hex = [e.currentTarget.value.toUpperCase()];
-          clear = false;
-          saver.error = "";
-        }}
+      <ListField
+        class="full"
+        label="Brand"
+        bind:value={brand}
+        options={brandChoices(spools)}
+        other="Other…"
+        placeholder="Who makes it?"
+        required
+        onchange={relook}
       />
+    {/if}
+    <ListField
+      class="full"
+      label="Material"
+      bind:value={line}
+      options={materialChoices(brand, shop.catalog)}
+      other={isBambu(brand) ? "Not listed" : "Other…"}
+      placeholder="PLA Matte"
+      required
+      onchange={relook}
+    />
+    <label class="full">
+      Color name<input maxlength="60" placeholder="As it says on the box" bind:value={color} oninput={relook} />
     </label>
+    <LookFields
+      bind:look
+      {offer}
+      {line}
+      onchange={() => {
+        restyled = true;
+        saver.error = "";
+      }}
+    />
+    {#if restyled && others}
+      <p class="full muted">Adding it also changes your {plural(others, "other spool")} of this filament.</p>
+    {/if}
     <ErrorLine {saver} />
     <div class="acts">
       <button type="button" class="btn" onclick={back}>Back</button>

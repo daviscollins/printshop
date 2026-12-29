@@ -33,7 +33,7 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
   - `projects.py` is the 3D Prints folder: `project_folder.py` (files and `project.json`), `model_names.py` (sorting files into pieces), `threemf.py`, `saves.py`, `print_log.py`, `pictures.py`, `project_view.py`. Never deletes or overwrites there.
   - `catalog.json`: Bambu's official filament colors, from Bambu Studio's source.
 - `app/static/`: the sign-in page and the icons. `passkey.sh` makes a one-time link to add a passkey; `passkey.sh reset` removes all.
-- `web/`: the page, in Svelte 5 and TypeScript. `npm run build` there writes `app/dist/`, which the server serves. In `web/src/`:
+- `web/`: the page, in Svelte 5 and TypeScript. `npm run build` there writes `app/dist/`, which the server serves; git ignores it on `dev`, and only releases on `main` contain it. In `web/src/`:
   - `App.svelte` puts the page together and `store.svelte.ts` holds what the server sent; `types.ts` describes it.
   - One folder for each part of the page: `desk/` (lamp, mat, tools, cats), `printer/` (the panel on the desk), `filament/`, `equipment/`, `projects/`, `orders/` (importing), `setup/` (the setup wizard), `guests/`, `shell/` (header, tabs, footer, folding phones).
   - `viewer/` is the 3D view and `lib/` is what they all share. `styles/` loads in the order `index.css` lists.
@@ -88,6 +88,7 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 - Bambu's Filament Manager (unofficial cloud API), every 15 minutes: read-only. Changes made here never go to Bambu.
 - A spool weighed by hand keeps that weight; later usage is subtracted from it. The printer's estimate going up by 10 g or less is ignored; more counts as a refill.
 - Which slot is printing comes from `tray_now` in the report's `ams` (with two nozzles, `snow` of each extruder), in `feeding` in `printer.py`. A print notes the spools it used (`fed`) and those whose slot emptied during it (`ran_out`). All of this is from community notes and not yet checked against a real report.
+- A project with the status idea moves to in progress (`active` in its `project.json`) once one of its files is printing or has been printed. Made an idea again by hand, it stays one until its next print (`idea_again`).
 - Ideas: with the same sync, models in the account's MakerWorld collection called `Ideas` become projects with the status
   idea, their 3MF, cover picture and a `link` in `project.json` (`ideas.py`). Each is added once: `data/ideas.json` remembers
   them, so renaming or deleting the project, or taking the model out of the collection, changes nothing. "Sync now" on the
@@ -97,15 +98,42 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 - Orders: Bambu has no order API, so they are imported by hand. When a spool first shows up with a tag, it takes over a matching
   untagged spool (same material and color) instead of being listed twice.
 
+## How filament looks
+
+- A look (colors, gradient or color shift, finish, glitter, specks, shimmer, see-through, fiber) belongs to a filament,
+  not to a spool: `looks` in `library.json`, keyed by brand, material and color name (or the given colors when unnamed).
+  It's only there once the owner changed something on a card.
+- A spool's `hex` and `clear` stay what the printer, Bambu or the order gave, and recognition goes by them. The page lays
+  the look over them in one place (`filament/looks.ts`), and project cards match on the look's first color. and draw that spool.
+  A color shift is only drawn split in swatches, bars and on boxes. On a spool or roll it's the first color with the
+  others where the light falls (`shifting`, `turning` in `filament/paint.ts`). A gradient runs straight down a spool.
+- What Bambu's list doesn't say is in the page: glitter and speck colors in `filament/shipped.ts`, side by side from a
+  color code starting with T, finish and fiber from the material's name. Glow spools glow, more with the lamp off.
+- On a card, a listed Bambu filament only offers what the product has (shades and order, plus glitter or specks on those
+  that have them). Every other brand, and a Bambu material that isn't listed, offers everything.
+
+## Versions and updates
+
+- **Which version this is** is in `app/dist/version.json`, written with the page (`versionFile` in `vite.config.ts`). `release.sh` stamps the number. Any other build says which release it comes after, and that it isn't one. A release's tag is on `main`, on a merge that `dev` never gets, so the build looks for the `dev` commit it was made from.
+- **Checking** (`updates.py`): GitHub's list of releases, once a day (`check_updates` in `settings.json`, on unless turned off) or with "Check now" in Settings. It's told nothing about the installation. After a failure it waits an hour, doubling to a day. What it found is in `data/updates.json`, and can be deleted.
+- **The notice** beside Settings, the notes and the command to update are for the owner only: `guest_state` takes `update` out. It goes once the notes of that release were opened (`seen`). `INSTALL_DIR` in `.env`, written by `setup.sh`, is the folder in the command.
+- Notes are drawn by `lib/notes.ts`, which knows headings, lists, bold, code and links, and leaves the rest as plain text. Never put them in the page as HTML.
+- **Installing.** The container can't change its own files, so the page's "Install" only leaves a version number in `updates/ask`. `update.sh`, on the computer, looks the newest release up by itself, prepares it beside the running one, switches, and goes back if it doesn't start. It says how that's going in `updates/status`, which the container can only read. Formats and steps: `specs/012-in-app-updates/contracts/helper.md`.
+- **What starts it**: a LaunchAgent (`local.printshop-update`) or a systemd user unit (`printshop-update.path`), made by `setup.sh` when `UPDATES=1`, and also at login, to finish an update that was cut off. `UPDATES=0 ./setup.sh` removes it.
+- **When one fails**: the page gives the reason, `updates/update.log` the raw output of the last 5, and `updates/before/` has copies of the data files from before the last 3. Those have secrets in them, and are never put back by themselves.
+- **Big releases** (the first number goes up) can't be installed from the page. Neither can anything on a copy that isn't exactly a release, or whose files were changed by hand.
+- `update.sh` and `setup.sh --update` come from the release being replaced and the new one, so each has to understand the other: only ever add to the request, the progress and what `--update` does.
+- Tests: `tests/update_helper.sh`, on the computer itself, with stand-ins for Docker and GitHub. In the demo, the scenes "Update available" and "Update that fails".
+
 ## Changing it
 - **Trying changes.** The dev demo is the one place the owner tries things: from the git worktree `.claude/worktrees/dev` (local branch `next`, never pushed), `./dev-site.sh` rebuilds it at https://printshop-dev.local and http://localhost:8095, with made-up data, a made-up printer and no server. A fault found in a real installation is reproduced there too. What the demo can't show rests on tests (`./preview.sh` runs a real server with a copy of the data, when working on it calls for one). Once approved: in `~/printshop`, `git merge --ff-only next` and `git push origin dev`.
 - **The owner's own printshop** happens to run from `~/printshop` on `dev`; it isn't part of trying anything, though it has a real P2S and can be smoke tested there by looking, without changing its data. It runs straight from the folder, so after `dev` moves there, `npm run build` in `web/` and, if `app/` changed, a restart keep it whole. Unfinished work stays out of that folder.
-- **Releases**, when the owner asks. If a page in the README's four main screenshots has changed, retake them with `npm run screenshots` in `web/`, look at them, and commit them to `dev` before tagging. Screenshots and documents never get a release of their own: any that miss one wait for the next. It takes them from a fresh build of the demo and needs Xcode or its command line tools. The iPhone Duo ones are taken by hand, only when a folded layout changes. Then in `~/printshop`: `git fetch . dev:main`, `git tag -a vX.Y.Z main -m "…"`, `git push origin main vX.Y.Z`. Right after, publish its notes on GitHub: `gh release create vX.Y.Z --verify-tag --title "printshop X.Y.Z" --notes-file <file>`, saying what's new, what to know and how to update, in words for people who use printshop. Versions are semantic: MAJOR when an update needs the owner to do something or old versions can't read the new data, MINOR for something new, PATCH for fixes.
+- **Releases**, when the owner asks. If a page in the README's four main screenshots has changed, retake them with `npm run screenshots` in `web/`, look at them, and commit them to `dev` before tagging. Screenshots and documents never get a release of their own: any that miss one wait for the next. It takes them from a fresh build of the demo and needs Xcode or its command line tools. The iPhone Duo ones are taken by hand, only when a folded layout changes. Then in `~/printshop`: `./release.sh X.Y.Z`, then `git push origin main vX.Y.Z`. **A release must contain the finished page**, or new installations have none: the script builds it from `dev` and adds one commit to `main` with everything on `dev` plus `app/dist/`, tagged. So `main` isn't moved by hand, is never merged into `dev`, and `dev` keeps ignoring `app/dist/`. Before pushing, `git ls-tree -r --name-only vX.Y.Z app/dist` should list `index.html` and its `assets`. Right after the push, publish its notes on GitHub: `gh release create vX.Y.Z --verify-tag --title "printshop X.Y.Z" --notes-file <file>`, saying what's new, what to know and how to update, in words for people who use printshop. Versions are semantic: MAJOR when an update needs the owner to do something or old versions can't read the new data, MINOR for something new, PATCH for fixes.
 - The page: in `web/`, run `npm ci` once, then `npm run dev` and open http://localhost:5173. **It uses the real printshop's data, so saving there saves for real.** Set `PRINTSHOP_API` to use another server.
 - **`npm run build` deploys the page at once**; reload to see it.
 - Checks: `npm run check` and `npm test` in `web/` (`npm run format` fixes the formatting). For the server, in the project folder: `docker run --rm -v "$PWD:/src:ro" -w /src printshop:local python -B -m unittest discover tests`. `ruff.toml` has the Python style.
 - Anything in `app/`: `cd ~/printshop && docker compose restart`. A change to both the page and the server: build and restart right after each other.
-- `docker/`, `net/` or `compose.yaml`: run `setup.sh`.
+- `docker/`, `net/` or `compose.yaml`: run `setup.sh`. It stops before changing anything if there's no built page, and after starting it checks that the page and its files load.
 - To edit `library.json` directly, run `docker compose stop` first and `docker compose start` after, or the app will overwrite the edit.
 - Logs: `docker compose logs`.
 
@@ -133,7 +161,7 @@ The same dialog has the choices about looks and movement, which each browser kee
 ## Finishing a spool, and the last grams
 A spool that reads 0 g or ran out is asked about on the Filament tab (`FinishRoll.svelte`), but only once the print that used it is over (`in_print`), since the printer's figure is an estimate. Syncing never finishes one, and reopens one only if it was taken out and put back with filament on it.
 `moods.ts` says how a spool at or under "On the edge at" (`edge_g` in the settings) behaves on its shelf: it shivers, trembles away from the mouse if it isn't in the print, and at 0 g while still printing gets the golden light (`aura.ts`, a shader). A spool in the AMS never moves. The shiver (`nerves.ts`) is moved frame by frame, because Safari showed the same thing as a CSS animation choppily.
-A print that a spool on the edge made it through is a win (`wins` in `data/prints.json`): it's counted in the usage, and its project's drawer says "Contains magic filament".
+A print that a spool on the edge made it through is a win (`wins` in `data/prints.json`): it's counted in the usage. If the spool even read 0 g (`empty`), its project's drawer says "Contains magic filament" beside a wand, and the opened card says why.
 The filament in use leaves the AMS in a PTFE tube (`Tube.svelte`) and takes the nearer side off the desk.
 The demo jumps to these moments with `/?scene=` and a name from `web/src/demo/scenarios.ts`; the dev site always shows the buttons.
 
@@ -164,7 +192,7 @@ Home Screen icon: `app/static/icon-*.png` and `app/static/app.webmanifest`, serv
 A second look for the top of the page: one dark card with the print on the left and the spools on the right, without the lamp, tools or cats (`MinimalDesk.svelte`, `styles/minimal.css`). A printer with a rack starts with it and the others with the standard desk, until "Minimal desk" in Settings is changed (`deskFor` in `minimal.ts`); each browser keeps its own choice. Those owners are told once why, in `Whimsy.svelte`. Anything new on the standard desk that says something about the print or the spools has to be on this one too.
 
 ## Life on the desk
-In `web/src/desk/`: `Tilt` (phone motion moves the light, off until the button on the lamp is tapped), `Clutter` (tools dealt once per page load, or after 30 minutes away; add one by adding to `TOOLS` in `tools.ts`), and `Cats`, Ari (gray tabby, white mitt) and Wyatt (light orange, fluffy), who take turns (after 12 to 22 s without input, takes something lying at the front or a side). With motion reduced there's no tilt and no cat.
+In `web/src/desk/`: `Tilt` (phone motion moves the light, off until the button on the lamp is tapped), `Clutter` (tools dealt into the empty parts of the desk once per page load, or after 30 minutes away; one moves only if something new needs its spot, and anything new on the desk that's read or used goes in `IN_USE`; add a tool by adding to `TOOLS` in `tools.ts`), and `Cats`, Ari (gray tabby, white mitt) and Wyatt (light orange, fluffy), who take turns (after 12 to 22 s without input, takes something lying at the front or a side). With motion reduced there's no tilt and no cat.
 
 ## Pictures and speed
 A project's main picture is `photo` in its `project.json` (the file's name inside the project). It's taped to the drawer front. The owner's browser makes a small copy of every project picture, kept in `data/photos/` (safe to delete, they get remade).
@@ -179,6 +207,9 @@ Everything that opens over the page has an entry in the browser's history (`lib/
 
 ## Printer hours and maintenance
 `maintenance.py`. Past prints are read from the Bambu account (`/v1/user-service/my/tasks`, read-only) into `data/history.json` and joined with printshop's own log. Each model's jobs are in `models.py`; what's been done is in `data/care.json`, along with the printer's own `care` counters (first and latest seen; what they count isn't documented). The X/Y and Z intervals are Bambu's for the P2S and depend on hours printed a day.
+
+**The hours on the printer's screen.** The printer doesn't report its total, so the owner can type it at the end of setting up a new printer, or in Settings (`/api/setup/printer/hours`, `web/src/setup/hours.ts`). Setup says how many hours it found, or that past prints are still coming in (`cloud.reading`). It's kept with the moment it was entered, in `readings` in `data/care.json`, and hours printed is then that number plus what was printed after it. Older prints that come in later so never count twice. A reading is one machine's, told by its serial number; only while that isn't known it goes by printshop's id and the model (`find_reading`). Only the total looks at it, and a job by hours that was never logged, such as the H3C's air filter: not this month, the number of prints, filament, or any other upkeep. The page also gets `known`, the hours of the prints themselves; guests don't. Where each model's screen shows its total is in `help.hours` in `models.ts`, from Bambu's screen guides.
+
 **Pieces.** Every model file in a project is in one piece. `part` in `project.json` says which, and wins. Without it, `group` in `model_names.py` puts files together only when their names clearly match: the same apart from version numbers, sizes, printers and materials at the end, or one whole name followed only by such words or ones like `final` and `supports`. In doubt a file is a piece of its own, since joining two takes two clicks and a wrong group hides what's there. Sorting never hides or refuses a file, and printshop never writes a guess down. A choice on the page (`/api/project/piece`) writes `part` for every file of the pieces it touches, so that none of them moves when another file comes or goes.
 
 **The one to print.** The owner can mark one file of a piece (`current`); it's listed first. printshop never marks one itself. If two are marked, by hand or since two pieces became one, the newer file has it. A file's differences (`changes`) are with the file before it by date in its piece, which they name.

@@ -42,6 +42,8 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 For more than one printer, add the others under Settings. This hasn't been tried with two real ones yet.
 
+If your printer was in use before printshop, type the total hours from its screen when setup asks, or later in Settings. The hour meter counts on from there.
+
 Reserve the IP address in your router. Leave LAN Only off. An A1 or A1 mini might need it on (untried), which stops Bambu Handy watching from away.
 
 **Optional:**
@@ -57,7 +59,22 @@ cd printshop
 ./setup.sh       # with a domain: PUBLIC_HOST=printshop.example.com ./setup.sh
 ```
 
-Then open http://printshop.local on a Mac, or http://localhost:8098 elsewhere. Settings, at the bottom of the page, changes your printers, Bambu account and whether print costs show.
+This gets the latest release, with the page already built. Then open http://printshop.local on a Mac, or http://localhost:8098 elsewhere. Settings, at the bottom of the page, changes your printers, Bambu account and whether print costs show.
+
+### Update
+
+In the same folder:
+
+```sh
+git pull
+./setup.sh
+```
+
+This brings the new page and server together, and keeps your data and the choices you made in setup.
+
+printshop looks for a new release once a day and says "Update available" at the bottom of the page, with what's new. You can turn that off in Settings.
+
+Setup asks once whether you want to install updates from the page too. If you do, you click Install there, and a small script on the computer does the rest. It goes back to the version you had if the new one doesn't start. A release that needs something from you still has to be installed by hand. Change your answer with `UPDATES=1 ./setup.sh` or `UPDATES=0 ./setup.sh`. This works on a Mac, and on Linux with systemd (beta).
 
 ### The 3D view on your other devices
 
@@ -126,9 +143,10 @@ A few places to start reading:
 
 ## Working on it
 
-The page needs Node 22.12 or later:
+Work from `dev`. Only releases have the built page in them, so on `dev` you build it yourself, with Node 22.12 or later:
 
 ```sh
+git switch dev
 cd web
 npm ci
 npm run dev      # http://localhost:5173, with the data of the printshop at PRINTSHOP_API
@@ -137,7 +155,7 @@ npm test
 npm run build    # writes app/dist, which the server serves right away
 ```
 
-`main` is the latest release, tagged with its [semantic version](https://semver.org), and [Releases](https://github.com/daviscollins/printshop/releases) says what changed in each; work in progress is on `dev`.
+`main` is the latest release with its page built, tagged with its [semantic version](https://semver.org), and [Releases](https://github.com/daviscollins/printshop/releases) says what changed in each; work in progress is on `dev`.
 
 To try a change to the server or the page without touching a running printshop, `./preview.sh` starts a second one at http://localhost:8097, with a copy of your data.
 

@@ -4,7 +4,7 @@ import copy
 
 from . import usage
 from .config import LOCAL_HTTPS, PUBLIC_HOST
-from .library import slot_key
+from .library import kind_of, slot_key
 from .printers import FIRST_ID, maker
 
 BOOKKEEPING = ("rfid", "seen", "bambu", "mount", "cloud_id", "gone", "seen_in")  # for syncing, not for the page
@@ -14,11 +14,11 @@ IDENTIFYING = ("sn",)  # a tool's serial number, never sent to anyone
 class Shop:
     """Everything the page can ask for or change."""
 
-    def __init__(self, library, accessories, order_import, printers, account, projects, care, auth, settings, setup):
+    def __init__(self, library, accessories, order_import, printers, account, projects, care, auth, settings, setup, updates):
         self.library, self.accessories, self.order_import = library, accessories, order_import
         self.printers, self.account, self.care = printers, account, care
         self.projects, self.auth, self.settings = projects, auth, settings
-        self.setup = setup
+        self.setup, self.updates = setup, updates
 
     def state(self):
         with self.library.lock:
@@ -32,11 +32,13 @@ class Shop:
             "low": data["low"],
             "settings": self.settings.view(),
             "spools": self.view_spools(data, listed, views),
+            "looks": data.get("looks", {}),
             "parts": parts,
             "printers": self.view_printers(parts, listed, views),
             "cloud": self.account.view(),
             "site": PUBLIC_HOST,
             "local_https": LOCAL_HTTPS,
+            "update": self.updates.state(),
         }
 
     def spools(self):
@@ -55,7 +57,8 @@ class Shop:
             if view.get("job"):
                 slots = [slot for unit in view.get("units", []) for slot in unit["slots"]]
                 in_print |= {slot["spool"] for slot in slots if slot["feeding"]} | self.projects.prints.in_print(printer)
-        return [view_spool(s, loaded.get(s["id"]), s["id"] in in_print) for s in data["spools"]]
+        looks = data.get("looks", {})
+        return [view_spool(s, loaded.get(s["id"]), s["id"] in in_print, looks.get(kind_of(s))) for s in data["spools"]]
 
     def view_printers(self, parts, listed, views):
         saved, log, models_seen, shown = [entry for entry, _ in listed], self.projects.prints.copy(), set(), []
@@ -106,13 +109,17 @@ class Shop:
         return usage.for_guests(self.usage(), self.projects.guest_files([]).paths)
 
     def guest_state(self):
-        """Without order numbers, prices, addresses and secret print names."""
+        """Without order numbers, prices, addresses, secret print names and what version this is."""
         state = self.state()
+        del state["update"], state["looks"]  # each spool they see has its own
         for item in state["spools"] + state["parts"]:
             item |= {"note": "", "price": None, "link": ""}
         allowed = self.projects.guest_files(state["spools"]).running_prints
         for desk in state["printers"]:
             desk.pop("found", None)
+            desk["care"].pop("known", None)
+            if reading := desk["care"].get("reading"):
+                desk["care"]["reading"] = {"at": reading["at"]}
             printer, job, longest = desk["printer"], desk["printer"].get("job"), desk["care"]["longest"]
             if printer.get("error"):
                 printer["error"] = "It may be off."
@@ -126,15 +133,17 @@ class Shop:
             "edge_g": state["settings"]["edge_g"],
             "hide_usage": state["settings"]["hide_usage"],
         }
-        state["cloud"] = {"status": "off", "error": "", "last": 0, "count": None}
+        state["cloud"] = {"status": "off", "error": "", "last": 0, "count": None, "reading": False}
         return state | {"guest": True}
 
 
-def view_spool(spool, loaded, in_print=False):
+def view_spool(spool, loaded, in_print=False, look=None):
     """`loaded` is where it is, as (the slot's label, the printer), or None."""
     shown = {field: value for field, value in spool.items() if field not in BOOKKEEPING}
     shown = {"finished": "", "empty": ""} | shown
     label, printer = loaded or ("", "")
+    if look:
+        shown["look"] = look
     return shown | {"loaded": label, "loaded_in": printer, "tagged": bool(spool["rfid"]), "in_print": in_print}
 
 

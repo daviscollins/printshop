@@ -8,9 +8,13 @@
   import { modelOf } from "../lib/models";
   import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
+  import { toast } from "../lib/toast.svelte";
+  import { isRunning, nameOf, standing } from "../lib/updates";
+  import { saveHours } from "../setup/hours";
   import { openBambu, openSetup } from "../setup/open";
   import { load, shop } from "../store.svelte";
-  import type { PrinterDesk, Settings, SetupView } from "../types";
+  import { openUpdates } from "./updates";
+  import type { PrinterDesk, Settings, SetupView, UpdatesView } from "../types";
 
   const saver = new Saver();
   const settings = $derived(shop.data?.settings);
@@ -19,6 +23,26 @@
   get<SetupView>("/api/setup")
     .then(view => (setup = view))
     .catch(() => {});
+  const update = $derived(shop.data?.update);
+  let updates = $state.raw<UpdatesView>();
+  let checking = $state(false);
+  const getUpdates = async () => (updates = await get<UpdatesView>("/api/updates"));
+  getUpdates().catch(() => {});
+
+  async function checkNow() {
+    checking = true;
+    await saver.run(async () => {
+      try {
+        await post("/api/updates/check");
+      } finally {
+        await Promise.all([getUpdates(), load()]); // also says when one didn't work
+      }
+      const newest = shop.data?.update?.newest;
+      toast(newest ? `printshop ${newest} is available` : "No newer release");
+    });
+    checking = false;
+  }
+
   const minimal = $derived(deskFor(prefs.desk, modelOf(shop.data?.model)?.tools ?? 0) === "minimal");
 
   const send = (path: string, change: object) =>
@@ -41,6 +65,12 @@
         document.getElementById("dt")?.focus(); // the button that had it is gone
       },
     );
+  }
+
+  async function setHours(p: PrinterDesk, box: HTMLInputElement) {
+    await saveHours(p, box.value, saver);
+    // Back to what it was if that didn't work, or isn't sure yet
+    box.value = String(printers.find(({ id }) => id === p.id)?.care?.reading?.hours ?? "");
   }
 
   async function setLow(box: HTMLInputElement) {
@@ -170,6 +200,20 @@
       </button>
       <button type="button" class="btn" aria-label="Change {p.name}" onclick={() => openSetup(p.id)}>Change</button>
     </div>
+    <label class="swt sub">
+      <span>
+        <b>Hours on its screen</b><small>{modelOf(p.model)?.help?.hours}</small>
+      </span>
+      <input
+        class="amount"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        aria-label="Hours on the screen of {p.name}"
+        value={p.care?.reading?.hours ?? ""}
+        onchange={e => setHours(p, e.currentTarget)}
+      />
+    </label>
   {/each}
   <div class="swt">
     <span>
@@ -186,6 +230,25 @@
     </span>
     <button type="button" class="btn" onclick={openBambu}>{setup?.signed_in ? "Change" : "Sign in"}</button>
   </div>
+
+  {#if update}
+    <h3 class="swh">Updates</h3>
+    <div class="swt">
+      <span>
+        <b>{nameOf(update)}</b><small>{standing(update, updates)}</small>
+      </span>
+      <!-- one button, so the focus stays when a check finds something -->
+      <button type="button" class="btn" disabled={checking} onclick={update.newest ? openUpdates : checkNow}>
+        {isRunning(update.progress) ? "Show" : update.newest ? "Update" : "Check now"}
+      </button>
+    </div>
+    {@render toggle(
+      "Check every day",
+      "Asks GitHub for new releases. Nothing is installed by itself.",
+      settings?.check_updates !== false,
+      on => save({ check_updates: on }),
+    )}
+  {/if}
   <ErrorLine {saver} />
   <div class="acts"><span class="sp"></span><button class="btn quiet" onclick={dialog.close}>Close</button></div>
 </div>

@@ -23,6 +23,8 @@ export interface Place extends SetupPrinter {
   /** The models that have had their stock parts. */
   used: Set<ModelId>;
   tasks: Partial<Record<ModelId, CareTask[]>>;
+  /** The hours typed from its screen, for each model it was. */
+  readings: Partial<Record<ModelId, { hours: number; at: number }>>;
   /** What it used when it was removed: {an accessory's id: how many}. */
   had: Record<string, number>;
   /** Added while looking around, so nothing was printed on it before. */
@@ -41,6 +43,7 @@ export const newPlace = (id: string): Place => ({
   usual: null,
   used: new Set(),
   tasks: {},
+  readings: {},
   had: {},
   isNew: true,
 });

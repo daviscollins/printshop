@@ -4,6 +4,7 @@ import type { Care, Part, PrinterDesk, ServerState, State } from "../types";
 
 const NO_CARE: Care = {
   hours: 0,
+  reading: null,
   prints: 0,
   good: 0,
   kg: 0,

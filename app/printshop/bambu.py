@@ -95,8 +95,10 @@ class BambuAccount(threading.Thread):
         self.told_fields = False
         self.status, self.error, self.last_sync, self.count = "off", "", 0, None
         self.asked = threading.Event()
+        self.reading = False  # whether past prints may still come in
 
     def sync_soon(self):
+        self.reading = True
         self.asked.set()
 
     def run(self):
@@ -110,6 +112,7 @@ class BambuAccount(threading.Thread):
             if not settings:
                 self.status = "off"
                 self.asked.clear()
+                self.reading = False
             elif changed != synced_with or self.asked.is_set() or time.time() >= due:
                 self.asked.clear()
                 self.sync(settings["token"])
@@ -127,6 +130,7 @@ class BambuAccount(threading.Thread):
             self.status, self.error = "ok", ""
             self.last_sync, self.count = time.time(), len(entries)
             self.sync_extra("history", self.care.fetch_history, token)
+            self.reading = self.asked.is_set()  # the ideas can take a while
             self.sync_extra("ideas", self.ideas.sync, token)
         except LoginExpired as error:
             self.status, self.error = "expired", str(error)
@@ -136,6 +140,8 @@ class BambuAccount(threading.Thread):
             log("cloud:", repr(error))
             self.status = "error"
             self.error = f"Couldn't read Bambu's library ({type(error).__name__})"
+        finally:
+            self.reading = self.asked.is_set()
 
     def sync_extra(self, name, fetch, token):
         try:
@@ -146,4 +152,10 @@ class BambuAccount(threading.Thread):
             log(f"{name}:", repr(error))
 
     def view(self):
-        return {"status": self.status, "error": self.error, "last": self.last_sync, "count": self.count}
+        return {
+            "status": self.status,
+            "error": self.error,
+            "last": self.last_sync,
+            "count": self.count,
+            "reading": self.reading,
+        }

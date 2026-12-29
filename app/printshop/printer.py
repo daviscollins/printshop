@@ -390,7 +390,9 @@ class Printer(threading.Thread):
                 spool = self.library.find(find_loaded(tray | {"id": slot}, tray["rfid"], self.library.data, self.id))
                 if spool:
                     about = {key: spool[key] for key in ("line", "color", "hex")}
-                    rolls[spool["id"]] = {"slot": slot, "edge": 0 < edge >= spool["left"]} | about
+                    on_edge = 0 < edge >= spool["left"]
+                    is_empty = on_edge and spool["left"] <= 0  # it glows
+                    rolls[spool["id"]] = {"slot": slot, "edge": on_edge, "empty": is_empty} | about
         return rolls
 
     def models(self):
@@ -444,8 +446,9 @@ class Printer(threading.Thread):
         with self.lock:
             codes = maintenance.health_codes(self.state) if self.status == "online" else []
             has = ("dryer",) if self.care.has_dryer(self.id) else ()
-        serial = str(self.file.get(self.id).get("serial") or "")
-        return self.care.view(log, serial, codes, parts, model, has, self.id, others, strays)
+        saved = self.file.get(self.id)
+        serial, known = str(saved.get("serial") or ""), str(saved.get("known") or "")
+        return self.care.view(log, serial, codes, parts, model, has, self.id, others, strays, known)
 
 
 def unit_names(models):
