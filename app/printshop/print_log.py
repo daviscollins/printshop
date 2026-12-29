@@ -28,8 +28,8 @@ class PrintLog:
     def track(self, job, weights, fed=None, emptied=()):
         """
         Called with every report. `weights` is {spool id: grams} for the tagged spools now loaded, `fed` is
-        {spool id: {slot, line, color, hex, edge}} for those being printed from (`edge` if it's nearly gone), and
-        `emptied` the slots with nothing in them. Returns the spools that have just run out.
+        {spool id: {slot, line, color, hex, edge, empty}} for those being printed from (`edge` if it's nearly gone,
+        `empty` if it reads 0 g), and `emptied` the slots with nothing in them. Returns the spools that have just run out.
         """
         name = str(job.get("subtask_name") or "").strip()
         if not name:
@@ -105,9 +105,10 @@ class PrintLog:
             if slots.get(spool_id) != roll["slot"]:
                 slots[spool_id] = roll["slot"]
                 changed = True
-            if roll.get("edge") and spool_id not in entry.setdefault("edge", []):
-                entry["edge"].append(spool_id)
-                changed = True
+            for mark in ("edge", "empty"):
+                if roll.get(mark) and spool_id not in entry.setdefault(mark, []):
+                    entry[mark].append(spool_id)
+                    changed = True
             entry.setdefault("rolls", {})[spool_id] = {key: roll[key] for key in ("line", "color", "hex")}
         return changed
 

@@ -148,6 +148,10 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
   return [...bambus, other];
 }
 
+/** The slot the demo's print comes from. A print in two colors takes the next one too. */
+export const PRINT_SLOT = "0-2";
+export const NEXT_SLOT = "0-3";
+
 /** Which spool is in each AMS slot. The logo blends their colors in this order, here a rainbow from pink to purple. */
 export const SLOTS: Record<string, string> = {
   "0-0": spoolId("PLA Basic", "Pink"),
@@ -568,25 +572,25 @@ const BONE = matte("#CBC6B8");
 
 export const PROJECTS: DemoProject[] = [
   {
-    id: "ripple lamp",
+    id: "ripple vase",
     status: "active",
-    notes: "A twisted shade for a puck light. One thin wall, so the light comes through.",
+    notes: "A twisted vase for dried stems, on a saucer to match.",
     favorite: true,
     age: 0.1,
     pieces: [
       [
-        "ripple shade",
+        "ripple vase",
         [
           {
-            file: "ripple_shade.3mf",
+            file: "ripple_vase.3mf",
             note: "Vase mode, one wall.",
             result: "good",
-            filaments: [matte("#F7D959")],
+            filaments: [["PETG Matte", "#00C7B1"]],
             printed: [3],
           },
         ],
       ],
-      ["lamp base", [{ file: "lamp_base.3mf", result: "good", filaments: [BLACK], printed: [4] }]],
+      ["saucer", [{ file: "saucer.3mf", result: "good", filaments: [BLACK], printed: [4] }]],
     ],
   },
   {
@@ -773,14 +777,14 @@ export const PROJECTS: DemoProject[] = [
 /** The file that's "printing" while the demo is open. */
 /** Prints from before the ones in the projects: days ago, grams, material and color, and the file if it was one of these. */
 export const EARLIER: [ago: number, grams: number, line: string, color: string, file?: string][] = [
-  [20, 90, "PLA Matte", "Lemon Yellow", "ripple lamp/ripple_shade.3mf"],
+  [20, 90, "PETG Matte", "Turquoise", "ripple vase/ripple_vase.3mf"],
   [24, 95, "PLA Basic", "Sunflower Yellow"],
   [31, 240, "PETG HF", "Peanut Brown"],
   [37, 130, "PLA Basic", "Pink"],
   [44, 85, "", ""],
   [52, 210, "PETG HF", "Lake Blue"],
   [63, 320, "PLA Basic", "Purple", "marble run/funnel.3mf"],
-  [71, 200, "PLA Matte", "Lemon Yellow", "ripple lamp/ripple_shade.3mf"],
+  [71, 200, "PETG Matte", "Turquoise", "ripple vase/ripple_vase.3mf"],
   [80, 150, "PETG HF", "Lake Blue"],
   [96, 190, "PLA Basic", "Sunflower Yellow"],
   [109, 120, "PLA Matte", "Grass Green"],
@@ -788,7 +792,7 @@ export const EARLIER: [ago: number, grams: number, line: string, color: string, 
   [133, 90, "PLA Wood", "Classic Birch"],
 ];
 
-export const PRINTING = { path: "ripple lamp/ripple_shade.3mf", minutes: 95, layers: 420, done: 0.34 };
+export const PRINTING = { path: "ripple vase/ripple_vase.3mf", minutes: 95, layers: 420, done: 0.34 };
 /** What the printers that are added print, one each. */
 export const MORE_PRINTS: (typeof PRINTING)[] = [
   { path: "chess set/bishop.3mf", minutes: 74, layers: 310, done: 0.71 },

@@ -1,5 +1,5 @@
 import { test, describe, expect, it } from "vitest";
-import { disc, fill, paint, stops, swatch } from "./paint";
+import { disc, fill, paint, stops, swatch, turning } from "./paint";
 
 const two = ["#418FDE", "#70C884"];
 
@@ -12,7 +12,7 @@ describe("colors", () => {
     expect(disc(two, true)).toBe("conic-gradient(from 180deg,#418FDE 0% 50%,#70C884 50% 100%)");
     expect(fill(two, true)).toBe("linear-gradient(180deg,#418FDE 0% 50%,#70C884 50% 100%)");
     // a roll seen from the side shows a color shift instead, see below
-    expect(stops(two, true).map(s => s.at)).toEqual([0, 0.16, 0.34, 0.48, 0.76, 1]);
+    expect(stops(two, true).map(s => s.at)).toEqual([0, 0.24, 0.34, 0.4, 0.56, 1]);
     expect(paint({ hex: two, line: "PLA Silk", split: true }).side).toBe(fill(two, true));
   });
   it("knows a split from Bambu's color code", () => {
@@ -56,4 +56,18 @@ test("a color shift on a roll is one color, with the other where the light falls
   expect(wound).not.toBe(side);
   const gradient = paint({ hex: ["#418FDE", "#70C884"], line: "PLA Silk" });
   expect(gradient.wound).toBe(gradient.side);
+});
+
+test("on a spool the other color is only where the light falls, and swatches stay split", () => {
+  const shift = paint({ hex: ["#418FDE", "#70C884"], split: true, line: "PLA Silk" });
+  expect(shift.face).toBe("linear-gradient(#418FDE,#418FDE)");
+  expect(shift.turn).toBe(
+    "conic-gradient(from calc(var(--sheen) - 90deg),#70C88400 10%,#70C884 20%,#70C884 30%,#70C88400 40%," +
+      "#70C88400 60%,#70C884 70%,#70C884 80%,#70C88400 90%)",
+  );
+  expect(shift.css).toBe(disc(["#418FDE", "#70C884"], true));
+  expect(turning(["#111111", "#222222", "#333333"])).toContain("#222222 20%,#333333 30%");
+  const gradient = paint({ hex: ["#418FDE", "#70C884"], line: "PLA Silk" });
+  expect([gradient.face, gradient.turn]).toEqual(["linear-gradient(180deg,#418FDE 12%,#70C884 88%)", undefined]);
+  expect(gradient.glare).toBeLessThan(shift.glare);
 });

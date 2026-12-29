@@ -56,7 +56,8 @@ class ProjectView:
             path = self.file_of(entry, entry["name"], entry["started"])
             shown = {k: entry.get(k) for k in ("id", "name", "started", "ended", "result", "used")}
             shown["printer"] = entry.get("printer") or FIRST_ID
-            shown["won"] = bool(entry.get("wins"))  # a nearly empty spool made it through
+            # A spool that read empty made it through
+            shown["won"] = any(spool in entry.get("empty", []) for spool in entry.get("wins", []))
             if path:
                 by_file.setdefault(path, []).append(shown)
             elif "file" not in entry:

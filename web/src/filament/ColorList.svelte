@@ -24,6 +24,15 @@
     open = false;
     button?.focus();
   }
+  /**
+   * A click closes the list, which takes the radio with it before it can say that it changed, so the pick is made here.
+   * The arrow keys click too, with no `detail`, and leave the list open.
+   */
+  function clicked(e: MouseEvent, color: CatalogColor | null) {
+    if (!e.detail) return;
+    if (color ? color !== picked : picked) onpick(color);
+    close();
+  }
   function keys(e: KeyboardEvent) {
     if (e.key !== "Escape" && e.key !== "Enter") return;
     // Escape closes this list, not the card
@@ -40,7 +49,7 @@
       name={id}
       checked={color ? color === picked : !picked}
       onchange={() => onpick(color)}
-      onclick={e => e.detail && close()}
+      onclick={e => clicked(e, color)}
       onkeydown={keys}
     />
     <i class={{ unknown: !color }} style:background={color && paint(lookFor(color)).css}></i>

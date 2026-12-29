@@ -1,7 +1,7 @@
 <script lang="ts">
   // An AMS lite from the front: a center arm on a foot, two spools to a side with the back pair higher, and the
   // feeders above them. Slots 1 and 2 are on the left, 3 and 4 on the right; 2 and 3 are the lower, front pair.
-  import { paint } from "../filament/paint";
+  import { downward, paint } from "../filament/paint";
   import { isHex } from "../lib/color";
   import type { Look } from "../types";
 
@@ -51,8 +51,8 @@
   <circle cx={x} cy={y} {r} fill="#4a4e55" />
   {#if p}
     {#if colors.length > 1}
-      <linearGradient id="{id}c{n}" x2="1" y2="1">
-        {#each colors as color, i (i)}<stop offset={i / (colors.length - 1)} stop-color={color} />{/each}
+      <linearGradient id="{id}c{n}" x2="0" y2="1">
+        {#each downward(colors) as { at, color }, i (i)}<stop offset={at} stop-color={color} />{/each}
       </linearGradient>
     {/if}
     <g opacity={look?.clear && !flat ? 0.62 : 1}>
@@ -60,13 +60,25 @@
         cx={x}
         cy={y}
         r={wound}
-        fill={colors.length > 1 ? `url(#${id}c${n})` : /^linear-gradient\(([^,]+)/.exec(p.css)?.[1]}
+        fill={p.split
+          ? colors[0]
+          : colors.length > 1
+            ? `url(#${id}c${n})`
+            : /^linear-gradient\(([^,]+)/.exec(p.css)?.[1]}
       />
       {#if p.split}
-        <!-- side by side, the first on the left, each in two halves so no slice is a half circle -->
-        {#each colors as color, i (i)}{#each [0, 1] as half (half)}{const from = $derived(
-              90 + ((i + half / 2) * 360) / colors.length,
-            )}<path d={wedge(x, y, 0, wound, from, from + 180 / colors.length)} fill={color} />{/each}{/each}
+        <!-- a color shift: the light brings out the other colors, where the shine below is -->
+        {const others = $derived(colors.slice(1))}
+        {const wide = $derived(76 / others.length)}
+        <g class={{ sheen: !flat }} style:transform-origin="{x}px {y}px">
+          {#each flat ? [-60, 120] : [-90, 90] as a (a)}{#each others as color, i (i)}{const from = $derived(
+                a - 38 + i * wide,
+              )}<path
+                d={wedge(x, y, core, wound - 1, from, from + wide)}
+                fill={color}
+                filter="url(#{id}blur)"
+              />{/each}{/each}
+        </g>
       {/if}
       {#each { length: Math.max(0, Math.floor((wound - core - 3) / 2.6)) }, i (i)}<circle
           cx={x}
@@ -81,20 +93,20 @@
         <g class="sheen" style:transform-origin="{x}px {y}px">
           {#each [0, 180] as a (a)}<path
               d={wedge(x, y, core, wound, a - 24, a + 24)}
-              opacity={0.16 + p.shine * 0.2}
+              opacity={0.16 + p.glare * 0.2}
               filter="url(#{id}blur)"
             />{/each}
           {#each [-90, 90] as a (a)}
             <path
               d={wedge(x, y, core, wound, a - 20, a + 20)}
               fill="#fff3da"
-              opacity={0.1 + p.shine * 0.45}
+              opacity={0.1 + p.glare * 0.45}
               filter="url(#{id}blur)"
             />
             <path
               d={wedge(x, y, core, wound - 1, a - 5, a + 5)}
               fill="#fff"
-              opacity={0.08 + p.shine * 0.6}
+              opacity={0.08 + p.glare * 0.6}
               filter="url(#{id}fine)"
             />
           {/each}

@@ -390,7 +390,9 @@ class Printer(threading.Thread):
                 spool = self.library.find(find_loaded(tray | {"id": slot}, tray["rfid"], self.library.data, self.id))
                 if spool:
                     about = {key: spool[key] for key in ("line", "color", "hex")}
-                    rolls[spool["id"]] = {"slot": slot, "edge": 0 < edge >= spool["left"]} | about
+                    on_edge = 0 < edge >= spool["left"]
+                    is_empty = on_edge and spool["left"] <= 0  # it glows
+                    rolls[spool["id"]] = {"slot": slot, "edge": on_edge, "empty": is_empty} | about
         return rolls
 
     def models(self):

@@ -27,8 +27,8 @@ const usedAt = ({ parts }: ServerState, id: string) =>
 
 test("the demo starts with one printer", async () => {
   const { printers, spools } = await state();
-  expect(printers.map(p => [p.id, p.name, p.printer.job?.name])).toEqual([["first", "P2S", "ripple_shade"]]);
-  expect(spools.find(s => s.in_print)?.loaded).toBe("AMS slot 2");
+  expect(printers.map(p => [p.id, p.name, p.printer.job?.name])).toEqual([["first", "P2S", "ripple_vase"]]);
+  expect(spools.find(s => s.in_print)?.loaded).toBe("AMS slot 3");
 });
 
 test("one that's added has spools and a print of its own, and the first stays as it was", async () => {

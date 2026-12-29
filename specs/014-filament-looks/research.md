@@ -36,8 +36,8 @@
 - **Gradient or side by side**: CSS `linear-gradient` as now, or `conic-gradient` with hard stops. SVG drawings (AMS,
   stand) get doubled stops from one helper.
 - **Flecks**: tiles painted on a canvas, as `desk/textures.ts` does, one per kind and color set, kept once painted.
-  Glitter: round, bright. Metallic: many tiny ones. Specks: irregular, dull. White glitter is today's tile, so an
-  untouched Galaxy of another brand looks as before.
+  Glitter: round, bright. Metallic: many tiny ones. Specks: irregular grains in three sizes, dull. Flecks keep apart, so
+  none clump, and show at the same size on the shelf and in the AMS.
 - **3D model preview**: takes the look's colors, and blends them as it does now. It draws a print, not a spool, so split,
   glitter and specks stay out of it.
 

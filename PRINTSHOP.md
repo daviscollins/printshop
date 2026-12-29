@@ -105,8 +105,8 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
   It's only there once the owner changed something on a card.
 - A spool's `hex` and `clear` stay what the printer, Bambu or the order gave, and recognition goes by them. The page lays
   the look over them in one place (`filament/looks.ts`), and project cards match on the look's first color. and draw that spool.
-  A color shift is drawn split, except wound on a roll in an AMS, where it's the first color with the others where the
-  light falls (`shifting` in `filament/paint.ts`).
+  A color shift is only drawn split in swatches, bars and on boxes. On a spool or roll it's the first color with the
+  others where the light falls (`shifting`, `turning` in `filament/paint.ts`). A gradient runs straight down a spool.
 - What Bambu's list doesn't say is in the page: glitter and speck colors in `filament/shipped.ts`, side by side from a
   color code starting with T, finish and fiber from the material's name. Glow spools glow, more with the lamp off.
 - On a card, a listed Bambu filament only offers what the product has (shades and order, plus glitter or specks on those
@@ -161,7 +161,7 @@ The same dialog has the choices about looks and movement, which each browser kee
 ## Finishing a spool, and the last grams
 A spool that reads 0 g or ran out is asked about on the Filament tab (`FinishRoll.svelte`), but only once the print that used it is over (`in_print`), since the printer's figure is an estimate. Syncing never finishes one, and reopens one only if it was taken out and put back with filament on it.
 `moods.ts` says how a spool at or under "On the edge at" (`edge_g` in the settings) behaves on its shelf: it shivers, trembles away from the mouse if it isn't in the print, and at 0 g while still printing gets the golden light (`aura.ts`, a shader). A spool in the AMS never moves. The shiver (`nerves.ts`) is moved frame by frame, because Safari showed the same thing as a CSS animation choppily.
-A print that a spool on the edge made it through is a win (`wins` in `data/prints.json`): it's counted in the usage, and its project's drawer says "Contains magic filament".
+A print that a spool on the edge made it through is a win (`wins` in `data/prints.json`): it's counted in the usage. If the spool even read 0 g (`empty`), its project's drawer says "Contains magic filament" beside a wand, and the opened card says why.
 The filament in use leaves the AMS in a PTFE tube (`Tube.svelte`) and takes the nearer side off the desk.
 The demo jumps to these moments with `/?scene=` and a name from `web/src/demo/scenarios.ts`; the dev site always shows the buttons.
 

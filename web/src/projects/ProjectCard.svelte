@@ -22,6 +22,7 @@
   import Photos from "./Photos.svelte";
   import { findProject, contentsOf, isVideo, modelsOf, STATUSES } from "./projects";
   import RestoreButton from "./RestoreButton.svelte";
+  import Wand from "./Wand.svelte";
 
   interface Props {
     id: string;
@@ -143,6 +144,12 @@
         project.printed && "last printed " + day(project.printed),
       )}
     </div>
+    <!-- says what the drawer's label means -->
+    {#if project.won}
+      <div class="magic muted">
+        <Wand />Contains magic filament: its spool was recorded as empty, and the print finished anyway.
+      </div>
+    {/if}
     {#if project.link}
       <a class="lnk" href={project.link} target="_blank" rel="noreferrer">
         {project.link.startsWith("https://makerworld.com/") ? "View on MakerWorld" : "Where it's from"}

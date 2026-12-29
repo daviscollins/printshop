@@ -4,7 +4,7 @@ import type { Spool } from "../types";
 import { playScene, sceneInUrl, SCENES, type Scene } from "./scenarios";
 
 const was = { id: "orange", left: 640, state: "open", empty: "", finished: "", in_print: false } as Spool;
-const slots = { its: "0-1", other: "0-3" };
+const slots = { its: "0-2", other: "0-3" };
 
 test("each scene shows its moment, whatever was shown before", () => {
   const spool = { ...was };

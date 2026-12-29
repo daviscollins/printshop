@@ -48,8 +48,10 @@ Bambu's store).
   file's color.
 - Q: What do the swatches in the card's color list show for a filament with a look set by hand? → A: That look, not
   Bambu's official colors.
-- Q: How is a color shift drawn on a roll in an AMS, on the desk and on the Equipment tab? → A: Not split. The roll is the first color, and the
-  other comes out where the light falls.
+- Q: Where is a color shift drawn split? → A: Only in swatches, bars and on sealed boxes. A spool or roll is the first
+  color, and the others come out where the light falls, turning with it on a spool seen face on.
+- Q: How does a gradient stay distinct from that on a spool seen face on? → A: Its colors run straight down, as in a
+  print, with less white shine over them.
 
 ## What can be changed
 
@@ -247,12 +249,11 @@ typing anything but that brand's name.
   that haven't been edited.
 - **FR-012**: A spool with glitter colors MUST be drawn with glitter in those colors. A Galaxy or Sparkle one without
   any, whether none was ever set or the owner removed them all, MUST be drawn with today's white glitter.
-- **FR-013**: The drawing of gradients and of single-color spools without glitter MUST look as it does today, except for
-  Marble and Metal.
+- **FR-013**: The drawing of single-color spools without glitter MUST look as it does today, except for Marble and Metal.
 - **FR-018**: A multi-color filament MUST be drawn as its arrangement says, in every drawing and swatch: blended for a
-  gradient, or split into equal hard-edged parts, in order, for side by side. The one exception is a roll in an AMS, on the
-  desk or the Equipment tab, which is drawn as real filament looks wound: a side by side one is its first color, with the others coming out
-  where the light falls.
+  gradient, or split into equal hard-edged parts, in order, for side by side. The exception is
+  a spool or roll, which is drawn as real filament looks wound: a side by side one is its first color, with the others
+  coming out where the light falls.
 - **FR-019**: For another brand, the card MUST let the owner choose the arrangement of a filament with two or more
   colors, in the card and in the describe step. It's part of the look: it applies to every spool of the filament, and
   reset restores it.

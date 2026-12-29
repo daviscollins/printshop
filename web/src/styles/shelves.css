@@ -361,7 +361,8 @@ html:is([data-motion="less"], [data-motion="none"]) .pic.super {
   inset: calc(50% - var(--r) * 1%);
   border-radius: 50%;
   overflow: hidden;
-  background: repeating-radial-gradient(closest-side, #0000 0 2.5%, var(--ln) 4.5%, #0000 6.5%), var(--c);
+  --grooves: repeating-radial-gradient(closest-side, #0000 0 2.5%, var(--ln) 4.5%, #0000 6.5%);
+  background: var(--grooves), var(--c);
   box-shadow:
     0 0 0 1px #0000002e,
     0 1px 3px #0006;
@@ -373,7 +374,7 @@ html:is([data-motion="less"], [data-motion="none"]) .pic.super {
   inset: 0;
   border-radius: 50%;
   rotate: var(--lean, 0deg); /* how the phone is tilted */
-  background: conic-gradient(
+  --shine: conic-gradient(
     from var(--sheen),
     rgb(255 255 255 / var(--sh)),
     #fff0 9%,
@@ -385,6 +386,16 @@ html:is([data-motion="less"], [data-motion="none"]) .pic.super {
     #fff0 90%,
     rgb(255 255 255 / var(--sh))
   );
+  background: var(--shine);
+}
+
+/* a color shift: the light brings out its other color, which so turns along with the shine */
+.spool.shifts i {
+  background: var(--c);
+}
+
+.spool.shifts i::before {
+  background: var(--shine), var(--grooves), var(--turn);
 }
 
 /* The shine sweeps round as a roll scrolls up the screen. `rotate` above is the tilt, so this turns `transform`. */

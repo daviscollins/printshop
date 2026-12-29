@@ -555,7 +555,7 @@ export interface Project {
   /** How many model files. */
   count: number;
   printing: boolean;
-  /** One of its prints was won. */
+  /** One of its prints finished on a spool that read empty. */
   won: boolean;
   /** When it was last printed, or 0. */
   printed: number;

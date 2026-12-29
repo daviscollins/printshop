@@ -242,9 +242,9 @@ html[data-lamp="off"] .dw .ft {
   white-space: nowrap;
 }
 
-/* like the small print on a package, in the empty end of the slip */
+/* like the small print on a package, in the empty end of the slip, with its symbol as tall as the two lines */
 .dw .card:has(small) > :not(small) {
-  padding-right: 104px;
+  padding-right: 124px;
 }
 
 .dw .card small {
@@ -252,11 +252,46 @@ html[data-lamp="off"] .dw .ft {
   right: 13px;
   top: 50%;
   translate: 0 -50%;
+  padding-right: 32px;
   text-align: right;
-  font: 600 9.5px/1.45 var(--din);
+  font: 600 9.5px/1.3 var(--din);
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: #1f273180;
+  white-space: nowrap;
+  color: #1f273199;
+}
+
+.dw .card .wand {
+  position: absolute;
+  right: -1px; /* so the big sparkle's point is on the edge */
+  color: #1f2731;
+  opacity: 0.6; /* as the text, but of the whole, since its parts overlap */
+  top: 50%;
+  translate: 0 -50%;
+  width: 26px;
+}
+
+.wand {
+  display: block;
+  fill: currentColor;
+}
+
+/* a dark stick with a white tip */
+.wand g {
+  stroke: currentColor;
+  stroke-width: 1.1;
+}
+
+.magic {
+  display: flex;
+  gap: 7px;
+}
+
+/* centered on the first line, should it wrap */
+.magic .wand {
+  flex: none;
+  width: 18px;
+  height: 1lh;
 }
 
 .dw .card .live {

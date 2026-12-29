@@ -12,6 +12,7 @@
   import { drawers, openProject } from "./open.svelte";
   import { contentsOf, shotUrl, STATUSES } from "./projects";
   import Bookmark from "./Bookmark.svelte";
+  import Wand from "./Wand.svelte";
 
   interface Props {
     project: Project;
@@ -57,11 +58,12 @@
         {p.id}{#if p.secret}<LockIcon />{/if}
       </b>
       {#if p.printing}<span class="live">Printing now</span>
+      {:else if p.won && p.printed}<span>Printed {day(p.printed)}</span>
       {:else}<span>
           {listed(p.count ? contentsOf(p) : "Empty", p.printed ? "printed " + day(p.printed) : STATUSES[p.status])}
         </span>{/if}
-      <!-- a nearly empty spool made it through one of its prints -->
-      {#if p.won}<small>Contains<br />magic filament</small>{/if}
+      <!-- a spool that read empty made it through one of its prints -->
+      {#if p.won}<small><Wand />Contains<br />magic filament</small>{/if}
     </span>
     {#if p.favorite}<Bookmark kind="cloth" />{/if}
   </span>

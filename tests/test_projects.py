@@ -483,6 +483,17 @@ class ProjectsTest(support.TestInFolder):
                     log.track(job | {"gcode_state": stage}, {})
                 self.assertEqual(log.prints[-1].get("wins", []), wins)
 
+    def test_a_spool_that_reads_empty_while_printing_is_noted(self):
+        log = self.projects.prints
+        job = {"gcode_state": "RUNNING", "subtask_name": "roller", "subtask_id": "7"}
+        roll = {"slot": "0-0", "line": "PLA", "color": "Red", "hex": [], "edge": True, "empty": False}
+        log.track(job, {}, {"a": roll}, set())
+        log.track(job, {}, {"a": roll}, set())
+        self.assertNotIn("empty", log.prints[-1])
+        log.track(job, {}, {"a": roll | {"empty": True}}, set())
+        log.track(job | {"gcode_state": "FINISH"}, {})
+        self.assertEqual((log.prints[-1]["wins"], log.prints[-1]["empty"]), (["a"], ["a"]))
+
     def test_a_print_moves_an_idea_to_in_progress(self):
         log, job = self.projects.prints, {"gcode_state": "RUNNING", "subtask_name": "roller_flat_side"}
         self.projects.edit({"project": "Roller", "status": "idea"})
@@ -530,6 +541,10 @@ class ProjectsTest(support.TestInFolder):
 
         self.assertFalse(self.view()["won"])
         self.projects.prints.prints[-1]["wins"] = ["spool"]
+        self.assertFalse(self.view()["won"])  # nearly empty isn't magic
+        self.projects.prints.prints[-1]["empty"] = ["other"]
+        self.assertFalse(self.view()["won"])
+        self.projects.prints.prints[-1]["empty"] = ["spool"]
         self.assertTrue(self.view()["won"])
 
         self.projects.assign_print({"id": entry["id"], "path": ROLLER})

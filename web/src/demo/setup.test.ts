@@ -122,9 +122,9 @@ test("a loose tool keeps its hours only if the printer can tell it from the othe
 });
 
 test("the running print changes tools, with nothing printing in between", () => {
-  const seen = Array.from({ length: 80 }, (_, second) => printingFrom("0-1", second));
-  expect(new Set(seen)).toEqual(new Set(["0-1", null, "0-2"]));
-  expect(printingFrom("0-3", 38)).toBe("0-3");
+  const seen = Array.from({ length: 80 }, (_, second) => printingFrom("0-2", second));
+  expect(new Set(seen)).toEqual(new Set(["0-2", null, "0-3"]));
+  expect(printingFrom("0-1", 38)).toBe("0-1");
   expect([slotOn("H3C", "0-1"), slotOn("P3C", "0-1"), slotOn("P2S", "0-1")]).toEqual(["32-1", "33-1", "0-1"]);
 });
 

@@ -90,7 +90,7 @@ const ours = (): Place => ({
   ams: "AMS 2 Pro",
   connection: { ip: "192.168.1.20", serial: "22E8AJ000000000", has_code: true },
   slots: { ...data.SLOTS },
-  feeding: "0-1",
+  feeding: data.PRINT_SLOT,
   print: data.PRINTING,
   used: new Set(["P2S"]),
   isNew: false,
@@ -228,7 +228,7 @@ async function setUp(load: typeof fetch) {
   catalog = await (await load("/catalog.json")).json();
   spools = data.makeSpools(catalog);
   looks = {};
-  scenic = { ...spools.find(s => s.id === data.SLOTS["0-1"])! };
+  scenic = { ...spools.find(s => s.id === data.SLOTS[data.PRINT_SLOT])! };
   parts = data.makeParts();
   for (const p of parts) if (p.on) p.in_use = { first: 1 };
   projects = data.PROJECTS.map(makeProject);
@@ -292,7 +292,7 @@ function loadFromShelf(place: Place) {
   place.slots = Object.fromEntries(picked.map((s, n) => [`${unit}-${n}`, s.id]));
   if (fresh) return;
   const next = data.MORE_PRINTS.find(print => !places.some(p => p.print?.path === print.path));
-  if (next) Object.assign(place, { print: next, feeding: "0-1" });
+  if (next) Object.assign(place, { print: next, feeding: data.PRINT_SLOT });
 }
 
 /** Moves the spools to the printer's own AMS, with a few more from the shelf. */
@@ -355,7 +355,9 @@ function printing({ feeding, model }: Place) {
   if (!isTower(model)) return { uses: [feeding], from: feeding };
   const from = printingFrom(feeding, data.now() - opened);
   return {
-    uses: (feeding === "0-1" ? ["0-1", "0-2"] : [feeding]).map(slot => slotOn(model, slot)),
+    uses: (feeding === data.PRINT_SLOT ? [data.PRINT_SLOT, data.NEXT_SLOT] : [feeding]).map(slot =>
+      slotOn(model, slot),
+    ),
     from: from && slotOn(model, from),
   };
 }
@@ -616,9 +618,9 @@ function usage(): Usage {
   lines.sort((a, b) => a.at - b.at);
   const wins = [71, 20].map(ago => ({
     at: data.daysAgo(ago),
-    spool: data.SLOTS["0-1"],
+    spool: data.SLOTS[data.PRINT_SLOT],
     print: `e${ago}`,
-    name: "ripple_shade",
+    name: "ripple_vase",
     file: data.PRINTING.path,
   }));
   return { since: lines[0]?.at ?? null, lines, wins };
@@ -1069,8 +1071,8 @@ export function demoFetch(load: typeof fetch): typeof fetch {
         const [first] = places;
         if (scene === "standard") removeAdded();
         unload(scenic.id);
-        first.slots[slotOn(first.model, "0-1")] = scenic.id;
-        first.feeding = playScene(scene, spool, scenic, { its: "0-1", other: "0-3" });
+        first.slots[slotOn(first.model, data.PRINT_SLOT)] = scenic.id;
+        first.feeding = playScene(scene, spool, scenic, { its: data.PRINT_SLOT, other: data.NEXT_SLOT });
         updateFails = scene === "updateFails";
         updateFound = scene === "update" || updateFails;
         updateSeen = false;
