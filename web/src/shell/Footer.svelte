@@ -6,8 +6,12 @@
   import { dialog } from "../lib/dialog.svelte";
   import { attempt, shop } from "../store.svelte";
   import Settings from "./Settings.svelte";
+  import { isRunning } from "../lib/updates";
   import { openUpdates } from "./updates";
   import type { Guest } from "../types";
+
+  const update = $derived(shop.data?.update);
+  const installing = $derived(isRunning(update?.progress));
 
   let { site }: { /** The public address, or "" if there isn't one. */ site: string } = $props();
   const signedIn = $derived(GUEST || site === location.hostname); // nobody has to sign in at home
@@ -34,5 +38,7 @@
         Guests
       </button>{/if}{/if}
   {#if signedIn}<button class="linkish etch" onclick={signOut}>Sign out</button>{/if}
-  {#if shop.data?.update?.notice}<button class="linkish etch" onclick={openUpdates}>Update available</button>{/if}
+  {#if installing || update?.notice}<button class="linkish etch" onclick={openUpdates}>
+      {installing ? "Installing update" : "Update available"}
+    </button>{/if}
 </footer>

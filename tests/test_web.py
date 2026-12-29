@@ -257,7 +257,7 @@ class WebTest(unittest.TestCase):
         self.assertNotIn("check_updates", seen["settings"])
         self.assertEqual(self.as_guest("/api/updates")[0], 403)
         self.assertEqual(self.get("/api/updates", host=support.PUBLIC)[0], 401)
-        for path in ("/api/updates/check", "/api/updates/seen"):
+        for path in ("/api/updates/check", "/api/updates/seen", "/api/updates/install"):
             body = {"version": "1.6.0"}
             self.assertEqual(self.post(path, body, ORIGIN | self.guest, host=support.PUBLIC)[0], 403)
             self.assertEqual(self.post(path, body, ORIGIN, host=support.PUBLIC)[0], 401)
@@ -265,6 +265,10 @@ class WebTest(unittest.TestCase):
     def test_a_check_that_fails_says_so(self):
         status, reply = self.post("/api/updates/check", {})
         self.assertEqual((status, "GitHub" in reply["error"]), (502, True))
+
+    def test_installing_where_setup_didnt_allow_it(self):
+        status, reply = self.post("/api/updates/install", {"version": "1.6.0"})
+        self.assertEqual((status, reply["error"]), (409, "This can't be installed from the page"))
 
     def test_the_notice_can_be_put_away(self):
         self.assertEqual(self.post("/api/updates/seen", {"version": "1.6.0"})[0], 200)

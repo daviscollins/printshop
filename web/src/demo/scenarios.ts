@@ -9,6 +9,7 @@ export const SCENES = {
   empty: "Roll reads empty",
   printers: "Two printers",
   update: "Update available",
+  updateFails: "Update that fails",
 } as const;
 export type Scene = keyof typeof SCENES;
 

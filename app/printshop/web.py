@@ -32,7 +32,7 @@ from .config import (
 )
 from .model_names import nfc
 from .saves import LARGEST_FILE
-from .updates import Unreachable
+from .updates import CantInstall, NoHelper, Unreachable
 
 MB = 2**20
 # The addresses that get the page itself. web/src/lib/address.ts makes them.
@@ -133,6 +133,7 @@ def actions_for(shop):
         "/api/settings": shop.settings.edit,
         "/api/updates/check": lambda body: check_for_updates(shop.updates),
         "/api/updates/seen": shop.updates.see,
+        "/api/updates/install": lambda body: install_update(shop.updates, body),
         "/api/guest/new": lambda body: new_guest(shop.auth, body),
         "/api/guest/remove": lambda body: shop.auth.remove_guest(str(body.get("id") or "")),
         "/api/project/new": projects.create,
@@ -179,6 +180,15 @@ def check_for_updates(updates):
     except Unreachable:
         raise Refuse(502, "Couldn't reach GitHub to check. Try again in a few minutes.") from None
     return updates.view()
+
+
+def install_update(updates, body):
+    try:
+        return updates.install(body)
+    except CantInstall as error:
+        raise Refuse(409, str(error)) from None
+    except NoHelper:
+        raise Refuse(503, "The computer that runs printshop didn't answer. Update it by hand this time.") from None
 
 
 def new_guest(auth, body):

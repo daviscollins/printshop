@@ -95,6 +95,7 @@ checking → downloading → preparing → switching → starting → installed
 | `no-docker` | Docker isn't running |
 | `offline` | GitHub can't be reached |
 | `download`, `build` | that step failed |
+| `switch` | the data couldn't be copied aside, or the files not put in place |
 | `no-start` | the new version didn't answer in 2 minutes |
 | `cut-off` | the computer or the helper stopped halfway |
 

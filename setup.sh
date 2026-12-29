@@ -2,6 +2,7 @@
 # Installs or updates printshop. Safe to run again; the library in data/ is never touched.
 # To open it from anywhere, with a passkey, give it a web address once: PUBLIC_HOST=printshop.example.com ./setup.sh
 # For the 3D view without a web address: LOCAL_HTTPS=1 ./setup.sh   Each device then has to trust it once.
+# To let the page install updates, or stop it: UPDATES=1 ./setup.sh or UPDATES=0 ./setup.sh
 # To link to a demo from the sign-in page, do the same with DEMO_URL=https://demo.example.com
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.orbstack/bin:$PATH"
@@ -14,6 +15,37 @@ docker info >/dev/null 2>&1 || { echo "OrbStack isn't running. Open it, then run
 if [ ! -s app/dist/index.html ]; then
   echo "The page is missing from app/dist. The main branch has it: git switch main && git pull, then run this again."
   echo "On another branch, build it first, which needs Node: cd web && npm ci && npm run build"; exit 1
+fi
+
+# Waits up to $1 seconds for printshop to answer. That isn't enough: the page and the files it loads have to be there too.
+page_works() {
+  local page files file
+  page="$(curl -sf -m 5 http://127.0.0.1:8098/)" || return 1
+  files="$(grep -oE '/assets/[A-Za-z0-9_.-]+' <<< "$page")" || return 1
+  for file in $files; do curl -sf -m 5 -o /dev/null "http://127.0.0.1:8098$file" || return 1; done
+}
+it_starts() {
+  local ok=""
+  for _ in $(seq "$1"); do curl -sf -m 2 http://127.0.0.1:8098/api/ping >/dev/null && { ok=1; break; }; sleep 1; done
+  [ -n "$ok" ] || { echo "   It didn't start. Last log lines:"; docker compose logs --tail 20; exit 1; }
+  page_works || { echo "   It started, but its page doesn't load. app/dist is incomplete or from another version."; exit 1; }
+}
+
+# Only for update.sh, which has everything ready: starts it with the choices made before. Asks nothing, and leaves the
+# names, Caddy and update.sh's own place alone.
+if [ "${1:-}" = --update ]; then
+  docker compose up -d --force-recreate --no-build --remove-orphans
+  it_starts 120; exit
+fi
+
+# Where the page asks for updates, and where it sees how one is going. Made here, or Docker would make them its own.
+mkdir -p updates/ask updates/status && chmod 700 updates
+bash ./update.sh --wait
+ln -s "$$" updates/lock 2>/dev/null || { echo "An update has just started. Run this again when it's done."; exit 1; }
+trap 'rm -f updates/lock' EXIT
+if grep -qs '"step": "stuck"' updates/status/update.json; then
+  echo "The last update failed and couldn't be undone by itself. This tries to start printshop again."
+  echo "What went wrong is in updates/update.log, and copies of your data from before it are in updates/before."
 fi
 
 echo "1. Container"
@@ -43,23 +75,27 @@ LOCAL_HTTPS="${LOCAL_HTTPS-$(sed -n 's/^LOCAL_HTTPS=//p' .env 2>/dev/null || tru
 [[ "$LOCAL_HTTPS" =~ ^[01]?$ ]] || { echo "LOCAL_HTTPS should be 1 or 0"; exit 1; }
 if [ "$LOCAL_HTTPS" = 1 ] && [ "$(uname)" != Darwin ]; then echo "LOCAL_HTTPS only works on a Mac so far."; exit 1; fi
 if [ "$LOCAL_HTTPS" = 1 ] && [ -n "$PUBLIC_HOST" ]; then echo "https://$PUBLIC_HOST already has https, so LOCAL_HTTPS isn't needed."; LOCAL_HTTPS=0; fi
+# Whether the page may install updates. Asked once, on a release and where something can start update.sh.
+UPDATES="${UPDATES-$(sed -n 's/^UPDATES=//p' .env 2>/dev/null || true)}"
+[[ "$UPDATES" =~ ^[01]?$ ]] || { echo "UPDATES should be 1 or 0"; exit 1; }
+can_watch() { [ "$(uname)" = Darwin ] || systemctl --user show-environment >/dev/null 2>&1; }
+if [ -z "$UPDATES" ] && [ -t 0 ] && can_watch && grep -qs '"release":true' app/dist/version.json; then
+  echo "   printshop can install its own updates when you click Install in the page. A small script on this"
+  echo "   computer then does it, and goes back to the old version if the new one doesn't start."
+  read -r -p "   Allow that? [y/N] " UPDATES || UPDATES=""
+  case "$UPDATES" in [Yy]*) UPDATES=1 ;; *) UPDATES=0 ;; esac
+fi
+if [ "$UPDATES" = 1 ] && ! can_watch; then
+  echo "   nothing here can start update.sh (that takes macOS or systemd), so the page shows the commands instead"; UPDATES=0
+fi
 # For the commands the page shows when there's an update
 INSTALL_DIR="$(printf %s "$DIR" | sed 's/[\\"$]/\\&/g')"
-printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\nDEMO_URL=%s\nLOCAL_HTTPS=%s\nINSTALL_DIR="%s"\n' "$(id -u)" "$(id -g)" "${TZV:-UTC}" "$ON" "$PRINTS" "$PUBLIC_HOST" "$DEMO_URL" "$LOCAL_HTTPS" "$INSTALL_DIR" > .env
+printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\nDEMO_URL=%s\nLOCAL_HTTPS=%s\nINSTALL_DIR="%s"\nUPDATES=%s\n' "$(id -u)" "$(id -g)" "${TZV:-UTC}" "$ON" "$PRINTS" "$PUBLIC_HOST" "$DEMO_URL" "$LOCAL_HTTPS" "$INSTALL_DIR" "$UPDATES" > .env
 if [ "$LOCAL_HTTPS" = 1 ]; then ./https.sh; fi
 if ! docker image inspect printshop:local >/dev/null 2>&1; then echo "   building it, which takes a minute or two the first time"; fi
 docker compose build --quiet
 docker compose up -d --force-recreate
-ok=""; for _ in $(seq 30); do curl -sf -m 2 http://127.0.0.1:8098/api/ping >/dev/null && { ok=1; break; }; sleep 1; done
-[ -n "$ok" ] || { echo "   It didn't start. Last log lines:"; docker compose logs --tail 20; exit 1; }
-# Answering isn't enough: the page and the files it loads have to be there too
-page_works() {
-  local page files file
-  page="$(curl -sf -m 5 http://127.0.0.1:8098/)" || return 1
-  files="$(grep -oE '/assets/[A-Za-z0-9_.-]+' <<< "$page")" || return 1
-  for file in $files; do curl -sf -m 5 -o /dev/null "http://127.0.0.1:8098$file" || return 1; done
-}
-page_works || { echo "   It started, but its page doesn't load. app/dist is incomplete or from another version."; exit 1; }
+it_starts 30
 echo "   running"
 
 if [ "$(uname)" = Darwin ]; then
@@ -116,6 +152,60 @@ if [ "$ON" = 1 ]; then
   echo "5. 3D Prints folder"
   docker compose exec -T printshop python -c "import os; print('   connected,', sum(1 for e in os.scandir('/prints') if e.is_dir() and e.name[0] != '.'), 'projects')" 2>/dev/null \
     || echo "   macOS is blocking it. In System Settings > Privacy & Security > Files & Folders, turn on iCloud Drive for OrbStack, then run this again."
+fi
+
+# What starts update.sh when the page asks for an update, and after a restart, to finish one that was cut off
+AGENT=local.printshop-update
+if [ "$UPDATES" = 1 ] || [ -e "$HOME/Library/LaunchAgents/$AGENT.plist" ] || [ -e "$HOME/.config/systemd/user/printshop-update.path" ]; then
+  echo "Updates from the page"
+  if [ "$(uname)" = Darwin ]; then
+    P="$HOME/Library/LaunchAgents/$AGENT.plist"
+    launchctl bootout "gui/$(id -u)/$AGENT" 2>/dev/null || true
+    if [ "$UPDATES" = 1 ]; then
+      XDIR="$(printf %s "$DIR" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')"
+      cat > "$P" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$AGENT</string>
+  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$XDIR/update.sh</string></array>
+  <key>WatchPaths</key><array><string>$XDIR/updates/ask</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>ThrottleInterval</key><integer>1</integer>
+</dict></plist>
+PL
+      for _ in 1 2 3 4 5; do launchctl bootstrap "gui/$(id -u)" "$P" 2>/dev/null && break; sleep 1; done
+    else rm -f "$P"; echo "   off"; fi
+  else
+    U="$HOME/.config/systemd/user"
+    systemctl --user disable --now printshop-update.path printshop-update.service 2>/dev/null || true
+    if [ "$UPDATES" = 1 ]; then
+      UDIR="${DIR//%/%%}"; QDIR="$(printf %s "$UDIR" | sed 's/[\\"]/\\&/g; s/\$/$$/g')"; mkdir -p "$U"
+      printf '%s\n' '[Unit]' 'Description=Installs an update of printshop that was asked for in its page' 'StartLimitIntervalSec=0' \
+        '[Service]' 'Type=oneshot' "ExecStart=/bin/bash \"$QDIR/update.sh\"" '[Install]' 'WantedBy=default.target' > "$U/printshop-update.service"
+      printf '%s\n' '[Unit]' 'Description=Waits for the page of printshop to ask for an update' \
+        '[Path]' "PathExists=$UDIR/updates/ask/request" '[Install]' 'WantedBy=default.target' > "$U/printshop-update.path"
+      systemctl --user daemon-reload
+      systemctl --user enable --now printshop-update.path 2>/dev/null || true
+      systemctl --user enable printshop-update.service 2>/dev/null || true
+      # Without this it only works while you're signed in
+      loginctl enable-linger 2>/dev/null || echo "   to have it work while you're signed out too: sudo loginctl enable-linger $(id -un)"
+    else rm -f "$U/printshop-update.path" "$U/printshop-update.service"; systemctl --user daemon-reload; echo "   off"; fi
+  fi
+fi
+rm -f updates/lock; trap - EXIT   # from here on it may start
+if [ "$UPDATES" = 1 ]; then   # ask it for an answer, the way the page does
+  rm -rf updates/status/test updates/ask/request
+  ASK="$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"; ANSWER=""
+  printf '%s\ntest\n' "$ASK" > updates/asking && mv updates/asking updates/ask/request   # never written in there: it could hold a link
+  for _ in $(seq 15); do ANSWER="$(cat updates/status/test 2>/dev/null || true)"; [ "${ANSWER%% *}" != "$ASK" ] || break; ANSWER=""; sleep 1; done
+  rm -rf updates/ask/request
+  case "$ANSWER" in
+    *ok) echo "   on" ;;
+    *no-docker) echo "   it answers, but can't reach Docker. Until it can, update with git pull && ./setup.sh" ;;
+    *) echo "   it doesn't answer, so update with git pull && ./setup.sh"
+      if [ "$(uname)" = Darwin ]; then echo "   macOS keeps it out of Documents, Desktop and Downloads. If printshop is in one of those, move it and run this again."; fi ;;
+  esac
 fi
 echo; echo "Done."
 if [ "$LOCAL_HTTPS" = 1 ]; then echo "Open http://printshop.local/https on each device, to turn on the 3D view there"

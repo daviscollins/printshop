@@ -1,18 +1,67 @@
 <script lang="ts">
-  // What's new since the installed version, and how to get it
+  // What's new since the installed version, installing it, and how that's going
+  import { untrack } from "svelte";
+  import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
+  import ErrorLine from "../lib/ErrorLine.svelte";
   import { dayOf } from "../lib/format";
   import { readNotes, type Words } from "../lib/notes";
+  import { Saver } from "../lib/save.svelte";
   import { toast } from "../lib/toast.svelte";
-  import { commandLine } from "../lib/updates";
-  import { shop } from "../store.svelte";
+  import { commandLine, isRunning, latest, stepAt, STEPS, whatWentWrong } from "../lib/updates";
+  import { load, shop } from "../store.svelte";
   import type { UpdatesView } from "../types";
 
-  let { view }: { view: UpdatesView } = $props();
+  let { view: first }: { view: UpdatesView } = $props();
+  // svelte-ignore state_referenced_locally
+  let view = $state.raw(first);
+  const saver = new Saver();
   const [newest] = $derived(view.releases);
   const version = $derived(shop.data?.update?.version);
+  const progress = $derived(shop.data?.update?.progress);
+  const running = $derived(isRunning(progress));
+  const at = $derived(progress ? stepAt(progress, shop.away) : 0);
+  /** About this release, not one before it. */
+  const wrong = $derived(progress?.to === newest?.version ? whatWentWrong(progress) : "");
   const line = $derived(commandLine(view.commands));
   let shown = $state<HTMLElement>();
+  let asking = $state(false);
+
+  // Follows it more closely than the rest of the page does
+  $effect(() => {
+    if (!running) return;
+    let waiting = false;
+    const timer = setInterval(async () => {
+      if (waiting) return;
+      waiting = true;
+      await load();
+      waiting = false;
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+      latest(untrack(() => progress)).then(
+        now => (view = now),
+        () => {}, // the page is about to reload, or says that it lost the connection
+      );
+    };
+  });
+
+  function askToInstall() {
+    const printing = shop.data?.printers.some(p => p.printer.job);
+    dialog.ask(
+      `Install printshop ${newest.version}? It's away for a moment while it restarts.` +
+        (printing ? " Your print carries on, but printshop doesn't follow it until it's back." : ""),
+      "Install",
+      async () => {
+        asking = true;
+        await saver.run(async () => {
+          await post("/api/updates/install", { version: newest.version });
+          await load();
+        });
+        asking = false;
+      },
+    );
+  }
 
   async function copy() {
     try {
@@ -37,13 +86,39 @@
 <div class="dh">
   <div>
     <!-- svelte-ignore a11y_autofocus -->
-    <h2 id="dt" tabindex="-1" autofocus>{newest ? "Update available" : "Up to date"}</h2>
+    <h2 id="dt" tabindex="-1" autofocus>
+      {running ? "Installing update" : newest ? "Update available" : "Up to date"}
+    </h2>
     <div class="muted">
-      {#if newest}printshop {newest.version} is out. You have {version}.{:else}You have the newest printshop.{/if}
+      {#if running}You can close this. It carries on.{:else if newest}From {version} to {newest.version}{:else}You have
+        the newest printshop.{/if}
     </div>
   </div>
+  {#if newest && !running && view.install === "yes"}
+    <button class="btn go install" disabled={asking} onclick={askToInstall}>
+      {asking ? "Starting" : wrong ? "Try again" : "Install"}
+    </button>
+  {/if}
 </div>
 <div class="imp">
+  {#if progress && running}
+    <section class="rel" role="status">
+      <h3>printshop {progress.to}</h3>
+      <ol class="steps">
+        {#each STEPS as { name }, i (name)}
+          <li class={{ done: i < at }} aria-current={i === at ? "step" : undefined}>{name}</li>
+        {/each}
+      </ol>
+      {#if progress.step === "going-back"}
+        <p>That didn't work, so {progress.from || "the version before"} is being put back.</p>
+      {:else if at === STEPS.length - 1}<p>This page reloads when it's back.</p>{/if}
+    </section>
+  {:else if wrong}
+    <section class="rel" role="status">
+      <h3>printshop {newest.version} wasn't installed</h3>
+      <p>{wrong}</p>
+    </section>
+  {/if}
   {#each view.releases as release (release.version)}
     <section class="rel">
       <h3>What's new in {release.version}<small>{dayOf(release.date)}</small></h3>
@@ -59,13 +134,13 @@
       {:else}<p>This release came without notes.</p>{/each}
     </section>
   {/each}
-  {#if newest}
+  {#if newest && !running && (view.install !== "yes" || wrong || saver.error)}
     <div class="how">
       {#if view.install === "not-a-release"}
         <h3>To update</h3>
         <p>This copy of printshop isn't exactly a release, so update it the way you got it.</p>
       {:else}
-        <h3>To update</h3>
+        <h3>{view.install === "yes" ? "To update by hand" : "To update"}</h3>
         <p>
           {#if newest.big}This is a big one that needs something from you, so read the notes first.{/if}
           Run this in a terminal on the computer that runs printshop:
@@ -74,8 +149,11 @@
       {/if}
     </div>
   {/if}
+  <ErrorLine {saver} />
   <div class="acts">
-    {#if newest && line}<button class="btn go" onclick={copy}>Copy command</button>{/if}
+    {#if newest && !running && line && (view.install !== "yes" || wrong || saver.error)}
+      <button class={["btn", view.install !== "yes" && "go"]} onclick={copy}>Copy command</button>
+    {/if}
     <span class="sp"></span><button class="btn quiet" onclick={dialog.close}>Close</button>
   </div>
 </div>

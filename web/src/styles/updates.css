@@ -65,3 +65,38 @@
   background: #5a677a1f;
   white-space: pre-wrap;
 }
+
+/* ───── installing one ───── */
+.dh .install {
+  flex: none;
+  margin-left: auto;
+}
+
+.rel .steps {
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--ink2);
+}
+
+.steps [aria-current] {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.steps li::before {
+  position: absolute;
+  left: 0;
+}
+
+.steps .done::before {
+  content: "✓" / "Done:";
+}
+
+.steps [aria-current]::before {
+  content: "•" / "Now:";
+}

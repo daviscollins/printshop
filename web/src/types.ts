@@ -244,7 +244,49 @@ export interface Update {
   newest: string;
   /** The owner hasn't looked at the newest one yet. */
   notice: boolean;
+  /** The last update that was asked for in the page, running or not. */
+  progress: UpdateProgress | null;
 }
+
+/** What update.sh says about an update. */
+export interface UpdateProgress {
+  id: string;
+  /** "" if it couldn't be told. */
+  from: string;
+  to: string;
+  step: UpdateStep;
+  /** Why it ended badly, or "". A newer update.sh may have others. */
+  reason: UpdateReason | "" | (string & {});
+  at: number;
+}
+export type UpdateStep =
+  | "checking"
+  | "downloading"
+  | "preparing"
+  | "switching"
+  | "starting"
+  | "going-back"
+  /** From here on it's over */
+  | "installed"
+  | "refused"
+  | "failed"
+  | "put-back"
+  | "stuck";
+export type UpdateReason =
+  | "not-newest"
+  | "withdrawn"
+  | "big"
+  | "not-a-release"
+  | "changed-by-hand"
+  | "not-a-successor"
+  | "no-projects-folder"
+  | "no-docker"
+  | "offline"
+  | "download"
+  | "build"
+  | "switch"
+  | "no-start"
+  | "cut-off";
 
 /** What /api/updates sends. */
 export interface UpdatesView {
@@ -254,7 +296,7 @@ export interface UpdatesView {
   /** Everything after the installed version, newest first. */
   releases: Release[];
   /** Whether the newest can be installed from the page, or why not. */
-  install: "off" | "big" | "not-a-release" | "current";
+  install: "yes" | "off" | "big" | "not-a-release" | "current" | "running";
   /** What to run to update by hand. */
   commands: string[];
 }

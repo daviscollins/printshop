@@ -20,6 +20,8 @@ flowchart LR
   server["Python server"] <--> data["JSON files in data/"]
   page["Svelte page in the browser"] -- "polls and posts JSON" --> caddy["Caddy"]
   caddy --> server
+  server -- "asks for a version" --> updater["update.sh, on the computer"]
+  updater -- "replaces and restarts" --> server
 ```
 
 Three rules shape the design:
@@ -48,6 +50,7 @@ Three rules shape the design:
 | `projects.py`, `project_folder.py`, `saves.py`, `threemf.py`, `print_log.py` | The 3D Prints folder, saved copies, reading 3MF files, print history |
 | `orders.py`, `order_*.py` | Reads an order from a screenshot, email, PDF or text |
 | [app/printshop/auth.py](app/printshop/auth.py#L1-L8) | Passkeys and guest links |
+| [app/printshop/updates.py](app/printshop/updates.py) | Which version this is, newer releases, and asking `update.sh` to install one |
 
 ### Page (`web/src/`, Svelte 5 and TypeScript)
 
@@ -73,6 +76,10 @@ normal user on a read-only file system ([compose.yaml:22-23](compose.yaml#L22-L2
 The image is Python plus three things: Tesseract for screenshots, pdftotext for PDFs, and `cryptography` for passkeys
 ([docker/Dockerfile:1-6](docker/Dockerfile#L1-L6)). The page is built by Vite into `app/dist`, which the server serves
 ([web/vite.config.ts:36-41](web/vite.config.ts#L36-L41)).
+
+[update.sh](update.sh) runs outside Docker, as the owner's user, only when the page has asked for an update. The server can leave
+it a version number and read how it's going, and nothing more. The script looks up the release by itself, and goes back to the
+old version if the new one doesn't start.
 
 ## Startup
 

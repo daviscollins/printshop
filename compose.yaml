@@ -33,9 +33,12 @@ services:
       DEMO_URL: "${DEMO_URL:-}"         # linked from the sign-in page; empty means no link
       PRINTS_ON: "${PRINTS_ON:-0}"
       INSTALL_DIR: "${INSTALL_DIR:-}"   # this folder, for the commands the page shows when there's an update
+      UPDATES: "${UPDATES:-}"           # 1 when update.sh installs what the page asks for
     volumes:
       - ./app:/app:ro
       - ./data:/data
+      - ./updates/ask:/updates/ask          # where the page asks update.sh for an update
+      - ./updates/status:/updates/status:ro # how that's going
       - type: bind                 # iCloud Drive > 3D Prints
         source: ${PRINTS_DIR:-./data/no-prints}
         target: /prints

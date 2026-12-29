@@ -221,10 +221,36 @@ test("only the owner marks the one to print, and differences name the file they'
 test("checking finds the made-up update, and looking at it puts the notice away", async () => {
   expect((await state()).update).toMatchObject({ newest: "", notice: false });
   const { releases, install } = await ask<UpdatesView>("/api/updates/check", {});
-  expect([releases.length, install]).toEqual([2, "off"]);
+  expect([releases.length, install]).toEqual([2, "yes"]);
   expect((await state()).update).toMatchObject({ newest: releases[0].version, notice: true });
   await ask("/api/updates/seen", { version: releases[0].version });
   expect((await state()).update).toMatchObject({ newest: releases[0].version, notice: false });
   await ask("/api/demo/scene", { scene: "standard" });
   expect((await state()).update).toMatchObject({ newest: "" });
+});
+
+test("an update that fails plays from start to finish", async () => {
+  await ask("/api/demo/scene", { scene: "updateFails" });
+  const start = Math.floor(Date.now() / 1000) * 1000;
+  vi.useFakeTimers({ now: start, toFake: ["Date"] });
+  try {
+    await ask("/api/updates/install", { version: "1.6.0" });
+    const seen = [];
+    for (const seconds of [0, 2, 4, 8]) {
+      vi.setSystemTime(start + seconds * 1000 + 100);
+      seen.push((await state()).update?.progress?.step);
+    }
+    expect(seen).toEqual(["checking", "downloading", "preparing", "switching"]);
+    vi.setSystemTime(start + 10_000);
+    await expect(state()).rejects.toThrow("Restarting");
+    vi.setSystemTime(start + 14_000);
+    expect((await state()).update).toMatchObject({
+      version: "1.5.0",
+      progress: { step: "put-back", reason: "no-start" },
+    });
+    expect((await ask<UpdatesView>("/api/updates")).install).toBe("yes");
+  } finally {
+    vi.useRealTimers();
+    await ask("/api/demo/scene", { scene: "standard" });
+  }
 });

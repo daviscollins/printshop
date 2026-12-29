@@ -64,18 +64,18 @@ up to date, and one without internet says that it couldn't check.
 **Independent test**: `tests/update_helper.sh` goes from 1.0.1 to 1.1.0 with a stand-in for Docker, and the demo plays an installation
 from start to finish.
 
-- [ ] T021 [US2] Start `tests/update_helper.sh`: throwaway repositories and stand-ins as in quickstart.md, part 1, each case in a folder of its own so they can run at the same time, and all of them within about a minute. First cases: an ordinary update, and every bad request in `contracts/helper.md` (Request)
-- [ ] T022 [P] [US2] Test asking in `tests/test_updates.py` and `tests/test_web.py`: each answer of `/api/updates/install` in `contracts/http-api.md`, the request file written in one step, taken back after 10 seconds, two at once, and progress that's damaged, missing or from an older helper
-- [ ] T023 [US2] Write `update.sh` up to the switch: read and delete the request, one at a time, the journal, `checking`, `downloading` and `preparing`, by `contracts/helper.md`. The project's address is written in it; only the tests can name another, through its environment
-- [ ] T024 [US2] Write `switching`, `starting` and `installed` in `update.sh`, with the copies in `updates/before/` as `data-model.md` (The `updates/` folder) lists them: links copied as links, permissions kept, the last 3 kept
-- [ ] T025 [US2] Write `status/update.json` from `update.sh` with the `step` and `reason` codes of `data-model.md` (An update), and nothing else a command printed. Raw output goes to `updates/update.log`
-- [ ] T026 [US2] Add `--update` to `setup.sh`, by `contracts/helper.md` (`setup.sh`): `.env` as it is, no questions, no `sudo`, Caddy and `/etc/hosts` left alone. Reuse the check from issue 3 that the page loads
-- [ ] T027 [US2] Add `updates/ask` and `updates/status` to `compose.yaml` with the access in `data-model.md` (The `updates/` folder), make both in `setup.sh` before Docker would, and ignore `updates/` in `.gitignore`. Check that `compose.preview.yaml` gets neither
-- [ ] T028 [US2] Add asking and following to `app/printshop/updates.py`, and the route to `app/printshop/web.py`
-- [ ] T029 [US2] Add the button, its confirmation and the steps to `web/src/shell/Updates.svelte`, with the sentence about a running print
-- [ ] T030 [US2] In `web/src/store.svelte.ts`, say "Restarting" instead of "Lost connection" during an update, and reload when the version has changed, or offer "Reload" when a dialog is open or something is being typed. Put the decision in a function with a test
-- [ ] T031 [US2] Work out `install` in `app/printshop/updates.py` in full, as `contracts/http-api.md` lists it, and show the matching words in `web/src/shell/Updates.svelte`
-- [ ] T032 [US2] Play an installation in `web/src/demo/server.ts`, with a scene in `web/src/demo/scenarios.ts`
+- [X] T021 [US2] Start `tests/update_helper.sh`: throwaway repositories and stand-ins as in quickstart.md, part 1, each case in a folder of its own so they can run at the same time, and all of them within about a minute. First cases: an ordinary update, and every bad request in `contracts/helper.md` (Request)
+- [X] T022 [P] [US2] Test asking in `tests/test_updates.py` and `tests/test_web.py`: each answer of `/api/updates/install` in `contracts/http-api.md`, the request file written in one step, taken back after 10 seconds, two at once, and progress that's damaged, missing or from an older helper
+- [X] T023 [US2] Write `update.sh` up to the switch: read and delete the request, one at a time, the journal, `checking`, `downloading` and `preparing`, by `contracts/helper.md`. The project's address is written in it; only the tests can name another, through its environment
+- [X] T024 [US2] Write `switching`, `starting` and `installed` in `update.sh`, with the copies in `updates/before/` as `data-model.md` (The `updates/` folder) lists them: links copied as links, permissions kept, the last 3 kept
+- [X] T025 [US2] Write `status/update.json` from `update.sh` with the `step` and `reason` codes of `data-model.md` (An update), and nothing else a command printed. Raw output goes to `updates/update.log`
+- [X] T026 [US2] Add `--update` to `setup.sh`, by `contracts/helper.md` (`setup.sh`): `.env` as it is, no questions, no `sudo`, Caddy and `/etc/hosts` left alone. Reuse the check from issue 3 that the page loads
+- [X] T027 [US2] Add `updates/ask` and `updates/status` to `compose.yaml` with the access in `data-model.md` (The `updates/` folder), make both in `setup.sh` before Docker would, and ignore `updates/` in `.gitignore`. Check that `compose.preview.yaml` gets neither
+- [X] T028 [US2] Add asking and following to `app/printshop/updates.py`, and the route to `app/printshop/web.py`
+- [X] T029 [US2] Add the button, its confirmation and the steps to `web/src/shell/Updates.svelte`, with the sentence about a running print
+- [X] T030 [US2] In `web/src/store.svelte.ts`, say "Restarting" instead of "Lost connection" during an update, and reload when the version has changed, or offer "Reload" when a dialog is open or something is being typed. Put the decision in a function with a test
+- [X] T031 [US2] Work out `install` in `app/printshop/updates.py` in full, as `contracts/http-api.md` lists it, and show the matching words in `web/src/shell/Updates.svelte`
+- [X] T032 [US2] Play an installation in `web/src/demo/server.ts`, with a scene in `web/src/demo/scenarios.ts`
 
 ## Phase 5: User Story 3 - A failed update leaves printshop working (P1)
 
@@ -84,12 +84,12 @@ from start to finish.
 **Independent test**: every reason code comes up in `tests/update_helper.sh`, and killing the helper in each step ends on one whole
 version.
 
-- [ ] T033 [US3] Add the failures to `tests/update_helper.sh`: every `reason` in `data-model.md` (An update), the folder and images as before afterwards, changes to the data during the update kept, a helper killed at the start and in the middle of each step, going back that's cut off as well, and going back that fails
-- [ ] T034 [US3] Write going back in `update.sh`: folder, images, containers, the wait, `put-back` and `stuck`. Doing it twice does no harm
-- [ ] T035 [US3] Pick up an unfinished journal when `update.sh` starts, by `contracts/helper.md` (Rules), waiting for Docker first
-- [ ] T036 [US3] Make `setup.sh` wait for a running update, and say so when the last one ended in `stuck`
-- [ ] T037 [P] [US3] Write a sentence for every reason in `web/src/shell/Updates.svelte`, or a file beside it, with how to try again and the commands. A test holds that every code in `web/src/types.ts` has one
-- [ ] T038 [US3] Add a failed update to `web/src/demo/scenarios.ts`. Go through quickstart.md, part 2, steps 2 to 6, and show the owner pictures of the steps and of a failure
+- [X] T033 [US3] Add the failures to `tests/update_helper.sh`: every `reason` in `data-model.md` (An update), the folder and images as before afterwards, changes to the data during the update kept, a helper killed at the start and in the middle of each step, going back that's cut off as well, and going back that fails
+- [X] T034 [US3] Write going back in `update.sh`: folder, images, containers, the wait, `put-back` and `stuck`. Doing it twice does no harm
+- [X] T035 [US3] Pick up an unfinished journal when `update.sh` starts, by `contracts/helper.md` (Rules), waiting for Docker first
+- [X] T036 [US3] Make `setup.sh` wait for a running update, and say so when the last one ended in `stuck`
+- [X] T037 [P] [US3] Write a sentence for every reason in `web/src/shell/Updates.svelte`, or a file beside it, with how to try again and the commands. A test holds that every code in `web/src/types.ts` has one
+- [X] T038 [US3] Add a failed update to `web/src/demo/scenarios.ts`. Go through quickstart.md, part 2, steps 2 to 6, and show the owner pictures of the steps and of a failure
 
 ## Phase 6: User Story 4 - Choose whether the page may install (P2)
 
@@ -97,20 +97,20 @@ version.
 
 **Independent test**: yes, no and no answer, on a Mac and on Linux, with what the page offers and what's left on the computer.
 
-- [ ] T039 [US4] Ask in `setup.sh`, and keep the answer as `UPDATES` in `.env`, as `data-model.md` (In `.env`) defines it. Pass it on in `compose.yaml`
-- [ ] T040 [US4] On a Mac, add or remove the LaunchAgent `local.printshop-update` from `setup.sh`: watching `updates/ask`, starting at login, with `ThrottleInterval` 1
-- [ ] T041 [US4] On Linux, add or remove the systemd user units from `setup.sh`, with lingering. Without systemd, say that the page will show the commands
-- [ ] T042 [US4] Send the `test` request from `setup.sh` and answer it in `update.sh`, by `contracts/helper.md`. Say plainly when there's no answer, naming Documents and Desktop as a likely cause on a Mac
+- [X] T039 [US4] Ask in `setup.sh`, and keep the answer as `UPDATES` in `.env`, as `data-model.md` (In `.env`) defines it. Pass it on in `compose.yaml`
+- [X] T040 [US4] On a Mac, add or remove the LaunchAgent `local.printshop-update` from `setup.sh`: watching `updates/ask`, starting at login, with `ThrottleInterval` 1
+- [X] T041 [US4] On Linux, add or remove the systemd user units from `setup.sh`, with lingering. Without systemd, say that the page will show the commands
+- [X] T042 [US4] Send the `test` request from `setup.sh` and answer it in `update.sh`, by `contracts/helper.md`. Say plainly when there's no answer, naming Documents and Desktop as a likely cause on a Mac
 - [ ] T043 [US4] Make a Linux machine under OrbStack with Docker, git and curl, and see that printshop's containers run in it, firewall included. If they can't, stop and tell the owner what else would do
 - [ ] T044 [US4] Go through quickstart.md, part 3, in that machine: a real update, one that fails, stopping the machine in three steps, the answers to setup, and what the container can't reach. Write the times and the answers to `research.md`, section 9. Remove the machine afterwards
-- [ ] T045 [US4] Go through quickstart.md, part 4, with a second copy on this Mac under names and a port of its own, and take it away again. The owner's containers, LaunchAgents, Caddyfile and `/etc/hosts` are the same before and after
+- [X] T045 [US4] Go through quickstart.md, part 4, with a second copy on this Mac under names and a port of its own, and take it away again. The owner's containers, LaunchAgents, Caddyfile and `/etc/hosts` are the same before and after
 
 ## Phase 7: Polish
 
-- [ ] T046 [P] Update `PRINTSHOP.md`: `update.sh` and `updates/`, `version.json`, the routes, the setting, how to turn the helper off, and what makes a release a big one
-- [ ] T047 [P] Update `README.md`: updating from the page, by hand, the question in setup, and that Linux is beta
-- [ ] T048 [P] Add `update.sh` and its place between the containers and the computer to `ARCHITECTURE.md`
-- [ ] T049 Read `update.sh`, the request, the routes and the notes once more as an attacker who has taken over the container, against `research.md`, section 2, and FR-022 to FR-027 in `spec.md`
+- [X] T046 [P] Update `PRINTSHOP.md`: `update.sh` and `updates/`, `version.json`, the routes, the setting, how to turn the helper off, and what makes a release a big one
+- [X] T047 [P] Update `README.md`: updating from the page, by hand, the question in setup, and that Linux is beta
+- [X] T048 [P] Add `update.sh` and its place between the containers and the computer to `ARCHITECTURE.md`
+- [X] T049 Read `update.sh`, the request, the routes and the notes once more as an attacker who has taken over the container, against `research.md`, section 2, and FR-022 to FR-027 in `spec.md`
 - [ ] T050 Go through the edge cases in `spec.md`, and note which ones only a test covers
 - [ ] T051 Run all the checks once more, then `./dev-site.sh`. The owner tries it on the dev demo and approves (SC-008)
 - [ ] T052 Ask the owner whether to turn on immutable releases for the repository (`research.md`, section 5), before the first release with this

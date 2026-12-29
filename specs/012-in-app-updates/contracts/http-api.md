@@ -48,7 +48,7 @@ Takes the notice away for that version. Answers `{"ok": true}`.
 
 - 200 `{"id": "3f9a01bc"}` once the helper has answered. Follow `update.progress` in the state from there.
 - 409 if the version isn't the newest known, an update is running, or `install` isn't `yes`.
-- 503 `{"error": "…", "code": "no-helper"}` if the helper didn't answer in 10 seconds. The request has been taken back.
+- 503 `{"error": "…"}` if the helper didn't answer in 10 seconds. The request has been taken back.
 
 ## `POST /api/settings` `{"check_updates": false}`
 

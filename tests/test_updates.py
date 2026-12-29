@@ -1,11 +1,13 @@
 import json
+import os
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
 
 import support
 from printshop import updates
-from printshop.updates import DAY, HOUR, Unreachable, Updates, installed_version
+from printshop.updates import DAY, HOUR, CantInstall, NoHelper, Unreachable, Updates, installed_version
 
 NOW = 1_800_000_000
 
@@ -64,18 +66,21 @@ class UpdatesTest(support.TestInFolder):
         self.addCleanup(self.github.shutdown)
         self.now, self.daily = NOW, True
         address = f"http://127.0.0.1:{self.github.server_port}"
-        for name, value in {"RELEASES_API": address, "INSTALL_DIR": "/Users/me/printshop"}.items():
+        for name, value in {"RELEASES_API": address, "INSTALL_DIR": "/Users/me/printshop", "UPDATES_ON": True}.items():
             patch = mock.patch.object(updates, name, value)
             patch.start()
             self.addCleanup(patch.stop)
         patch = mock.patch.object(updates.time, "time", lambda: self.now)
         patch.start()
         self.addCleanup(patch.stop)
+        for name in ("ask", "status"):
+            (self.folder / "updates" / name).mkdir(parents=True)
+        self.request, self.status = self.folder / "updates/ask/request", self.folder / "updates/status/update.json"
         self.install("1.5.0")
         self.updates = self.start()
 
     def start(self):
-        return Updates(self.folder, self.folder / "dist", lambda: self.daily)
+        return Updates(self.folder, self.folder / "dist", lambda: self.daily, self.folder / "updates")
 
     def install(self, version, is_release=True):
         (self.folder / "dist").mkdir(exist_ok=True)
@@ -132,6 +137,105 @@ class UpdatesTest(support.TestInFolder):
         self.check(release("1.6.0", html_url="javascript:alert(1)"), release("1.7.0", body=None))
         newest, older = self.updates.view()["releases"]
         self.assertEqual((newest["notes"], older["url"]), ("", ""))
+
+    # ── installing ──
+
+    def say(self, **fields):
+        said = {"id": "3f9a01bc", "from": "1.5.0", "to": "1.6.0", "step": "checking", "reason": "", "at": NOW}
+        self.status.write_text(json.dumps(said | fields))
+        return said | fields
+
+    def helper(self, delay=0.0):
+        """Stands in for update.sh: takes one request, and answers after a while."""
+
+        def work():
+            end = time.monotonic() + 5
+            while time.monotonic() < end:
+                if self.request.exists():
+                    lines = self.request.read_text().split("\n")
+                    self.request.unlink()
+                    time.sleep(delay)
+                    self.taken = lines
+                    self.say(id=lines[0], to=lines[1])
+                    return
+                time.sleep(0.01)
+
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+
+    def test_asking_for_the_newest_release(self):
+        self.check(release("1.6.0"), release("1.5.1"))
+        self.assertEqual(self.updates.view()["install"], "yes")
+        self.helper()
+        asked = self.updates.install({"version": "1.6.0"})["id"]
+        self.assertRegex(asked, "^[0-9a-f]{8}$")
+        self.assertEqual(self.taken, [asked, "1.6.0", ""])
+        self.assertEqual(os.listdir(self.request.parent), [])
+        progress = self.updates.state()["progress"]
+        self.assertEqual((progress["id"], progress["step"], progress["from"]), (asked, "checking", "1.5.0"))
+        self.assertEqual(self.updates.view()["install"], "running")
+        with self.assertRaisesRegex(CantInstall, "already"):
+            self.updates.install({"version": "1.6.0"})
+
+    def test_a_request_nobody_answers_is_taken_back(self):
+        self.check(release("1.6.0"))
+        with mock.patch.object(updates, "ANSWER_WITHIN", 0.1):
+            with self.assertRaises(NoHelper):
+                self.updates.install({"version": "1.6.0"})
+            self.assertEqual(os.listdir(self.request.parent), [])
+            self.helper(delay=0.15)  # took it at the last moment
+            self.assertTrue(self.updates.install({"version": "1.6.0"})["id"])
+        self.request.parent.rmdir()  # setup.sh hasn't been run since
+        self.status.unlink()
+        with self.assertRaises(NoHelper):
+            self.updates.install({"version": "1.6.0"})
+
+    def test_what_cant_be_installed(self):
+        def refuses(install, version):
+            self.assertEqual(self.updates.view()["install"], install)
+            with self.assertRaises(CantInstall):
+                self.updates.install({"version": version})
+            self.assertFalse(self.request.exists())
+
+        refuses("current", "1.5.0")
+        self.check(release("1.7.0"), release("1.6.0"))
+        for version in ("1.6.0", "1.8.0", "1.7.0\n", "", None, ["1.7.0"]):
+            refuses("yes", version)
+        with mock.patch.object(updates, "UPDATES_ON", False):
+            refuses("off", "1.7.0")
+        self.check(release("2.0.0"))
+        refuses("big", "2.0.0")
+        self.install("1.5.0", is_release=False)
+        refuses("not-a-release", "2.0.0")
+
+    def test_two_at_once(self):
+        self.check(release("1.6.0"))
+        with self.updates.asking, self.assertRaisesRegex(CantInstall, "already"):
+            self.updates.install({"version": "1.6.0"})
+
+    def test_progress_thats_damaged_or_missing(self):
+        self.assertIsNone(self.updates.progress())
+        for fields in ({"step": "dancing"}, {"id": "x"}, {"to": "new"}, {"at": "now"}, {"reason": "<b>"}, {"reason": None}):
+            self.say(**fields)
+            self.assertIsNone(self.updates.progress(), fields)
+        for text in ("", "{", "[]", "{}", '"x"', "null"):
+            self.status.write_text(text)
+            self.assertIsNone(self.updates.progress(), text)
+
+    def test_progress_from_another_version_of_the_helper(self):
+        said = self.say(step="failed", reason="something-new", extra="field")
+        self.assertEqual(self.updates.progress(), {key: said[key] for key in ("id", "from", "to", "step", "reason", "at")})
+        self.say(**{"from": ""})
+        self.assertEqual(self.updates.progress()["from"], "")
+
+    def test_an_update_that_went_silent_doesnt_block_the_next(self):
+        self.check(release("1.6.0"))
+        self.say(step="preparing", at=NOW)
+        self.assertEqual(self.updates.view()["install"], "running")
+        self.now = NOW + 2 * HOUR
+        self.assertEqual((self.updates.progress()["step"], self.updates.progress()["reason"]), ("failed", "cut-off"))
+        self.assertEqual(self.updates.view()["install"], "yes")
 
     # ── the notice ──
 

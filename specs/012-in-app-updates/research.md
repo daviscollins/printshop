@@ -44,6 +44,8 @@ A container that was broken into can write anything to the request folder. So:
 
 - **Decision**: in the folder itself, with `git merge --ff-only` forward and `git reset --keep` back. The images are built
   beforehand from an unpacked copy (`git archive`).
+- **Changed while building**: back is `git reset --hard`. A switch that's cut off leaves files of both versions, and `--keep` would
+  keep those. Nothing is lost by it, since the helper refuses to start when files were changed by hand.
 - **Rationale**: the folder stays an ordinary clone on `main`, so `git pull` and `./setup.sh` go on working by hand. Both
   commands refuse to run over files changed by hand.
 - **Tried** on a clone: from v1.4.1 to v1.5.0 and back, exactly on the tag each time. With a changed `README.md`, git refused and
@@ -90,7 +92,7 @@ A container that was broken into can write anything to the request folder. So:
 
 | Question | How |
 |---|---|
-| How long an update takes, and how long printshop is away | Time it in the Linux machine, with and without rebuilt images |
+| How long an update takes, and how long printshop is away | On the owner's Mac, with a second copy: 21 s, away for 7, with a rebuilt image. A release that doesn't start: back after 2 min 39 s. Not timed on Linux yet |
 | Whether an OrbStack Linux machine can run printshop's containers, firewall included | First task of the helper's testing |
 | Whether lingering can be turned on without a password over SSH | Same machine |
 | Whether macOS lets the helper into a clone in Documents or on the Desktop | Setup's test request tells each owner |

@@ -72,6 +72,8 @@ This brings the new page and server together, and keeps your data and the choice
 
 printshop looks for a new release once a day and says "Update available" at the bottom of the page, with what's new. You can turn that off in Settings.
 
+Setup asks once whether you want to install updates from the page too. If you do, you click Install there, and a small script on the computer does the rest. It goes back to the version you had if the new one doesn't start. A release that needs something from you still has to be installed by hand. Change your answer with `UPDATES=1 ./setup.sh` or `UPDATES=0 ./setup.sh`. This works on a Mac, and on Linux with systemd (beta).
+
 ### The 3D view on your other devices
 
 3D needs https. Without a domain it works only on the computer itself, unless you turn on https at home (Mac only):

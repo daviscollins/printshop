@@ -15,7 +15,7 @@ from printshop.accessories import Accessories
 from printshop.auth import Auth, run_command
 from printshop.bambu import BambuAccount
 from printshop.common import log, plural
-from printshop.config import BUILT_PAGE, DATA, PORT, PRINTS, PUBLIC_HOST
+from printshop.config import BUILT_PAGE, DATA, PORT, PRINTS, PUBLIC_HOST, UPDATES
 from printshop.ideas import Ideas
 from printshop.library import Library
 from printshop.maintenance import Maintenance, correct_model
@@ -59,7 +59,7 @@ def serve(auth):
     setup.status_found, setup.printer_saved = printers.seed, printers.saved
     for entry in setup.printers.all():
         care.use(setup.model(entry["id"]), entry["id"])
-    updates = Updates(DATA, BUILT_PAGE, lambda: settings.view()["check_updates"])
+    updates = Updates(DATA, BUILT_PAGE, lambda: settings.view()["check_updates"], UPDATES)
     for thread in (projects, account, updates):
         thread.start()
     printers.refresh()

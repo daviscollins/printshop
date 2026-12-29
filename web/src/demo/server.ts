@@ -20,11 +20,14 @@ import type {
   Spool,
   ServerState,
   Update,
+  UpdateProgress,
+  UpdateStep,
   UpdatesView,
   Usage,
   AmsUnit,
 } from "../types";
 import { amsOf, modelOf } from "../lib/models";
+import { isRunning } from "../lib/updates";
 import assets from "./assets.json";
 import * as data from "./data";
 import {
@@ -61,6 +64,20 @@ let rev = 1;
 let updateFound = false;
 let updateSeen = false;
 let updateChecked = 0;
+/** When the pretend installation began, or 0. It's played by the clock. */
+let updateStarted = 0;
+let updateFails = false;
+/** The page reloads once it's "installed", so that's remembered until another scene is picked. */
+const INSTALLED = "demoInstalled";
+const isInstalled = () => !!globalThis.sessionStorage?.getItem(INSTALLED);
+/** Seconds after the start at which each step begins. */
+const PLAY: [number, UpdateStep][] = [
+  [0, "checking"],
+  [2, "downloading"],
+  [4, "preparing"],
+  [8, "switching"],
+];
+const BACK = 13;
 /** The demo's own printer, which is there from the start. */
 const ours = (): Place => ({
   ...newPlace("first"),
@@ -330,18 +347,39 @@ function printing({ feeding, model }: Place) {
   };
 }
 
+function updateProgress(): UpdateProgress | null {
+  const ends = { id: "3f9a01bc", from: data.VERSION, to: data.RELEASES[0].version, reason: "", at: data.now() };
+  if (isInstalled()) return { ...ends, step: "installed" };
+  if (!updateStarted) return null;
+  const since = data.now() - updateStarted;
+  if (since >= BACK && updateFails) return { ...ends, step: "put-back", reason: "no-start" };
+  return { ...ends, step: PLAY.findLast(([from]) => since >= from)?.[1] ?? "checking" };
+}
+
+/** printshop is away while it restarts. */
+function playRestart() {
+  if (!updateStarted) return;
+  const since = data.now() - updateStarted;
+  if (since > 8.5 && since < BACK) throw new Error("Restarting");
+  if (since < BACK || updateFails) return;
+  globalThis.sessionStorage?.setItem(INSTALLED, "1");
+  updateStarted = 0;
+}
+
+const hasUpdate = () => updateFound && !isInstalled();
 const updateState = (): Update => ({
-  version: data.VERSION,
+  version: isInstalled() ? data.RELEASES[0].version : data.VERSION,
   release: true,
-  newest: updateFound ? data.RELEASES[0].version : "",
-  notice: updateFound && !updateSeen,
+  newest: hasUpdate() ? data.RELEASES[0].version : "",
+  notice: hasUpdate() && !updateSeen,
+  progress: updateProgress(),
 });
 
 const updatesView = (): UpdatesView => ({
   tried: updateChecked || opened - 3600,
   worked: updateChecked || opened - 3600,
-  releases: updateFound ? data.RELEASES : [],
-  install: updateFound ? "off" : "current",
+  releases: hasUpdate() ? data.RELEASES : [],
+  install: !hasUpdate() ? "current" : isRunning(updateProgress()) ? "running" : "yes",
   commands: ["cd ~/printshop", "git pull", "./setup.sh"],
 });
 
@@ -726,6 +764,10 @@ const actions: Record<string, (body: Body) => object | void> = {
     updateChecked = data.now();
     return updatesView();
   },
+  "/api/updates/install": () => {
+    updateStarted = data.now();
+    return { id: "3f9a01bc" };
+  },
   "/api/updates/seen": () => {
     updateSeen = true;
   },
@@ -939,6 +981,7 @@ export function demoFetch(load: typeof fetch): typeof fetch {
     await ready;
     try {
       if ((init?.method ?? "GET") === "GET") {
+        playRestart();
         if (url.pathname === "/api/state") return reply(state());
         if (url.pathname === "/api/setup") return reply(setupView());
         if (url.pathname === "/api/usage") return reply(usage());
@@ -968,8 +1011,11 @@ export function demoFetch(load: typeof fetch): typeof fetch {
         unload(scenic.id);
         first.slots[slotOn(first.model, "0-1")] = scenic.id;
         first.feeding = playScene(scene, spool, scenic, { its: "0-1", other: "0-3" });
-        updateFound = scene === "update";
+        updateFails = scene === "updateFails";
+        updateFound = scene === "update" || updateFails;
         updateSeen = false;
+        updateStarted = 0;
+        globalThis.sessionStorage?.removeItem(INSTALLED);
         if (scene === "printers" && places.length < 2) actions["/api/setup/printer"](SECOND);
         rev++;
         return reply({ ok: true });

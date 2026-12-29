@@ -9,6 +9,8 @@ interface Options {
   onclose?: () => void;
   /** The address while it's open, for cards that can be linked to. */
   url?: string;
+  /** There's nothing in it to lose if the page reloads. */
+  onlyShows?: boolean;
   /** On a wide screen the card opens beside this. */
   beside?: HTMLElement | null;
 }
@@ -19,6 +21,8 @@ interface Question {
   yes: string;
   no: string;
   act: () => void;
+  /** Nothing is lost by saying yes, so that's the button that stands out. */
+  harmless?: boolean;
 }
 
 interface Card extends Options {
@@ -76,6 +80,11 @@ class Dialog {
   /** Asks before something that can't be undone. It's asked away from the button, so a double-click can't answer it. */
   confirm(text: string, yes: string, act: () => void) {
     this.question = { text, yes, no: "Keep it", act };
+  }
+
+  /** Asks before something that's fine, but good to know more about first. */
+  ask(text: string, yes: string, act: () => void) {
+    this.question = { text, yes, no: "Not now", act, harmless: true };
   }
 
   /** For ways to close it that are easy to do by accident. */
