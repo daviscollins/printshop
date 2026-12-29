@@ -10,6 +10,12 @@ CADDYFILE="${CADDYFILE:-/opt/homebrew/etc/Caddyfile}"
 command -v docker >/dev/null || { echo "Docker isn't available. Open OrbStack, then run this again."; exit 1; }
 docker info >/dev/null 2>&1 || { echo "OrbStack isn't running. Open it, then run this again."; exit 1; }
 
+# Every release has the finished page in it. A copy of the work in progress doesn't.
+if [ ! -s app/dist/index.html ]; then
+  echo "The page is missing from app/dist. The main branch has it: git switch main && git pull, then run this again."
+  echo "On another branch, build it first, which needs Node: cd web && npm ci && npm run build"; exit 1
+fi
+
 echo "1. Container"
 mkdir -p data/no-prints && chmod 700 data
 # Asked once. After that it's in Settings, at the bottom of the page.
@@ -44,6 +50,14 @@ docker compose build --quiet
 docker compose up -d --force-recreate
 ok=""; for _ in $(seq 30); do curl -sf -m 2 http://127.0.0.1:8098/api/ping >/dev/null && { ok=1; break; }; sleep 1; done
 [ -n "$ok" ] || { echo "   It didn't start. Last log lines:"; docker compose logs --tail 20; exit 1; }
+# Answering isn't enough: the page and the files it loads have to be there too
+page_works() {
+  local page files file
+  page="$(curl -sf -m 5 http://127.0.0.1:8098/)" || return 1
+  files="$(grep -oE '/assets/[A-Za-z0-9_.-]+' <<< "$page")" || return 1
+  for file in $files; do curl -sf -m 5 -o /dev/null "http://127.0.0.1:8098$file" || return 1; done
+}
+page_works || { echo "   It started, but its page doesn't load. app/dist is incomplete or from another version."; exit 1; }
 echo "   running"
 
 if [ "$(uname)" = Darwin ]; then
