@@ -20,6 +20,11 @@
   z-index: 2;
 }
 
+/* and everything in use is on top of them, also what's drawn behind something else there */
+.desk > .wrap {
+  isolation: isolate;
+}
+
 /* anything that moves here has a real size and moves by transform alone: Safari leaves trails behind zero-size boxes with shadows */
 .bit {
   position: absolute;
@@ -27,6 +32,14 @@
   display: grid;
   place-items: center;
   filter: drop-shadow(0 1px 1px #000a) drop-shadow(calc(var(--sx) * 0.5) calc(var(--sy) * 0.5) 3.5px #000a);
+  transition: opacity 0.6s;
+}
+
+/* one that had to move */
+@starting-style {
+  .bit {
+    opacity: 0;
+  }
 }
 
 .bit svg {

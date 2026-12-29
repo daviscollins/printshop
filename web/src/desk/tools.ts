@@ -3,6 +3,8 @@
 export interface Tool {
   length: number;
   thickness: number;
+  /** It has words on it, so it doesn't lie upside down. */
+  reads?: boolean;
   /** SVG shapes. `color` is a filament that's in the printer. */
   draw: (color: string) => string;
 }
@@ -47,12 +49,14 @@ export const TOOLS = {
   glue: {
     length: 112,
     thickness: 27,
+    reads: true,
     draw: () =>
       `<path d="M-56-13V13L16 8.5V-8.5z" fill="url(#tool-white)"/><path d="M-46-12.3V12.3L6 9.2V-9.2z" fill="#f4c81f"/><path d="M-46-12.3V-5L6-3.5V-9.2z" fill="#fff" fill-opacity=".3"/><text x="-20" y="4.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="800" fill="#b3140f">GLUE</text><path d="M-56-13v26M-53.5-12.8v25.6" stroke="#8c9298" stroke-width="1.2"/><path d="M16-9.5h8L54-4.5q4 4.5 0 9L24 9.5h-8z" fill="url(#tool-red)"/>`,
   },
   packet: {
     length: 66,
     thickness: 46,
+    reads: true,
     draw: () =>
       `<path d="M-32-20-24-21-14-19.5-4-21 7-19.5 18-21 32-19.5 31-10 32.5-1 31 9 32 20 21 19 10 20.5-1 19-12 20.5-23 19-32 20-31 10-32.5 0-31-10z" fill="url(#tool-white)"/><path d="M-26-18v37M27-18.5v37" stroke="#9aa1a8" stroke-dasharray="1.5 1.5"/><g text-anchor="middle" font-family="Georgia,serif" fill="#3c4248"><text y="-3" font-size="8" font-weight="700">SILICA GEL</text><text y="9" font-size="6">DO NOT EAT</text></g><path d="M-18-12Q0-17 19-11" stroke="#fff" stroke-width="2" fill="none"/>`,
   },
