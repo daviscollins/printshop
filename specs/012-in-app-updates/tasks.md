@@ -111,10 +111,10 @@ version.
 - [X] T047 [P] Update `README.md`: updating from the page, by hand, the question in setup, and that Linux is beta
 - [X] T048 [P] Add `update.sh` and its place between the containers and the computer to `ARCHITECTURE.md`
 - [X] T049 Read `update.sh`, the request, the routes and the notes once more as an attacker who has taken over the container, against `research.md`, section 2, and FR-022 to FR-027 in `spec.md`
-- [ ] T050 Go through the edge cases in `spec.md`, and note which ones only a test covers
-- [ ] T051 Run all the checks once more, then `./dev-site.sh`. The owner tries it on the dev demo and approves (SC-008)
-- [ ] T052 Ask the owner whether to turn on immutable releases for the repository (`research.md`, section 5), before the first release with this
-- [ ] T053 Draft what the notes of that release have to say, in `specs/012-in-app-updates/release-notes.md`: it's the last update by hand, setup will ask about the helper, and Linux is beta
+- [x] T050 Go through the edge cases in `spec.md`, and note which ones only a test covers. Done 2026-12-29: all 14 are covered by `tests/test_updates.py`, `tests/update_helper.sh`, `updates.test.ts` or `notes.test.ts`. Only the notice, an update and a failed one were also seen on the demo
+- [x] T051 Run all the checks once more, then `./dev-site.sh`. The owner tries it on the dev demo and approves (SC-008). Approved 2026-12-29
+- [x] T052 Ask the owner whether to turn on immutable releases for the repository (`research.md`, section 5), before the first release with this. It was already on when checked on 2026-12-29
+- [x] T053 Draft what the notes of that release have to say, in `specs/012-in-app-updates/release-notes.md`: it's the last update by hand, setup will ask about the helper, and Linux is beta. Drafted 2026-12-29
 
 ## Dependencies
 

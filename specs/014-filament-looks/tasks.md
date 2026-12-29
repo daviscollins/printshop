@@ -103,7 +103,7 @@ matches. Blue Hawaii is half and half.
 ## Phase 8: Polish
 
 - [x] T034 [P] Describe looks, `shipped.ts` and the card in `PRINTSHOP.md`
-- [ ] T035 [P] Check the demo's setup and tour still work and use only made-up data in `web/src/demo/`
+- [x] T035 [P] Check the demo's setup and tour still work and use only made-up data in `web/src/demo/`
 - [ ] T036 Run the server tests, `npm run format`, `npm run check`, `npm test`, then every row of `specs/014-filament-looks/quickstart.md` on the dev demo, as owner and guest, at desktop and phone widths, in Safari and Chromium
 - [x] T037 Measure the card's alignment in the browser and compare it with the mockup
 - [x] T038 Show the owner before and after pictures and have the shipped glitter and speck colors checked against real rolls; after approval, commit in `next`, then merge and push `dev` as `PRINTSHOP.md` says
