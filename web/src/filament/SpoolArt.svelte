@@ -18,7 +18,7 @@
     style:--turn={p.turn}
     style:--flecks={fleckLayers(p.flecks)}
     style:--r={p.radius.toFixed(1)}
-    style:--sh={p.dark ? p.glare * 0.55 : p.glare}
+    style:--sh={p.dark ? p.shine * 0.55 : p.shine}
     style:--ln={p.dark ? "#ffffff1f" : "#00000024"}
   ></i>
 </span>

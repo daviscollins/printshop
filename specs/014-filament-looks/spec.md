@@ -51,7 +51,7 @@ Bambu's store).
 - Q: Where is a color shift drawn split? → A: Only in swatches, bars and on sealed boxes. A spool or roll is the first
   color, and the others come out where the light falls, turning with it on a spool seen face on.
 - Q: How does a gradient stay distinct from that on a spool seen face on? → A: Its colors run straight down, as in a
-  print, with less white shine over them.
+  print.
 
 ## What can be changed
 

@@ -132,7 +132,6 @@ export function paint({ hex, line, clear, ...look }: Partial<Look> & { code?: st
   const amount = Math.max(0, Math.min(1, full));
   const split = colors.length > 1 && isSplit(look);
   const blends = colors.length > 1 && !split;
-  const shine = look.finish ? SHINE[look.finish] : shineOf(line ?? "");
   // A background's last layer has to be an image, so one color is a gradient too
   const one = `linear-gradient(${first},${first})`;
   return {
@@ -144,15 +143,13 @@ export function paint({ hex, line, clear, ...look }: Partial<Look> & { code?: st
     /** On a spool seen face on, with what goes over it where the light falls, if it's a color shift. */
     face: blends ? `linear-gradient(180deg,${downward(colors).map(percent)})` : one,
     turn: split ? turning(colors) : undefined,
-    /** How shiny that is. White light across a gradient hides its colors, so it gets less. */
-    glare: blends ? shine * 0.53 : shine,
     /** The color it glows in, if it glows in the dark. */
     glow: (look.finish ?? finishOf(line ?? "")) === "glow" ? first : undefined,
     flecks: flecksOf(line ?? "", look),
     dark: brightness(first) < 60,
     /** Filament winds onto an area, so the radius grows with its square root. */
     radius: Math.sqrt(HUB ** 2 + (RIM ** 2 - HUB ** 2) * amount),
-    shine,
+    shine: look.finish ? SHINE[look.finish] : shineOf(line ?? ""),
   };
 }
 

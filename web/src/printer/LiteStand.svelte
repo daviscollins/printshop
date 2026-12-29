@@ -93,20 +93,20 @@
         <g class="sheen" style:transform-origin="{x}px {y}px">
           {#each [0, 180] as a (a)}<path
               d={wedge(x, y, core, wound, a - 24, a + 24)}
-              opacity={0.16 + p.glare * 0.2}
+              opacity={0.16 + p.shine * 0.2}
               filter="url(#{id}blur)"
             />{/each}
           {#each [-90, 90] as a (a)}
             <path
               d={wedge(x, y, core, wound, a - 20, a + 20)}
               fill="#fff3da"
-              opacity={0.1 + p.glare * 0.45}
+              opacity={0.1 + p.shine * 0.45}
               filter="url(#{id}blur)"
             />
             <path
               d={wedge(x, y, core, wound - 1, a - 5, a + 5)}
               fill="#fff"
-              opacity={0.08 + p.glare * 0.6}
+              opacity={0.08 + p.shine * 0.6}
               filter="url(#{id}fine)"
             />
           {/each}

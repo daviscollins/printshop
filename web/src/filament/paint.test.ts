@@ -69,5 +69,4 @@ test("on a spool the other color is only where the light falls, and swatches sta
   expect(turning(["#111111", "#222222", "#333333"])).toContain("#222222 20%,#333333 30%");
   const gradient = paint({ hex: ["#418FDE", "#70C884"], line: "PLA Silk" });
   expect([gradient.face, gradient.turn]).toEqual(["linear-gradient(180deg,#418FDE 12%,#70C884 88%)", undefined]);
-  expect(gradient.glare).toBeLessThan(shift.glare);
 });
