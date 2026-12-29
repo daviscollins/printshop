@@ -22,7 +22,7 @@ export interface Model {
   /** Setup marks it "Beta". */
   beta: boolean;
   /** Where to find what connecting needs, on this printer and its screen. */
-  help?: { ip: string; serial: string; code: string };
+  help?: { ip: string; serial: string; code: string; hours: string };
   /** Which drawing of it PrinterArt.svelte has. Without one it's a plain box. */
   art?: "p2s" | "p1s" | "a1" | "a1mini" | "x2d" | "h3c" | "p3c";
   /** The hotends it takes go by this, which printers that share them have in common. */
@@ -51,6 +51,10 @@ export interface Model {
   /** Also in the box when it comes with an AMS lite. */
   liteSpares?: string[];
 }
+
+// Where each screen shows its total, from Bambu's screen guides (specs/013-existing-hours/research.md)
+const HOURS_BY_SERIAL = "Settings > Device and Serial Number";
+const HOURS_BY_DEVICE = "Settings > Device";
 
 /** The AMS units with a box around the spools. */
 const BOXED = ["AMS 2 Pro", "AMS", "AMS HT"];
@@ -90,6 +94,7 @@ const P2S_HELP = {
   ip: "On the printer's screen, on the LAN Only page of the settings. Leave LAN Only itself off.",
   serial: "Under Device Information, and on the printer's label.",
   code: "On the same LAN Only page. It changes if you refresh it there.",
+  hours: HOURS_BY_SERIAL,
 };
 
 export const MODELS: Model[] = [
@@ -124,6 +129,7 @@ export const MODELS: Model[] = [
       ip: "On the printer's screen, on the LAN Only page of the settings. Leave LAN Only itself off.",
       serial: "Under Device Information, and on the printer's label.",
       code: "On the same LAN Only page. It changes if you refresh it there.",
+      hours: HOURS_BY_SERIAL,
     },
   },
   {
@@ -160,6 +166,7 @@ export const MODELS: Model[] = [
       serial:
         "On the QR code sticker inside the printer, upper right. Also on the box, and in Bambu Handy under the printer's details.",
       code: "On the same WLAN screen. It changes if you refresh it there.",
+      hours: HOURS_BY_DEVICE,
     },
   },
   {
@@ -176,8 +183,9 @@ export const MODELS: Model[] = [
     // From searches, not from Bambu's own pages, and not tried on a real A1: see research.md in specs/002-a1-support
     help: {
       ip: "On the printer's screen, open Settings, then LAN Only Mode (on page 3). Try connecting with it off. Turn it on only if that fails: Bambu Handy then can't watch the printer from away.",
-      serial: "Under Settings, then Device.",
+      serial: "Settings > Device",
       code: "On the same LAN Only page. It changes if you refresh it there.",
+      hours: `${HOURS_BY_DEVICE} > Printing Time`,
     },
     ams: ["AMS lite", "AMS 2 Pro", "AMS", "AMS HT"],
     amsOnTop: false,
@@ -221,8 +229,9 @@ export const MODELS: Model[] = [
     // From searches, not from Bambu's own pages, and not tried on a real A1: see research.md in specs/002-a1-support
     help: {
       ip: "On the printer's screen, open Settings, then LAN Only Mode (on page 3). Try connecting with it off. Turn it on only if that fails: Bambu Handy then can't watch the printer from away.",
-      serial: "Under Settings, then Device.",
+      serial: "Settings > Device",
       code: "On the same LAN Only page. It changes if you refresh it there.",
+      hours: `${HOURS_BY_DEVICE} > Printing Time`,
     },
     ams: ["AMS lite", "AMS 2 Pro", "AMS", "AMS HT"],
     amsOnTop: false,
@@ -286,6 +295,7 @@ export const MODELS: Model[] = [
       ip: "On the printer's screen, on the LAN Only page of the settings. Leave LAN Only itself off.",
       serial: "Under Device Information, and on the printer's label.",
       code: "On the same LAN Only page. It changes if you refresh it there.",
+      hours: HOURS_BY_SERIAL,
     },
   },
   {

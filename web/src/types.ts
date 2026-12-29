@@ -201,12 +201,19 @@ export interface CareTask {
   left: number | null;
   unit: "days" | "prints" | "hours" | "asked";
   count?: number;
+  /** It was never logged, so `count` is all hours printed. */
+  all?: boolean;
   says?: boolean;
   have: string[];
 }
 
 export interface Care {
+  /** What the printer's screen said and what was printed since, or else `known`. */
   hours: number;
+  /** Hours of the prints printshop knows of. Guests don't get it. */
+  known?: number;
+  /** What the owner typed from the printer's screen, and when. Guests get only when. */
+  reading: { hours?: number; at: number } | null;
   prints: number;
   good: number;
   kg: number;
@@ -390,6 +397,8 @@ export interface Cloud {
   error: string;
   last: number;
   count: number | null;
+  /** The account's past prints may still come in. */
+  reading: boolean;
 }
 
 // ── Setup ──

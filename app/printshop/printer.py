@@ -444,8 +444,9 @@ class Printer(threading.Thread):
         with self.lock:
             codes = maintenance.health_codes(self.state) if self.status == "online" else []
             has = ("dryer",) if self.care.has_dryer(self.id) else ()
-        serial = str(self.file.get(self.id).get("serial") or "")
-        return self.care.view(log, serial, codes, parts, model, has, self.id, others, strays)
+        saved = self.file.get(self.id)
+        serial, known = str(saved.get("serial") or ""), str(saved.get("known") or "")
+        return self.care.view(log, serial, codes, parts, model, has, self.id, others, strays, known)
 
 
 def unit_names(models):

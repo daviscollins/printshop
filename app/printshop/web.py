@@ -30,6 +30,7 @@ from .config import (
     PUBLIC_HOST,
     STATIC,
 )
+from .maintenance import parse_hours
 from .model_names import nfc
 from .saves import LARGEST_FILE
 from .updates import CantInstall, NoHelper, Unreachable
@@ -126,6 +127,7 @@ def actions_for(shop):
         "/api/part/kit": lambda body: starter_kit(shop, body),
         "/api/setup/printer": shop.setup.set_printer,
         "/api/setup/printer/name": shop.setup.rename_printer,
+        "/api/setup/printer/hours": lambda body: set_hours(shop, body),
         "/api/setup/printer/remove": shop.setup.remove_printer,
         "/api/setup/bambu/code": shop.setup.bambu_code,
         "/api/setup/bambu/login": shop.setup.bambu_login,
@@ -165,6 +167,24 @@ def restore_deleted(shop, body):
 def mark_care(shop, body):
     printer = shop.setup.which(body)
     shop.care.mark(body, shop.setup.model(printer), printer)
+
+
+def set_hours(shop, body):
+    """Saves the hours on a printer's screen. Fewer than printshop knows of may be a slip, so those need `sure`."""
+    printer = shop.setup.which(body)
+    saved = shop.setup.saved(printer)
+    if not saved:
+        raise ValueError("Set up your printer first")
+    if "hours" not in body:
+        raise ValueError("Enter the hours")
+    hours = parse_hours(body["hours"])
+    if hours is not None and body.get("sure") is not True:
+        desk = next((desk for desk in shop.state()["printers"] if desk["id"] == printer), None)
+        known = desk["care"]["known"] if desk else 0
+        if hours < known:
+            return {"saved": False, "known": known}
+    shop.care.set_reading(printer, saved.get("serial") or saved.get("known"), shop.setup.model(printer), hours)
+    return {"saved": True}
 
 
 def starter_kit(shop, body):

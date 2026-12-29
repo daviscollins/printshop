@@ -142,10 +142,27 @@ class WebTest(unittest.TestCase):
             body = {"printer": printer, "model": "A1", "ams": "AMS lite"}
             status = self.request("POST", "/api/setup/printer", json.dumps(body).encode(), self.guest | {"X-Printshop": "1"}, support.PUBLIC)[0]
             self.assertIn(status, (401, 403))
-        for path in ("name", "remove"):
-            body = json.dumps({"printer": "first", "name": "Mine"}).encode()
+        for path in ("name", "remove", "hours"):
+            body = json.dumps({"printer": "first", "name": "Mine", "hours": "5"}).encode()
             headers = self.guest | {"X-Printshop": "1"} | ORIGIN
             self.assertEqual(self.request("POST", f"/api/setup/printer/{path}", body, headers, support.PUBLIC)[0], 403)
+
+    def test_hours_from_the_printers_screen(self):
+        self.assertEqual(self.post("/api/setup/printer/hours", {"hours": "5"})[0], 400)  # there's no printer yet
+        self.post("/api/setup/printer", {"model": "P2S", "ams": "AMS 2 Pro"})
+        self.addCleanup(self.post, "/api/setup/printer/remove", {"printer": "first"})
+        self.assertEqual(self.post("/api/setup/printer/hours", {"hours": "1 234,5"}), (200, {"saved": True}))
+        self.addCleanup(self.post, "/api/setup/printer/hours", {"hours": ""})
+        care = self.get_json("/api/state")["printers"][0]["care"]
+        self.assertEqual((care["hours"], care["reading"]["hours"]), (1234.5, 1234.5))
+        status, reply = self.post("/api/setup/printer/hours", {"hours": "1,234"})
+        self.assertEqual((status, "Leave out the comma" in reply["error"]), (400, True))
+        seen = json.loads(self.as_guest("/api/state")[1])["printers"][0]["care"]
+        self.assertEqual((seen["hours"], list(seen["reading"]), "known" in seen), (1234.5, ["at"], False))
+
+    def test_guests_dont_hear_that_past_prints_are_being_read(self):
+        self.assertIs(self.get_json("/api/state")["cloud"]["reading"], False)
+        self.assertIs(json.loads(self.as_guest("/api/state")[1])["cloud"]["reading"], False)
 
     def test_guests_get_the_edge_but_no_prices(self):
         settings = json.loads(self.as_guest("/api/state")[1])["settings"]

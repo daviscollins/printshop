@@ -42,6 +42,8 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 For more than one printer, add the others under Settings. This hasn't been tried with two real ones yet.
 
+If your printer was in use before printshop, type the total hours from its screen when setup asks, or later in Settings. The hour meter counts on from there.
+
 Reserve the IP address in your router. Leave LAN Only off. An A1 or A1 mini might need it on (untried), which stops Bambu Handy watching from away.
 
 **Optional:**

@@ -254,7 +254,7 @@ class Shopful:
         parts = (folder, self.library, self.accessories, self.projects, self.care, self.settings)
         self.printers = Printers(folder, lambda printer: Quiet(*parts, printer))
         self.printers.refresh()
-        self.setup.printer_saved = self.printers.saved
+        self.setup.printer_saved = self.save_printer
         self.setup.removed, self.setup.came_back = self.put_away, self.accessories.take_back
         self.setup.model_changed = self.change_model
         self.shop = Shop(
@@ -270,6 +270,10 @@ class Shopful:
             setup=self.setup,
             updates=mock.Mock(**{"state.return_value": {}}),
         )
+
+    def save_printer(self, printer):
+        self.care.claim_reading(printer, self.setup.saved(printer).get("serial"), self.setup.model(printer))
+        self.printers.saved(printer)
 
     def put_away(self, printer):
         self.accessories.put_away(printer)

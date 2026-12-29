@@ -78,8 +78,8 @@ class Dialog {
   }
 
   /** Asks before something that can't be undone. It's asked away from the button, so a double-click can't answer it. */
-  confirm(text: string, yes: string, act: () => void) {
-    this.question = { text, yes, no: "Keep it", act };
+  confirm(text: string, yes: string, act: () => void, no = "Keep it") {
+    this.question = { text, yes, no, act };
   }
 
   /** Asks before something that's fine, but good to know more about first. */

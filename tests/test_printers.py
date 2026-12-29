@@ -4,7 +4,7 @@ import time
 from unittest import mock
 
 import support
-from printshop import printer
+from printshop import printer, web
 from printshop.in_use import put_on, save_uses, used
 from printshop.library import new_spool, tray_key
 from printshop.printers import FIRST_ID, PrinterFile, Printers, maker
@@ -333,7 +333,6 @@ class Adding(support.TestInFolder):
         self.all = support.Shopful(self.folder)
         self.setup = self.all.setup
         self.setup.attempt = lambda *_: ("new-pin", None)
-        self.setup.printer_saved = self.all.printers.saved
         self.first = self.setup.saved()
 
     def add(self, **body):
@@ -377,6 +376,92 @@ class AddingTest(Adding):
         self.setup.attempt = lambda *_: ("new-pin", None)
         self.assertTrue(self.add(**connection | {"printer": reply["printer"]})["connected"])
         self.assertEqual(len(self.names()), 2)
+
+
+class HoursTest(Adding):
+    """The hours already on a printer, as typed in Settings."""
+
+    ATTIC = {"ip": "192.168.1.21", "serial": "01P00A000000002", "code": "22222222"}
+
+    def type(self, hours, printer=FIRST_ID, **more):
+        return web.set_hours(self.all.shop, {"printer": printer, "hours": hours} | more)
+
+    def hours(self):
+        return {d["id"]: d["care"]["hours"] for d in self.all.shop.state()["printers"]}
+
+    def print_(self, hours):
+        start = time.time() - 9 * 3600
+        self.all.projects.prints.prints.append(
+            {"id": "x", "name": "x", "job": "1", "model": "P2S", "started": start, "ended": start + hours * 3600}
+            | {"result": "finished", "used": {}}
+        )
+
+    def test_typing_and_clearing(self):
+        self.print_(2)
+        self.assertEqual(self.type("968 h"), {"saved": True})
+        self.assertEqual(self.hours(), {FIRST_ID: 968})
+        for refused in ("x", "1,234", None):
+            with self.subTest(refused), self.assertRaises(ValueError):
+                self.type(refused)
+        self.assertEqual(self.hours(), {FIRST_ID: 968})
+        self.assertEqual(self.type(""), {"saved": True})
+        self.assertEqual(self.hours(), {FIRST_ID: 2})
+
+    def test_less_than_is_known_has_to_be_meant(self):
+        self.print_(5)
+        self.assertEqual(self.type("3"), {"saved": False, "known": 5})
+        self.assertEqual(self.hours(), {FIRST_ID: 5})
+        self.assertEqual(self.type("3", sure=True), {"saved": True})
+        self.assertEqual(self.hours(), {FIRST_ID: 3})
+        self.assertEqual(self.type("5"), {"saved": True})
+
+    def test_a_request_without_hours_never_clears(self):
+        self.type("968")
+        with self.assertRaises(ValueError):
+            web.set_hours(self.all.shop, {"printer": FIRST_ID})
+        self.assertEqual(self.hours(), {FIRST_ID: 968})
+
+    def test_each_printer_has_its_own(self):
+        attic = self.add(**self.ATTIC)["printer"]
+        self.type("968")
+        self.type("12", attic)
+        self.assertEqual(self.hours(), {FIRST_ID: 968, attic: 12})
+        with self.assertRaisesRegex(ValueError, "Pick a printer"):
+            self.type("5", None)
+
+    def test_entered_before_connecting(self):
+        attic = self.add()["printer"]
+        self.type("12", attic)
+        self.setup.set_printer({"printer": attic, "model": "P1S"} | self.ATTIC)
+        self.assertEqual(self.hours()[attic], 12)
+        self.setup.set_printer({"printer": attic, "model": "P1S"} | self.ATTIC | {"serial": "01P00A000000009"})
+        self.assertEqual(self.hours()[attic], 0)  # another one, which didn't print those
+        self.setup.set_printer({"printer": attic, "model": "P1S"} | self.ATTIC)
+        self.assertEqual(self.hours()[attic], 12)
+
+    def test_a_printer_that_was_saved_as_another_model(self):
+        self.setup.printers.change(FIRST_ID, lambda saved: saved | {"serial": "32X00A000000000"})
+        self.type("968")
+        self.setup.set_printer({"printer": FIRST_ID, "model": "H3C"})
+        self.assertEqual((self.setup.model(), self.hours()), ("H3C", {FIRST_ID: 968}))
+
+    def test_deleted_and_added_again(self):
+        attic = self.add(**self.ATTIC)["printer"]
+        self.type("12", attic)
+        self.setup.remove_printer({"printer": attic})
+        self.assertEqual(self.add()["printer"], attic)
+        self.assertEqual(self.hours()[attic], 12)
+        self.setup.set_printer({"printer": attic, "model": "P1S"} | self.ATTIC)
+        self.assertEqual(self.hours()[attic], 12)
+
+    def test_what_guests_get(self):
+        self.type("968")
+        owner, guest = self.all.shop.state(), self.all.shop.guest_state()
+        care = guest["printers"][0]["care"]
+        self.assertEqual((care["hours"], list(care["reading"])), (968, ["at"]))
+        self.assertNotIn("known", care)
+        self.assertIn("known", owner["printers"][0]["care"])
+        self.assertNotIn(ONE["serial"], json.dumps([owner, guest]))
 
 
 class RemovingTest(Adding):

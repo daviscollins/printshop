@@ -45,7 +45,7 @@ import {
 } from "./places";
 import { isScene, playScene } from "./scenarios";
 import { demoTools, fillTower, isTower, ownAms, printingFrom, slotOn } from "./rack";
-import { connectPrinter, demoJobs, HINT, fitHotends, fitToPrinter, forgetHours, placeTool } from "./setup";
+import { connectPrinter, demoJobs, HINT, fitHotends, fitToPrinter, forgetHours, parseHours, placeTool } from "./setup";
 
 type Body = Record<string, any>;
 
@@ -102,6 +102,12 @@ const byHand: { id: string; grams: number; at: number }[] = [];
 /** The spool the scenes are about, as it was. */
 let scenic: Spool;
 const opened = data.now();
+
+/** Hours of the made-up prints on the demo's own printer. */
+const KNOWN = 144;
+/** The new printer that signing in brings them to, and when they're all in. */
+let imported = { place: "", at: 0 };
+const PRINTS_TAKE = 6000; // ms
 
 // ── Setting up ──
 
@@ -236,6 +242,7 @@ function startFresh() {
   places = [];
   gone = [];
   signedIn = false;
+  imported = { place: "", at: 0 };
   spools = [];
   parts = [];
   projects = [];
@@ -403,8 +410,8 @@ function state(): ServerState {
     parts,
     printers: places.map(deskOf),
     cloud: signedIn
-      ? { status: "ok", error: "", last: data.now() - 240, count: spools.length }
-      : { status: "off", error: "", last: 0, count: null },
+      ? { status: "ok", error: "", last: data.now() - 240, count: spools.length, reading: Date.now() < imported.at }
+      : { status: "off", error: "", last: 0, count: null, reading: false },
     update: updateState(),
   };
 }
@@ -447,6 +454,7 @@ function deskOf(place: Place): PrinterDesk {
   if (isTower(model)) for (const unit of units.slice(1)) unit.feeds = "tool1";
   if (two) units.forEach((unit, i) => (unit.feeds = i ? "auxiliary" : "main"));
   const { started: _, ...running } = job(place) ?? {};
+  const reading = place.readings[model as ModelId] ?? null;
   return {
     id: place.id,
     name: place.name,
@@ -478,10 +486,22 @@ function deskOf(place: Place): PrinterDesk {
             },
           },
     care: {
-      ...(plain
-        ? { hours: 0, prints: 0, good: 0, kg: 0, meters: 0, month: 0, longest: null, since: null, account: false }
+      ...(plain && !(imported.place === place.id && Date.now() >= imported.at)
+        ? {
+            hours: reading?.hours ?? 0,
+            known: 0,
+            prints: 0,
+            good: 0,
+            kg: 0,
+            meters: 0,
+            month: 0,
+            longest: null,
+            since: null,
+            account: false,
+          }
         : {
-            hours: 144,
+            hours: reading?.hours ?? KNOWN,
+            known: KNOWN,
             prints: 51,
             good: 46,
             kg: 3.17,
@@ -491,10 +511,17 @@ function deskOf(place: Place): PrinterDesk {
             since: data.daysAgo(21),
             account: true,
           }),
-      tasks: model ? demoJobs(tasksOf(place), model, ams) : [],
+      reading,
+      tasks: model ? demoJobs(tasksOf(place), model, ams).map(t => countAll(t, reading?.hours)) : [],
       codes: [],
     },
   };
+}
+
+/** A job by hours that was never logged counts all of the printer's, once those are known. */
+function countAll(task: CareTask, hours: number | undefined): CareTask {
+  if (task.unit !== "hours" || task.last || hours === undefined) return task;
+  return { ...task, all: true, count: Math.floor(hours), left: Math.ceil(Number.parseInt(task.every) - hours) };
 }
 
 /** The positions with a tool, which in the demo is what the accessories say. */
@@ -921,6 +948,20 @@ const actions: Record<string, (body: Body) => object | void> = {
       throw new Error(`You already have a printer called ${name}`);
     place.name = name;
   },
+  "/api/setup/printer/hours": body => {
+    const place = placeFor(places, body.printer);
+    const typed = String(body.hours).trim();
+    const model = place.model as ModelId;
+    if (!typed) {
+      delete place.readings[model];
+      return { saved: true };
+    }
+    const hours = parseHours(typed);
+    const known = deskOf(place).care?.known ?? 0;
+    if (hours < known && !body.sure) return { saved: false, known };
+    place.readings[model] = { hours, at: data.now() };
+    return { saved: true };
+  },
   "/api/setup/printer/remove": body => removePlace(placeFor(places, body.printer)),
   "/api/part/kit": body => {
     const place = placeFor(places, body.printer);
@@ -931,6 +972,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   "/api/setup/bambu/code": () => {},
   "/api/setup/bambu/login": () => {
     signedIn = true;
+    if (fresh && places.length) imported = { place: places[0].id, at: Date.now() + PRINTS_TAKE };
     return { spools: spools.length, days: 90 };
   },
 };

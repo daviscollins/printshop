@@ -10,6 +10,7 @@
   import { Saver } from "../lib/save.svelte";
   import { toast } from "../lib/toast.svelte";
   import { isRunning, nameOf, standing } from "../lib/updates";
+  import { saveHours } from "../setup/hours";
   import { openBambu, openSetup } from "../setup/open";
   import { load, shop } from "../store.svelte";
   import { openUpdates } from "./updates";
@@ -64,6 +65,12 @@
         document.getElementById("dt")?.focus(); // the button that had it is gone
       },
     );
+  }
+
+  async function setHours(p: PrinterDesk, box: HTMLInputElement) {
+    await saveHours(p, box.value, saver);
+    // Back to what it was if that didn't work, or isn't sure yet
+    box.value = String(printers.find(({ id }) => id === p.id)?.care?.reading?.hours ?? "");
   }
 
   async function setLow(box: HTMLInputElement) {
@@ -193,6 +200,20 @@
       </button>
       <button type="button" class="btn" aria-label="Change {p.name}" onclick={() => openSetup(p.id)}>Change</button>
     </div>
+    <label class="swt sub">
+      <span>
+        <b>Hours on its screen</b><small>{modelOf(p.model)?.help?.hours}</small>
+      </span>
+      <input
+        class="amount"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        aria-label="Hours on the screen of {p.name}"
+        value={p.care?.reading?.hours ?? ""}
+        onchange={e => setHours(p, e.currentTarget)}
+      />
+    </label>
   {/each}
   <div class="swt">
     <span>

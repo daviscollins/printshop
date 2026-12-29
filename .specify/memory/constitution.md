@@ -65,6 +65,8 @@ Rationale: the page runs against real data, so mistakes land immediately.
   looking.
 - A visual change MUST be shown before and after, and approved, before it lands on `dev` or is
   deployed. Refining a design keeps the design.
+- Words in the app MUST be few. A label says it alone where it can; help under it is at most one short line, and only
+  what's needed to act. Explanations belong in the manual or README, not on the page.
 - Drawings of real tools and hardware MUST be true to the real thing.
 - Anything that moves MUST follow the motion settings in `prefs`, and animate only
   `translate`, `scale`, `rotate` and `opacity`, apart from canvas and WebGL drawing and the
@@ -115,4 +117,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.6.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-29
+**Version**: 1.7.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-29

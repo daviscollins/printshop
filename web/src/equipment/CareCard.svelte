@@ -57,11 +57,11 @@
     <dd>
       {t.last
         ? day(t.last)
-        : t.unit === "asked"
+        : t.unit === "asked" || t.all
           ? "Not logged yet"
           : `Not logged yet, so it's counted from ${t.must && since ? "your first print, " : ""}${day(t.from)}`}
     </dd>
-    {#if t.unit === "prints" || t.unit === "hours"}<dt>Since then</dt>
+    {#if t.unit === "prints" || t.unit === "hours"}<dt>{t.all ? "In total" : "Since then"}</dt>
       <dd>{plural(t.count ?? 0, t.unit === "prints" ? "print" : "hour")}</dd>{/if}
     {#if t.have.length}<dt>You have</dt>
       <dd>{t.have.join(", ")}</dd>{/if}

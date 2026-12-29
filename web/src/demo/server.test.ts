@@ -254,3 +254,53 @@ test("an update that fails plays from start to finish", async () => {
     await ask("/api/demo/scene", { scene: "standard" });
   }
 });
+
+test("the hours typed from a printer's screen are its own, and come back with it", async () => {
+  const { printer } = await ask<{ printer: string }>("/api/setup/printer", A1_MINI);
+  const type = (hours: string, more = {}) => ask("/api/setup/printer/hours", { printer: "first", hours, ...more });
+  const hours = async () => (await state()).printers.map(p => p.care!.hours);
+  expect(await type("968")).toEqual({ saved: true });
+  expect(await hours()).toEqual([968, 0]);
+  expect(await type("10")).toEqual({ saved: false, known: 144 });
+  expect(await hours()).toEqual([968, 0]);
+  expect(await type("10", { sure: true })).toEqual({ saved: true });
+  await type("");
+  expect(await hours()).toEqual([144, 0]);
+  await ask("/api/setup/printer/hours", { printer, hours: "12" });
+  await ask("/api/setup/printer/remove", { printer });
+  await ask("/api/setup/printer", A1_MINI);
+  expect(await hours()).toEqual([144, 12]);
+});
+
+test("an air filter that was never logged counts all hours on the printer", async () => {
+  await ask("/api/setup/printer", { printer: "first", model: "H3C" });
+  const filter = async () => (await state()).printers[0].care!.tasks.find(t => t.id === "filter")!;
+  const others = async () => (await state()).printers[0].care!.tasks.filter(t => t.id !== "filter").map(t => t.left);
+  const before = await others();
+  await ask("/api/setup/printer/hours", { printer: "first", hours: "1300" });
+  expect(await filter()).toMatchObject({ left: 140, count: 1300, all: true });
+  expect(await others()).toEqual(before);
+  await ask("/api/care", { printer: "first", task: "filter" });
+  expect(await filter()).toMatchObject({ left: 1440, count: 0 });
+  expect((await filter()).all).toBeUndefined();
+});
+
+test("signing in on a fresh start finds past prints after a moment", async () => {
+  await ask("/api/demo/fresh", {});
+  await ask("/api/setup/printer", { printer: "new", model: "P2S", ams: "AMS 2 Pro" });
+  const start = Date.now();
+  vi.useFakeTimers({ now: start, toFake: ["Date"] });
+  try {
+    const seen = async () => {
+      const { cloud, printers } = await state();
+      return [cloud.reading, printers[0].care!.known];
+    };
+    expect(await seen()).toEqual([false, 0]);
+    await ask("/api/setup/bambu/login", {});
+    expect(await seen()).toEqual([true, 0]);
+    vi.setSystemTime(start + 10_000);
+    expect(await seen()).toEqual([false, 144]);
+  } finally {
+    vi.useRealTimers();
+  }
+});

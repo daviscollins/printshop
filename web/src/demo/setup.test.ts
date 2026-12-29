@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { ModelId, Part } from "../types";
-import { demoJobs, fitToPrinter, forgetHours, pickAms, placeTool, swapPrinter } from "./setup";
+import { demoJobs, fitToPrinter, forgetHours, parseHours, pickAms, placeTool, swapPrinter } from "./setup";
 import { printingFrom, slotOn } from "./rack";
 
 const on = (parts: Part[]) =>
@@ -126,4 +126,10 @@ test("the running print changes tools, with nothing printing in between", () => 
   expect(new Set(seen)).toEqual(new Set(["0-1", null, "0-2"]));
   expect(printingFrom("0-3", 38)).toBe("0-3");
   expect([slotOn("H3C", "0-1"), slotOn("P3C", "0-1"), slotOn("P2S", "0-1")]).toEqual(["32-1", "33-1", "0-1"]);
+});
+
+test("the demo reads typed hours as the server does", () => {
+  const typed = { "968 h": 968, "968,5": 968.5, "1 234": 1234, "1,234.5": 1234.5, "1.234,5": 1234.5, "0.0": 0 };
+  expect(Object.keys(typed).map(parseHours)).toEqual(Object.values(typed));
+  for (const refused of ["1,234", "1.234", "-1", "abc", "100001"]) expect(() => parseHours(refused)).toThrow();
 });

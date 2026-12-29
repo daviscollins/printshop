@@ -39,9 +39,11 @@
       {#each readings(printer) as [name, value] (name)}<span>{name} <b>{value}</b></span>{/each}
     </div>
     <p>
-      {care.since
-        ? `Counting since ${day(care.since)}${care.account ? "" : ", from printshop's own log"}`
-        : "Counts from the next print"}
+      {care.reading
+        ? `Read from its screen ${day(care.reading.at)}`
+        : care.since
+          ? `Counting since ${day(care.since)}${care.account ? "" : ", from printshop's own log"}`
+          : "Counts from the next print"}
     </p>
   </div>
   <div class="clip">

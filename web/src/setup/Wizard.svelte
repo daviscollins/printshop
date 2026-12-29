@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Setting up a printer: which one, how to reach it, then the Bambu account if nobody is signed in to it. Every step
-  // can be skipped, and running it again starts from what's saved.
+  // Setting up a printer: which one, how to reach it, the Bambu account if nobody is signed in to it, then the hours
+  // it has already printed if it's new here. Every step can be skipped, and running it again starts from what's saved.
   import { tick } from "svelte";
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
@@ -10,6 +10,8 @@
   import { toast } from "../lib/toast.svelte";
   import { load, shop } from "../store.svelte";
   import type { ModelId, SetupPrinter, SetupView } from "../types";
+  import { asksHours, foundSoFar } from "./asking";
+  import { saveHours } from "./hours";
 
   let {
     setup,
@@ -46,7 +48,7 @@
     .replace(/, (?=[^,]*$)/, " and ");
 
   // svelte-ignore state_referenced_locally
-  let step = $state<"many" | "model" | "printer" | "bambu">(only ?? (tooMany ? "many" : "model"));
+  let step = $state<"many" | "model" | "printer" | "bambu" | "hours">(only ?? (tooMany ? "many" : "model"));
   let model = $state<ModelId | "">(saved.model || (offered.length === 1 ? offered[0].id : ""));
   // What was picked before, or else what the printer reports or is listed as set up
   // svelte-ignore state_referenced_locally
@@ -60,6 +62,7 @@
   let email = $state("");
   let emailed = $state("");
   let asked = $state(false);
+  let hours = $state("");
   // svelte-ignore state_referenced_locally
   const signedIn = setup.signed_in;
   /** The model the serial number turned out to be, when it isn't the one picked. */
@@ -86,6 +89,7 @@
         : "Which printer do you have?",
     printer: "Connect your printer",
     bambu: "Your Bambu account",
+    hours: "Has it printed before?",
   };
 
   /** Changes the step, and tells a screen reader what's on it. */
@@ -105,7 +109,18 @@
   }
 
   /** After the printer comes the account, unless that's done. */
-  const afterPrinter = () => (signedIn ? dialog.close() : go("bambu"));
+  const afterPrinter = () => (signedIn ? afterAccount() : go("bambu"));
+
+  const desk = () => shop.sent?.printers.find(p => p.id === id);
+
+  /** Last come the hours it had before, if it was added just now. */
+  const afterAccount = () => (!only && asksHours(saved.model, desk()) ? go("hours") : dialog.close());
+
+  function keepHours(e: SubmitEvent) {
+    e.preventDefault();
+    const printer = desk();
+    if (printer) saveHours(printer, hours, saver, dialog.close);
+  }
 
   interface Reply {
     printer: string;
@@ -174,7 +189,7 @@
       }
       const { spools } = await post<{ spools: number | null }>("/api/setup/bambu/login", { email, code: emailed });
       await load();
-      dialog.close();
+      await afterAccount();
       toast(spools === null ? "Signed in" : `Signed in. Found ${spools} ${spools === 1 ? "spool" : "spools"}.`);
     });
   }
@@ -188,6 +203,7 @@
       {#if step === "many"}printshop is designed for up to {PLENTY} printers, and you have {setup.printers.length}.
       {:else if step === "model"}printshop supports the {names}.
       {:else if step === "printer"}printshop only reads from it, over your home network.
+      {:else if step === "hours"}{foundSoFar(desk(), shop.data?.cloud)}
       {:else}Optional. It brings in your filament library and past prints.{/if}
     </div>
   </div>
@@ -279,6 +295,19 @@
       <button class="btn go" disabled={busy}>{busy ? "Connecting…" : "Connect"}</button>
     </div>
   </form>
+{:else if step === "hours"}
+  <form class="setup" onsubmit={keepHours}>
+    <label>
+      Hours on its screen<input bind:value={hours} required inputmode="decimal" autocomplete="off" />
+      <small>{help?.hours}</small>
+    </label>
+    <ErrorLine {saver} />
+    <div class="acts">
+      <span class="sp"></span>
+      <button type="button" class="btn quiet" onclick={dialog.close}>Skip</button>
+      <button class="btn go">Save</button>
+    </div>
+  </form>
 {:else}
   <form class="setup" onsubmit={bambu}>
     {#if signedIn}<p>You're signed in. To use another account, sign in again here.</p>{/if}
@@ -295,7 +324,7 @@
         <button type="button" class="btn" onclick={() => (asked ? (asked = false) : go("printer"))}>Back</button>
       {/if}
       <span class="sp"></span>
-      <button type="button" class={["btn", signedIn && !asked ? "go" : "quiet"]} onclick={dialog.close}>
+      <button type="button" class={["btn", signedIn && !asked ? "go" : "quiet"]} onclick={afterAccount}>
         {signedIn ? "Done" : "Skip"}
       </button>
       <button class={["btn", { go: !signedIn || asked }]} disabled={busy}>

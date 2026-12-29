@@ -56,7 +56,12 @@ def serve(auth):
         projects.prints.give_up(printer)
 
     setup.removed, setup.came_back = removed, accessories.take_back
-    setup.status_found, setup.printer_saved = printers.seed, printers.saved
+
+    def printer_saved(printer):
+        care.claim_reading(printer, setup.saved(printer).get("serial"), setup.model(printer))
+        printers.saved(printer)
+
+    setup.status_found, setup.printer_saved = printers.seed, printer_saved
     for entry in setup.printers.all():
         care.use(setup.model(entry["id"]), entry["id"])
     updates = Updates(DATA, BUILT_PAGE, lambda: settings.view()["check_updates"], UPDATES)

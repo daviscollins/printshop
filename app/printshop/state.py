@@ -115,6 +115,9 @@ class Shop:
         allowed = self.projects.guest_files(state["spools"]).running_prints
         for desk in state["printers"]:
             desk.pop("found", None)
+            desk["care"].pop("known", None)
+            if reading := desk["care"].get("reading"):
+                desk["care"]["reading"] = {"at": reading["at"]}
             printer, job, longest = desk["printer"], desk["printer"].get("job"), desk["care"]["longest"]
             if printer.get("error"):
                 printer["error"] = "It may be off."
@@ -128,7 +131,7 @@ class Shop:
             "edge_g": state["settings"]["edge_g"],
             "hide_usage": state["settings"]["hide_usage"],
         }
-        state["cloud"] = {"status": "off", "error": "", "last": 0, "count": None}
+        state["cloud"] = {"status": "off", "error": "", "last": 0, "count": None, "reading": False}
         return state | {"guest": True}
 
 
