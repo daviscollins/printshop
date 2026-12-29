@@ -101,8 +101,8 @@ version.
 - [X] T040 [US4] On a Mac, add or remove the LaunchAgent `local.printshop-update` from `setup.sh`: watching `updates/ask`, starting at login, with `ThrottleInterval` 1
 - [X] T041 [US4] On Linux, add or remove the systemd user units from `setup.sh`, with lingering. Without systemd, say that the page will show the commands
 - [X] T042 [US4] Send the `test` request from `setup.sh` and answer it in `update.sh`, by `contracts/helper.md`. Say plainly when there's no answer, naming Documents and Desktop as a likely cause on a Mac
-- [ ] T043 [US4] Make a Linux machine under OrbStack with Docker, git and curl, and see that printshop's containers run in it, firewall included. If they can't, stop and tell the owner what else would do
-- [ ] T044 [US4] Go through quickstart.md, part 3, in that machine: a real update, one that fails, stopping the machine in three steps, the answers to setup, and what the container can't reach. Write the times and the answers to `research.md`, section 9. Remove the machine afterwards
+- [X] T043 [US4] Make a Linux machine under OrbStack with Docker, git and curl, and see that printshop's containers run in it, firewall included. If they can't, stop and tell the owner what else would do
+- [X] T044 [US4] Go through quickstart.md, part 3, in that machine: a real update, one that fails, stopping the machine in three steps, the answers to setup, and what the container can't reach. Write the times and the answers to `research.md`, section 9. Remove the machine afterwards
 - [X] T045 [US4] Go through quickstart.md, part 4, with a second copy on this Mac under names and a port of its own, and take it away again. The owner's containers, LaunchAgents, Caddyfile and `/etc/hosts` are the same before and after
 
 ## Phase 7: Polish

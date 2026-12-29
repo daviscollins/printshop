@@ -189,7 +189,9 @@ PL
       systemctl --user enable --now printshop-update.path 2>/dev/null || true
       systemctl --user enable printshop-update.service 2>/dev/null || true
       # Without this it only works while you're signed in
-      loginctl enable-linger 2>/dev/null || echo "   to have it work while you're signed out too: sudo loginctl enable-linger $(id -un)"
+      ME="$(id -un)"
+      [ "$(loginctl show-user "$ME" -p Linger --value 2>/dev/null)" = yes ] || loginctl enable-linger "$ME" 2>/dev/null ||
+        echo "   to have it work while you're signed out too: sudo loginctl enable-linger $ME"
     else rm -f "$U/printshop-update.path" "$U/printshop-update.service"; systemctl --user daemon-reload; echo "   off"; fi
   fi
 fi

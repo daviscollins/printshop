@@ -92,7 +92,20 @@ A container that was broken into can write anything to the request folder. So:
 
 | Question | How |
 |---|---|
-| How long an update takes, and how long printshop is away | On the owner's Mac, with a second copy: 21 s, away for 7, with a rebuilt image. A release that doesn't start: back after 2 min 39 s. Not timed on Linux yet |
-| Whether an OrbStack Linux machine can run printshop's containers, firewall included | First task of the helper's testing |
-| Whether lingering can be turned on without a password over SSH | Same machine |
+| How long an update takes, and how long printshop is away | On the owner's Mac, with a second copy: 21 s, away for 7, with a rebuilt image. A release that doesn't start: back after 2 min 39 s. On Linux: 19 to 21 s, away for 6 to 7, with or without a rebuilt image; back after 2 min 28 s |
+| Whether an OrbStack Linux machine can run printshop's containers, firewall included | Yes, on Ubuntu 24.04 with an isolated machine. The firewall blocked printshop from the machine and an ordinary container not. Docker needed the `vfs` storage driver there, since such a machine may not mount overlays |
+| Whether lingering can be turned on without a password over SSH | Yes, over SSH, once polkit is there. Without a sign-in session it only works with the user's name, so setup gives it |
 | Whether macOS lets the helper into a clone in Documents or on the Desktop | Setup's test request tells each owner |
+
+Also tried on that machine, each time during a real update to a good release:
+
+| Cut off | How | After starting again |
+|---|---|---|
+| `preparing` | Shut down | Old version, `failed cut-off`, 2 s |
+| `switching` | Every process killed, then stopped | Old version, `put-back cut-off`, 10 s |
+| `starting`, files just switched | The same | Old version, `put-back cut-off`, 10 s |
+| `starting`, 6 s later | The same | Old version, `put-back cut-off`, 21 s |
+
+Spools, settings and `.env` were the same after all of it, and the next update worked. OrbStack's machines share a kernel, so
+nothing that was still waiting to be written to the disk got lost, as it could in a real power cut. Sign-ins and guests' links
+weren't compared: they need a web address. Docker Compose 2.40 can't work in a folder with a `%` in its path.

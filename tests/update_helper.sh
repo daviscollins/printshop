@@ -262,7 +262,7 @@ case_setup_on_linux() {
   setup UPDATES=1; local units="$W/home/.config/systemd/user"
   is start "$(grep ExecStart "$units/printshop-update.service")" "ExecStart=/bin/bash \"$W/50%% \\\"off\\\" \$\$HOME/shop/update.sh\""
   is watch "$(grep PathExists "$units/printshop-update.path")" "PathExists=$W/50%% \"off\" \$HOME/shop/updates/ask/request"
-  grep -q "loginctl enable-linger" "$W/calls" || fail "no lingering"
+  grep -q "loginctl enable-linger $(id -un)" "$W/calls" || fail "no lingering"
   setup UPDATES=0; is "left behind" "$(ls "$units")" ""
 }
 case_setup_finishes_one_that_was_cut_off() {
