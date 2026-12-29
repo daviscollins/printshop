@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vitest/config";
 
@@ -25,8 +26,42 @@ const demoEntry = {
   },
 };
 
+const git = (...command: string[]) => {
+  try {
+    return execFileSync("git", command, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return ""; // no git, or no such thing
+  }
+};
+const isIn = (commit: string) => {
+  try {
+    execFileSync("git", ["merge-base", "--is-ancestor", commit, "HEAD"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** The newest release that the code being built comes after, or "". */
+function releaseBefore() {
+  const tags = git("tag", "--list", "v*", "--sort=-version:refname").split("\n");
+  const versions = tags.filter(tag => /^v\d+\.\d+\.\d+$/.test(tag));
+  // A release is tagged on main, on a merge that dev never gets. Its second parent is the commit on dev it was made from.
+  return versions.find(tag => isIn(`${tag}^{commit}`) || isIn(`${tag}^2`))?.slice(1) ?? "";
+}
+
+// Which version this is, for app/printshop/updates.py. release.sh gives the number; any other build isn't a release.
+const versionFile = {
+  name: "version-file",
+  generateBundle(this: { emitFile: (file: { type: "asset"; fileName: string; source: string }) => void }) {
+    const release = process.env.PRINTSHOP_RELEASE;
+    const source = JSON.stringify({ version: release || releaseBefore(), release: !!release });
+    this.emitFile({ type: "asset", fileName: "version.json", source });
+  },
+};
+
 export default defineConfig(({ mode }) => ({
-  plugins: [svelte(), mode === "demo" && demoEntry],
+  plugins: [svelte(), mode === "demo" ? demoEntry : versionFile],
   publicDir: mode === "demo" ? "demo/public" : false,
   server: {
     host: "127.0.0.1",

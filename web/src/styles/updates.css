@@ -1,0 +1,67 @@
+/* ───── what's new, and how to update ───── */
+.rel {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #5a677a33;
+}
+
+:is(.rel, .how) {
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+:is(.rel, .how) h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rel small {
+  flex: none;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink2);
+}
+
+.rel h4 {
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+:is(.rel, .how) :is(p, ul, ol, pre) {
+  margin: 6px 0 0;
+}
+
+.rel :is(ul, ol) {
+  padding-left: 18px;
+}
+
+.rel li + li {
+  margin-top: 4px;
+}
+
+.rel a {
+  color: var(--teal);
+}
+
+:is(.rel, .how) :is(code, pre) {
+  font:
+    13px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+}
+
+:is(.rel, .how) pre {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #5a677a1f;
+  white-space: pre-wrap;
+}

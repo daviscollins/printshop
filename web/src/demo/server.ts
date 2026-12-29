@@ -19,6 +19,8 @@ import type {
   SetupView,
   Spool,
   ServerState,
+  Update,
+  UpdatesView,
   Usage,
   AmsUnit,
 } from "../types";
@@ -53,8 +55,12 @@ let parts: Part[];
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
-let settings: Settings = { cost: true, kg_price: 22.99, edge_g: 30, hide_usage: false };
+let settings: Settings = { cost: true, kg_price: 22.99, edge_g: 30, hide_usage: false, check_updates: true };
 let rev = 1;
+/** Whether the made-up release has been found, and looked at. */
+let updateFound = false;
+let updateSeen = false;
+let updateChecked = 0;
 /** The demo's own printer, which is there from the start. */
 const ours = (): Place => ({
   ...newPlace("first"),
@@ -324,6 +330,21 @@ function printing({ feeding, model }: Place) {
   };
 }
 
+const updateState = (): Update => ({
+  version: data.VERSION,
+  release: true,
+  newest: updateFound ? data.RELEASES[0].version : "",
+  notice: updateFound && !updateSeen,
+});
+
+const updatesView = (): UpdatesView => ({
+  tried: updateChecked || opened - 3600,
+  worked: updateChecked || opened - 3600,
+  releases: updateFound ? data.RELEASES : [],
+  install: updateFound ? "off" : "current",
+  commands: ["cd ~/printshop", "git pull", "./setup.sh"],
+});
+
 function state(): ServerState {
   const shown = spools.map(s => {
     const at = loadedIn(s.id);
@@ -346,6 +367,7 @@ function state(): ServerState {
     cloud: signedIn
       ? { status: "ok", error: "", last: data.now() - 240, count: spools.length }
       : { status: "off", error: "", last: 0, count: null },
+    update: updateState(),
   };
 }
 
@@ -694,9 +716,18 @@ const actions: Record<string, (body: Body) => object | void> = {
   },
   "/api/settings": body => {
     if ("cost" in body) settings = { ...settings, cost: body.cost === true };
+    if ("check_updates" in body) settings = { ...settings, check_updates: body.check_updates === true };
     if ("hide_usage" in body) settings = { ...settings, hide_usage: body.hide_usage === true };
     if ("edge_g" in body) settings = { ...settings, edge_g: Math.max(0, Number(body.edge_g) || 0) };
     if ("kg_price" in body) settings = { ...settings, kg_price: body.kg_price === "" ? null : Number(body.kg_price) };
+  },
+  "/api/updates/check": () => {
+    updateFound = true; // so there's something to see
+    updateChecked = data.now();
+    return updatesView();
+  },
+  "/api/updates/seen": () => {
+    updateSeen = true;
   },
   "/api/low": body => {
     low = Math.max(0, Number(body.low) || 0);
@@ -911,6 +942,7 @@ export function demoFetch(load: typeof fetch): typeof fetch {
         if (url.pathname === "/api/state") return reply(state());
         if (url.pathname === "/api/setup") return reply(setupView());
         if (url.pathname === "/api/usage") return reply(usage());
+        if (url.pathname === "/api/updates") return reply(updatesView());
         if (url.pathname === "/api/catalog") return reply(catalog);
         if (url.pathname === "/api/projects") {
           return reply(url.searchParams.get("rev") === `demo-${rev}` ? { same: true } : projectList());
@@ -936,6 +968,8 @@ export function demoFetch(load: typeof fetch): typeof fetch {
         unload(scenic.id);
         first.slots[slotOn(first.model, "0-1")] = scenic.id;
         first.feeding = playScene(scene, spool, scenic, { its: "0-1", other: "0-3" });
+        updateFound = scene === "update";
+        updateSeen = false;
         if (scene === "printers" && places.length < 2) actions["/api/setup/printer"](SECOND);
         rev++;
         return reply({ ok: true });

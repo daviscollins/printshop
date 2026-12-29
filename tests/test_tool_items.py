@@ -197,6 +197,7 @@ class ToolItemsTest(support.TestInFolder):
             auth=None,
             settings=Settings(self.folder),
             setup=mock.Mock(model=lambda _: "H3C", found=lambda _: "", **{"printers.removed.return_value": []}),
+            updates=mock.Mock(**{"state.return_value": {}}),
         )
         for state in (shop.state(), shop.guest_state()):
             self.assertEqual(sum(p["kind"] == "tool" for p in state["parts"]), 9)

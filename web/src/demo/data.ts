@@ -8,6 +8,7 @@ import type {
   PrintRating,
   PrintRun,
   ProjectStatus,
+  Release,
   Spool,
   SpoolState,
   ModelId,
@@ -770,4 +771,39 @@ export const MORE_PRINTS: (typeof PRINTING)[] = [
   { path: "chess set/bishop.3mf", minutes: 74, layers: 310, done: 0.71 },
   { path: "lighthouse/lighthouse.3mf", minutes: 160, layers: 640, done: 0.12 },
   { path: "moon lantern/moon.3mf", minutes: 210, layers: 500, done: 0.52 },
+];
+
+// ── Updates ──
+
+export const VERSION = "1.5.0";
+
+/** Made up, like everything here. */
+export const RELEASES: Release[] = [
+  {
+    version: "1.6.0",
+    date: dateAgo(1),
+    big: false,
+    url: "",
+    notes: `Shelves can be **sorted by color**, and drying reminders know which filament needs them.
+
+## New
+
+- **Sort by color.** A shelf can go from light to dark. Choose it above the shelves.
+- **Drying reminders.** Spools that soak up water say when they were last dried.
+
+## Better
+
+- The desk opens faster on older phones.
+- Searching finds a spool by its order number.`,
+  },
+  {
+    version: "1.5.1",
+    date: dateAgo(9),
+    big: false,
+    url: "",
+    notes: `## Fixed
+
+- A sealed spool no longer counts as running low.
+- Photos taken sideways are shown upright.`,
+  },
 ];

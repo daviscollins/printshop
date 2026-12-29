@@ -32,6 +32,7 @@ from .config import (
 )
 from .model_names import nfc
 from .saves import LARGEST_FILE
+from .updates import Unreachable
 
 MB = 2**20
 # The addresses that get the page itself. web/src/lib/address.ts makes them.
@@ -130,6 +131,8 @@ def actions_for(shop):
         "/api/setup/bambu/login": shop.setup.bambu_login,
         "/api/care": lambda body: mark_care(shop, body),
         "/api/settings": shop.settings.edit,
+        "/api/updates/check": lambda body: check_for_updates(shop.updates),
+        "/api/updates/seen": shop.updates.see,
         "/api/guest/new": lambda body: new_guest(shop.auth, body),
         "/api/guest/remove": lambda body: shop.auth.remove_guest(str(body.get("id") or "")),
         "/api/project/new": projects.create,
@@ -168,6 +171,14 @@ def starter_kit(shop, body):
     if not shop.setup.model(printer):
         raise ValueError("Set up your printer first, so printshop knows what came with it")
     return shop.accessories.add_starter_kit(body, printer)
+
+
+def check_for_updates(updates):
+    try:
+        updates.check()
+    except Unreachable:
+        raise Refuse(502, "Couldn't reach GitHub to check. Try again in a few minutes.") from None
+    return updates.view()
 
 
 def new_guest(auth, body):
@@ -314,6 +325,10 @@ class Handler(BaseHTTPRequestHandler):
             if is_guest:
                 raise Refuse(403, LOOK_ONLY)
             return self.reply(self.shop.setup.view())
+        if path == "/api/updates":
+            if is_guest:
+                raise Refuse(403, LOOK_ONLY)
+            return self.reply(self.shop.updates.view())
         return self.send_project_file(path, is_guest)
 
     def send_page(self, is_guest):

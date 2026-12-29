@@ -8,9 +8,12 @@
   import { modelOf } from "../lib/models";
   import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
+  import { toast } from "../lib/toast.svelte";
+  import { nameOf, standing } from "../lib/updates";
   import { openBambu, openSetup } from "../setup/open";
   import { load, shop } from "../store.svelte";
-  import type { PrinterDesk, Settings, SetupView } from "../types";
+  import { openUpdates } from "./updates";
+  import type { PrinterDesk, Settings, SetupView, UpdatesView } from "../types";
 
   const saver = new Saver();
   const settings = $derived(shop.data?.settings);
@@ -19,6 +22,26 @@
   get<SetupView>("/api/setup")
     .then(view => (setup = view))
     .catch(() => {});
+  const update = $derived(shop.data?.update);
+  let updates = $state.raw<UpdatesView>();
+  let checking = $state(false);
+  const getUpdates = async () => (updates = await get<UpdatesView>("/api/updates"));
+  getUpdates().catch(() => {});
+
+  async function checkNow() {
+    checking = true;
+    await saver.run(async () => {
+      try {
+        await post("/api/updates/check");
+      } finally {
+        await Promise.all([getUpdates(), load()]); // also says when one didn't work
+      }
+      const newest = shop.data?.update?.newest;
+      toast(newest ? `printshop ${newest} is available` : "No newer release");
+    });
+    checking = false;
+  }
+
   const minimal = $derived(deskFor(prefs.desk, modelOf(shop.data?.model)?.tools ?? 0) === "minimal");
 
   const send = (path: string, change: object) =>
@@ -186,6 +209,30 @@
     </span>
     <button type="button" class="btn" onclick={openBambu}>{setup?.signed_in ? "Change" : "Sign in"}</button>
   </div>
+
+  {#if update}
+    <h3 class="swh">Updates</h3>
+    {#if update.newest}
+      <div class="swt">
+        <span>
+          <b>printshop {update.newest}</b><small>Available now.</small>
+        </span>
+        <button type="button" class="btn" onclick={openUpdates}>What's new</button>
+      </div>
+    {/if}
+    <div class="swt">
+      <span>
+        <b>{nameOf(update)}</b><small>{standing(update, updates)}</small>
+      </span>
+      <button type="button" class="btn" disabled={checking} onclick={checkNow}>Check now</button>
+    </div>
+    {@render toggle(
+      "Check every day",
+      "Asks GitHub for new releases. Nothing is installed by itself.",
+      settings?.check_updates !== false,
+      on => save({ check_updates: on }),
+    )}
+  {/if}
   <ErrorLine {saver} />
   <div class="acts"><span class="sp"></span><button class="btn quiet" onclick={dialog.close}>Close</button></div>
 </div>

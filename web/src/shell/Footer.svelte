@@ -1,11 +1,12 @@
 <script lang="ts">
-  // Settings, who's here, and signing out
+  // Settings, who's here, signing out, and whether there's an update
   import Guests from "../guests/Guests.svelte";
   import { get, post } from "../lib/api";
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
-  import { attempt } from "../store.svelte";
+  import { attempt, shop } from "../store.svelte";
   import Settings from "./Settings.svelte";
+  import { openUpdates } from "./updates";
   import type { Guest } from "../types";
 
   let { site }: { /** The public address, or "" if there isn't one. */ site: string } = $props();
@@ -33,4 +34,5 @@
         Guests
       </button>{/if}{/if}
   {#if signedIn}<button class="linkish etch" onclick={signOut}>Sign out</button>{/if}
+  {#if shop.data?.update?.notice}<button class="linkish etch" onclick={openUpdates}>Update available</button>{/if}
 </footer>

@@ -230,6 +230,44 @@ export interface Settings {
   edge_g: number;
   /** Guests get no usage figures. */
   hide_usage: boolean;
+  /** Look for a new release once a day. Guests aren't told. */
+  check_updates?: boolean;
+}
+
+/** Which version this is. Only the owner is told. See updates.py. */
+export interface Update {
+  /** "1.5.0", or "" if it can't be told. */
+  version: string;
+  /** Exactly that release, and not something made after it. */
+  release: boolean;
+  /** The newest release, or "" if there's nothing newer. */
+  newest: string;
+  /** The owner hasn't looked at the newest one yet. */
+  notice: boolean;
+}
+
+/** What /api/updates sends. */
+export interface UpdatesView {
+  /** When a check was last tried, and when one last worked. Seconds since 1970, or 0. */
+  tried: number;
+  worked: number;
+  /** Everything after the installed version, newest first. */
+  releases: Release[];
+  /** Whether the newest can be installed from the page, or why not. */
+  install: "off" | "big" | "not-a-release" | "current";
+  /** What to run to update by hand. */
+  commands: string[];
+}
+
+export interface Release {
+  version: string;
+  /** 2027-01-04, or "". */
+  date: string;
+  /** Markdown, as written on GitHub. */
+  notes: string;
+  url: string;
+  /** Its first number went up, so it needs something from the owner. */
+  big: boolean;
 }
 
 /** Some grams of one filament, used by a print or taken off by hand. See usage.py. */
@@ -295,6 +333,7 @@ export interface ServerState {
   /** In the order they were added. */
   printers: PrinterDesk[];
   cloud: Cloud;
+  update?: Update;
 }
 
 /** The same, with the things of the printer whose desk is in front. See lib/desks.ts. */

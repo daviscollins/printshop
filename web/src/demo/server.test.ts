@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import catalog from "../../demo/public/catalog.json";
-import type { ProjectList, ServerState, SetupView } from "../types";
+import type { ProjectList, ServerState, SetupView, UpdatesView } from "../types";
 
 const A1_MINI = { printer: "new", model: "A1 mini", ams: "AMS lite", ip: "192.168.1.21", serial: "0300AA0", code: "1" };
 
@@ -216,4 +216,15 @@ test("only the owner marks the one to print, and differences name the file they'
   expect(await mark("toy rocket")).toEqual(["silk", "rocket"]);
   await ask("/api/project/piece", { path: "toy rocket/rocket.3mf", alone: true });
   expect((await files("toy rocket"))[0].changes).toBeNull();
+});
+
+test("checking finds the made-up update, and looking at it puts the notice away", async () => {
+  expect((await state()).update).toMatchObject({ newest: "", notice: false });
+  const { releases, install } = await ask<UpdatesView>("/api/updates/check", {});
+  expect([releases.length, install]).toEqual([2, "off"]);
+  expect((await state()).update).toMatchObject({ newest: releases[0].version, notice: true });
+  await ask("/api/updates/seen", { version: releases[0].version });
+  expect((await state()).update).toMatchObject({ newest: releases[0].version, notice: false });
+  await ask("/api/demo/scene", { scene: "standard" });
+  expect((await state()).update).toMatchObject({ newest: "" });
 });

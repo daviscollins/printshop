@@ -14,11 +14,11 @@ IDENTIFYING = ("sn",)  # a tool's serial number, never sent to anyone
 class Shop:
     """Everything the page can ask for or change."""
 
-    def __init__(self, library, accessories, order_import, printers, account, projects, care, auth, settings, setup):
+    def __init__(self, library, accessories, order_import, printers, account, projects, care, auth, settings, setup, updates):
         self.library, self.accessories, self.order_import = library, accessories, order_import
         self.printers, self.account, self.care = printers, account, care
         self.projects, self.auth, self.settings = projects, auth, settings
-        self.setup = setup
+        self.setup, self.updates = setup, updates
 
     def state(self):
         with self.library.lock:
@@ -37,6 +37,7 @@ class Shop:
             "cloud": self.account.view(),
             "site": PUBLIC_HOST,
             "local_https": LOCAL_HTTPS,
+            "update": self.updates.state(),
         }
 
     def spools(self):
@@ -106,8 +107,9 @@ class Shop:
         return usage.for_guests(self.usage(), self.projects.guest_files([]).paths)
 
     def guest_state(self):
-        """Without order numbers, prices, addresses and secret print names."""
+        """Without order numbers, prices, addresses, secret print names and what version this is."""
         state = self.state()
+        del state["update"]
         for item in state["spools"] + state["parts"]:
             item |= {"note": "", "price": None, "link": ""}
         allowed = self.projects.guest_files(state["spools"]).running_prints

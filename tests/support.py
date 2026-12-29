@@ -268,6 +268,7 @@ class Shopful:
             auth=None,
             settings=self.settings,
             setup=self.setup,
+            updates=mock.Mock(**{"state.return_value": {}}),
         )
 
     def put_away(self, printer):

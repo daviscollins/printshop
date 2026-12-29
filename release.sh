@@ -18,8 +18,9 @@ DEV="$(git rev-parse --verify 'refs/heads/dev^{commit}')"; MAIN="$(git rev-parse
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 echo "Building the page from dev ($(git rev-parse --short "$DEV"))"
 git archive "$DEV" | tar -x -C "$TMP"
-(cd "$TMP/web" && npm ci --silent && npm run build --silent -- --logLevel warn)
+(cd "$TMP/web" && npm ci --silent && PRINTSHOP_RELEASE="$VERSION" npm run build --silent -- --logLevel warn)
 [ -s "$TMP/app/dist/index.html" ] || stop "The build didn't write app/dist/index.html."
+grep -qF "\"version\":\"$VERSION\",\"release\":true" "$TMP/app/dist/version.json" || stop "The page doesn't say that it's $VERSION."
 
 # Put together outside any working folder, so no branch is switched and nothing unfinished can get in
 export GIT_INDEX_FILE="$TMP/index"

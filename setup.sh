@@ -43,7 +43,9 @@ LOCAL_HTTPS="${LOCAL_HTTPS-$(sed -n 's/^LOCAL_HTTPS=//p' .env 2>/dev/null || tru
 [[ "$LOCAL_HTTPS" =~ ^[01]?$ ]] || { echo "LOCAL_HTTPS should be 1 or 0"; exit 1; }
 if [ "$LOCAL_HTTPS" = 1 ] && [ "$(uname)" != Darwin ]; then echo "LOCAL_HTTPS only works on a Mac so far."; exit 1; fi
 if [ "$LOCAL_HTTPS" = 1 ] && [ -n "$PUBLIC_HOST" ]; then echo "https://$PUBLIC_HOST already has https, so LOCAL_HTTPS isn't needed."; LOCAL_HTTPS=0; fi
-printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\nDEMO_URL=%s\nLOCAL_HTTPS=%s\n' "$(id -u)" "$(id -g)" "${TZV:-UTC}" "$ON" "$PRINTS" "$PUBLIC_HOST" "$DEMO_URL" "$LOCAL_HTTPS" > .env
+# For the commands the page shows when there's an update
+INSTALL_DIR="$(printf %s "$DIR" | sed 's/[\\"$]/\\&/g')"
+printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\nDEMO_URL=%s\nLOCAL_HTTPS=%s\nINSTALL_DIR="%s"\n' "$(id -u)" "$(id -g)" "${TZV:-UTC}" "$ON" "$PRINTS" "$PUBLIC_HOST" "$DEMO_URL" "$LOCAL_HTTPS" "$INSTALL_DIR" > .env
 if [ "$LOCAL_HTTPS" = 1 ]; then ./https.sh; fi
 if ! docker image inspect printshop:local >/dev/null 2>&1; then echo "   building it, which takes a minute or two the first time"; fi
 docker compose build --quiet

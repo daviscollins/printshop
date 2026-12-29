@@ -32,6 +32,7 @@ services:
       LOCAL_HTTPS: "${LOCAL_HTTPS:-}"   # 1 when Caddy serves https://printshop.local with the certificate from https.sh
       DEMO_URL: "${DEMO_URL:-}"         # linked from the sign-in page; empty means no link
       PRINTS_ON: "${PRINTS_ON:-0}"
+      INSTALL_DIR: "${INSTALL_DIR:-}"   # this folder, for the commands the page shows when there's an update
     volumes:
       - ./app:/app:ro
       - ./data:/data

@@ -98,6 +98,14 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 - Orders: Bambu has no order API, so they are imported by hand. When a spool first shows up with a tag, it takes over a matching
   untagged spool (same material and color) instead of being listed twice.
 
+## Versions and updates
+
+- **Which version this is** is in `app/dist/version.json`, written with the page (`versionFile` in `vite.config.ts`). `release.sh` stamps the number. Any other build says which release it comes after, and that it isn't one. A release's tag is on `main`, on a merge that `dev` never gets, so the build looks for the `dev` commit it was made from.
+- **Checking** (`updates.py`): GitHub's list of releases, once a day (`check_updates` in `settings.json`, on unless turned off) or with "Check now" in Settings. It's told nothing about the installation. After a failure it waits an hour, doubling to a day. What it found is in `data/updates.json`, and can be deleted.
+- **The notice** beside Settings, the notes and the command to update are for the owner only: `guest_state` takes `update` out. It goes once the notes of that release were opened (`seen`). `INSTALL_DIR` in `.env`, written by `setup.sh`, is the folder in the command.
+- Notes are drawn by `lib/notes.ts`, which knows headings, lists, bold, code and links, and leaves the rest as plain text. Never put them in the page as HTML.
+- Installing from the page isn't built yet: `specs/012-in-app-updates/`.
+
 ## Changing it
 - **Trying changes.** The dev demo is the one place the owner tries things: from the git worktree `.claude/worktrees/dev` (local branch `next`, never pushed), `./dev-site.sh` rebuilds it at https://printshop-dev.local and http://localhost:8095, with made-up data, a made-up printer and no server. A fault found in a real installation is reproduced there too. What the demo can't show rests on tests (`./preview.sh` runs a real server with a copy of the data, when working on it calls for one). Once approved: in `~/printshop`, `git merge --ff-only next` and `git push origin dev`.
 - **The owner's own printshop** happens to run from `~/printshop` on `dev`; it isn't part of trying anything, though it has a real P2S and can be smoke tested there by looking, without changing its data. It runs straight from the folder, so after `dev` moves there, `npm run build` in `web/` and, if `app/` changed, a restart keep it whole. Unfinished work stays out of that folder.

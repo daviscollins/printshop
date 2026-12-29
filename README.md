@@ -70,6 +70,8 @@ git pull
 
 This brings the new page and server together, and keeps your data and the choices you made in setup.
 
+printshop looks for a new release once a day and says "Update available" at the bottom of the page, with what's new. You can turn that off in Settings.
+
 ### The 3D view on your other devices
 
 3D needs https. Without a domain it works only on the computer itself, unless you turn on https at home (Mac only):
