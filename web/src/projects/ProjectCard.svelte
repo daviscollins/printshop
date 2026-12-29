@@ -6,13 +6,13 @@
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
   import { dropZone } from "../lib/drop";
-  import ErrorLine from "../lib/ErrorLine.svelte";
   import { day, listed, plural } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
   import { loadProjects } from "../store.svelte";
   import Stage from "../viewer/Stage.svelte";
+  import CardTop from "./CardTop.svelte";
   import { addFiles, change } from "./changes";
-  import FavoriteButton from "./FavoriteButton.svelte";
+  import DrawerModel from "./DrawerModel.svelte";
   import FilePicture from "./FilePicture.svelte";
   import { lightbox } from "./lightbox.svelte";
   import { followRename } from "./open.svelte";
@@ -43,7 +43,12 @@
     return current ? [current.path] : [];
   }
   onMount(() => {
-    if (props.version) versions?.querySelector("details[open]")?.scrollIntoView({ block: "nearest" });
+    if (!props.version) return;
+    // The dialog shows right after this is in it, and Safari then scrolls to what has the focus, a frame later
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => versions?.querySelector("details[open]")?.scrollIntoView());
+    });
+    return () => cancelAnimationFrame(frame);
   });
 
   $effect(() => {
@@ -90,11 +95,10 @@
 </script>
 
 {#if project}
-  <div class="dh ph" id="pcover">
-    <FilePicture file={versionsOf(project).find(f => f.sha === project.cover)} {photo} big onclick={lookAtPhoto} />
-    <div>
+  <CardTop favorite={project.favorite} target={{ project: id }} {saver}>
+    {#snippet title()}
       <!-- svelte-ignore a11y_autofocus -->
-      <h2 id="dt" tabindex="-1" autofocus style="position:absolute;width:1px;height:1px;overflow:hidden">{id}</h2>
+      <h2 id="dt" class="sr" tabindex="-1" autofocus>{id}</h2>
       <input
         id="pname"
         value={id}
@@ -103,25 +107,23 @@
         onchange={e => rename(e.currentTarget)}
         onkeydown={e => e.key === "Enter" && e.currentTarget.blur()}
       />
-      <div class="muted">
-        {listed(
-          plural(project.count, "file"),
-          project.mtime && "last changed " + day(project.mtime),
-          project.printed && "last printed " + day(project.printed),
-        )}
-      </div>
-      {#if project.link}
-        <a class="lnk" href={project.link} target="_blank" rel="noreferrer">
-          {project.link.startsWith("https://makerworld.com/") ? "View on MakerWorld" : "Where it's from"}
-        </a>
-      {/if}
+    {/snippet}
+    {#snippet picture()}
+      <FilePicture file={versionsOf(project).find(f => f.sha === project.cover)} {photo} big onclick={lookAtPhoto} />
+    {/snippet}
+    <div class="muted">
+      {listed(
+        plural(project.count, "file"),
+        project.mtime && "last changed " + day(project.mtime),
+        project.printed && "last printed " + day(project.printed),
+      )}
     </div>
-    <div class="phb">
-      <FavoriteButton on={project.favorite} target={{ project: id }} /><button class="btn quiet" onclick={dialog.close}>
-        Close
-      </button>
-    </div>
-  </div>
+    {#if project.link}
+      <a class="lnk" href={project.link} target="_blank" rel="noreferrer">
+        {project.link.startsWith("https://makerworld.com/") ? "View on MakerWorld" : "Where it's from"}
+      </a>
+    {/if}
+  </CardTop>
   <datalist id="parts">
     {#each project.parts as part (part.name)}<option value={part.name}></option>{/each}
   </datalist>
@@ -165,6 +167,7 @@
         </label>
       {/if}
       {#if media.length}<Photos {project} {media} {saver} />{/if}
+      {#if !GUEST}<DrawerModel {project} {saver} />{/if}
       {#if others.length}
         <div>
           <h3>Other files</h3>
@@ -193,7 +196,6 @@
     </div>
 
     <div class="pr" bind:this={versions}>
-      <ErrorLine {saver} />
       <Stage bind:this={stage} parts={project.parts} cover={project.cover} {open} first={props.version} />
       {#each project.parts as part (part.name)}
         <section>
@@ -203,7 +205,6 @@
           <div class="vers">
             {#each part.versions as file (file.path)}
               <VersionRow
-                {project}
                 {part}
                 {file}
                 {saver}

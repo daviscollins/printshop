@@ -16,23 +16,29 @@
   background: #0000000d;
 }
 
-.bm svg {
-  width: 17px;
-  height: 22px;
+.mark {
+  flex: none;
+  width: 14px;
+  height: 19.5px;
   overflow: visible;
 }
 
-.bm path {
-  fill: none;
+.mark path {
+  fill: #f2b92f00;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.5;
   stroke-linejoin: round;
   transition: fill 0.15s;
 }
 
-.bm[aria-pressed="true"] path {
+.mark.filled path {
   fill: #f2b92f;
-  stroke: #b98510;
+  stroke: #a87708;
+}
+
+.bm .mark {
+  width: 16px;
+  height: 22.3px;
 }
 
 .bm.pop svg {
@@ -45,51 +51,20 @@
   }
 }
 
-.btn.bmw {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bmw svg {
-  width: 11px;
-  height: 14px;
-  overflow: visible;
-}
-
-.bmw path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-}
-
-.bmw[aria-pressed="true"] path {
-  fill: #f2b92f;
-  stroke: #b98510;
-}
-
-.rib {
+/* a cloth one, folded over the top edge of what it's on */
+.cloth {
   position: absolute;
-  top: -3px;
-  right: 20px;
-  width: 17px;
-  height: 27px;
-  background: linear-gradient(#ffd257, #eeb42c);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
   z-index: 2;
+  top: -3px;
+  right: 18px;
+  width: 27px;
+  height: 36px;
+  overflow: visible;
   pointer-events: none;
 }
 
-.ver .rib {
-  position: static;
-  flex: none;
-  width: 11px;
-  height: 17px;
-}
-
-.dw .rib {
-  right: 18px;
-  top: 0;
+html[data-lamp="off"] .dw .cloth {
+  filter: brightness(0.72);
 }
 
 .favs {
@@ -174,17 +149,10 @@
   text-underline-offset: 3px;
 }
 
-html[data-guest] :is(.bm, .bmw) {
+html[data-guest] .bm {
   display: none !important;
 }
 
 .one .pg {
   grid-template-columns: 1fr;
-}
-
-.phb {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: none !important;
 }

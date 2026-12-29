@@ -357,9 +357,12 @@ html[data-pose="laptop"] .ph {
   padding-block: 9px;
 }
 
-html[data-pose="laptop"] .ph .mat {
-  width: 48px;
-  height: 48px;
+html[data-pose="laptop"] :is(.ctop, .about) {
+  --pic: 48px;
+}
+
+html[data-pose="laptop"] .about {
+  padding-bottom: 9px;
 }
 
 html[data-pose="laptop"] .rail {

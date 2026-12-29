@@ -7,8 +7,8 @@
   import { shop } from "../store.svelte";
   import type { ProjectPart } from "../types";
   import Stage from "../viewer/Stage.svelte";
+  import CardTop from "./CardTop.svelte";
   import { openInStudio, opensInStudio } from "./changes";
-  import FavoriteButton from "./FavoriteButton.svelte";
   import FilamentList from "./FilamentList.svelte";
   import FilePicture from "./FilePicture.svelte";
   import { describePrint, modelName } from "./projects";
@@ -25,25 +25,20 @@
 </script>
 
 {#if f}
-  <div class="dh ph">
-    <FilePicture file={f} big />
-    <div>
+  <CardTop favorite={f.favorite} target={{ path }}>
+    {#snippet title()}
       <!-- svelte-ignore a11y_autofocus -->
       <h2 id="dt" tabindex="-1" autofocus>{modelName(f)}</h2>
-      <div class="muted">
-        {listed(
-          f.meta.designer && "by " + f.meta.designer,
-          day(f.mtime),
-          f.settings.layer_height && f.settings.layer_height + " mm layers",
-        )}
-      </div>
+    {/snippet}
+    {#snippet picture()}<FilePicture file={f} big />{/snippet}
+    <div class="muted">
+      {listed(
+        f.meta.designer && "by " + f.meta.designer,
+        day(f.mtime),
+        f.settings.layer_height && f.settings.layer_height + " mm layers",
+      )}
     </div>
-    <div class="phb">
-      <FavoriteButton on={f.favorite} target={{ path }} /><button class="btn quiet" onclick={dialog.close}>
-        Close
-      </button>
-    </div>
-  </div>
+  </CardTop>
   <div class="pg">
     <div class="pr">
       <Stage {parts} />

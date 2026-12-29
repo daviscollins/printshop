@@ -3,7 +3,7 @@
   // colors that were printed, and beside them is what it went on, with a length of each.
   import type { Attachment } from "svelte/attachments";
   import { brightness, isHex } from "../lib/color";
-  import { dialog } from "../lib/dialog.svelte";
+  import CloseButton from "../lib/CloseButton.svelte";
   import { day, grams, kilograms, listed, plural } from "../lib/format";
   import { money } from "../projects/cost";
   import { shop } from "../store.svelte";
@@ -52,7 +52,7 @@
       {:else}Nothing yet{/if}
     </div>
   </div>
-  <div class="phb"><button class="btn quiet" onclick={dialog.close}>Close</button></div>
+  <CloseButton />
 </div>
 
 {#if lines.length}

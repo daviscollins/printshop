@@ -11,7 +11,7 @@
   import Glass from "./Glass.svelte";
   import { drawers, openProject } from "./open.svelte";
   import { shotUrl, STATUSES } from "./projects";
-  import Ribbon from "./Ribbon.svelte";
+  import Bookmark from "./Bookmark.svelte";
 
   interface Props {
     project: Project;
@@ -66,6 +66,6 @@
       <!-- a nearly empty spool made it through one of its prints -->
       {#if p.won}<small>Contains<br />magic filament</small>{/if}
     </span>
+    {#if p.favorite}<Bookmark kind="cloth" />{/if}
   </span>
-  {#if p.favorite}<Ribbon />{/if}
 </button>

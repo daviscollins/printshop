@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Favorite } from "./search";
+  import Bookmark from "./Bookmark.svelte";
   import FilePicture from "./FilePicture.svelte";
   import { openLoose, openProject } from "./open.svelte";
-  import Ribbon from "./Ribbon.svelte";
 
   let { favorites }: { favorites: Favorite[] } = $props();
 
@@ -16,7 +16,7 @@
       <button class="gt" onclick={() => open(f)}>
         <FilePicture file={f.picture} photo={f.photo} />
         <span><b>{f.name}</b><small>{f.detail}</small></span>
-        <Ribbon />
+        <Bookmark kind="cloth" />
       </button>
     {/each}
   </div>

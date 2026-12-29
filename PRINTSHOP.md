@@ -142,11 +142,12 @@ The counter by the search (`Counter.svelte`) opens the usage card (`UsageCard.sv
 Guests get the figures without costs or secret names, or none at all with "Usage for guests" off (`hide_usage`).
 
 ## Secondary views
-There's no second level of navigation on any tab. Something with more to it is an object on the page that opens as a big card with its own address, as project drawers and the counter do. Information sits on a card of some sort, not straight on the wall.
+There's no second level of navigation on any tab. Something with more to it is an object on the page that opens as a big card with its own address, as project drawers and the counter do. Its Close is a cross in the top right corner (`CloseButton.svelte`). On a project's card the name, the bookmark and Close stay in view in a bar (`CardTop.svelte`), and the picture scrolls away under it. Information sits on a card of some sort, not straight on the wall.
 
 ## Favorites
 
 Prints worth making again. `"favorite": true` in `project.json`, on the project or on a file under `files`. Loose files are kept in `data/favorites.json` (name and fingerprint), and the mark follows the file if it's moved into a project.
+The mark is one ribbon everywhere (`Bookmark.svelte`): an outline to press, filled in, or as cloth folded over the top edge of a drawer or a Favorites card. On a drawer it's part of the front, so it moves with it.
 
 ## Equipment
 
@@ -168,6 +169,7 @@ In `web/src/desk/`: `Tilt` (phone motion moves the light, off until the button o
 ## Pictures and speed
 A project's main picture is `photo` in its `project.json` (the file's name inside the project). It's taped to the drawer front. The owner's browser makes a small copy of every project picture, kept in `data/photos/` (safe to delete, they get remade).
 Keep it quick: animate only `translate`, `scale`, `rotate` and `opacity`; no `backdrop-filter`; no scaling of anything with a big shadow; only the moving piece gets a `view-transition-name`; nothing on `:root` may change every frame.
+The one exception is a version unfolding on a project's card, which animates `height` (`web/src/lib/fold.ts`), so that what's below moves along. CSS can do that by itself, but not in Safari, where it opened in one jump. It also keeps room at the end of the card, so closing the last version doesn't move the row that was clicked.
 
 Photos and videos open in the lightbox (`LightboxHost.svelte`), a big print over the desk. `/file/` answers `Range` requests, which Safari needs to play a video. A video's little print is a still made by the owner's browser and kept with the small copies.
 
@@ -177,7 +179,7 @@ Everything that opens over the page has an entry in the browser's history (`lib/
 
 ## Printer hours and maintenance
 `maintenance.py`. Past prints are read from the Bambu account (`/v1/user-service/my/tasks`, read-only) into `data/history.json` and joined with printshop's own log. Each model's jobs are in `models.py`; what's been done is in `data/care.json`, along with the printer's own `care` counters (first and latest seen; what they count isn't documented). The X/Y and Z intervals are Bambu's for the P2S and depend on hours printed a day.
-The model inside a drawer is the file with `"drawer": true` in `files`; otherwise the newest current one with a picture. A model with no picture inside gets one drawn by the page (`previews.ts`), kept in `data/thumbs/`.
+The model inside a drawer is the file with `"drawer": true` in `files`; otherwise the newest current one with a picture. It's chosen once for the project, under "In the drawer" in its dialog. A model with no picture inside gets one drawn by the page (`previews.ts`), kept in `data/thumbs/`.
 The green paw print in the front corner of the desk drops a treat (`Cats.treat`), and both cats go for it.
 Anything that moves on the desk needs a real width and height, a painted-in or separate shadow, and only `transform` changes: Safari leaves trails otherwise.
 The paws are driven by springs (`Paw`): `cats.svelte.ts` sets goals (position, height, wrist) and the drawing bends one painted arm at the wrist, so change timing in the script, not in paths.
