@@ -639,7 +639,7 @@ dialog:has(> .ctop) {
 }
 
 /* a third field gets a line of its own, as wide as the two above */
-.two > :nth-child(3) {
+.two > label:nth-child(3) {
   grid-column: 1 / -1;
 }
 
