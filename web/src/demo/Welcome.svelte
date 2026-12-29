@@ -14,8 +14,7 @@
   </div>
 </div>
 <p>
-  It keeps track of the spools on the shelf, what the printer is doing, and every project with its versions and 3D
-  models.
+  It keeps track of the spools on the shelf, what the printer is doing, and every project with its pieces and 3D models.
 </p>
 <p>This is a demo with made-up data, so change anything you like. It all resets when you reload.</p>
 <div class="acts">

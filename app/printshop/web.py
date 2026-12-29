@@ -135,6 +135,7 @@ def actions_for(shop):
         "/api/project/new": projects.create,
         "/api/project/edit": projects.edit,
         "/api/project/file": projects.edit_file,
+        "/api/project/piece": projects.set_piece,
         "/api/project/favorite": projects.set_favorite,
         "/api/project/drawer": projects.set_drawer_model,
         "/api/project/photo": projects.set_photo,

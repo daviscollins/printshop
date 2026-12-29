@@ -9,7 +9,7 @@ import { isDrawable, loadModel } from "../viewer/models";
 import { fileLooks } from "../viewer/palette";
 import { ModelView } from "../viewer/view";
 import { drawers } from "./open.svelte";
-import { isVideo, versionsOf } from "./projects";
+import { isVideo, modelsOf } from "./projects";
 
 const WIDTH = 560;
 const MAX_HEIGHT = 1400;
@@ -163,7 +163,7 @@ export async function makePreviews() {
     }
 
     if (!canShow3d()) return;
-    for (const f of [...projects.flatMap(versionsOf), ...loose]) {
+    for (const f of [...projects.flatMap(modelsOf), ...loose]) {
       if (f.thumb || !f.sha || tried.has(f.sha) || !isDrawable(f) || f.size > MAX_MODEL) continue;
       if (document.hidden || dialog.isOpen || shop.tab !== "projects") return;
       await make(f.sha, f, async () => {

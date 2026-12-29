@@ -6,8 +6,8 @@ import unittest
 from unittest import mock
 
 import support
-from printshop import threemf
-from printshop.model_names import group, version_label
+from printshop import models, threemf
+from printshop.model_names import file_labels, group
 from printshop.project_folder import Problem, put_in
 from printshop.print_log import PrintLog
 from printshop.projects import Projects
@@ -17,23 +17,71 @@ ROLLER, FLAT = "Roller/roller_v1.3mf", "Roller/roller_flat_side.3mf"
 
 
 class NamesTest(unittest.TestCase):
-    def test_versions_of_a_part_share_its_name(self):
-        groups = group(["puppy_110mm.3mf", "puppy_v3.3mf", "Puppy ears small.stl", "base.stl", "ToothpasteCap.stl"])
-        self.assertEqual(
-            groups,
-            {
-                "puppy_110mm.3mf": "puppy",
-                "puppy_v3.3mf": "puppy",
-                "Puppy ears small.stl": "Puppy ears small",
-                "base.stl": "base",
-                "ToothpasteCap.stl": "Toothpaste Cap",
-            },
-        )
+    def pieces(self, *names, recorded=None):
+        """[(piece, how many files)], and checks that the order of the files makes no difference."""
+        found = group(list(names), recorded or {})
+        self.assertEqual(found, group(list(reversed(names)), recorded or {}))
+        self.assertEqual(set(found), set(names))
+        by_piece = list(found.values())
+        return sorted((name, by_piece.count(name)) for name in set(by_piece))
 
-    def test_longer_names_join_the_part_they_start_with(self):
-        groups = group(["paste_roller_cap.3mf", "paste_roller_cap_flat_side.3mf", "paste_box.stl"])
-        self.assertEqual(set(groups.values()), {"paste roller cap", "paste box"})
-        self.assertEqual(version_label("paste_roller_cap_flat_side.3mf", "paste roller cap"), "flat side")
+    def test_different_things_are_different_pieces(self):
+        for names in (
+            ["Vine_M_Base_Edge_M.3mf", "Vine_M_Bases.3mf", "Vine_M_Classic_S.3mf", "Vine_M_Classic_SET.3mf"],
+            ["Fresh Eggs - Carton_V5.1.3mf", "Fresh Eggs - Shell V3.1.3mf", "Fresh Eggs - Fried egg_V3.3mf"],
+            ["inner_pot_v9.3mf", "vase.3mf"],
+            ["flag_hexagons_final.3mf", "flag_hexagons_regular.3mf"],
+            ["chair 1.stl", "chair 2.stl"],
+            ["lamp.3mf", "lamp_base.3mf"],
+            ["pot.3mf", "old/pot.3mf"],
+        ):
+            with self.subTest(names[0]):
+                self.assertEqual([count for _, count in self.pieces(*names)], [1] * len(names))
+
+    def test_files_that_clearly_belong_together(self):
+        for piece, names in {
+            "floppy hexagon": ["floppy_hexagon_P2S.3mf", "floppy_hexagon_P2S_v2.3mf"],
+            "roller": ["roller.3mf", "roller_P2S_45deg.3mf", "roller_P2S_redesign.3mf", "roller_P2S_silk_0.2mm.3mf"],
+            "display": ["display_FINAL.3mf", "display_FINAL_petg_basic.3mf"],
+            "pot": ["pot.3mf", "pot.stl", "pot (from Dec 24 3.15 PM).3mf"],
+            "Toothpaste Cap": ["ToothpasteCap.stl", "toothpaste_cap_v2.stl"],
+        }.items():
+            with self.subTest(piece):
+                self.assertEqual(self.pieces(*names), [(piece, len(names))])
+
+    def test_every_printer_is_a_mark(self):
+        for model in models.MODELS:
+            with self.subTest(model):
+                self.assertEqual(self.pieces("cup.3mf", f"cup_{model}.3mf"), [("cup", 2)])
+
+    def test_sizes_setups_and_one_put_in_by_hand(self):
+        names = ["100mm_P2S", "100mm_P2S_PETG_supports", "100mm_P2S_v3_PLA_slow", "110mm_P2S", "110mm_P2S_v3"]
+        names = [f"Puppy_Dog_{n}.3mf" for n in names]
+        found = self.pieces(*names, "Puppy_Dog_110mm_P2S_small_ears.3mf", "Geo.3mf", recorded={"Geo.3mf": "Puppy Dog"})
+        self.assertEqual(found, [("Puppy Dog", 6), ("Puppy Dog 110mm P2S small ears", 1)])
+
+    def test_a_new_file_joins_a_recorded_piece_unless_it_could_be_two(self):
+        one = {"hex.3mf": "tile"}
+        self.assertEqual(self.pieces("hex.3mf", "hex_v3.3mf", recorded=one), [("tile", 2)])
+        two = one | {"hex_v2.3mf": "mine"}
+        found = self.pieces("hex.3mf", "hex_v2.3mf", "hex_v3.3mf", recorded=two)
+        self.assertEqual(found, [("hex v3", 1), ("mine", 1), ("tile", 1)])
+
+    def test_names_differ_in_more_than_capitals(self):
+        self.assertEqual(self.pieces("a.stl", "b.stl", recorded={"a.stl": "Lid", "b.stl": "lid"}), [("Lid", 2)])
+        names = ["flag_final.3mf", "flag_final_petg.3mf", "flag_regular.3mf", "flag_regular_petg.3mf"]
+        self.assertEqual(self.pieces(*names), [("flag final", 2), ("flag regular", 2)])
+
+    def test_labels(self):
+        for piece, expected in {
+            "floppy hexagon": {"floppy_hexagon_P2S.3mf": "P2S", "floppy_hexagon_P2S_v2.3mf": "P2S v2"},
+            "pot": {"pot.3mf": "pot 3MF", "pot.stl": "pot STL", "Geo.3mf": "Geo"},
+            "renamed": {"cup_v1.3mf": "v1", "cup_v2.3mf": "v2"},
+            "anything": {"cup_v1.3mf": "cup v1"},
+            "lid": {"lid.stl": "lid STL", "old/lid.stl": "lid STL old"},
+        }.items():
+            with self.subTest(piece):
+                self.assertEqual(file_labels(list(expected), piece), expected)
 
 
 class ThreeMFTest(support.TestInFolder):
@@ -76,33 +124,142 @@ class ProjectsTest(support.TestInFolder):
     def view(self, name="Roller"):
         return next((p for p in self.projects.view([])["projects"] if p["id"] == name), None)
 
-    def versions(self, name="Roller"):
-        return {f["path"]: f for part in self.view(name)["parts"] for f in part["versions"]}
+    def files(self, name="Roller"):
+        return {f["path"]: f for piece in self.view(name)["pieces"] for f in piece["files"]}
 
+    def pieces(self, name="Roller"):
+        """{piece: the names of its files, newest first}"""
+        return {p["name"]: [f["name"] for f in p["files"]] for p in self.view(name)["pieces"]}
+
+    def add(self, *names, age=50):
+        for name in names:
+            support.write_file(self.root / name, name.encode(), age=age)
+        self.projects.scan()
     def notes(self, name="Roller"):
         return json.loads((self.root / name / "project.json").read_text())
 
-    def test_the_newest_version_that_worked_is_current(self):
-        self.assertTrue(self.versions()[FLAT]["current"])
+    def test_the_newest_file_that_worked_stands_for_its_piece(self):
+        self.projects.set_piece({"path": FLAT, "join": ROLLER})
+
+        def front():
+            return self.view()["pieces"][0]["front"]
+
+        self.assertEqual(front(), FLAT)
         self.projects.edit_file({"path": FLAT, "result": "failed"})
-        self.assertTrue(self.versions()[ROLLER]["current"])
+        self.assertEqual(front(), ROLLER)
         self.projects.edit_file({"path": FLAT, "current": True, "siblings": ["roller_v1.3mf"]})
-        self.assertTrue(self.versions()[FLAT]["current"])
+        self.assertEqual(front(), FLAT)
+
+    # ── pieces ──
+
+    def test_looking_writes_nothing(self):
+        self.assertEqual(self.pieces(), {"roller flat side": ["roller_flat_side.3mf"], "roller v1": ["roller_v1.3mf"]})
+        self.assertFalse((self.root / "Roller/project.json").exists())
+
+    def test_together_and_apart_again(self):
+        before = {p: p.read_bytes() for p in (self.root / "Roller").iterdir()}
+        self.projects.set_piece({"path": FLAT, "join": ROLLER})
+        self.assertEqual(self.pieces(), {"roller v1": ["roller_flat_side.3mf", "roller_v1.3mf"]})
+        self.projects.set_piece({"path": FLAT, "alone": True})
+        self.assertEqual(set(self.pieces()), {"roller flat side", "roller v1"})
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+
+    def test_one_of_its_own_though_its_name_says_otherwise(self):
+        self.add("Roller/roller_v2.3mf")
+        self.assertEqual(self.pieces()["roller"], ["roller_v2.3mf", "roller_v1.3mf"])
+        self.projects.set_piece({"path": "Roller/roller_v2.3mf", "alone": True})
+        self.assertEqual(self.pieces()["roller v2"], ["roller_v2.3mf"])
+        self.assertEqual(self.pieces()["roller"], ["roller_v1.3mf"])
+
+    def test_taking_out_the_file_that_ties_the_others_together(self):
+        self.add("Cap/cap.3mf", "Cap/cap_slow.3mf", "Cap/cap_redesign.3mf")
+        self.assertEqual(list(self.pieces("Cap")), ["cap"])
+        self.projects.set_piece({"path": "Cap/cap.3mf", "alone": True})
+        self.assertEqual(self.pieces("Cap")["cap 2"], ["cap.3mf"])  # its name was taken by the piece it left
+        self.assertEqual(len(self.pieces("Cap")["cap"]), 2)
+
+    def test_a_choice_holds_as_files_come_and_go(self):
+        self.projects.set_piece({"path": FLAT, "join": ROLLER})
+        self.add("Roller/roller_v3.3mf", "Roller/roller.3mf", age=10)
+        self.assertEqual(len(self.pieces()["roller v1"]), 4)
+        (self.root / ROLLER).unlink()
+        (self.root / FLAT).rename(self.root / "Roller/other.3mf")
+        self.projects.scan()
+        self.assertIn("other.3mf", self.pieces()["roller v1"])
+
+    def test_renaming_a_piece(self):
+        self.projects.set_piece({"path": FLAT, "name": "  Lid   one "})
+        self.assertIn("Lid one", self.pieces())
+        self.projects.set_piece({"path": ROLLER, "name": "lid ONE"})  # the name of another: they become one
+        self.assertEqual({k: len(v) for k, v in self.pieces().items()}, {"lid ONE": 2})
+        self.projects.set_piece({"path": ROLLER, "name": "x" * 200})
+        self.assertEqual(list(self.pieces()), ["x" * 80])
+
+    def test_a_piece_keeps_its_own_mark(self):
+        notes = {"files": {"roller_v1.3mf": {"current": True}, "roller_flat_side.3mf": {"current": True, "odd": 1}}}
+        support.write_file(self.root / "Roller/project.json", json.dumps(notes | {"mine": 2}).encode())
+        self.projects.scan()
+        self.projects.set_piece({"path": FLAT, "join": ROLLER})
+        self.assertEqual(
+            self.notes(),
+            {
+                "files": {
+                    "roller_v1.3mf": {"current": True, "part": "roller v1"},
+                    "roller_flat_side.3mf": {"odd": 1, "part": "roller v1"},
+                },
+                "mine": 2,
+            },
+        )
+        self.projects.set_piece({"path": ROLLER, "alone": True})
+        self.assertNotIn("current", self.notes()["files"]["roller_v1.3mf"])
+
+    def test_what_a_piece_refuses(self):
+        (self.root / "Roller/photo.jpg").write_bytes(b"x")
+        self.projects.scan()
+        for body in (
+            {"path": FLAT},
+            {"path": FLAT, "alone": True, "name": "x"},
+            {"path": FLAT, "name": "  "},
+            {"path": FLAT, "join": "Hidden/thing.stl"},
+            {"path": FLAT, "join": "Roller/gone.3mf"},
+            {"path": "Roller/gone.3mf", "alone": True},
+            {"path": "Roller/photo.jpg", "alone": True},
+            {"path": "loose.stl", "alone": True},
+        ):
+            with self.subTest(body), self.assertRaises(Problem):
+                self.projects.set_piece(body)
+        self.projects.set_piece({"path": FLAT, "alone": True})  # it already is
+        self.projects.set_piece({"path": FLAT, "join": FLAT})
+        self.assertFalse((self.root / "Roller/project.json").exists())
+        (self.root / "Roller/project.json").write_text("{ typo")
+        with self.assertRaises(Problem):
+            self.projects.set_piece({"path": FLAT, "join": ROLLER})
+        self.assertEqual((self.root / "Roller/project.json").read_text(), "{ typo")
+
+    def test_a_piece_stays_behind_when_its_file_moves_to_another_project(self):
+        self.add("Cap/cap.3mf")
+        self.projects.edit_file({"path": FLAT, "note": "Good", "current": True})
+        self.projects.set_piece({"path": FLAT, "join": ROLLER})
+        self.projects.move({"path": FLAT, "project": "Cap"})
+        self.assertEqual(self.notes("Cap")["files"], {"roller_flat_side.3mf": {"note": "Good"}})
+
+    # ── files ──
 
     def test_saving_over_a_file_keeps_the_old_one(self):
         old = (self.root / ROLLER).read_bytes()
         support.write_file(self.root / ROLLER, support.make_3mf(shape="c"))
         self.projects.scan()
-        save = self.versions()[ROLLER]["saves"][0]
+        save = self.files()[ROLLER]["saves"][0]
         restored = self.projects.restore({"path": ROLLER, "sha": save["sha"]})["name"]
         self.assertTrue(restored.startswith("roller_v1 (from "), restored)
         self.assertEqual((self.root / "Roller" / restored).read_bytes(), old)
+        self.assertEqual(len(self.pieces()["roller"]), 2)  # in the piece it came from
 
     def test_a_renamed_file_keeps_its_notes_and_history(self):
         self.projects.edit_file({"path": ROLLER, "note": "Too loose"})
         (self.root / ROLLER).rename(self.root / "Roller/roller_v2.3mf")
         self.projects.scan()
-        self.assertEqual(self.versions()["Roller/roller_v2.3mf"]["note"], "Too loose")
+        self.assertEqual(self.files()["Roller/roller_v2.3mf"]["note"], "Too loose")
         self.assertEqual(self.view()["removed"], [])
 
     def test_a_removed_file_can_be_put_back(self):
@@ -210,7 +367,7 @@ class ProjectsTest(support.TestInFolder):
         self.projects.move({"path": "loose.stl", "project": "Roller"})
         self.assertEqual(self.notes()["files"], {"loose.stl": {"favorite": True}})
         self.projects.set_favorite({"path": "Roller/loose.stl", "on": False})
-        self.assertFalse(self.versions()["Roller/loose.stl"]["favorite"])
+        self.assertFalse(self.files()["Roller/loose.stl"]["favorite"])
 
     def test_guests_see_nothing_secret(self):
         support.write_file(self.root / "Broken/thing.stl", b"solid broken")
@@ -266,7 +423,7 @@ class ProjectsTest(support.TestInFolder):
         self.projects.prints.track(job, {"spool": 500})
         self.assertTrue(self.view()["printing"])
         self.projects.prints.track(job | {"gcode_state": "FINISH"}, {"spool": 462})
-        entry = self.versions()[FLAT]["prints"][0]
+        entry = self.files()[FLAT]["prints"][0]
         self.assertEqual((entry["result"], entry["used"]), ("finished", {"spool": 38}))
         self.assertEqual(entry["printer"], "first")
 
@@ -275,4 +432,4 @@ class ProjectsTest(support.TestInFolder):
         self.assertTrue(self.view()["won"])
 
         self.projects.assign_print({"id": entry["id"], "path": ROLLER})
-        self.assertEqual(len(self.versions()[ROLLER]["prints"]), 1)
+        self.assertEqual(len(self.files()[ROLLER]["prints"]), 1)

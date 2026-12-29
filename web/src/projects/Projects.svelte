@@ -14,7 +14,7 @@
   import FilePicture from "./FilePicture.svelte";
   import NewProject from "./NewProject.svelte";
   import { openLoose } from "./open.svelte";
-  import { describePrint, modelName, versionsOf } from "./projects";
+  import { describePrint, modelName, modelsOf } from "./projects";
   import { favoritesOf, inOrder, matchesProject, statusFilters, type StatusFilter } from "./search";
 
   let { list }: { list: ProjectList } = $props();
@@ -151,13 +151,13 @@
             <div class="row">
               <div><b>{run.name}</b><small>{describePrint(run)}</small></div>
               <select
-                aria-label="File {run.name} under a version"
+                aria-label="Which file {run.name} was"
                 onchange={e => choose(e, option => assign(run, option.dataset.path ?? ""))}
               >
                 <option>Choose the file</option>
                 {#each projects as p (p.id)}
                   <optgroup label={p.id}>
-                    {#each versionsOf(p) as f (f.path)}<option data-path={f.path}>{stem(f.name)}</option>{/each}
+                    {#each modelsOf(p) as f (f.path)}<option data-path={f.path}>{stem(f.name)}</option>{/each}
                   </optgroup>
                 {/each}
                 <option>None of these</option>

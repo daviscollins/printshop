@@ -6,7 +6,7 @@
 
   let { favorites }: { favorites: Favorite[] } = $props();
 
-  const open = (f: Favorite) => (f.project ? openProject(f.project, { version: f.path }) : openLoose(f.path!));
+  const open = (f: Favorite) => (f.project ? openProject(f.project, { file: f.path }) : openLoose(f.path!));
 </script>
 
 <section class="favs">

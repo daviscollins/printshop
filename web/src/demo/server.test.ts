@@ -50,7 +50,7 @@ test("one that's added has spools and a print of its own, and the first stays as
   expect(usedAt(after, "first")).toEqual(usedAt(before, "first"));
   expect(usedAt(after, printer).sort()).toEqual(["AMS lite", "Bambu Lab A1 mini", "Textured PEI plate"]);
   const running = (await ask<ProjectList>("/api/projects")).projects
-    .flatMap(p => p.parts.flatMap(part => part.versions.flatMap(v => v.prints)))
+    .flatMap(p => p.pieces.flatMap(piece => piece.files.flatMap(f => f.prints)))
     .filter(run => !run.ended);
   expect(running.map(run => run.printer).sort()).toEqual([printer, "first"].sort());
 });
@@ -187,4 +187,19 @@ test("four printers, then one gone from the middle and back", async () => {
   const back = await expectNothingTwice();
   expect(back.printers.map(p => p.name)).toEqual(["P2S", "A1 mini", "X2D", "P2S 2"]);
   expect(usedAt(back, four.printers[2].id).sort()).toEqual(usedAt(four, four.printers[2].id).sort());
+});
+
+test("files can be put together and taken apart", async () => {
+  const pieces = async (id: string) =>
+    (await ask<ProjectList>("/api/projects")).projects
+      .find(p => p.id === id)!
+      .pieces.map(p => `${p.name}: ${p.files.map(f => f.label).join(", ")}`)
+      .sort();
+  const [rook, pawn] = ["chess set/rook.3mf", "chess set/pawn.3mf"];
+  await ask("/api/project/piece", { path: pawn, join: rook });
+  expect(await pieces("chess set")).toEqual(["bishop: bishop", "rook: rook, pawn"]);
+  await ask("/api/project/piece", { path: pawn, alone: true });
+  await ask("/api/project/piece", { path: rook, name: "tower" });
+  expect(await pieces("chess set")).toEqual(["bishop: bishop", "pawn: pawn", "tower: rook"]);
+  expect(await pieces("headphone stand")).toEqual(["headphone stand: wide, headphone stand"]);
 });

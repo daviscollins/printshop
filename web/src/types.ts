@@ -397,17 +397,21 @@ export interface ProjectFile {
 }
 
 /** A model file in a project. */
-export interface Version extends ProjectFile {
-  /** What sets it apart from the part's other versions. */
+export interface ModelFile extends ProjectFile {
+  /** What sets it apart from the piece's other files. */
   label: string;
   current: boolean;
-  /** Since the version before: what, was, is. */
+  /** Since the file before it: what, was, is. */
   changes: [what: string, was: string, is: string][];
 }
 
-export interface ProjectPart {
+/** One thing a project is made of. */
+export interface Piece {
   name: string;
-  versions: Version[];
+  /** Newest first. */
+  files: ModelFile[];
+  /** The path of the file that stands for it. */
+  front: string;
 }
 
 export interface Project {
@@ -421,7 +425,7 @@ export interface Project {
   bad: string;
   secret: boolean;
   favorite: boolean;
-  parts: ProjectPart[];
+  pieces: Piece[];
   /** Everything that isn't a model. */
   files: ProjectFile[];
   removed: { name: string; sha: string }[];

@@ -1,7 +1,7 @@
 // What the Projects tab shows, and in what order.
-import { day, listed, plural } from "../lib/format";
+import { day, listed } from "../lib/format";
 import type { Project, ProjectFile, ProjectList, ProjectStatus, Shot } from "../types";
-import { modelName, printHistory, STATUSES, versionName } from "./projects";
+import { contentsOf, fullName, modelName, modelsOf, printHistory, STATUSES } from "./projects";
 
 export type StatusFilter = "all" | ProjectStatus;
 
@@ -27,10 +27,14 @@ export function statusFilters(projects: Project[]): { id: StatusFilter; label: s
 }
 
 export function matchesProject(p: Project, words: string[]) {
-  const files = p.parts
-    .flatMap(part => part.versions)
-    .flatMap(f => [f.name, f.note, f.meta.title, f.meta.designer, ...f.filaments.map(x => x.line)]);
-  return has([p.id, p.notes, STATUSES[p.status], ...p.parts.map(part => part.name), ...files].join(" "), words);
+  const files = modelsOf(p).flatMap(f => [
+    f.name,
+    f.note,
+    f.meta.title,
+    f.meta.designer,
+    ...f.filaments.map(x => x.line),
+  ]);
+  return has([p.id, p.notes, STATUSES[p.status], ...p.pieces.map(piece => piece.name), ...files].join(" "), words);
 }
 
 /** A project, a file in one, or a file on its own. */
@@ -52,23 +56,21 @@ export function favoritesOf({ projects, loose }: ProjectList, words: string[]): 
         favorite: {
           project: p.id,
           name: p.id,
-          detail: p.printed ? "Last printed " + day(p.printed) : plural(p.count, "file"),
+          detail: p.printed ? "Last printed " + day(p.printed) : contentsOf(p),
           picture: { thumb: !!p.cover, sha: p.cover, cloud: false },
           photo: p.photo,
         },
       });
     }
-    for (const part of p.parts)
-      for (const f of part.versions) {
+    for (const piece of p.pieces)
+      for (const f of piece.files) {
         if (!f.favorite) continue;
-        const version = versionName(f, part);
-        const alone = part.versions.length < 2 || version === part.name;
         found.push({
           text: p.id + f.name + f.note,
           favorite: {
             project: p.id,
             path: f.path,
-            name: alone ? part.name : listed(part.name, version),
+            name: fullName(f, piece),
             detail: [p.id, printHistory(f)].filter(Boolean).join(". "),
             picture: f,
           },

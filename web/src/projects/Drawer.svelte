@@ -3,14 +3,14 @@
   import { fileUrl, thumbUrl } from "../lib/api";
   import { GUEST } from "../lib/browser";
   import { dropZone } from "../lib/drop";
-  import { day, listed, plural } from "../lib/format";
+  import { day, listed } from "../lib/format";
   import LockIcon from "../lib/LockIcon.svelte";
   import { canMorph } from "../lib/morph";
   import type { Project } from "../types";
   import { addFiles } from "./changes";
   import Glass from "./Glass.svelte";
   import { drawers, openProject } from "./open.svelte";
-  import { shotUrl, STATUSES } from "./projects";
+  import { contentsOf, shotUrl, STATUSES } from "./projects";
   import Bookmark from "./Bookmark.svelte";
 
   interface Props {
@@ -58,10 +58,7 @@
       </b>
       {#if p.printing}<span class="live">Printing now</span>
       {:else}<span>
-          {listed(
-            p.count ? plural(p.count, "file") : "Empty",
-            p.printed ? "printed " + day(p.printed) : STATUSES[p.status],
-          )}
+          {listed(p.count ? contentsOf(p) : "Empty", p.printed ? "printed " + day(p.printed) : STATUSES[p.status])}
         </span>{/if}
       <!-- a nearly empty spool made it through one of its prints -->
       {#if p.won}<small>Contains<br />magic filament</small>{/if}

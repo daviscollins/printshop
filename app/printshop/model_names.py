@@ -1,20 +1,29 @@
-"""Works out from file names which files are versions of the same part."""
+"""Works out from file names which files belong to the same piece of a project, and what to call them."""
 
+import os
 import re
 import unicodedata
 
 MODEL_ENDINGS = r"(\.(3mf|stl|step|stp|obj|f3d|scad|gcode))+(?=\s|$)"
 
-# Words that say which version a file is, rather than what it is
-VERSION_WORD = re.compile(
+# What can differ between two names of the same piece: version numbers, measurements, printers and materials
+MARK = re.compile(
     r"""^(
-        v\d+ | \d+(\.\d+)?(mm|deg|x)? | final | fixed | copy | new | old | redesign | regular | original |
-        edit(ed)? | test | slow | fast | quality | supports? | no | with |
-        p1s | p1p | p2s | x1c? | x2d | a1 | a1m | h2d | mini(?=\d) |
+        v\d+(\.\d+)* | \d+(\.\d+)?(mm|deg) |
+        p1s | p1p | p2s | p3c | x1c? | x1e | x2d | h2[a-z] | h3c | a1 | a1m | a1mini |
         pla | petg | abs | asa | tpu | basic | matte | silk\+? | cf | hf | translucent | galaxy
     )$""",
     re.IGNORECASE | re.VERBOSE,
 )
+
+# Words for a revision or a setup. They only count after the whole name of another file.
+REVISION = re.compile(
+    r"^(final|fixed|copy|new|old|redesign|regular|original|edit(ed)?|test|slow|fast|quality|supports?|no|with)$",
+    re.IGNORECASE,
+)
+
+# What printshop adds to the name of a file it brings back
+BROUGHT_BACK = re.compile(r" \(from [A-Z][a-z]{2} \d+ \d+\.\d\d [AP]M\)(?=\.)")
 
 
 def nfc(text):
@@ -34,36 +43,111 @@ def words(name):
     return [w for w in re.split(r"[\s_\-]+", re.sub(r"[(),\[\]]", " ", stem)) if w]
 
 
-def core_words(name):
-    """The words before the first one that only says which version it is."""
-    all_words = words(name)
-    for i, word in enumerate(all_words):
-        if i and VERSION_WORD.match(word):
-            return all_words[:i]
-    return all_words
+def _name_words(path):
+    return words(BROUGHT_BACK.sub("", os.path.basename(path)))
 
 
-def group(names):
-    """{file name: part name}. puppy_110mm, puppy_v3 and puppy_small_ears are one part; base and clip are two."""
-    cores = {name: tuple(w.lower() for w in core_words(name)) for name in names}
-    shortest_first = sorted(set(cores.values()), key=len)
-
-    def starts_a_group(start, core):
-        # Two shared words are only enough if nearly everything is shared
-        return len(start) >= 2 and core[: len(start)] == start and (len(start) >= 3 or len(core) - len(start) <= 1)
-
-    labels, parts = {}, {}
-    for name in names:
-        core = cores[name]
-        part = next((start for start in shortest_first if starts_a_group(start, core)), core)
-        # The first file in a group decides how its name is written
-        parts[name] = labels.setdefault(part, " ".join(core_words(name)[: len(part)]))
-    return parts
+def _is_extra(word):
+    return bool(MARK.match(word) or REVISION.match(word))
 
 
-def version_label(name, part):
-    """What's left of a file's name without the part's name."""
-    all_words, part_words = words(name), part.lower().split()
-    if [w.lower() for w in all_words[: len(part_words)]] == part_words:
-        all_words = all_words[len(part_words) :]
-    return " ".join(all_words)
+def _without_end(all_words, is_extra):
+    """The words before the ones at the end that only say which one it is. The first word always stays."""
+    end = len(all_words)
+    while end > 1 and is_extra(all_words[end - 1]):
+        end -= 1
+    return all_words[:end]
+
+
+def _same_piece(a, b):
+    """Do two files clearly belong together? `a` and `b` are (folder, lowercase words)."""
+    if a[0] != b[0]:
+        return False
+    short, long = sorted((a[1], b[1]), key=len)
+    if _without_end(short, MARK.match) == _without_end(long, MARK.match):
+        return True
+    return long[: len(short)] == short and all(_is_extra(w) for w in long[len(short) :])
+
+
+def _shared_words(paths):
+    """The words that all these names start with."""
+    first, *others = [_name_words(p) for p in paths]
+    for other in others:
+        same = 0
+        while same < min(len(first), len(other)) and first[same].lower() == other[same].lower():
+            same += 1
+        first = first[:same]
+    return first
+
+
+def group(paths, recorded):
+    """
+    {path: the name of its piece}, for the model files of one project. `recorded` is {path: piece} for the files that
+    were put in one by hand. The others are only put together when their names clearly match: a piece too many is
+    easily joined, but a wrong one hides what's there.
+    """
+    paths = sorted(paths)
+    keys = {}
+    for path in paths:
+        joined = " ".join(w.lower() for w in _name_words(path)).replace("a1 mini", "a1mini")
+        keys[path] = (nfc(os.path.dirname(path)), joined.split(" "))
+
+    def match(some, others):
+        return any(_same_piece(keys[a], keys[b]) for a in some for b in others)
+
+    pieces = {}  # {name in lowercase: [name, its files]}
+    for path in paths:
+        if path in recorded:
+            pieces.setdefault(recorded[path].lower(), [recorded[path], []])[1].append(path)
+    by_hand = {key: list(files) for key, (_, files) in pieces.items()}
+
+    groups = []
+    for path in paths:
+        if path not in recorded:
+            linked = [g for g in groups if match([path], g)]
+            groups = [g for g in groups if g not in linked] + [sum(linked, []) + [path]]
+    unnamed = []
+    for files in groups:
+        near = [key for key, others in by_hand.items() if match(files, others)]
+        if len(near) == 1:
+            pieces[near[0]][1].extend(files)
+        else:
+            unnamed.append(files)
+
+    # Named after the words they share, with as much of the rest as it takes to tell them apart
+    full = [" ".join(_shared_words(files)) for files in unnamed]
+    short = [
+        " ".join(_without_end(_shared_words(files), _is_extra)) if len(files) > 1 else name
+        for files, name in zip(unnamed, full, strict=True)
+    ]
+    names = [s if _once(s, short) else f for s, f in zip(short, full, strict=True)]
+    for files, name in zip(unnamed, names, strict=True):
+        folder = os.path.dirname(files[0])
+        if folder and not _once(name, names):
+            name = f"{folder} {name}"
+        pieces.setdefault(name.lower(), [name, []])[1].extend(files)
+    return {path: name for name, files in pieces.values() for path in files}
+
+
+def _once(name, names):
+    return sum(n.lower() == name.lower() for n in names) == 1
+
+
+def file_labels(paths, piece):
+    """{path: what to call it inside its piece}: what's left of its name, or all of it if nothing is."""
+    if len(paths) == 1:
+        return {paths[0]: " ".join(_all_words(paths[0]))}
+    starts = [piece.lower().split(), [w.lower() for w in _shared_words(paths)]]
+    labels = {}
+    for path in paths:
+        name = _all_words(path)
+        start = next((s for s in starts if s and [w.lower() for w in name[: len(s)]] == s), [])
+        labels[path] = " ".join(name[len(start) :] or name)
+    for add in (lambda p: os.path.splitext(p)[1][1:].upper(), os.path.dirname):
+        every = list(labels.values())
+        labels = {p: label if _once(label, every) else f"{label} {add(p)}".strip() for p, label in labels.items()}
+    return labels
+
+
+def _all_words(path):
+    return words(os.path.basename(path))

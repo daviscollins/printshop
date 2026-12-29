@@ -33,8 +33,8 @@ export function followRename(id: string) {
   entered(dialog, projectUrl(id));
 }
 
-/** Opens a project's card. `version` is the path of a file to show in it. */
-export function openProject(id: string, { from, version }: { from?: HTMLElement | null; version?: string } = {}) {
+/** Opens a project's card. `file` is the path of a file to show in it. */
+export function openProject(id: string, { from, file }: { from?: HTMLElement | null; file?: string } = {}) {
   if (!findProject(id)) return;
   morph(
     from,
@@ -42,7 +42,7 @@ export function openProject(id: string, { from, version }: { from?: HTMLElement 
     () => {
       dialog.open(
         ProjectCard,
-        { id, version },
+        { id, file },
         { size: "wide", url: projectUrl(id), onclose: () => (drawers.open = null) },
       );
       drawers.open = id;

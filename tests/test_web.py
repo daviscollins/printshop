@@ -256,6 +256,8 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.as_guest(SECRET)[0], 404)
         self.assertEqual(self.as_guest("/api/guests")[0], 403)
         self.assertEqual(self.post("/api/low", {"low": 1}, ORIGIN | self.guest, host=support.PUBLIC)[0], 403)
+        rename = {"path": "Roller/roller.stl", "name": "mine"}
+        self.assertEqual(self.post("/api/project/piece", rename, ORIGIN | self.guest, host=support.PUBLIC)[0], 403)
 
     def test_a_link_opens_one_file_without_signing_in(self):
         url = self.post("/api/project/link", {"path": "Roller/roller.stl"})[1]["url"]

@@ -7,27 +7,33 @@
   import { listed, stem, when } from "../lib/format";
   import { prefs } from "../lib/prefs.svelte";
   import type { Saver } from "../lib/save.svelte";
-  import type { ProjectPart, Version } from "../types";
+  import type { ModelFile, Piece } from "../types";
   import Bookmark from "./Bookmark.svelte";
   import { change, openInStudio, opensInStudio } from "./changes";
   import { FavoriteMark } from "./favorite.svelte";
   import FilamentList from "./FilamentList.svelte";
   import FilePicture from "./FilePicture.svelte";
-  import { describePrint, RATINGS, versionName } from "./projects";
+  import { describePrint, fileName, RATINGS } from "./projects";
   import RestoreButton from "./RestoreButton.svelte";
 
   interface Props {
-    part: ProjectPart;
-    file: Version;
+    piece: Piece;
+    /** All of the project's. */
+    pieces: Piece[];
+    file: ModelFile;
     saver: Saver;
     open: boolean;
     /** It was clicked open, so show it in 3D too. */
     onpick: () => void;
     ontoggle: (open: boolean) => void;
+    /** It's in another piece now, or its piece has another name. */
+    onmoved: () => void;
   }
-  let { part, file: f, saver, open, onpick, ontoggle }: Props = $props();
+  let { piece, pieces, file: f, saver, open, onpick, ontoggle, onmoved }: Props = $props();
 
-  const current = $derived(f.current && part.versions.length > 1);
+  const current = $derived(f.current && piece.files.length > 1);
+  const others = $derived(pieces.filter(p => p !== piece));
+  const single = $derived(piece.files.length === 1);
   const lastResult = $derived(f.prints.find(p => p.ended)?.result);
   const inStudio = $derived(!GUEST && opensInStudio(f));
   const credits = $derived(
@@ -38,9 +44,30 @@
   const edit = (fields: object) => saver.run(() => change("/api/project/file", { path: f.path, ...fields }), "Saved");
   const makeCurrent = () =>
     saver.run(
-      () => change("/api/project/file", { path: f.path, current: true, siblings: part.versions.map(v => v.name) }),
-      "Now the current version",
+      () => change("/api/project/file", { path: f.path, current: true, siblings: piece.files.map(v => v.name) }),
+      "Now the current file",
     );
+  /** Puts it in another piece, or in one of its own. */
+  async function move(select: HTMLSelectElement) {
+    const to = select.value;
+    const body = to === ALONE ? { alone: true } : { join: pieces.find(p => p.front === to)?.files[0].path };
+    const moved = await saver.run(
+      async () => {
+        await change("/api/project/piece", { path: f.path, ...body });
+        return true;
+      },
+      to === ALONE ? "Moved to a new piece" : `Moved to ${pieces.find(p => p.front === to)?.name}`,
+    );
+    if (moved) onmoved();
+    else select.value = piece.front;
+  }
+  async function rename(input: HTMLInputElement) {
+    const name = input.value;
+    const body = { path: f.path, name };
+    if (!(await saver.run(() => change("/api/project/piece", body).then(() => true), "Renamed")))
+      input.value = piece.name;
+    else onmoved();
+  }
   const favorite = new FavoriteMark(
     () => f.favorite,
     () => ({ path: f.path }),
@@ -50,6 +77,8 @@
     await favorite.toggle();
     input.checked = favorite.shown;
   }
+
+  const ALONE = "";
 
   let details: HTMLDetailsElement, body: HTMLElement;
   let started = false;
@@ -74,7 +103,7 @@
   <summary {onclick}>
     <FilePicture file={f} />
     <div>
-      <b>{versionName(f, part)}</b>{#if current}<span class="tagc">Current</span>{/if}
+      <b>{fileName(f, piece)}</b>{#if current}<span class="tagc">Current</span>{/if}
       <small>
         {listed(
           when(f.mtime),
@@ -114,14 +143,17 @@
             </select>
           </label>
         {/if}
-        <label>
-          Part<input
-            value={part.name}
-            list="parts"
-            readonly={GUEST}
-            onchange={e => edit({ part: e.currentTarget.value })}
-          />
-        </label>
+        {#if !GUEST && (others.length || !single)}
+          <label>
+            Piece<select value={piece.front} onchange={e => move(e.currentTarget)}>
+              {#each pieces as p (p.front)}<option value={p.front}>{p.name}</option>{/each}
+              {#if !single}<option value={ALONE}>New piece</option>{/if}
+            </select>
+          </label>
+        {/if}
+        {#if !GUEST && single}
+          <label>Name<input value={piece.name} maxlength="80" onchange={e => rename(e.currentTarget)} /></label>
+        {/if}
       </div>
       {#if !GUEST}
         <label class="swt">
@@ -135,7 +167,7 @@
         </div>{/if}
       {#if f.changes.length}
         <div>
-          <h4>Changed since the version before</h4>
+          <h4>Changed since the file before it</h4>
           <ul class="chg">
             {#each f.changes as [what, was, is]}<li>
                 {what}{#if was}: {is} <i>was {was}</i>{:else}{" "}{is}{/if}
@@ -150,7 +182,7 @@
       <div class="bts">
         {#if inStudio}<button class="btn" onclick={() => openInStudio(f)}>Open copy in Bambu Studio</button>{/if}
         {#if !f.cloud}<a class={["btn", { quiet: inStudio }]} href={fileUrl(f.path)} download>Download</a>{/if}
-        {#if !GUEST && part.versions.length > 1 && !f.current}<button class="btn quiet" onclick={makeCurrent}>
+        {#if !GUEST && !single && !f.current}<button class="btn quiet" onclick={makeCurrent}>
             Make current
           </button>{/if}
       </div>

@@ -494,10 +494,8 @@ export const run = (name: string, ago: number, hours: number, result: PrintRun["
   used: null,
 });
 
-export interface DemoVersion {
+export interface DemoFile {
   file: string;
-  /** What sets it apart from the part's other versions. */
-  label?: string;
   note?: string;
   result?: PrintRating;
   by?: string;
@@ -518,7 +516,8 @@ export interface DemoProject {
   favorite?: boolean;
   /** How many days ago it last changed. */
   age: number;
-  parts: [name: string, versions: DemoVersion[]][];
+  /** The files of each piece, oldest first. */
+  pieces: [name: string, files: DemoFile[]][];
 }
 
 const pla = (hex: string): [string, string] => ["PLA Basic", hex];
@@ -548,7 +547,7 @@ export const PROJECTS: DemoProject[] = [
     notes: "A twisted shade for a puck light. The translucent orange glows nicely.",
     favorite: true,
     age: 0.1,
-    parts: [
+    pieces: [
       [
         "ripple shade",
         [
@@ -569,13 +568,12 @@ export const PROJECTS: DemoProject[] = [
     status: "active",
     notes: "The wide base stopped the wobble. Next: a hook for the cable.",
     age: 1,
-    parts: [
+    pieces: [
       [
         "headphone stand",
         [
           {
             file: "headphone_stand.3mf",
-            label: "narrow base",
             note: "Tips over with heavy headphones.",
             result: "failed",
             filaments: [BLACK],
@@ -583,7 +581,6 @@ export const PROJECTS: DemoProject[] = [
           },
           {
             file: "headphone_stand_wide.3mf",
-            label: "wide base",
             note: "A wider base and more walls.",
             result: "good",
             by: "Claude",
@@ -604,21 +601,21 @@ export const PROJECTS: DemoProject[] = [
     status: "paused",
     notes: "The first tower works. Waiting on more turquoise before the second.",
     age: 8,
-    parts: [["spiral tower", [{ file: "marble_tower.3mf", result: "ok", filaments: [TURQUOISE, SUNFLOWER] }]]],
+    pieces: [["marble tower", [{ file: "marble_tower.3mf", result: "ok", filaments: [TURQUOISE, SUNFLOWER] }]]],
   },
   {
     id: "dice tower",
     status: "done",
     favorite: true,
     age: 2,
-    parts: [["dice tower", [{ file: "dice_tower.3mf", result: "good", filaments: [GRAY, PURPLE], printed: [2] }]]],
+    pieces: [["dice tower", [{ file: "dice_tower.3mf", result: "good", filaments: [GRAY, PURPLE], printed: [2] }]]],
   },
   {
     id: "lighthouse",
     status: "done",
     notes: "For the bathroom shelf. A tea light fits in the lantern.",
     age: 4,
-    parts: [
+    pieces: [
       ["lighthouse", [{ file: "lighthouse.3mf", result: "good", filaments: [RED, WHITE, SUNFLOWER], printed: [5] }]],
     ],
   },
@@ -626,14 +623,13 @@ export const PROJECTS: DemoProject[] = [
     id: "toy rocket",
     status: "done",
     age: 5,
-    parts: [
+    pieces: [
       [
         "rocket",
         [
-          { file: "rocket.3mf", label: "classic", result: "good", filaments: [WHITE, RED, BLUE], printed: [9] },
+          { file: "rocket.3mf", result: "good", filaments: [WHITE, RED, BLUE], printed: [9] },
           {
             file: "rocket_silk.3mf",
-            label: "silk",
             note: "A shiny one for the birthday.",
             current: true,
             filaments: [silk("#C8C8C8"), silk("#F4A925"), PURPLE],
@@ -649,12 +645,12 @@ export const PROJECTS: DemoProject[] = [
     id: "succulent pot",
     status: "done",
     age: 6,
-    parts: [
+    pieces: [
       [
         "facet pot",
         [
-          { file: "facet_pot.3mf", label: "seven sides", result: "good", filaments: [PINK], printed: [10] },
-          { file: "facet_pot_five_sides.3mf", label: "five sides", current: true, filaments: [ICE], printed: [8] },
+          { file: "facet_pot.3mf", result: "good", filaments: [PINK], printed: [10] },
+          { file: "facet_pot_five_sides.3mf", current: true, filaments: [ICE], printed: [8] },
         ],
       ],
     ],
@@ -663,7 +659,7 @@ export const PROJECTS: DemoProject[] = [
     id: "herb markers",
     status: "done",
     age: 9,
-    parts: [
+    pieces: [
       ["basil", [{ file: "basil.3mf", filaments: [TERRACOTTA, WHITE], printed: [11] }]],
       ["mint", [{ file: "mint.3mf", filaments: [APPLE, BLACK], printed: [11.5] }]],
     ],
@@ -673,7 +669,7 @@ export const PROJECTS: DemoProject[] = [
     status: "active",
     notes: "Rook, bishop and pawns so far. Knights need supports.",
     age: 3,
-    parts: [
+    pieces: [
       ["rook", [{ file: "rook.3mf", result: "good", filaments: [BONE], layer: "0.16", printed: [6.5] }]],
       ["bishop", [{ file: "bishop.3mf", filaments: [BONE], layer: "0.16", printed: [4.5] }]],
       ["pawn", [{ file: "pawn.3mf", result: "good", filaments: [TERRACOTTA], layer: "0.16", printed: [3.5] }]],
@@ -683,22 +679,22 @@ export const PROJECTS: DemoProject[] = [
     id: "phone dock",
     status: "done",
     age: 11,
-    parts: [["phone dock", [{ file: "phone_dock.3mf", result: "good", filaments: [BONE], printed: [12] }]]],
+    pieces: [["phone dock", [{ file: "phone_dock.3mf", result: "good", filaments: [BONE], printed: [12] }]]],
   },
   {
     id: "castle pencil cup",
     status: "done",
     age: 13,
-    parts: [["castle cup", [{ file: "castle_cup.3mf", result: "good", filaments: [TURQUOISE], printed: [13] }]]],
+    pieces: [["castle cup", [{ file: "castle_cup.3mf", result: "good", filaments: [TURQUOISE], printed: [13] }]]],
   },
   {
     id: "cookie cutters",
     status: "done",
     notes: "Wash by hand. PLA goes soft in the dishwasher.",
     age: 15,
-    parts: [
-      ["star", [{ file: "star_cutter.3mf", filaments: [RED], printed: [14] }]],
-      ["heart", [{ file: "heart_cutter.3mf", filaments: [PINK], printed: [14.5] }]],
+    pieces: [
+      ["star cutter", [{ file: "star_cutter.3mf", filaments: [RED], printed: [14] }]],
+      ["heart cutter", [{ file: "heart_cutter.3mf", filaments: [PINK], printed: [14.5] }]],
     ],
   },
   {
@@ -706,46 +702,46 @@ export const PROJECTS: DemoProject[] = [
     status: "idea",
     notes: "One wall, so a light inside shows the craters.",
     age: 0.5,
-    parts: [["moon", [{ file: "moon.3mf", filaments: [WHITE] }]]],
+    pieces: [["moon", [{ file: "moon.3mf", filaments: [WHITE] }]]],
   },
   {
     id: "robot buddy",
     status: "idea",
     notes: "Could the arms be print-in-place?",
     age: 2.5,
-    parts: [["robot", [{ file: "robot.3mf", filaments: [ICE, BLACK] }]]],
+    pieces: [["robot", [{ file: "robot.3mf", filaments: [ICE, BLACK] }]]],
   },
   {
     id: "bird feeder",
     status: "idea",
     notes: "Needs PETG if it lives outside.",
     age: 7,
-    parts: [["bird feeder", [{ file: "bird_feeder.3mf", filaments: [APPLE, TERRACOTTA] }]]],
+    pieces: [["bird feeder", [{ file: "bird_feeder.3mf", filaments: [APPLE, TERRACOTTA] }]]],
   },
   {
     id: "mountain bookends",
     status: "idea",
     age: 12,
-    parts: [["bookends", [{ file: "bookends.3mf", filaments: [PURPLE, WHITE] }]]],
+    pieces: [["bookends", [{ file: "bookends.3mf", filaments: [PURPLE, WHITE] }]]],
   },
   {
     id: "gear fidget",
     status: "idea",
     age: 16,
-    parts: [["gears", [{ file: "gears.3mf", filaments: [SUNFLOWER, BLACK] }]]],
+    pieces: [["gears", [{ file: "gears.3mf", filaments: [SUNFLOWER, BLACK] }]]],
   },
   {
     id: "pocket whale",
     status: "idea",
     age: 19,
-    parts: [["whale", [{ file: "whale.3mf", filaments: [BLUE, WHITE] }]]],
+    pieces: [["whale", [{ file: "whale.3mf", filaments: [BLUE, WHITE] }]]],
   },
   {
     id: "ring dish",
     status: "idea",
     notes: "A present, maybe in silk.",
     age: 22,
-    parts: [["ring dish", [{ file: "ring_dish.3mf", filaments: [LILAC] }]]],
+    pieces: [["ring dish", [{ file: "ring_dish.3mf", filaments: [LILAC] }]]],
   },
 ];
 

@@ -4,7 +4,7 @@ import os
 import re
 
 from . import threemf
-from .model_names import group, nfc, version_label
+from .model_names import file_labels, group, nfc
 from .print_log import match_file
 from .printers import FIRST_ID
 from .project_folder import file_notes, is_video, join_path
@@ -119,8 +119,8 @@ class ProjectView:
                 f["shot"] = self.projects.pictures.describe(f["path"], f["mtime"], f["size"])
         models = [f for f in files if f["kind"] == "model"]
         pictures = [f for f in files if f["kind"] == "picture"]
-        parts = self.parts(models)
-        cover = choose_cover(models, parts)
+        pieces = self.pieces(models)
+        cover = choose_cover(models, pieces)
         chosen = nfc(str(notes.get("photo") or ""))
         prints = [p for f in models for p in f["prints"]]
         return {
@@ -131,7 +131,7 @@ class ProjectView:
             "bad": notes.get("_bad", ""),
             "secret": bool(notes.get("secret")),
             "favorite": bool(notes.get("favorite")),
-            "parts": parts,
+            "pieces": pieces,
             "files": [f for f in files if f["kind"] != "model"],
             "cover": cover and cover["sha"],
             "photo": next((f["shot"] for f in pictures if nfc(f["name"]) == chosen), None),
@@ -143,28 +143,31 @@ class ProjectView:
             "printed": max((p["ended"] or 0 for p in prints if p["result"] == "finished"), default=0),
         }
 
-    def parts(self, models):
-        """Groups files that are versions of the same part, newest first."""
-        groups = group([os.path.basename(f["name"]) for f in models])
-        by_part = {}
-        for f in models:
-            name = os.path.basename(f["name"])
-            f["part"] = f["part"] or groups[name]
-            f["label"] = version_label(name, f["part"])
-            by_part.setdefault(f["part"].lower(), []).append(f)
-        parts = []
-        for versions in by_part.values():
-            versions.sort(key=lambda f: f["mtime"])
-            current = choose_current(versions)
+    def pieces(self, models):
+        """What the project is made of: each piece with its files, newest first, and the latest one to change first."""
+        by_piece = {}
+        for f, name in zip(models, sort_files(models), strict=True):
+            by_piece.setdefault(name, []).append(f)
+        pieces = []
+        for name, files in by_piece.items():
+            files.sort(key=lambda f: f["mtime"])
+            labels = file_labels([f["name"] for f in files], name)
+            front = choose_front(files)
             before = {}
-            for f in versions:
+            for f in files:
                 info = self.model_info(f["path"])
+                f["label"] = labels[f["name"]]
                 f["changes"] = threemf.changes(before, info) if before and info else []
-                f["current"] = f is current
+                f["current"] = f is front
                 before = info
-            newest = versions[-1]
-            parts.append({"name": newest["part"], "versions": versions[::-1], "mtime": newest["mtime"]})
-        return sorted(parts, key=lambda p: -p["mtime"])
+            pieces.append({"name": name, "files": files[::-1], "front": front["path"]})
+        return sorted(pieces, key=lambda p: -p["files"][0]["mtime"])
+
+
+def sort_files(models):
+    """The name of the piece each of a project's models is in. They need a `name`, and a `part` if one was chosen."""
+    names = group([f["name"] for f in models], {f["name"]: f["part"] for f in models if f["part"]})
+    return [names[f["name"]] for f in models]
 
 
 def web_link(link):
@@ -172,20 +175,19 @@ def web_link(link):
     return link if isinstance(link, str) and re.match(r"https?://", link) else ""
 
 
-def choose_current(versions):
-    """The version to print: the one that's pinned, or else the newest that didn't fail."""
-    newest_first = versions[::-1]
+def choose_front(files):
+    """The file that stands for its piece: the one that's pinned, or else the newest that didn't fail."""
+    newest_first = files[::-1]
     pinned = [f for f in newest_first if f["pinned"]]
     worked = [f for f in newest_first if f["result"] != "failed"]
     return (pinned or worked or newest_first)[0]
 
 
-def choose_cover(models, parts):
-    """The model whose picture shows inside the drawer: the chosen one, or else the newest current one."""
-    versions = [f for p in parts for f in p["versions"]]
+def choose_cover(models, pieces):
+    """The model whose picture shows inside the drawer: the chosen one, or else the front of the newest piece."""
     chosen = [f for f in models if f["drawer"]]
-    current = [f for f in versions if f["current"]]
-    return next((f for f in chosen + current + versions if f["thumb"]), None)
+    fronts = [f for p in pieces for f in p["files"] if f["path"] == p["front"]]
+    return next((f for f in chosen + fronts + models if f["thumb"]), None)
 
 
 def find_stock(filament, spools):
@@ -251,7 +253,7 @@ class GuestFiles:
         files = list(guest_view.get("loose", []))
         for project in guest_view.get("projects", []):
             files += project["files"]
-            files += [f for part in project["parts"] for f in part["versions"]]
+            files += [f for piece in project["pieces"] for f in piece["files"]]
         self.paths = {nfc(f["path"]) for f in files}
         self.keys = {f["sha"] for f in files if f["sha"]}  # models and their pictures
         self.keys |= {s["sha"] for f in files for s in f["saves"]}

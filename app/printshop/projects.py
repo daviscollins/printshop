@@ -13,7 +13,7 @@ import time
 
 from . import project_view
 from .common import load_json, log, today, write_json
-from .model_names import nfc
+from .model_names import file_labels, nfc
 from .pictures import SmallPictures
 from .print_log import PrintLog
 from .project_folder import (
@@ -37,6 +37,8 @@ from .saves import SaveStore
 SCAN_EVERY = 15  # seconds
 STATUSES = ("idea", "active", "done", "paused")
 RESULTS = ("", "good", "ok", "failed")
+LONGEST_PIECE = 80  # letters in its name
+NOT_A_MODEL = "Choose a model that's in a project"
 
 BLOCKED = (
     "macOS is blocking access to the folder. On the Mac running printshop, open System Settings > Privacy & Security > "
@@ -125,7 +127,9 @@ class Projects(threading.Thread):
         old_folder, new_folder = self.folder.root / old_project, self.folder.root / new_project
         if not old_project or not new_project or not old_folder.is_dir():
             return
-        about = file_notes(self.folder.read_notes(old_folder)).get(nfc(old_name))
+        about = file_notes(self.folder.read_notes(old_folder)).get(nfc(old_name)) or {}
+        if old_project != new_project:  # which piece it was, and which of its files to print, was about the old one
+            about = {field: value for field, value in about.items() if field not in ("part", "current")}
         there = self.folder.read_notes(new_folder)
         if not about or there.get("_bad") or nfc(new_name) in file_notes(there):
             return
@@ -266,23 +270,80 @@ class Projects(threading.Thread):
             fields["note"] = str(body["note"] or "")[:5000]
         if body.get("result") in RESULTS:
             fields["result"] = body["result"]
-        if "part" in body:
-            fields["part"] = str(body["part"] or "").strip()[:80]
         if "current" in body:
             fields["current"] = bool(body["current"])
         with self.lock:
             _, folder, name = self.folder.file(body.get("path"))
             with self.folder.edit_notes(folder) as notes:
-                if "current" in body:  # only one version of a part is pinned
+                if "current" in body:  # only one file of a piece is pinned
                     for sibling in body.get("siblings") or []:
                         set_file_note(notes, str(sibling), current=False)
                 set_file_note(notes, name, **fields)
         self.scan_now()
 
+    def set_piece(self, body):
+        """
+        Puts a file in the piece that another one is in (`join`), makes it a piece of its own (`alone`), or renames its
+        piece (`name`). Every file of the pieces this touches gets it written down, so that none of them moves when
+        another file comes or goes.
+        """
+        if len(body.keys() & {"join", "alone", "name"}) != 1:
+            raise Problem("Choose one thing to do with that file")
+        with self.lock:
+            _, folder, name = self.folder.file(body.get("path"), MODELS, NOT_A_MODEL)
+            notes, name = self.folder.read_notes(folder), nfc(name)
+            if notes.get("_bad"):
+                raise Problem(notes["_bad"])
+            pieces = self.pieces_of(folder.name, file_notes(notes))
+            if name not in pieces:
+                raise Problem("That file is still being read. Try again in a moment.")
+            changes = self.sorted_anew(body, folder, pieces, name, file_notes(notes))
+            if not changes:
+                return
+            with self.folder.edit_notes(folder) as notes:
+                for file, fields in changes.items():
+                    set_file_note(notes, file, **fields)
+        self.scan_now()
+
+    def pieces_of(self, project, about):
+        """{model file: the name of its piece}"""
+        files = next((files for name, files in self.tree.items() if name and nfc(name) == nfc(project)), [])
+        models = [
+            {"name": name, "part": str((about.get(name) or {}).get("part") or "")}
+            for name in (nfc(f["name"]) for f in files if f["kind"] == "model")
+        ]
+        return dict(zip([m["name"] for m in models], project_view.sort_files(models), strict=True))
+
+    def sorted_anew(self, body, folder, pieces, name, about):
+        """What to write about each file for set_piece, as {file: fields}."""
+        old = pieces[name]
+        if "name" in body:
+            new = " ".join(nfc(str(body["name"] or "")).split())[:LONGEST_PIECE].strip()
+            if not new:
+                raise Problem("Give the piece a name")
+            return {f: {"part": new} for f, piece in pieces.items() if piece.lower() in (old.lower(), new.lower())}
+        if "join" in body:
+            _, other_folder, other = self.folder.file(body["join"], MODELS, NOT_A_MODEL)
+            if other_folder != folder or nfc(other) not in pieces:
+                raise Problem("Those files aren't in the same project")
+            new = pieces[nfc(other)]
+        elif not body["alone"] or list(pieces.values()).count(old) == 1:
+            return {}
+        else:
+            new = free_piece(file_labels([name], "")[name], pieces.values())
+        if new == old:
+            return {}
+        changes = {f: {"part": piece[:LONGEST_PIECE].strip()} for f, piece in pieces.items() if piece in (old, new)}
+        changes[name] = {"part": new[:LONGEST_PIECE].strip()}
+        marked = any((about.get(f) or {}).get("current") for f, piece in pieces.items() if piece == new)
+        if marked or "alone" in body:
+            changes[name]["current"] = False
+        return changes
+
     def set_drawer_model(self, body):
         """Chooses the model that shows inside a project's drawer. It's a file's note, so it survives a rename."""
         with self.lock:
-            _, folder, name = self.folder.file(body.get("path"), MODELS, "Choose a model that's in a project")
+            _, folder, name = self.folder.file(body.get("path"), MODELS, NOT_A_MODEL)
             with self.folder.edit_notes(folder) as notes:
                 for other in file_notes(notes):
                     set_file_note(notes, other, drawer=False)
@@ -353,6 +414,15 @@ class Projects(threading.Thread):
         with self.lock:
             if self.saves.add_drawn_thumb(str(body.get("sha") or ""), png):
                 self.changed()
+
+
+def free_piece(name, taken):
+    """The name, or "name 2" and so on if another piece has it. It leaves room for the number."""
+    name, taken = name[: LONGEST_PIECE - 4].strip(), {t.lower() for t in taken}
+    candidate, count = name, 2
+    while candidate.lower() in taken:
+        candidate, count = f"{name} {count}", count + 1
+    return candidate
 
 
 def set_mark(notes, field, on):

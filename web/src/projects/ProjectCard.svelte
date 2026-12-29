@@ -1,30 +1,32 @@
 <script lang="ts">
   // Everything about one project
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { fileUrl, post } from "../lib/api";
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
   import { dropZone } from "../lib/drop";
   import { day, listed, plural } from "../lib/format";
+  import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
   import { loadProjects } from "../store.svelte";
+  import type { Piece } from "../types";
   import Stage from "../viewer/Stage.svelte";
   import CardTop from "./CardTop.svelte";
   import { addFiles, change } from "./changes";
   import DrawerModel from "./DrawerModel.svelte";
+  import FileRow from "./FileRow.svelte";
   import FilePicture from "./FilePicture.svelte";
   import { lightbox } from "./lightbox.svelte";
   import { followRename } from "./open.svelte";
   import Photos from "./Photos.svelte";
-  import { findProject, isVideo, STATUSES, versionsOf } from "./projects";
+  import { findProject, contentsOf, isVideo, modelsOf, STATUSES } from "./projects";
   import RestoreButton from "./RestoreButton.svelte";
-  import VersionRow from "./VersionRow.svelte";
 
   interface Props {
     id: string;
     /** The path of a file to open it at. */
-    version?: string;
+    file?: string;
   }
   let props: Props = $props();
   // The id is the folder's name, so renaming the project changes it
@@ -33,26 +35,36 @@
 
   const saver = new Saver();
   let stage = $state<Stage>();
-  let versions = $state<HTMLElement>();
+  let column = $state<HTMLElement>();
 
-  /** The paths of the versions that are folded open. */
+  /** The paths of the files that are folded open. */
   const open = new SvelteSet(untrack(firstOpen));
   function firstOpen() {
-    if (props.version) return [props.version];
-    const current = project?.parts.length === 1 && project.parts[0].versions.find(f => f.current);
-    return current ? [current.path] : [];
+    if (props.file) return [props.file];
+    return project?.pieces.length === 1 ? [project.pieces[0].front] : [];
   }
   onMount(() => {
-    if (!props.version) return;
+    if (!props.file) return;
     // The dialog shows right after this is in it, and Safari then scrolls to what has the focus, a frame later
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => versions?.querySelector("details[open]")?.scrollIntoView());
+      frame = requestAnimationFrame(() => column?.querySelector("details[open]")?.scrollIntoView());
     });
     return () => cancelAnimationFrame(frame);
   });
 
   $effect(() => {
     if (!project) dialog.close(); // its folder is gone
+  });
+
+  /** A piece with several files has a section of its own. The ones with a single file share one, as a plain list. */
+  const sections = $derived.by(() => {
+    const made: Piece[][] = [];
+    for (const piece of project?.pieces ?? []) {
+      const last = made.at(-1);
+      if (piece.files.length === 1 && last?.[0].files.length === 1) last.push(piece);
+      else made.push([piece]);
+    }
+    return made;
   });
 
   const media = $derived([
@@ -84,6 +96,19 @@
     }, "Renamed");
     input.value = renamed?.id ?? id;
   }
+  async function renamePiece(piece: Piece, input: HTMLInputElement) {
+    const body = { path: piece.front, name: input.value };
+    const renamed = await saver.run(() => change("/api/project/piece", body).then(() => true), "Renamed");
+    if (!renamed) input.value = piece.name;
+  }
+  /** A file that went to another piece is somewhere else in the list, so go there with it. */
+  async function follow(path: string) {
+    await tick();
+    const row = column?.querySelector<HTMLElement>(`[data-v="${CSS.escape(path)}"]`);
+    row?.querySelector("summary")?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest", behavior: prefs.reduced ? "auto" : "smooth" });
+  }
+
   async function setSecret(input: HTMLInputElement) {
     const saved = await edit(
       { secret: input.checked },
@@ -109,11 +134,11 @@
       />
     {/snippet}
     {#snippet picture()}
-      <FilePicture file={versionsOf(project).find(f => f.sha === project.cover)} {photo} big onclick={lookAtPhoto} />
+      <FilePicture file={modelsOf(project).find(f => f.sha === project.cover)} {photo} big onclick={lookAtPhoto} />
     {/snippet}
     <div class="muted">
       {listed(
-        plural(project.count, "file"),
+        contentsOf(project),
         project.mtime && "last changed " + day(project.mtime),
         project.printed && "last printed " + day(project.printed),
       )}
@@ -124,9 +149,6 @@
       </a>
     {/if}
   </CardTop>
-  <datalist id="parts">
-    {#each project.parts as part (part.name)}<option value={part.name}></option>{/each}
-  </datalist>
 
   <div class="pg">
     <div class="pl">
@@ -190,28 +212,39 @@
             </div>{/each}
         </div>
       {/if}
-      {#if !GUEST}<p class="muted" style="font-size:13px">
-          To edit a file and save it back here, open it from iCloud Drive in Finder.
-        </p>{/if}
     </div>
 
-    <div class="pr" bind:this={versions}>
-      <Stage bind:this={stage} parts={project.parts} cover={project.cover} {open} first={props.version} />
-      {#each project.parts as part (part.name)}
+    <div class="pr" bind:this={column}>
+      <Stage bind:this={stage} pieces={project.pieces} cover={project.cover} {open} first={props.file} />
+      {#each sections as pieces (pieces[0].files[0].path)}
+        {const piece = $derived(pieces[0])}
         <section>
-          <h3>
-            {part.name}{#if part.versions.length > 1}<span>{plural(part.versions.length, "version")}</span>{/if}
-          </h3>
+          {#if piece.files.length > 1}
+            <h3 class="pn">
+              {#if GUEST}{piece.name}{:else}<input
+                  value={piece.name}
+                  size={piece.name.length}
+                  maxlength="80"
+                  aria-label="Name of this piece"
+                  onchange={e => renamePiece(piece, e.currentTarget)}
+                  onkeydown={e => e.key === "Enter" && e.currentTarget.blur()}
+                />{/if}<span>{plural(piece.files.length, "file")}</span>
+            </h3>
+          {/if}
           <div class="vers">
-            {#each part.versions as file (file.path)}
-              <VersionRow
-                {part}
-                {file}
-                {saver}
-                open={open.has(file.path)}
-                onpick={() => stage?.show(file.path)}
-                ontoggle={isOpen => (isOpen ? open.add(file.path) : open.delete(file.path))}
-              />
+            {#each pieces as piece (piece.files[0].path)}
+              {#each piece.files as file (file.path)}
+                <FileRow
+                  {piece}
+                  pieces={project.pieces}
+                  {file}
+                  {saver}
+                  open={open.has(file.path)}
+                  onpick={() => stage?.show(file.path)}
+                  ontoggle={isOpen => (isOpen ? open.add(file.path) : open.delete(file.path))}
+                  onmoved={() => follow(file.path)}
+                />
+              {/each}
             {/each}
           </div>
         </section>

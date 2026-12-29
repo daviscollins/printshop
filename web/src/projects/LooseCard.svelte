@@ -5,7 +5,7 @@
   import { dialog } from "../lib/dialog.svelte";
   import { day, listed } from "../lib/format";
   import { shop } from "../store.svelte";
-  import type { ProjectPart } from "../types";
+  import type { Piece } from "../types";
   import Stage from "../viewer/Stage.svelte";
   import CardTop from "./CardTop.svelte";
   import { openInStudio, opensInStudio } from "./changes";
@@ -15,8 +15,8 @@
 
   let { path }: { path: string } = $props();
   const f = $derived(shop.projects?.loose?.find(f => f.path === path));
-  const parts = $derived<ProjectPart[]>(
-    f ? [{ name: modelName(f), versions: [{ ...f, label: "", current: true, changes: [] }] }] : [],
+  const pieces = $derived<Piece[]>(
+    f ? [{ name: modelName(f), files: [{ ...f, label: "", current: true, changes: [] }], front: f.path }] : [],
   );
 
   $effect(() => {
@@ -41,7 +41,7 @@
   </CardTop>
   <div class="pg">
     <div class="pr">
-      <Stage {parts} />
+      <Stage {pieces} />
       {#if f.filaments.length}<div>
           <h3>Filament</h3>
           <div style="margin-top:8px"><FilamentList filaments={f.filaments} /></div>

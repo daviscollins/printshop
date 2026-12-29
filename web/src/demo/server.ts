@@ -5,8 +5,10 @@ import type {
   CareTask,
   CatalogColor,
   Job,
+  ModelFile,
   ModelId,
   Part,
+  Piece,
   PrinterDesk,
   PrintRun,
   Project,
@@ -17,7 +19,6 @@ import type {
   Spool,
   ServerState,
   Usage,
-  Version,
   AmsUnit,
 } from "../types";
 import { amsOf, modelOf } from "../lib/models";
@@ -108,17 +109,31 @@ function fileAt(path: string, kind: ProjectFile["kind"], age: number): ProjectFi
 }
 
 /** Some grams of each of its filaments that's on the shelf. */
-function usedBy({ file, filaments }: data.DemoVersion): PrintRun["used"] {
+function usedBy({ file, filaments }: data.DemoFile): PrintRun["used"] {
   const grams = Math.round((30 + ((file.length * 37) % 70)) / filaments.length);
   const from = filaments.flatMap(([line, hex]) => spools.find(s => s.line === line && s.hex[0] === hex) ?? []);
   return from.length === filaments.length ? Object.fromEntries(from.map(s => [s.id, grams])) : null;
 }
 
-function makeProject({ id, status, notes = "", favorite = false, age, parts }: data.DemoProject): Project {
-  const made = parts.map(([name, versions]) => ({
-    name,
-    versions: versions.map<Version>((v, i) => ({
-      ...fileAt(`${id}/${v.file}`, "model", age + (versions.length - 1 - i)),
+const stemOf = (f: ProjectFile) => f.name.replace(/\.\w+$/, "").replaceAll("_", " ");
+
+/** Puts a piece's files in order after a change, and says what each is called in it. */
+function arrange(piece: Piece) {
+  piece.files.sort((a, b) => b.mtime - a.mtime);
+  const front = piece.files.find(f => f.current) ?? piece.files.find(f => f.result !== "failed") ?? piece.files[0];
+  piece.front = front.path;
+  for (const f of piece.files) {
+    const name = stemOf(f);
+    f.current = f === front;
+    f.label = (name.startsWith(piece.name + " ") && name.slice(piece.name.length + 1)) || name;
+  }
+  return piece;
+}
+
+function makeProject({ id, status, notes = "", favorite = false, age, pieces }: data.DemoProject): Project {
+  const made = pieces.map(([name, sent]) => {
+    const files = sent.map<ModelFile>((v, i) => ({
+      ...fileAt(`${id}/${v.file}`, "model", age + (sent.length - 1 - i)),
       plates: v.plates ?? 1,
       note: v.note ?? "",
       result: v.result ?? "",
@@ -129,11 +144,12 @@ function makeProject({ id, status, notes = "", favorite = false, age, parts }: d
         ...data.run(v.file, ago, 2.5, v.result === "failed" ? "stopped" : "finished"),
         used: usedBy(v),
       })),
-      label: v.label ?? "",
-      current: v.current ?? versions.length === 1,
+      label: "",
+      current: !!v.current,
       changes: v.changes ?? [],
-    })),
-  }));
+    }));
+    return arrange({ name, files, front: "" });
+  });
   const files = Object.keys(ASSETS)
     .filter(path => path.startsWith(id + "/") && path.endsWith(".jpg"))
     .map(path => {
@@ -148,14 +164,14 @@ function makeProject({ id, status, notes = "", favorite = false, age, parts }: d
     bad: "",
     secret: false,
     favorite,
-    parts: made,
+    pieces: made,
     files,
     removed: [],
     cover: null,
     photo: files[0]?.shot ?? null,
     picture: null,
     mtime: data.daysAgo(age),
-    count: made.reduce((n, p) => n + p.versions.length, 0),
+    count: made.reduce((n, p) => n + p.files.length, 0),
     printing: false,
     won: id === data.PRINTING.path.split("/")[0],
     printed: 0,
@@ -240,7 +256,8 @@ function toTower(place: Place) {
 
 // ── What the page asks for ──
 
-const allFiles = () => [...projects.flatMap(p => [...p.parts.flatMap(part => part.versions), ...p.files]), ...loose];
+const modelsIn = (p: Project) => p.pieces.flatMap(piece => piece.files);
+const allFiles = () => [...projects.flatMap(p => [...modelsIn(p), ...p.files]), ...loose];
 /** Which printer a spool is in, and which slot of it. */
 function loadedIn(id: string) {
   for (const place of places) {
@@ -439,12 +456,12 @@ function projectList(): ProjectList {
     }
   }
   for (const p of projects) {
-    const versions = p.parts.flatMap(part => part.versions);
-    const chosen = versions.find(v => v.drawer) ?? versions.filter(v => v.current).sort((a, b) => b.mtime - a.mtime)[0];
-    p.cover = chosen?.sha ?? versions[0]?.sha ?? null;
-    p.count = versions.length;
-    p.printing = versions.some(v => running.has(v.path));
-    p.printed = Math.max(0, ...versions.flatMap(v => v.prints.map(run => run.ended ?? run.started)));
+    const files = modelsIn(p);
+    p.pieces.sort((a, b) => b.files[0].mtime - a.files[0].mtime);
+    p.cover = (files.find(f => f.drawer) ?? files.find(f => f.path === p.pieces[0].front))?.sha ?? null;
+    p.count = files.length;
+    p.printing = files.some(v => running.has(v.path));
+    p.printed = Math.max(0, ...files.flatMap(v => v.prints.map(run => run.ended ?? run.started)));
   }
   return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0 };
 }
@@ -518,6 +535,18 @@ const findProject = (id: unknown) =>
     projects.find(p => p.id === id),
     "project",
   );
+const pieceOf = (file: ModelFile) =>
+  need(
+    projects.flatMap(p => p.pieces).find(p => p.files.includes(file)),
+    "piece",
+  );
+/** The name, or one with a number if another piece has it. */
+function freeName(name: string, { pieces }: Project) {
+  for (let n = 1; ; n++) {
+    const free = n > 1 ? `${name} ${n}` : name;
+    if (!pieces.some(p => p.name.toLowerCase() === free.toLowerCase())) return free;
+  }
+}
 const findFile = (path: unknown) =>
   need(
     allFiles().find(f => f.path === path),
@@ -693,7 +722,7 @@ const actions: Record<string, (body: Body) => object | void> = {
     const id = String(body.name ?? "").trim();
     if (!id || /[/\\]/.test(id)) throw new Error("Give it a name without slashes");
     if (projects.some(p => p.id.toLowerCase() === id.toLowerCase())) throw new Error("That name is taken");
-    projects.unshift(makeProject({ id, status: "idea", age: 0, parts: [] }));
+    projects.unshift(makeProject({ id, status: "idea", age: 0, pieces: [] }));
     return { id };
   },
   "/api/project/edit": body => {
@@ -705,14 +734,40 @@ const actions: Record<string, (body: Body) => object | void> = {
     return { id: project.id };
   },
   "/api/project/file": body => {
-    const file = findFile(body.path) as Version;
+    const file = findFile(body.path) as ModelFile;
     if ("note" in body) file.note = String(body.note ?? "");
     if ("result" in body) file.result = body.result;
     if ("current" in body) {
-      const part = projects.flatMap(p => p.parts).find(p => p.versions.includes(file));
-      for (const sibling of part?.versions ?? []) sibling.current = false;
+      const piece = pieceOf(file);
+      for (const sibling of piece.files) sibling.current = false;
       file.current = !!body.current;
+      arrange(piece);
     }
+  },
+  "/api/project/piece": body => {
+    const file = findFile(body.path) as ModelFile;
+    const project = findProject(file.path.split("/")[0]);
+    const old = pieceOf(file);
+    if ("name" in body) {
+      const name = String(body.name ?? "").trim();
+      if (!name) throw new Error("Give the piece a name");
+      const same = project.pieces.find(p => p !== old && p.name.toLowerCase() === name.toLowerCase());
+      old.name = name;
+      if (same) old.files.push(...same.files);
+      project.pieces = project.pieces.filter(p => p !== same);
+      arrange(old);
+      return;
+    }
+    const to = body.join
+      ? pieceOf(findFile(body.join) as ModelFile)
+      : { name: freeName(stemOf(file), project), files: [], front: "" };
+    if (to === old || (!body.join && old.files.length === 1)) return;
+    if (!body.join) project.pieces.push(to);
+    old.files = old.files.filter(f => f !== file);
+    file.current = false;
+    to.files.push(file);
+    project.pieces = project.pieces.filter(p => p.files.length);
+    for (const piece of [old, to]) if (piece.files.length) arrange(piece);
   },
   "/api/project/favorite": body => {
     const target = body.path ? findFile(body.path) : findProject(body.project);
@@ -721,7 +776,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   "/api/project/drawer": body => {
     const file = findFile(body.path);
     const project = findProject(file.path.split("/")[0]);
-    for (const version of project.parts.flatMap(p => p.versions)) version.drawer = false;
+    for (const other of modelsIn(project)) other.drawer = false;
     file.drawer = body.on ?? true;
   },
   "/api/project/photo": body => {

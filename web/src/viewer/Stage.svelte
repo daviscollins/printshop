@@ -1,14 +1,14 @@
 <script lang="ts">
-  // The turntable in a card: shows a model in 3D, layer by layer, in any filament, or next to another version
+  // The turntable in a card: shows a model in 3D, layer by layer, in any filament, or next to another file of the same piece
   import { untrack } from "svelte";
   import SpoolArt from "../filament/SpoolArt.svelte";
   import { spoolName } from "../filament/spools";
   import { messageOf, thumbUrl } from "../lib/api";
   import { prefs } from "../lib/prefs.svelte";
   import { grams } from "../lib/format";
-  import { isPrinting, versionName } from "../projects/projects";
+  import { fileName, isPrinting } from "../projects/projects";
   import { shop } from "../store.svelte";
-  import type { Look, ProjectPart, Version } from "../types";
+  import type { Look, ModelFile, Piece } from "../types";
   import { canShow3d } from "./gpu";
   import { cutAt, layersIn, printedLayers } from "./layers";
   import { isDrawable, loadModel, type GpuModel } from "./models";
@@ -17,22 +17,22 @@
   import { ModelView } from "./view";
 
   interface Props {
-    parts: ProjectPart[];
+    pieces: Piece[];
     /** The fingerprint of the model in the drawer. */
     cover?: string | null;
-    /** Paths of the versions that are folded open. */
+    /** Paths of the files that are folded open. */
     open?: ReadonlySet<string>;
     /** The path of the one to start with. */
     first?: string;
   }
-  let { parts, cover, open, first }: Props = $props();
+  let { pieces, cover, open, first }: Props = $props();
 
   interface Choice {
-    file: Version;
-    part: ProjectPart;
+    file: ModelFile;
+    piece: Piece;
   }
   const choices = $derived<Choice[]>(
-    parts.flatMap(part => part.versions.filter(isDrawable).map(file => ({ file, part }))),
+    pieces.flatMap(piece => piece.files.filter(isDrawable).map(file => ({ file, piece }))),
   );
 
   /** The best one to start with: asked for, printing now, folded open, or in the drawer. */
@@ -218,29 +218,29 @@
 
   // ── Comparing ──
 
-  const others = $derived(current ? current.part.versions.filter(v => v !== current.file && isDrawable(v)) : []);
+  const others = $derived(current ? current.piece.files.filter(v => v !== current.file && isDrawable(v)) : []);
   let other = $state("");
   let legend = $state.raw<{ message: string } | { here: string; there: string } | null>(null);
 
   async function compare() {
     const base = model;
-    const version = others.find(v => v.path === other);
-    if (!base || !current || !version) {
+    const second = others.find(v => v.path === other);
+    if (!base || !current || !second) {
       legend = null;
       view?.compare(null);
       return;
     }
-    const { file, part } = current;
-    const there = versionName(version, part);
-    legend = { message: "Reading the other version" };
+    const { file, piece } = current;
+    const there = fileName(second, piece);
+    legend = { message: "Reading the other file" };
     try {
-      const second = await loadModel(version, base.plate);
-      if (model !== base || other !== version.path) return; // something else was picked meanwhile
-      const same = second.checksum === base.checksum && second.count === base.count;
-      view?.compare(same ? null : second);
+      const shape = await loadModel(second, base.plate);
+      if (model !== base || other !== second.path) return; // something else was picked meanwhile
+      const same = shape.checksum === base.checksum && shape.count === base.count;
+      view?.compare(same ? null : shape);
       legend = same
         ? { message: `Same shape as ${there}. Only the settings are different.` }
-        : { here: versionName(file, part), there };
+        : { here: fileName(file, piece), there };
     } catch (e) {
       if (model === base) legend = { message: messageOf(e) };
     }
@@ -248,7 +248,7 @@
 </script>
 
 {#if current && supported}
-  {const name = $derived(versionName(current.file, current.part))}
+  {const name = $derived(fileName(current.file, current.piece))}
   <section class={["st3", { ready: model }]} aria-label="3D view">
     <div class="vw">
       {#if current.file.thumb && current.file.sha && !model}<img
@@ -330,9 +330,9 @@
         {/if}
       </div>
       {#if model && others.length}
-        <select aria-label="Compare with another version" bind:value={other} onchange={compare}>
+        <select aria-label="Compare with another file" bind:value={other} onchange={compare}>
           <option value="">Compare with</option>
-          {#each others as v (v.path)}<option value={v.path}>{versionName(v, current.part)}</option>{/each}
+          {#each others as v (v.path)}<option value={v.path}>{fileName(v, current.piece)}</option>{/each}
         </select>
       {/if}
       {#if model && model.info.plates.length > 1}
