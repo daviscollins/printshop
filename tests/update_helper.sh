@@ -265,6 +265,13 @@ case_setup_on_linux() {
   grep -q "loginctl enable-linger $(id -un)" "$W/calls" || fail "no lingering"
   setup UPDATES=0; is "left behind" "$(ls "$units")" ""
 }
+case_setup_talks_about_this_computer() {
+  ready_for_setup; setup UPDATES=0 PUBLIC_HOST= PRINTS=; is "end on a Mac" "$(tail -1 "$W/said")" "Open http://printshop.local"; grep -q "iCloud" "$W/said" || fail "no iCloud on a Mac"
+  echo Linux > "$W/uname"; setup UPDATES=0 PUBLIC_HOST= PRINTS=; is end "$(tail -1 "$W/said")" "Open http://localhost:8098 on this computer"
+  ! grep -iE "mac|icloud|orbstack|printshop\.local" "$W/said" || fail "talks about a Mac"
+  setup PRINTS="$W/prints"; grep -qx "2. Projects folder" "$W/said" || fail "steps: $(cat "$W/said")"
+  setup PUBLIC_HOST=shop.example.com; grep -q "header X-Printshop-Public to 1" "$W/said" || fail "nothing about the web address"
+}
 case_setup_finishes_one_that_was_cut_off() {
   ready_for_setup; echo up > "$W/cut"; ask 1.1.0; setup UPDATES=0; ended "put-back cut-off"; is commit "$(git describe)" v1.0.1; is running "$(tr '\n' ' ' < "$W/running")" "1.0.1 1.0.1 1.0.1 "
 }

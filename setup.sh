@@ -8,8 +8,12 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.orbstack/bin:$PATH"
 DIR="$(cd "$(dirname "$0")" && pwd)"; cd "$DIR"
 CADDYFILE="${CADDYFILE:-/opt/homebrew/etc/Caddyfile}"
-command -v docker >/dev/null || { echo "Docker isn't available. Open OrbStack, then run this again."; exit 1; }
-docker info >/dev/null 2>&1 || { echo "OrbStack isn't running. Open it, then run this again."; exit 1; }
+if [ "$(uname)" = Darwin ]; then MAC=1; else MAC=""; fi
+command -v docker >/dev/null || { echo "Docker isn't available. $([ "$MAC" ] && echo "Open OrbStack" || echo "Install it"), then run this again."; exit 1; }
+docker info >/dev/null 2>&1 || {
+  if [ "$MAC" ]; then echo "OrbStack isn't running. Open it, then run this again."
+  else echo "Docker isn't running, or $(id -un) isn't allowed to use it. Once \"docker info\" works, run this again."; fi; exit 1
+}
 
 # Every release has the finished page in it. A copy of the work in progress doesn't.
 if [ ! -s app/dist/index.html ]; then
@@ -64,7 +68,9 @@ if [ "$PRINTS" != "$ICLOUD" ] && [ ! -d "$PRINTS" ]; then
   echo "The folder of projects isn't there: $PRINTS"
   echo "Connect its disk and run this again, or choose another with PRINTS=/path/to/folder ./setup.sh"; exit 1
 fi
-[ -d "$PRINTS" ] || { ON=0; PRINTS="$DIR/data/no-prints"; echo "   no \"3D Prints\" folder in iCloud Drive, so projects are off"; }
+[ -d "$PRINTS" ] || { ON=0; PRINTS="$DIR/data/no-prints"
+  if [ "$MAC" ]; then echo "   no \"3D Prints\" folder in iCloud Drive, so projects are off"
+  else echo "   no projects folder, so projects are off. To choose one: PRINTS=/path/to/folder ./setup.sh"; fi; }
 TZV="$(readlink /etc/localtime 2>/dev/null | sed 's|.*zoneinfo/||')"
 # The web address and the demo link are kept from last time unless new ones are given
 PUBLIC_HOST="${PUBLIC_HOST-$(sed -n 's/^PUBLIC_HOST=//p' .env 2>/dev/null || true)}"
@@ -73,12 +79,12 @@ DEMO_URL="${DEMO_URL-$(sed -n 's/^DEMO_URL=//p' .env 2>/dev/null || true)}"
 [[ "$DEMO_URL" =~ ^(https?://[A-Za-z0-9./:_-]+)?$ ]] || { echo "DEMO_URL should be a full address, like https://demo.example.com"; exit 1; }
 LOCAL_HTTPS="${LOCAL_HTTPS-$(sed -n 's/^LOCAL_HTTPS=//p' .env 2>/dev/null || true)}"
 [[ "$LOCAL_HTTPS" =~ ^[01]?$ ]] || { echo "LOCAL_HTTPS should be 1 or 0"; exit 1; }
-if [ "$LOCAL_HTTPS" = 1 ] && [ "$(uname)" != Darwin ]; then echo "LOCAL_HTTPS only works on a Mac so far."; exit 1; fi
+if [ "$LOCAL_HTTPS" = 1 ] && [ -z "$MAC" ]; then echo "LOCAL_HTTPS only works on a Mac so far."; exit 1; fi
 if [ "$LOCAL_HTTPS" = 1 ] && [ -n "$PUBLIC_HOST" ]; then echo "https://$PUBLIC_HOST already has https, so LOCAL_HTTPS isn't needed."; LOCAL_HTTPS=0; fi
 # Whether the page may install updates. Asked once, on a release and where something can start update.sh.
 UPDATES="${UPDATES-$(sed -n 's/^UPDATES=//p' .env 2>/dev/null || true)}"
 [[ "$UPDATES" =~ ^[01]?$ ]] || { echo "UPDATES should be 1 or 0"; exit 1; }
-can_watch() { [ "$(uname)" = Darwin ] || systemctl --user show-environment >/dev/null 2>&1; }
+can_watch() { [ "$MAC" ] || systemctl --user show-environment >/dev/null 2>&1; }
 if [ -z "$UPDATES" ] && [ -t 0 ] && can_watch && grep -qs '"release":true' app/dist/version.json; then
   echo "   printshop can install its own updates when you click Install in the page. A small script on this"
   echo "   computer then does it, and goes back to the old version if the new one doesn't start."
@@ -98,7 +104,7 @@ docker compose up -d --force-recreate
 it_starts 30
 echo "   running"
 
-if [ "$(uname)" = Darwin ]; then
+if [ "$MAC" ]; then
   echo "2. Caddy (web addresses)"
   add_site() {   # $1 = text that shows it's already there, $2 = the block, $3 = name to print
     if grep -qF "$1" "$CADDYFILE"; then echo "   $3: already there"; return; fi
@@ -149,16 +155,17 @@ PL
 fi
 
 if [ "$ON" = 1 ]; then
-  echo "5. 3D Prints folder"
+  if [ "$MAC" ]; then echo "5. 3D Prints folder"; else echo "2. Projects folder"; fi
   docker compose exec -T printshop python -c "import os; print('   connected,', sum(1 for e in os.scandir('/prints') if e.is_dir() and e.name[0] != '.'), 'projects')" 2>/dev/null \
-    || echo "   macOS is blocking it. In System Settings > Privacy & Security > Files & Folders, turn on iCloud Drive for OrbStack, then run this again."
+    || if [ "$MAC" ]; then echo "   macOS is blocking it. In System Settings > Privacy & Security > Files & Folders, turn on iCloud Drive for OrbStack, then run this again."
+       else echo "   can't read it. Check that $(id -un) may open $PRINTS, then run this again."; fi
 fi
 
 # What starts update.sh when the page asks for an update, and after a restart, to finish one that was cut off
 AGENT=local.printshop-update
 if [ "$UPDATES" = 1 ] || [ -e "$HOME/Library/LaunchAgents/$AGENT.plist" ] || [ -e "$HOME/.config/systemd/user/printshop-update.path" ]; then
   echo "Updates from the page"
-  if [ "$(uname)" = Darwin ]; then
+  if [ "$MAC" ]; then
     P="$HOME/Library/LaunchAgents/$AGENT.plist"
     launchctl bootout "gui/$(id -u)/$AGENT" 2>/dev/null || true
     if [ "$UPDATES" = 1 ]; then
@@ -206,11 +213,16 @@ if [ "$UPDATES" = 1 ]; then   # ask it for an answer, the way the page does
     *ok) echo "   on" ;;
     *no-docker) echo "   it answers, but can't reach Docker. Until it can, update with git pull && ./setup.sh" ;;
     *) echo "   it doesn't answer, so update with git pull && ./setup.sh"
-      if [ "$(uname)" = Darwin ]; then echo "   macOS keeps it out of Documents, Desktop and Downloads. If printshop is in one of those, move it and run this again."; fi ;;
+      if [ "$MAC" ]; then echo "   macOS keeps it out of Documents, Desktop and Downloads. If printshop is in one of those, move it and run this again."; fi ;;
   esac
 fi
 echo; echo "Done."
 if [ "$LOCAL_HTTPS" = 1 ]; then echo "Open http://printshop.local/https on each device, to turn on the 3D view there"
-elif [ -z "$PUBLIC_HOST" ]; then echo "Open http://printshop.local"
+elif [ -z "$PUBLIC_HOST" ]; then if [ "$MAC" ]; then echo "Open http://printshop.local"; else echo "Open http://localhost:8098 on this computer"; fi
 elif ! grep -q '"public"' data/auth.json 2>/dev/null && [ -t 0 ]; then echo "Next, set up sign-in for https://$PUBLIC_HOST:"; ./passkey.sh
-else echo "Open https://$PUBLIC_HOST (printshop.local sends you there)"; fi
+elif [ "$MAC" ]; then echo "Open https://$PUBLIC_HOST (printshop.local sends you there)"
+else echo "Open https://$PUBLIC_HOST, or http://localhost:8098 on this computer"; fi
+if [ -z "$MAC" ] && [ -n "$PUBLIC_HOST" ]; then
+  echo "Setup only arranges that web address on a Mac. Here, have your web server pass it on to 127.0.0.1:8098, and always"
+  echo "set the header X-Printshop-Public to 1. Without that header, strangers may get in without signing in."
+fi
