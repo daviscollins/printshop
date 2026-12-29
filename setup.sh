@@ -41,6 +41,18 @@ printf 'PUID=%s\nPGID=%s\nTZ=%s\nPRINTS_ON=%s\nPRINTS_DIR="%s"\nPUBLIC_HOST=%s\n
 if [ "$LOCAL_HTTPS" = 1 ]; then ./https.sh; fi
 if ! docker image inspect printshop:local >/dev/null 2>&1; then echo "   building it, which takes a minute or two the first time"; fi
 docker compose build --quiet
+# The page isn't in the repository and the image doesn't build it. An ephemeral Node container does,
+# so Node isn't needed on this computer. Built when app/dist is missing, and again when the page changed.
+# preview.sh does the same for its own copy of the page.
+HEAD="$(git rev-parse HEAD 2>/dev/null || true)"
+if [ ! -f app/dist/index.html ] || { [ -n "$HEAD" ] && [ "$HEAD" != "$(cat app/dist/.commit 2>/dev/null)" ]; }; then
+  echo "   building the page, which takes a minute or two the first time"
+  mkdir -p app/dist
+  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    -v "$DIR/web:/work/web" -v "$DIR/app/dist:/work/app/dist" -w /work/web \
+    node:22-alpine sh -c "npm ci --silent && npx vite build --logLevel warn"
+  [ -n "$HEAD" ] && printf '%s' "$HEAD" > app/dist/.commit
+fi
 docker compose up -d --force-recreate
 ok=""; for _ in $(seq 30); do curl -sf -m 2 http://127.0.0.1:8098/api/ping >/dev/null && { ok=1; break; }; sleep 1; done
 [ -n "$ok" ] || { echo "   It didn't start. Last log lines:"; docker compose logs --tail 20; exit 1; }
