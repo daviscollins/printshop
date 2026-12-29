@@ -1,15 +1,19 @@
 <script lang="ts">
   // Bambu's colors of one material: a button that shows the one picked, and opens them all with their names
-  import type { CatalogColor } from "../types";
-  import { swatch } from "./paint";
+  import type { CatalogColor, Look } from "../types";
+  import { paint } from "./paint";
 
   interface Props {
     colors: CatalogColor[];
     /** The color's name. One that isn't listed, or "", shows as Not listed. */
     value: string;
     onpick: (color: CatalogColor | null) => void;
+    /** How each one looks on the shelf. */
+    lookFor: (color: CatalogColor) => Partial<Look>;
+    /** How the picked one looks on the card, with what isn't saved yet. */
+    shown: Partial<Look> & { line: string };
   }
-  let { colors, value, onpick }: Props = $props();
+  let { colors, value, onpick, lookFor, shown }: Props = $props();
 
   const picked = $derived(colors.find(c => c.name.toLowerCase() === value.trim().toLowerCase()));
   let open = $state(false);
@@ -39,7 +43,7 @@
       onclick={e => e.detail && close()}
       onkeydown={keys}
     />
-    <i class={{ unknown: !color }} style:background={color && swatch(color)}></i>
+    <i class={{ unknown: !color }} style:background={color && paint(lookFor(color)).css}></i>
     <span>{color?.name ?? "Not listed"}</span>
   </label>
 {/snippet}
@@ -54,7 +58,7 @@
     aria-labelledby="{id}-label {id}-name"
     onclick={() => (open = !open)}
   >
-    <i class={{ unknown: !picked }} style:background={picked && swatch(picked)}></i>
+    <i class={{ unknown: !picked }} style:background={picked && paint(shown).css}></i>
     <span id="{id}-name">{picked?.name ?? "Not listed"}</span>
   </button>
   {#if open}

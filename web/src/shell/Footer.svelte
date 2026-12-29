@@ -41,4 +41,6 @@
   {#if installing || update?.notice}<button class="linkish etch" onclick={openUpdates}>
       {installing ? "Installing update" : "Update available"}
     </button>{/if}
+  <!-- updated, but reloading by itself would lose what's being typed -->
+  {#if shop.outdated}<button class="linkish etch" onclick={() => location.reload()}>Reload</button>{/if}
 </footer>

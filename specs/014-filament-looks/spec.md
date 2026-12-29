@@ -44,6 +44,12 @@ Bambu's store).
 - Q: Does PLA Metal get glitter? → A: It's a finish of its own, drawn as finer glitter.
 - Q: How are brand, material and color entered? → A: As select boxes wherever the values come from a known list, with
   Other on the brand for typing one in. The card should be slick and intuitive.
+- Q: How does a project card draw a filament that has a matching spool? → A: With that spool's look. With no match, in the
+  file's color.
+- Q: What do the swatches in the card's color list show for a filament with a look set by hand? → A: That look, not
+  Bambu's official colors.
+- Q: How is a color shift drawn on a roll in an AMS, on the desk and on the Equipment tab? → A: Not split. The roll is the first color, and the
+  other comes out where the light falls.
 
 ## What can be changed
 
@@ -207,7 +213,8 @@ typing anything but that brand's name.
   add and remove them, from none to four, where the filament may have glitter (FR-021, FR-022).
 - **FR-004**: The drawing on the card MUST follow every change before it's saved, and MUST match what the desk draws
   after.
-- **FR-005**: Every place that draws a spool or its color MUST use the filament's look.
+- **FR-005**: Every place that draws a spool or its color MUST use the filament's look. A project card draws a filament
+  with the look of the matching spool, and in the file's color when there's none.
 - **FR-006**: Saving a changed look MUST apply it to every spool of that filament, and the card MUST say how many others
   that is before saving.
 - **FR-007**: New spools of that filament MUST take the look, however they're added.
@@ -225,7 +232,8 @@ typing anything but that brand's name.
 - **FR-025**: Brand MUST be a select box: Bambu Lab, the brands already on the shelf, other well-known filament brands,
   and Other, which lets the owner type one.
 - **FR-026**: For a Bambu spool, material and color MUST be chosen from Bambu's list, or Not listed (FR-030). The color MUST be picked in one
-  place that shows both its swatch and its name, not in separate swatch, name and color controls.
+  place that shows both its swatch and its name, not in separate swatch, name and color controls. Its swatches show each filament's
+  look, including one set by hand.
 - **FR-027**: For another brand, material MUST be a select box of common materials, with Other for typing one, and the
   color name stays free text.
 - **FR-028**: Values no list has, such as a material or color Bambu has stopped listing, MUST be kept and shown. Adding a
@@ -242,7 +250,9 @@ typing anything but that brand's name.
 - **FR-013**: The drawing of gradients and of single-color spools without glitter MUST look as it does today, except for
   Marble and Metal.
 - **FR-018**: A multi-color filament MUST be drawn as its arrangement says, in every drawing and swatch: blended for a
-  gradient, or split into equal hard-edged parts, in order, for side by side.
+  gradient, or split into equal hard-edged parts, in order, for side by side. The one exception is a roll in an AMS, on the
+  desk or the Equipment tab, which is drawn as real filament looks wound: a side by side one is its first color, with the others coming out
+  where the light falls.
 - **FR-019**: For another brand, the card MUST let the owner choose the arrangement of a filament with two or more
   colors, in the card and in the describe step. It's part of the look: it applies to every spool of the filament, and
   reset restores it.

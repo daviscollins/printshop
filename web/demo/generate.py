@@ -414,6 +414,7 @@ COLORS = {  # Bambu's own hex values, from app/printshop/catalog.json
     "silkgold": ("PLA Silk+", "#F4A925"),
     "silksilver": ("PLA Silk+", "#C8C8C8"),
     "orange": ("PLA Translucent", "#FF6A13"),
+    "lemon": ("PLA Matte", "#F7D959"),
     "clear": ("PETG Translucent", "#D5D5D5"),
 }
 
@@ -582,7 +583,7 @@ def pair(meshes, *colors):
 FINE = {"layer_height": "0.16"}
 VASE = {"spiral_mode": "1", "wall_loops": "1"}
 MODELS = {
-    "ripple lamp/ripple_shade.3mf": (one(ripple_shade(), "orange"), VASE),
+    "ripple lamp/ripple_shade.3mf": (one(ripple_shade(), "lemon"), VASE),
     "ripple lamp/lamp_base.3mf": (one(lamp_base(), "black"), {}),
     "headphone stand/headphone_stand.3mf": (pair(headphone_stand(), "black", "black"), {}),
     "headphone stand/headphone_stand_wide.3mf": (pair(headphone_stand(True), "purple", "sunflower"), {"wall_loops": "4"}),

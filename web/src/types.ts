@@ -470,7 +470,7 @@ export interface FileFilament {
   hex: string | null;
   clear?: boolean;
   /** The spool in the library that matches. */
-  have: { color: string; left: number; loaded: string; ordered?: boolean; hex?: string[] } | null;
+  have: { id?: string; color: string; left: number; loaded: string; ordered?: boolean; hex?: string[] } | null;
 }
 
 /** A picture, or a still from a video. `small` means the server has a small copy. */

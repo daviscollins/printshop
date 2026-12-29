@@ -37,6 +37,9 @@ const RUNNING: UpdateStep[] = [...STEPS.flatMap(s => s.steps), "going-back"];
 
 export const isRunning = (progress?: UpdateProgress | null) => !!progress && RUNNING.includes(progress.step);
 
+/** Away for longer than a restart should take, even one that goes back. */
+export const isLongAway = (since: number, now: number) => now - since >= 5 * 60_000;
+
 /** Which of STEPS it's at. Nothing answers while printshop restarts, so then the last thing it said is out of date. */
 export const stepAt = ({ step }: UpdateProgress, away: boolean) =>
   away || step === "going-back" ? STEPS.length - 1 : STEPS.findIndex(s => s.steps.includes(step));

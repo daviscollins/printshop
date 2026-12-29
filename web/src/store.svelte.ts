@@ -6,7 +6,7 @@ import { storage } from "./lib/browser";
 import { dialog } from "./lib/dialog.svelte";
 import { sitAt } from "./lib/desks";
 import { toast } from "./lib/toast.svelte";
-import { isRunning, whatWentWrong } from "./lib/updates";
+import { isLongAway, isRunning, whatWentWrong } from "./lib/updates";
 import type { CatalogColor, ProjectList, ServerState } from "./types";
 
 export type Tab = "filament" | "equipment" | "projects";
@@ -37,8 +37,11 @@ class Shop {
   unreachable = $state(false);
   /** The server didn't answer the last time. */
   away = $state(false);
+  /** When it stopped answering, and whether that's longer than an update takes. */
+  awaySince = 0;
+  longAway = $state(false);
   /** The server is another version than the one this page came from. */
-  outdated = false;
+  outdated = $state(false);
 
   /** Moves to a printer's desk at once. goTo() in shell/moving.svelte.ts slides there. */
   sitAt(printer: string) {
@@ -58,7 +61,8 @@ export async function load() {
   try {
     const before = shop.sent?.update;
     shop.sent = await get<ServerState>("/api/state");
-    shop.unreachable = shop.away = false;
+    shop.unreachable = shop.away = shop.longAway = false;
+    shop.awaySince = 0;
     const now = shop.sent.update;
     if (before && now && now.version !== before.version) shop.outdated = true;
     if (shop.outdated) moveOn();
@@ -67,9 +71,12 @@ export async function load() {
     if (failed && !dialog.card?.onlyShows) toast("The update didn't work. Settings says why.");
   } catch {
     shop.away = true;
+    shop.awaySince ||= Date.now();
+    shop.longAway = isRunning(shop.data?.update?.progress) && isLongAway(shop.awaySince, Date.now());
     if (!shop.data) shop.unreachable = true;
     else if (!isRunning(shop.data.update?.progress)) toast("Lost connection to printshop");
-    else if (!dialog.card?.onlyShows) toast("printshop is restarting");
+    else if (!dialog.card?.onlyShows)
+      toast(shop.longAway ? "printshop isn't back. Check its computer." : "printshop is restarting");
   }
 }
 

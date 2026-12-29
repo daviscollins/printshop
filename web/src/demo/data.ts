@@ -31,6 +31,9 @@ const SPOOLS: Row[] = [
   ["PLA Basic", "Purple", 675, "open"],
   ["PLA Basic", "Black", 870, "open"],
   ["PLA Translucent", "Orange", 640, "open"],
+  ["PLA Matte", "Lemon Yellow", 750, "open"],
+  ["PETG Matte", "Turquoise", 710, "open"],
+  ["PLA Silk", "Purple", 880, "open"],
   ["PETG HF", "Forest Green", 760, "open"],
   ["PETG HF", "Lake Blue", 590, "open"],
   ["PETG HF", "Cream", 885, "open"],
@@ -91,6 +94,7 @@ const PRICES: Record<string, number> = {
   "PLA Wood": 24.99,
   "PLA-CF": 34.99,
   "PETG HF": 22.99,
+  "PETG Matte": 22.99,
   ABS: 22.99,
   "TPU 95A HF": 41.99,
   "Support for PLA": 34.99,
@@ -144,12 +148,12 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
   return [...bambus, other];
 }
 
-/** Which spool is in each AMS slot. The logo blends their colors in this order, here from yellow to purple. */
+/** Which spool is in each AMS slot. The logo blends their colors in this order, here a rainbow from pink to purple. */
 export const SLOTS: Record<string, string> = {
-  "0-0": spoolId("PLA Basic", "Sunflower Yellow"),
-  "0-1": spoolId("PLA Translucent", "Orange"),
-  "0-2": spoolId("PLA Basic", "Pink"),
-  "0-3": spoolId("PLA Basic", "Purple"),
+  "0-0": spoolId("PLA Basic", "Pink"),
+  "0-1": spoolId("PLA Matte", "Lemon Yellow"),
+  "0-2": spoolId("PETG Matte", "Turquoise"),
+  "0-3": spoolId("PLA Silk", "Purple"),
   "128-0": spoolId("PLA-CF", "Burgundy Red"), // the AMS HT, numbered from 128 as the printer does
 };
 
@@ -546,7 +550,6 @@ export interface DemoProject {
 const pla = (hex: string): [string, string] => ["PLA Basic", hex];
 const matte = (hex: string): [string, string] => ["PLA Matte", hex];
 const silk = (hex: string): [string, string] => ["PLA Silk+", hex];
-const see = (hex: string): [string, string] => ["PLA Translucent", hex];
 
 const BLACK = pla("#000000");
 const WHITE = pla("#FFFFFF");
@@ -567,7 +570,7 @@ export const PROJECTS: DemoProject[] = [
   {
     id: "ripple lamp",
     status: "active",
-    notes: "A twisted shade for a puck light. The translucent orange glows nicely.",
+    notes: "A twisted shade for a puck light. One thin wall, so the light comes through.",
     favorite: true,
     age: 0.1,
     pieces: [
@@ -578,7 +581,7 @@ export const PROJECTS: DemoProject[] = [
             file: "ripple_shade.3mf",
             note: "Vase mode, one wall.",
             result: "good",
-            filaments: [see("#F74E02")],
+            filaments: [matte("#F7D959")],
             printed: [3],
           },
         ],
@@ -770,14 +773,14 @@ export const PROJECTS: DemoProject[] = [
 /** The file that's "printing" while the demo is open. */
 /** Prints from before the ones in the projects: days ago, grams, material and color, and the file if it was one of these. */
 export const EARLIER: [ago: number, grams: number, line: string, color: string, file?: string][] = [
-  [20, 90, "PLA Translucent", "Orange", "ripple lamp/ripple_shade.3mf"],
+  [20, 90, "PLA Matte", "Lemon Yellow", "ripple lamp/ripple_shade.3mf"],
   [24, 95, "PLA Basic", "Sunflower Yellow"],
   [31, 240, "PETG HF", "Peanut Brown"],
   [37, 130, "PLA Basic", "Pink"],
   [44, 85, "", ""],
   [52, 210, "PETG HF", "Lake Blue"],
   [63, 320, "PLA Basic", "Purple", "marble run/funnel.3mf"],
-  [71, 200, "PLA Translucent", "Orange", "ripple lamp/ripple_shade.3mf"],
+  [71, 200, "PLA Matte", "Lemon Yellow", "ripple lamp/ripple_shade.3mf"],
   [80, 150, "PETG HF", "Lake Blue"],
   [96, 190, "PLA Basic", "Sunflower Yellow"],
   [109, 120, "PLA Matte", "Grass Green"],

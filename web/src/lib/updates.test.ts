@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { UpdateProgress } from "../types";
-import { commandLine, isRunning, latest, nameOf, standing, stepAt, whatWentWrong } from "./updates";
+import { commandLine, isLongAway, isRunning, latest, nameOf, standing, stepAt, whatWentWrong } from "./updates";
 
 const NOW = Date.now() / 1000;
 const update = { version: "1.5.0", release: true, newest: "", notice: false, progress: null };
@@ -71,4 +71,8 @@ test("looks it up again when the last try found another release", async () => {
   await latest({ ...progress, step: "refused", reason: "not-newest" });
   vi.unstubAllGlobals();
   expect(asked).toEqual(["/api/updates", "/api/updates", "/api/updates/check"]);
+});
+
+test("away is long after 5 minutes", () => {
+  expect([isLongAway(0, 299_000), isLongAway(0, 300_000)]).toEqual([false, true]);
 });

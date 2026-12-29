@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogColor, ServerState, Spool } from "../types";
-import { dress, kindOf, lookOf, offers } from "./looks";
+import { catalogLook, dress, kindOf, lookOf, offers } from "./looks";
 
 const catalog = [
   { line: "PLA Silk", name: "Blue Hawaii", code: "T4", sku: "1", hex: ["#418FDE", "#70C884"] },
@@ -84,5 +84,13 @@ describe("offers", () => {
     const all = { count: true, blend: true, finish: true, glitter: true, specks: true, extras: true };
     expect(of("Blue Hawaii", "PLA Silk", "eSUN")).toEqual(all);
     expect(of("Anything", "PLA Nothing")).toEqual(all);
+  });
+});
+
+describe("catalogLook", () => {
+  it("has what was saved for that listed color, over Bambu's", () => {
+    const saved = { "bambu lab|pla silk|dawn radiance": { hex: ["#000000", "#FFFFFF"] } };
+    expect(catalogLook(catalog[1], saved, catalog)).toMatchObject({ hex: ["#000000", "#FFFFFF"], line: "PLA Silk" });
+    expect(catalogLook(catalog[0], saved, catalog)).toMatchObject({ hex: catalog[0].hex, split: true });
   });
 });

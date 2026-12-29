@@ -21,8 +21,11 @@
   const progress = $derived(shop.data?.update?.progress);
   const running = $derived(isRunning(progress));
   const at = $derived(progress ? stepAt(progress, shop.away) : 0);
-  /** About this release, not one before it. */
-  const wrong = $derived(progress?.to === newest?.version ? whatWentWrong(progress) : "");
+  /** The id of the update asked for from this card. */
+  let mine = $state("");
+  /** About this release or the one just asked for, which may have been withdrawn since. Not one before them. */
+  const failed = $derived(!!progress && (progress.to === newest?.version || progress.id === mine));
+  const wrong = $derived(failed ? whatWentWrong(progress) : "");
   const line = $derived(commandLine(view.commands));
   let shown = $state<HTMLElement>();
   let asking = $state(false);
@@ -55,8 +58,10 @@
       async () => {
         asking = true;
         await saver.run(async () => {
-          await post("/api/updates/install", { version: newest.version });
+          mine = (await post<{ id: string }>("/api/updates/install", { version: newest.version })).id;
           await load();
+          // It may have ended already, which changes what there is to install
+          if (!running) view = await latest(progress);
         });
         asking = false;
       },
@@ -96,7 +101,7 @@
   </div>
   {#if newest && !running && view.install === "yes"}
     <button class="btn go install" disabled={asking} onclick={askToInstall}>
-      {asking ? "Starting" : wrong ? "Try again" : "Install"}
+      {asking ? "Starting" : wrong && progress?.to === newest.version ? "Try again" : "Install"}
     </button>
   {/if}
 </div>
@@ -111,11 +116,12 @@
       </ol>
       {#if progress.step === "going-back"}
         <p>That didn't work, so {progress.from || "the version before"} is being put back.</p>
-      {:else if at === STEPS.length - 1}<p>This page reloads when it's back.</p>{/if}
+      {:else if at === STEPS.length - 1 && !shop.longAway}<p>This page reloads when it's back.</p>{/if}
+      {#if shop.longAway}<p>It's been 5 minutes. Check the computer that runs printshop.</p>{/if}
     </section>
   {:else if wrong}
     <section class="rel" role="status">
-      <h3>printshop {newest.version} wasn't installed</h3>
+      <h3>printshop {progress!.to} wasn't installed</h3>
       <p>{wrong}</p>
     </section>
   {/if}
@@ -146,6 +152,9 @@
           Run this in a terminal on the computer that runs printshop:
         </p>
         <pre bind:this={shown}>{line}</pre>
+        {#if view.install === "off"}
+          <p>To install from this page next time, run <code>UPDATES=1 ./setup.sh</code> in place of the last step.</p>
+        {/if}
       {/if}
     </div>
   {/if}

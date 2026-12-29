@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { test, describe, expect, it } from "vitest";
 import { disc, fill, paint, stops, swatch } from "./paint";
 
 const two = ["#418FDE", "#70C884"];
@@ -11,7 +11,8 @@ describe("colors", () => {
   it("splits side by side colors into equal hard-edged parts, in order", () => {
     expect(disc(two, true)).toBe("conic-gradient(from 180deg,#418FDE 0% 50%,#70C884 50% 100%)");
     expect(fill(two, true)).toBe("linear-gradient(180deg,#418FDE 0% 50%,#70C884 50% 100%)");
-    expect(stops(two, true).map(s => s.at)).toEqual([0, 0.5, 0.5, 1]);
+    // a roll seen from the side shows a color shift instead, see below
+    expect(stops(two, true).map(s => s.at)).toEqual([0, 0.16, 0.34, 0.48, 0.76, 1]);
     expect(paint({ hex: two, line: "PLA Silk", split: true }).side).toBe(fill(two, true));
   });
   it("knows a split from Bambu's color code", () => {
@@ -47,4 +48,12 @@ it("makes Glow filament glow in its own color, and any other that's set to", () 
   expect(paint({ hex: ["#A1FFAC"], line: "PLA Glow" }).glow).toBe("#A1FFAC");
   expect(paint({ hex: ["#FF0000"], line: "PETG", finish: "glow" }).glow).toBe("#FF0000");
   expect(paint({ hex: ["#FF0000"], line: "PLA Basic" }).glow).toBeUndefined();
+});
+
+test("a color shift on a roll is one color, with the other where the light falls", () => {
+  const { wound, side } = paint({ hex: ["#418FDE", "#70C884"], split: true, line: "PLA Silk" });
+  expect(wound).toBe("linear-gradient(180deg,#418FDE 0%,#418FDE 16%,#70C884 34%,#70C884 48%,#418FDE 76%,#418FDE 100%)");
+  expect(wound).not.toBe(side);
+  const gradient = paint({ hex: ["#418FDE", "#70C884"], line: "PLA Silk" });
+  expect(gradient.wound).toBe(gradient.side);
 });

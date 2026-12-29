@@ -138,3 +138,11 @@ that needs setup run by hand.
 
 **Order**: by phase. T043 can be done as early as Phase 1, and is worth it: if no Linux machine can run printshop here, the way
 Linux is tried has to change.
+
+## Phase 8: Convergence
+
+- [x] T054 When installing is off, say in `web/src/shell/Updates.svelte` how to allow it (`UPDATES=1 ./setup.sh`), beside the commands, per US4/AC2 (missing)
+- [x] T055 Offer a "Reload" button when the version has changed but a dialog is open or something is being typed; `web/src/store.svelte.ts` only waits, per plan: §6 and US2/AC5 (missing)
+- [x] T056 Say to look at the computer when printshop has been away for 5 minutes during an update, per plan: §6 (missing)
+- [x] T057 Keep the reason visible when an install is refused because its release was withdrawn: the dialog looks the releases up again and then hides it, since `progress.to` is no longer the newest, per spec edge case "A release was withdrawn" (partial)
+- [x] T058 With a newer release, Settings shows neither when printshop last checked nor "Check now". The owner chose on 2026-12-29 to keep that, and FR-001 now says so

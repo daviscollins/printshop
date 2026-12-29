@@ -555,6 +555,7 @@ function projectList(): ProjectList {
       const spool = spools.find(s => s.line === f.line && colors(s)[0] === f.hex && s.state !== "finished");
       f.have = spool
         ? {
+            id: spool.id,
             color: spool.color,
             hex: colors(spool),
             left: spool.left,

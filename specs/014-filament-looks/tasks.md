@@ -125,3 +125,9 @@ matches. Blue Hawaii is half and half.
 **MVP**: phases 1 to 3. That alone fixes the complaint: every color shown and editable, with color shifts half and half.
 Then glitter (US2), shared looks and reset (US3), lists (US5), the add step (US4). The owner tries the whole on the dev
 demo before it lands.
+
+## Phase 9: Convergence
+
+- [ ] T039 Have the owner compare the glitter and speck colors in `web/src/filament/shipped.ts` with real rolls before a release, and correct any that differ, per SC-004 (partial)
+- [x] T040 Draw a project's filament with the matched filament's look in `web/src/projects/FilamentList.svelte`, which now shows the file's one color with white glitter and no specks, per FR-005 (partial)
+- [x] T041 Give the swatches in `web/src/filament/ColorList.svelte` each filament's saved look, as the add step's color list does, per FR-005 (partial)

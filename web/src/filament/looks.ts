@@ -41,6 +41,16 @@ export function lookOf(filament: Filament, saved: SavedLook | undefined, catalog
   };
 }
 
+/** How one of Bambu's listed colors looks on the shelf, with what the owner saved for it. */
+export function catalogLook(
+  color: CatalogColor,
+  saved: Record<string, SavedLook> | undefined,
+  catalog: CatalogColor[],
+) {
+  const filament = { ...color, brand: "Bambu Lab", color: color.name };
+  return { ...lookOf(filament, saved?.[kindOf(filament)], catalog), line: color.line };
+}
+
 /** The state with every spool and slot looking as its filament does. A spool's own colors stay in `given`. */
 export function dress(sent: ServerState, catalog: CatalogColor[]): ServerState {
   const spools = sent.spools.map(s => ({

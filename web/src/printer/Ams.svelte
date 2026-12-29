@@ -40,7 +40,7 @@
   <i class="core"></i><i
     class={["roll", { dk: p.dark, clear: look.clear, glow: p.glow }]}
     style:--glow={p.glow}
-    style:--c={p.side}
+    style:--c={p.wound}
     style:--flecks={fleckLayers(p.flecks)}
     style:--h={(p.radius * 2).toFixed(1)}
     style:--sh={p.shine}

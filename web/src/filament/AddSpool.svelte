@@ -11,7 +11,7 @@
   import type { CatalogColor, SpoolState } from "../types";
   import ListField from "./ListField.svelte";
   import LookFields from "./LookFields.svelte";
-  import { alike, kindOf, lookFrom, lookOf, lookToSave, offers } from "./looks";
+  import { alike, catalogLook, kindOf, lookFrom, lookOf, lookToSave, offers } from "./looks";
   import { brandChoices, familiesOf, isBambu, materialChoices, otherBrands, typeFromLine } from "./materials";
   import { paint } from "./paint";
   import SpoolArt from "./SpoolArt.svelte";
@@ -65,7 +65,7 @@
     if (restyled) return;
     look = lookFrom(drawn({ ...filament, clear: look.clear }));
   }
-  const catalogLook = (c: CatalogColor) => drawn({ ...c, brand: BAMBU, color: c.name });
+  const listedLook = (c: CatalogColor) => catalogLook(c, shop.data?.looks, shop.catalog);
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const like = $derived(spools.filter(s => same(s.brand, brand) && same(s.line, line) && same(s.color, color)));
   const already = $derived.by(() => {
@@ -118,7 +118,7 @@
   const pickColor = (c: CatalogColor) =>
     go(() => {
       color = c.name;
-      look = lookFrom(catalogLook(c));
+      look = lookFrom(listedLook(c));
       restyled = false;
       from = "color";
       step = "details";
@@ -220,7 +220,7 @@
   <div class="pick hues">
     {#each colors as c (c.sku + c.name)}
       <button type="button" aria-pressed={c.name === color} onclick={() => pickColor(c)}>
-        <i style:background={paint({ ...catalogLook(c), line: c.line }).css}></i><span>{c.name}</span>
+        <i style:background={paint(listedLook(c)).css}></i><span>{c.name}</span>
       </button>
     {/each}
   </div>

@@ -17,6 +17,8 @@
 - Q: Installing needs a small helper on the computer, outside printshop's container. Who gets it? → A: Setup asks once.
   Without it, the page still says when there's an update, and shows the commands to run.
 - Q: Where should installing from the page work at first? → A: On Macs and Linux.
+- Q: When a newer release is waiting, does Settings still show the last check and "Check now"? → A: No. It names the
+  new release and offers "Update".
 
 ## Words used here
 
@@ -57,7 +59,8 @@ internet, and check what the page says in each case.
 4. **Given** the newest release is installed, **When** the owner clicks "Check for updates", **Then** the page says they're up
    to date, and when it last checked.
 5. **Given** the check fails, **When** the owner asked for it, **Then** the page says it couldn't check. **When** it was the
-   daily one, **Then** nothing interrupts them, and Settings shows when a check last worked.
+   daily one, **Then** nothing interrupts them, and Settings shows when a check last worked,
+   unless a newer release is already waiting.
 6. **Given** the daily check is turned off, **When** days pass, **Then** printshop doesn't look for releases until the owner
    clicks "Check for updates".
 7. **Given** a guest, **When** they open printshop, **Then** they see no version, notice or update control.
@@ -164,7 +167,8 @@ time what the page offers and what's running on the computer.
 
 **Checking**
 
-- **FR-001**: Settings MUST show the installed version, when printshop last checked, and a way to check now.
+- **FR-001**: Settings MUST show the installed version. With no newer release waiting, it MUST also show when printshop
+  last checked and a way to check now; with one, it names that release and offers "Update" in their place.
 - **FR-002**: printshop MUST check for a new release once a day unless that's turned off in Settings. It's on at first.
 - **FR-003**: A newer release MUST be noticeable to the owner without opening Settings, and MUST NOT open by itself, cover
   anything or move the page. Once the owner has looked at that release the notice MUST go, while Settings keeps saying it.

@@ -51,12 +51,25 @@ function flecksOf(line: string, look: Partial<Look>) {
 /** Bambu's catalog says it in the color code, a dressed spool outright. */
 export const isSplit = ({ split, code }: { split?: boolean; code?: string }) => split ?? !!code?.startsWith("T");
 
-/** The stops of an SVG gradient: blending colors, or with `split`, equal parts with a hard edge between them. */
+/**
+ * A color shift on a wound roll, seen from the front. It never splits into halves there: the first color is what you
+ * see, and the others come out where the lamp's light falls. `at` goes from 0, the top of the roll, to 1.
+ */
+function shiftStops([base, ...others]: string[]) {
+  // one other color holds its band; several share it
+  const lit = others.flatMap((color, i) =>
+    others.length > 1
+      ? { at: 0.34 + (i * 0.14) / (others.length - 1), color }
+      : [0.34, 0.48].map(at => ({ at, color })),
+  );
+  return [{ at: 0, color: base }, { at: 0.16, color: base }, ...lit, { at: 0.76, color: base }, { at: 1, color: base }];
+}
+
+/** The stops of an SVG gradient down a roll: blending colors, or with `split`, a color shift. */
 export function stops(colors: string[], split?: boolean) {
   const n = colors.length;
-  return split
-    ? colors.flatMap((color, i) => [i / n, (i + 1) / n].map(at => ({ at, color })))
-    : colors.map((color, i) => ({ at: n > 1 ? i / (n - 1) : 0, color }));
+  if (split && n > 1) return shiftStops(colors);
+  return colors.map((color, i) => ({ at: n > 1 ? i / (n - 1) : 0, color }));
 }
 
 const parts = (colors: string[]) =>
@@ -69,6 +82,10 @@ export function fill(colors: string[], split?: boolean) {
   if (colors.length < 2) return colors[0];
   return split ? `linear-gradient(180deg,${parts(colors)})` : `linear-gradient(135deg,${colors})`;
 }
+
+/** The same color shift for the stylesheet. */
+export const shifting = (colors: string[]) =>
+  `linear-gradient(180deg,${shiftStops(colors).map(s => `${s.color} ${Math.round(s.at * 100)}%`)})`;
 
 /** A filament seen face on, or in a round swatch. Side by side colors share the circle, the first on the left. */
 export function disc(colors: string[], split?: boolean) {
@@ -88,6 +105,8 @@ export function paint({ hex, line, clear, ...look }: Partial<Look> & { code?: st
     css: colors.length > 1 ? disc(colors, split) : one,
     side: colors.length > 1 ? fill(colors, split) : one,
     split,
+    /** As `side`, on a roll in the AMS. */
+    wound: split ? shifting(colors) : colors.length > 1 ? fill(colors) : one,
     /** The color it glows in, if it glows in the dark. */
     glow: (look.finish ?? finishOf(line ?? "")) === "glow" ? first : undefined,
     flecks: flecksOf(line ?? "", look),

@@ -104,7 +104,9 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
   not to a spool: `looks` in `library.json`, keyed by brand, material and color name (or the given colors when unnamed).
   It's only there once the owner changed something on a card.
 - A spool's `hex` and `clear` stay what the printer, Bambu or the order gave, and recognition goes by them. The page lays
-  the look over them in one place (`filament/looks.ts`), and project cards match on the look's first color.
+  the look over them in one place (`filament/looks.ts`), and project cards match on the look's first color. and draw that spool.
+  A color shift is drawn split, except wound on a roll in an AMS, where it's the first color with the others where the
+  light falls (`shifting` in `filament/paint.ts`).
 - What Bambu's list doesn't say is in the page: glitter and speck colors in `filament/shipped.ts`, side by side from a
   color code starting with T, finish and fiber from the material's name. Glow spools glow, more with the lamp off.
 - On a card, a listed Bambu filament only offers what the product has (shades and order, plus glitter or specks on those

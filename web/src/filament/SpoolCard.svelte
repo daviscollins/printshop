@@ -11,7 +11,7 @@
   import ColorList from "./ColorList.svelte";
   import ListField from "./ListField.svelte";
   import LookFields from "./LookFields.svelte";
-  import { alike, kindOf, listed as bambusColor, lookFrom, lookOf, lookToSave, offers } from "./looks";
+  import { alike, catalogLook, kindOf, listed as bambusColor, lookFrom, lookOf, lookToSave, offers } from "./looks";
   import { brandChoices, isBambu, materialChoices, typeFromLine } from "./materials";
   import SpoolArt from "./SpoolArt.svelte";
   import SpoolCard from "./SpoolCard.svelte";
@@ -243,7 +243,13 @@
     onchange={refile}
   />
   {#if bambuColors.length}
-    <ColorList colors={bambuColors} value={draft.color} onpick={pickColor} />
+    <ColorList
+      colors={bambuColors}
+      value={draft.color}
+      onpick={pickColor}
+      lookFor={c => catalogLook(c, shop.data?.looks, shop.catalog)}
+      shown={{ ...look, line: draft.line }}
+    />
   {/if}
   {#if !bambuColors.some(c => c.name === draft.color)}
     <label class="full">
