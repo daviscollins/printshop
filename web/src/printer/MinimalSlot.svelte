@@ -31,7 +31,7 @@
 <SlotButton {slot} {spool} className={inUse ? "mslot on" : "mslot"}>
   {#if !alone}<b class="n num"><span class="sr">Slot </span>{slot.n}</b>{/if}
   <span class="lvl">
-    {#if paintOf}<i style:background={paint(paintOf).css} style:height="{full * 100}%"></i>{/if}
+    {#if paintOf}<i style:background={paint(paintOf).side} style:height="{full * 100}%"></i>{/if}
   </span>
   <span class="what">
     <b class={{ vacant: !paintOf }}>{name}</b>

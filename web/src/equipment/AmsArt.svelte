@@ -1,6 +1,7 @@
 <script lang="ts">
   // An AMS with four spools, an AMS HT with one, or an AMS lite's open stand, from the front. The lid curves from front to back, so from here
   // it's nearly square, and the curve only shows in how the light falls on it.
+  import { stops } from "../filament/paint";
   import LiteStand from "../printer/LiteStand.svelte";
   import type { AmsUnit, Slot } from "../types";
 
@@ -8,7 +9,7 @@
   const onStand = $derived(
     [1, 2, 3, 4].map(n => {
       const slot = unit?.slots.find(s => s.n === n);
-      return slot?.loaded ? { hex: slot.hex, line: slot.line, clear: slot.clear, full: 1 } : null;
+      return slot?.loaded ? { ...slot, full: 1 } : null;
     }),
   );
   const id = $props.id();
@@ -18,10 +19,7 @@
 {#snippet spool(slot: Slot | undefined, n: number, x: number, top: number, width: number, bottom: number)}
   {#if slot?.loaded}
     <linearGradient id="{id}f{n}" x2="0" y2="1">
-      {#each slot.hex as color, i}<stop
-          offset={slot.hex.length > 1 ? i / (slot.hex.length - 1) : 0}
-          stop-color={color}
-        />{/each}
+      {#each stops(slot.hex, slot.split) as stop}<stop offset={stop.at} stop-color={stop.color} />{/each}
     </linearGradient>
     <rect x={x + 2} y={top + 5} width={width - 4} height={bottom - top - 5} fill="url(#{id}f{n})" />
     <rect x={x + 2} y={top + 5} width={width - 4} height={bottom - top - 5} fill="url(#{id}r)" />

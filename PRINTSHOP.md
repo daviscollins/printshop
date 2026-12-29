@@ -98,6 +98,18 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 - Orders: Bambu has no order API, so they are imported by hand. When a spool first shows up with a tag, it takes over a matching
   untagged spool (same material and color) instead of being listed twice.
 
+## How filament looks
+
+- A look (colors, gradient or color shift, finish, glitter, specks, shimmer, see-through, fiber) belongs to a filament,
+  not to a spool: `looks` in `library.json`, keyed by brand, material and color name (or the given colors when unnamed).
+  It's only there once the owner changed something on a card.
+- A spool's `hex` and `clear` stay what the printer, Bambu or the order gave, and recognition goes by them. The page lays
+  the look over them in one place (`filament/looks.ts`), and project cards match on the look's first color.
+- What Bambu's list doesn't say is in the page: glitter and speck colors in `filament/shipped.ts`, side by side from a
+  color code starting with T, finish and fiber from the material's name. Glow spools glow, more with the lamp off.
+- On a card, a listed Bambu filament only offers what the product has (shades and order, plus glitter or specks on those
+  that have them). Every other brand, and a Bambu material that isn't listed, offers everything.
+
 ## Versions and updates
 
 - **Which version this is** is in `app/dist/version.json`, written with the page (`versionFile` in `vite.config.ts`). `release.sh` stamps the number. Any other build says which release it comes after, and that it isn't one. A release's tag is on `main`, on a merge that `dev` never gets, so the build looks for the `dev` commit it was made from.

@@ -1,0 +1,66 @@
+<script lang="ts">
+  // Bambu's colors of one material: a button that shows the one picked, and opens them all with their names
+  import type { CatalogColor } from "../types";
+  import { swatch } from "./paint";
+
+  interface Props {
+    colors: CatalogColor[];
+    /** The color's name. One that isn't listed, or "", shows as Not listed. */
+    value: string;
+    onpick: (color: CatalogColor | null) => void;
+  }
+  let { colors, value, onpick }: Props = $props();
+
+  const picked = $derived(colors.find(c => c.name.toLowerCase() === value.trim().toLowerCase()));
+  let open = $state(false);
+  let button = $state<HTMLButtonElement>();
+  const id = $props.id();
+
+  function close() {
+    open = false;
+    button?.focus();
+  }
+  function keys(e: KeyboardEvent) {
+    if (e.key !== "Escape" && e.key !== "Enter") return;
+    // Escape closes this list, not the card
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+  }
+</script>
+
+{#snippet choice(color: CatalogColor | null)}
+  <label>
+    <input
+      type="radio"
+      name={id}
+      checked={color ? color === picked : !picked}
+      onchange={() => onpick(color)}
+      onclick={e => e.detail && close()}
+      onkeydown={keys}
+    />
+    <i class={{ unknown: !color }} style:background={color && swatch(color)}></i>
+    <span>{color?.name ?? "Not listed"}</span>
+  </label>
+{/snippet}
+
+<div class="full colors">
+  <span id="{id}-label">Color</span>
+  <button
+    type="button"
+    class="picked"
+    bind:this={button}
+    aria-expanded={open}
+    aria-labelledby="{id}-label {id}-name"
+    onclick={() => (open = !open)}
+  >
+    <i class={{ unknown: !picked }} style:background={picked && swatch(picked)}></i>
+    <span id="{id}-name">{picked?.name ?? "Not listed"}</span>
+  </button>
+  {#if open}
+    <div class="choices" role="radiogroup" aria-labelledby="{id}-label">
+      {#each colors as color (color.sku + color.name)}{@render choice(color)}{/each}
+      {@render choice(null)}
+    </div>
+  {/if}
+</div>

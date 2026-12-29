@@ -1,5 +1,6 @@
 // What the whole page shares: the latest data from the server, and which tab is open.
 import { fromOldLink, tabUrl } from "./lib/address";
+import { dress } from "./filament/looks";
 import { get, messageOf } from "./lib/api";
 import { storage } from "./lib/browser";
 import { dialog } from "./lib/dialog.svelte";
@@ -25,12 +26,12 @@ class Shop {
   sent = $state.raw<ServerState | null>(null);
   /** The printer whose desk was last used on this device. */
   #deskAt = $state(storage.get("deskAt"));
-  /** The state at that desk. */
-  data = $derived(this.sent && sitAt(this.sent, this.#deskAt));
-  /** The latest /api/projects. */
-  projects = $state.raw<ProjectList | null>(null);
   /** Bambu's filament colors. */
   catalog = $state.raw<CatalogColor[]>([]);
+  /** The state at that desk, with every filament looking as it should. */
+  data = $derived(this.sent && sitAt(dress(this.sent, this.catalog), this.#deskAt));
+  /** The latest /api/projects. */
+  projects = $state.raw<ProjectList | null>(null);
   tab = $state(tabInUrl());
   /** The first load failed, so there's nothing to show. */
   unreachable = $state(false);

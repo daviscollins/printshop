@@ -53,11 +53,28 @@ export interface Look {
   /** The material as Bambu names it, like "PETG Basic". */
   line: string;
   clear?: boolean;
+  /** Two or more colors side by side, not blending into each other. */
+  split?: boolean;
+  finish?: Finish;
+  /** The colors of the flecks in it: shiny ones, dull ones, and a metallic filament's fine ones. */
+  glitter?: string[];
+  specks?: string[];
+  shimmer?: string;
+  fiber?: boolean;
 }
+
+export type Finish = "regular" | "silk" | "matte" | "metallic" | "glow";
+
+/** What the owner saved about how a filament looks. */
+export type SavedLook = Partial<Omit<Look, "line">>;
 
 export type SpoolState = "ordered" | "sealed" | "open" | "finished";
 
 export interface Spool extends Look {
+  /** What the owner saved for its filament. */
+  look?: SavedLook;
+  /** The colors the printer, Bambu or the order gave, where `hex` and `clear` are how it looks. */
+  given?: { hex: string[]; clear: boolean };
   id: string;
   brand: string;
   type: string;
@@ -91,6 +108,8 @@ export interface Spool extends Look {
 export interface CatalogColor extends Look {
   name: string;
   sku: string;
+  /** Bambu's color code. One starting with T is side by side. */
+  code?: string;
 }
 
 interface SlotBase {
@@ -321,6 +340,7 @@ export interface Release {
 
 /** Some grams of one filament, used by a print or taken off by hand. See usage.py. */
 export interface UsageLine {
+  split?: boolean;
   /** Seconds since 1970. */
   at: number;
   grams: number;
@@ -378,6 +398,8 @@ export interface ServerState {
   /** Whether https://printshop.local is set up, for devices that trust its certificate. */
   local_https: boolean;
   spools: Spool[];
+  /** Every saved look, by filament. Guests don't get it. */
+  looks?: Record<string, SavedLook>;
   parts: Part[];
   /** In the order they were added. */
   printers: PrinterDesk[];

@@ -1,5 +1,6 @@
 // Stands in for app/printshop when there's no server: it answers /api/ from data.ts and remembers changes until
 // the page is reloaded.
+import { kindOf } from "../filament/looks";
 import { isHex } from "../lib/color";
 import type {
   CareTask,
@@ -18,6 +19,7 @@ import type {
   Settings,
   SetupView,
   Spool,
+  SavedLook,
   ServerState,
   Update,
   UpdateProgress,
@@ -54,6 +56,8 @@ const ASSETS: Record<string, { sha: string; size: number }> = assets;
 
 let catalog: CatalogColor[];
 let spools: Spool[];
+/** What was saved about how filaments look. */
+let looks: Record<string, SavedLook> = {};
 let parts: Part[];
 let projects: Project[];
 let loose: ProjectFile[];
@@ -223,6 +227,7 @@ function makeProject({ id, status, notes = "", favorite = false, age, pieces }: 
 async function setUp(load: typeof fetch) {
   catalog = await (await load("/catalog.json")).json();
   spools = data.makeSpools(catalog);
+  looks = {};
   scenic = { ...spools.find(s => s.id === data.SLOTS["0-1"])! };
   parts = data.makeParts();
   for (const p of parts) if (p.on) p.in_use = { first: 1 };
@@ -244,6 +249,7 @@ function startFresh() {
   signedIn = false;
   imported = { place: "", at: 0 };
   spools = [];
+  looks = {};
   parts = [];
   projects = [];
   loose = [];
@@ -395,6 +401,7 @@ function state(): ServerState {
     const at = loadedIn(s.id);
     return {
       ...s,
+      look: looks[kindOf(s)],
       loaded: whereIs(s.id),
       loaded_in: at?.place.id ?? "",
       in_print: !!at && printing(at.place).uses.includes(at.slot),
@@ -407,6 +414,7 @@ function state(): ServerState {
     site: "",
     local_https: false,
     spools: shown,
+    looks,
     parts,
     printers: places.map(deskOf),
     cloud: signedIn
@@ -543,11 +551,12 @@ function projectList(): ProjectList {
     const now = running.get(file.path);
     if (now) file.prints.unshift(now);
     for (const f of file.filaments) {
-      const spool = spools.find(s => s.line === f.line && s.hex[0] === f.hex && s.state !== "finished");
+      const colors = (s: Spool) => looks[kindOf(s)]?.hex ?? s.hex;
+      const spool = spools.find(s => s.line === f.line && colors(s)[0] === f.hex && s.state !== "finished");
       f.have = spool
         ? {
             color: spool.color,
-            hex: spool.hex,
+            hex: colors(spool),
             left: spool.left,
             loaded: whereIs(spool.id),
             ordered: spool.state === "ordered",
@@ -691,6 +700,14 @@ function editSpool(body: Body) {
   spool.left = Math.min(spool.left, spool.total);
   if (old) spools[spools.indexOf(old)] = spool;
   else spools.push(spool);
+  const kind = kindOf(spool);
+  if (body.look) looks[kind] = body.look;
+  else if (body.reset) {
+    delete looks[kind];
+    if (body.hex)
+      for (const other of spools)
+        if (kindOf(other) === kind) Object.assign(other, { hex: spool.hex, clear: spool.clear });
+  }
   return { id: spool.id };
 }
 

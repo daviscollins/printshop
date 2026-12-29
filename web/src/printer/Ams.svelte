@@ -1,5 +1,6 @@
 <script lang="ts">
   // An AMS from above: its spools, their labels, and the display. A built-in one has two rows of them.
+  import { fleckLayers } from "../desk/textures";
   import { NO_COLOR, paint } from "../filament/paint";
   import Aura from "../filament/Aura.svelte";
   import { moodOf } from "../filament/moods";
@@ -37,8 +38,10 @@
 {#snippet roll(look: Partial<Look>, full: number)}
   {const p = $derived(paint(look, full))}
   <i class="core"></i><i
-    class={["roll", { dk: p.dark, clear: look.clear }]}
-    style:--c={p.css}
+    class={["roll", { dk: p.dark, clear: look.clear, glow: p.glow }]}
+    style:--glow={p.glow}
+    style:--c={p.side}
+    style:--flecks={fleckLayers(p.flecks)}
     style:--h={(p.radius * 2).toFixed(1)}
     style:--sh={p.shine}
   ></i>

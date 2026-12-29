@@ -68,7 +68,8 @@
           <li>
             <b>{row.name}</b><span class="num">{grams(row.grams)}</span>
             <span class="rod" style:--w={row.grams / longest} title={row.bands.length > 1 ? inWords(row) : undefined}>
-              {#each row.bands as band, n (n)}<i style:--f={fill(band.hex)} style:--g={band.grams}></i>{/each}
+              {#each row.bands as band, n (n)}<i style:--f={fill(band.hex, band.split)} style:--g={band.grams}
+                ></i>{/each}
             </span>
             <small>{row.about}</small><small class="num">{costs && row.cost > 0 ? money(row.cost) : ""}</small>
           </li>
@@ -95,7 +96,7 @@
                     <!-- the unknown at the bottom, then most used first -->
                     {#each m.bands.toSorted((a, b) => Number(!b.hex.length) - Number(!a.hex.length)) as band, i (i)}<i
                         class={["band", { dk: isDark(band.hex) }]}
-                        style:--f={fill(band.hex)}
+                        style:--f={fill(band.hex, band.split)}
                         style:--part={band.grams / most}
                       ></i>{/each}
                   </span>

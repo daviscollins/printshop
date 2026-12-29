@@ -10,6 +10,7 @@ from printshop import models, threemf
 from printshop.model_names import file_labels, group
 from printshop.project_folder import Problem, put_in
 from printshop.print_log import PrintLog
+from printshop.project_view import find_stock
 from printshop.projects import Projects
 from printshop.saves import SAVES_PER_FILE
 
@@ -82,6 +83,15 @@ class NamesTest(unittest.TestCase):
         }.items():
             with self.subTest(piece):
                 self.assertEqual(file_labels(list(expected), piece), expected)
+
+
+class StockLookTest(unittest.TestCase):
+    def test_stock_is_found_and_colored_as_the_owner_says_it_looks(self):
+        spool = {"id": "a", "line": "PLA Basic", "color": "Mine", "hex": ["#000000"], "state": "open", "left": 500}
+        wanted = {"line": "PLA Basic", "hex": "#FF0000"}
+        self.assertEqual(find_stock(wanted, [spool]), {"have": None})
+        have = find_stock(wanted, [spool | {"look": {"hex": ["#FF0000", "#00FF00"]}}])["have"]
+        self.assertEqual((have["id"], have["hex"]), ("a", ["#FF0000", "#00FF00"]))
 
 
 class ThreeMFTest(support.TestInFolder):

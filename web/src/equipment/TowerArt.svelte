@@ -1,5 +1,6 @@
 <script lang="ts">
   // An H3C or P3C from the front: one tower, its own AMS on top and a row of docks behind the door
+  import { stops } from "../filament/paint";
   import type { AmsUnit } from "../types";
 
   interface Props {
@@ -46,10 +47,7 @@
     {const y = $derived(lid - 2 - front - (back ? behind + 2 : 0))}
     {const tall = $derived(back ? behind : front)}
     <linearGradient id="{id}f{i}" x2="0" y2="1">
-      {#each slot.hex as color, at}<stop
-          offset={slot.hex.length > 1 ? at / (slot.hex.length - 1) : 0}
-          stop-color={color}
-        />{/each}
+      {#each stops(slot.hex, slot.split) as stop}<stop offset={stop.at} stop-color={stop.color} />{/each}
     </linearGradient>
     <rect x={x + 2} y={y + 4} width={width - 4} height={tall - 4} fill="url(#{id}f{i})" />
     <rect x={x + 2} y={y + 4} width={width - 4} height={tall - 4} fill="url(#{id}r)" />

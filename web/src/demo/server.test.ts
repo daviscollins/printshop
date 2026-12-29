@@ -128,6 +128,16 @@ test("the demo's own printer can go, and a scene brings it back", async () => {
   expect([back.printers[0].name, usedAt(back, "first").length]).toEqual(["P2S", 4]);
 });
 
+test("a look is saved for every spool of the filament, and reset gives back the maker's colors", async () => {
+  const dawn = async () => (await state()).spools.find(s => s.color === "Dawn Radiance")!;
+  const { id, hex } = await dawn();
+  await ask("/api/spool", { id, look: { hex: ["#000000"] } });
+  expect([(await dawn()).look, (await dawn()).hex]).toEqual([{ hex: ["#000000"] }, hex]);
+  expect(Object.keys((await state()).looks!)).toEqual(["bambu lab|pla silk|dawn radiance"]);
+  await ask("/api/spool", { id, reset: true, hex, clear: false });
+  expect([(await dawn()).look, (await state()).looks]).toEqual([undefined, {}]);
+});
+
 /** Every spool is in one slot at most, and nothing's in use more often than there is of it. */
 async function expectNothingTwice() {
   const now = await state();

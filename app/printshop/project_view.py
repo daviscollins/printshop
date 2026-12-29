@@ -199,12 +199,17 @@ def find_stock(filament, spools):
     if not re.fullmatch(r"#[0-9A-F]{6}", filament["hex"]):
         return {}
     matches = []
+
+    def colors(spool):
+        """As the owner says the filament looks, or else as it was given."""
+        return (spool.get("look") or {}).get("hex") or spool["hex"]
+
     for spool in spools:
-        if spool["state"] == "finished" or not spool["hex"]:
+        if spool["state"] == "finished" or not colors(spool):
             continue
         if spool["line"].lower() != filament["line"].lower():
             continue
-        distance = color_distance(filament["hex"], spool["hex"][0])
+        distance = color_distance(filament["hex"], colors(spool)[0])
         if distance <= SIMILAR_COLOR:
             # Here before on its way, then close colors, then loaded ones, then the fullest
             rank = (
@@ -226,7 +231,7 @@ def find_stock(filament, spools):
         "have": {
             "id": best["id"],
             "color": best["color"] or best["line"],
-            "hex": best["hex"],
+            "hex": colors(best),
             "left": sum(s["left"] for s in same),
             "loaded": best.get("loaded", ""),
             "ordered": best["state"] == "ordered",

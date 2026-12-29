@@ -45,12 +45,15 @@ const SPOOLS: Row[] = [
   ["PLA Silk+", "Rose Gold", 690, "open"],
   ["PLA Silk+", "Candy Green", 845, "open"],
   ["PLA Sparkle", "Royal Purple Sparkle", 740, "open"],
+  ["PLA Galaxy", "Nebulae", 810, "open"],
+  ["PLA Silk", "Blue Hawaii", 670, "open"],
+  ["PLA Silk", "Dawn Radiance", 930, "open"],
+  ["PLA Metal", "Oxide Green Metallic", 720, "open"],
   ["PLA Wood", "Classic Birch", 455, "open"],
   ["PLA Wood", "Black Walnut", 900, "open"],
   ["PLA-CF", "Burgundy Red", 865, "open"],
   ["PLA Basic", "Jade White", 1000, "sealed"],
   ["PLA Basic", "Cobalt Blue", 1000, "sealed"],
-  ["PLA Silk", "Dawn Radiance", 1000, "sealed"],
   ["PETG HF", "Lime Green", 1000, "sealed"],
   ["Support for PLA", "White", 500, "sealed", 500],
   ["PLA Basic", "Turquoise", 1000, "ordered"],
@@ -79,6 +82,7 @@ const PRICES: Record<string, number> = {
   "PLA Matte": 22.99,
   "PLA Silk": 24.99,
   "PLA Silk+": 22.99,
+  "PLA Galaxy": 24.99,
   "PLA Glow": 24.99,
   "PLA Marble": 24.99,
   "PLA Metal": 24.99,
@@ -93,7 +97,7 @@ const PRICES: Record<string, number> = {
 };
 
 export function makeSpools(catalog: CatalogColor[]): Spool[] {
-  return SPOOLS.map(([line, color, left, state, total = 1000]) => {
+  const bambus = SPOOLS.map(([line, color, left, state, total = 1000]): Spool => {
     const official = catalog.find(c => c.line === line && c.name === color);
     return {
       id: spoolId(line, color),
@@ -122,6 +126,22 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
       empty: "",
     };
   });
+  // Another brand's, with more than one color
+  const other: Spool = {
+    ...bambus[0],
+    id: spoolId("eSUN PLA Silk", "Aurora"),
+    brand: "eSUN",
+    line: "PLA Silk",
+    type: "PLA",
+    color: "Aurora",
+    hex: ["#F2703A", "#7B4BC4", "#1FA7A0"],
+    clear: false,
+    left: 760,
+    price: 21.99,
+    tagged: false,
+    in_bambu: false,
+  };
+  return [...bambus, other];
 }
 
 /** Which spool is in each AMS slot. The logo blends their colors in this order, here from yellow to purple. */

@@ -320,7 +320,7 @@
               aria-pressed={used === s.id}
               title="{label}, {s.state === 'ordered' ? 'on the way' : grams(s.left) + ' left'}"
               aria-label={label}
-              onclick={() => paint({ hex: s.hex, line: s.line, clear: s.clear, spool: s.id })}
+              onclick={() => paint({ hex: s.hex, split: s.split, line: s.line, clear: s.clear, spool: s.id })}
             >
               <SpoolArt look={s} full={1} />
             </button>

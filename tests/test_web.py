@@ -313,6 +313,14 @@ class WebTest(unittest.TestCase):
         rename = {"path": "Roller/roller.stl", "name": "mine"}
         self.assertEqual(self.post("/api/project/piece", rename, ORIGIN | self.guest, host=support.PUBLIC)[0], 403)
 
+    def test_guests_see_a_spools_look_but_not_the_list_of_them(self):
+        self.post("/api/spool", {"line": "PLA Matte", "color": "Looks", "look": {"split": True}})
+        owner = self.get_json("/api/state")
+        guest = json.loads(self.as_guest("/api/state")[1])
+        self.assertEqual(owner["looks"]["|pla matte|looks"], {"split": True})
+        self.assertNotIn("looks", guest)
+        self.assertEqual([s["look"] for s in guest["spools"] if s["color"] == "Looks"], [{"split": True}])
+
     def test_a_link_opens_one_file_without_signing_in(self):
         url = self.post("/api/project/link", {"path": "Roller/roller.stl"})[1]["url"]
         self.assertEqual(self.get(url, host=support.PUBLIC)[0], 200)

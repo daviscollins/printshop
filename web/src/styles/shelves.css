@@ -407,20 +407,13 @@ html:is([data-motion="less"], [data-motion="none"]) .pic.super {
   }
 }
 
-.spool.gl i::after {
+/* the flecks in the filament, if it has any */
+.spool i::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--glitter);
-  opacity: 0.9;
-}
-
-.spool.fk i::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--glitter);
-  opacity: 0.3;
+  background: var(--flecks, none);
+  background-size: 120px 120px;
 }
 
 .spool.clear i {
@@ -645,4 +638,41 @@ footer {
   #panel-filament .tools select {
     flex: 1;
   }
+}
+
+/* glow in the dark filament gives off a little of its own color, and more with the lamp off */
+.spool.glow i {
+  box-shadow:
+    0 0 0 1px #0000002e,
+    0 0 6px 1px color-mix(in srgb, var(--glow) 55%, transparent);
+}
+
+html[data-lamp="off"] .spool.glow i {
+  box-shadow:
+    0 0 9px 2px var(--glow),
+    0 0 22px 7px color-mix(in srgb, var(--glow) 55%, transparent);
+}
+
+/* With the lamp off there's little to catch the light, so the glints dull. Colors stay as they are: a spool is a
+   swatch too. */
+html[data-lamp="off"] .spool i::before {
+  opacity: 0.25;
+}
+
+html[data-lamp="off"] .spool::after {
+  opacity: 0.2;
+}
+
+/* the rim of a flange is mostly glint */
+html[data-lamp="off"] .spool:not(.none) {
+  background: radial-gradient(
+    closest-side,
+    #0000 0 30%,
+    #3d3a3659 31%,
+    #5b57514d 88%,
+    #d7d5d04d 91%,
+    #f3f2ee66 95%,
+    #8a878199 98%,
+    #55524ecc
+  );
 }

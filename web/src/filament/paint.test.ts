@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { disc, fill, paint, stops, swatch } from "./paint";
+
+const two = ["#418FDE", "#70C884"];
+
+describe("colors", () => {
+  it("blends a gradient as before", () => {
+    expect(fill(two)).toBe("linear-gradient(135deg,#418FDE,#70C884)");
+    expect(paint({ hex: two, line: "PLA Silk" }).css).toBe(fill(two));
+  });
+  it("splits side by side colors into equal hard-edged parts, in order", () => {
+    expect(disc(two, true)).toBe("conic-gradient(from 180deg,#418FDE 0% 50%,#70C884 50% 100%)");
+    expect(fill(two, true)).toBe("linear-gradient(180deg,#418FDE 0% 50%,#70C884 50% 100%)");
+    expect(stops(two, true).map(s => s.at)).toEqual([0, 0.5, 0.5, 1]);
+    expect(paint({ hex: two, line: "PLA Silk", split: true }).side).toBe(fill(two, true));
+  });
+  it("knows a split from Bambu's color code", () => {
+    expect(swatch({ hex: two, code: "T4" })).toBe(disc(two, true));
+    expect(swatch({ hex: two, code: "M8" })).toBe(fill(two));
+  });
+  it("leaves one color as it was", () => {
+    expect(paint({ hex: ["#418FDE"], line: "PLA Basic", split: true }).css).toBe("linear-gradient(#418FDE,#418FDE)");
+  });
+});
+
+describe("finishes and flecks", () => {
+  const one = (line: string, look = {}) => paint({ hex: ["#418FDE"], line, ...look });
+
+  it("gives Galaxy white glitter until it has colors", () => {
+    expect(one("PLA Galaxy", { glitter: [] }).flecks).toEqual([{ kind: "glitter", colors: ["#FFFFFF"] }]);
+    expect(one("PLA Galaxy", { glitter: ["#00FF00"] }).flecks[0].colors).toEqual(["#00FF00"]);
+  });
+  it("makes metallic a shimmer of its own", () => {
+    expect(one("PLA Metal").flecks.map(f => f.kind)).toEqual(["shimmer"]);
+    expect(one("PLA", { finish: "metallic", shimmer: "#FFD700" }).flecks[0].colors).toEqual(["#FFD700"]);
+  });
+  it("draws specks and fiber", () => {
+    expect(one("PLA", { specks: ["#000000"], fiber: true }).flecks.map(f => f.kind)).toEqual(["specks", "fiber"]);
+  });
+  it("leaves a plain spool as it was", () => {
+    expect([one("PLA Basic").flecks, one("PLA Basic").shine, one("PLA Silk").shine]).toEqual([[], 0.38, 0.85]);
+    expect([one("PETG HF").shine, one("ABS").shine, one("PLA Matte").shine]).toEqual([0.55, 0.28, 0.1]);
+  });
+});
+
+it("makes Glow filament glow in its own color, and any other that's set to", () => {
+  expect(paint({ hex: ["#A1FFAC"], line: "PLA Glow" }).glow).toBe("#A1FFAC");
+  expect(paint({ hex: ["#FF0000"], line: "PETG", finish: "glow" }).glow).toBe("#FF0000");
+  expect(paint({ hex: ["#FF0000"], line: "PLA Basic" }).glow).toBeUndefined();
+});

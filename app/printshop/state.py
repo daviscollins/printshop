@@ -4,7 +4,7 @@ import copy
 
 from . import usage
 from .config import LOCAL_HTTPS, PUBLIC_HOST
-from .library import slot_key
+from .library import kind_of, slot_key
 from .printers import FIRST_ID, maker
 
 BOOKKEEPING = ("rfid", "seen", "bambu", "mount", "cloud_id", "gone", "seen_in")  # for syncing, not for the page
@@ -32,6 +32,7 @@ class Shop:
             "low": data["low"],
             "settings": self.settings.view(),
             "spools": self.view_spools(data, listed, views),
+            "looks": data.get("looks", {}),
             "parts": parts,
             "printers": self.view_printers(parts, listed, views),
             "cloud": self.account.view(),
@@ -56,7 +57,8 @@ class Shop:
             if view.get("job"):
                 slots = [slot for unit in view.get("units", []) for slot in unit["slots"]]
                 in_print |= {slot["spool"] for slot in slots if slot["feeding"]} | self.projects.prints.in_print(printer)
-        return [view_spool(s, loaded.get(s["id"]), s["id"] in in_print) for s in data["spools"]]
+        looks = data.get("looks", {})
+        return [view_spool(s, loaded.get(s["id"]), s["id"] in in_print, looks.get(kind_of(s))) for s in data["spools"]]
 
     def view_printers(self, parts, listed, views):
         saved, log, models_seen, shown = [entry for entry, _ in listed], self.projects.prints.copy(), set(), []
@@ -109,7 +111,7 @@ class Shop:
     def guest_state(self):
         """Without order numbers, prices, addresses, secret print names and what version this is."""
         state = self.state()
-        del state["update"]
+        del state["update"], state["looks"]  # each spool they see has its own
         for item in state["spools"] + state["parts"]:
             item |= {"note": "", "price": None, "link": ""}
         allowed = self.projects.guest_files(state["spools"]).running_prints
@@ -135,11 +137,13 @@ class Shop:
         return state | {"guest": True}
 
 
-def view_spool(spool, loaded, in_print=False):
+def view_spool(spool, loaded, in_print=False, look=None):
     """`loaded` is where it is, as (the slot's label, the printer), or None."""
     shown = {field: value for field, value in spool.items() if field not in BOOKKEEPING}
     shown = {"finished": "", "empty": ""} | shown
     label, printer = loaded or ("", "")
+    if look:
+        shown["look"] = look
     return shown | {"loaded": label, "loaded_in": printer, "tagged": bool(spool["rfid"]), "in_print": in_print}
 
 

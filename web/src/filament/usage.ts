@@ -1,5 +1,6 @@
 // Adding up the filament that was used: by month, and by color, material or project.
 import type { Spool, Usage, UsageLine } from "../types";
+import { fill as filament } from "./paint";
 
 export const GROUPS = { color: "Color", material: "Material", project: "Project" };
 export type Group = keyof typeof GROUPS;
@@ -8,6 +9,7 @@ export type Group = keyof typeof GROUPS;
 export interface Band {
   name: string;
   hex: string[];
+  split?: boolean;
   grams: number;
 }
 export interface Sum {
@@ -40,7 +42,12 @@ export function sumOf(lines: UsageLine[]): Sum {
   let [grams, cost, unpriced] = [0, 0, 0];
   for (const line of lines) {
     const kind = kindOf(line);
-    const band = bands.get(kind) ?? { name: colorOf(line), hex: isKnown(line) ? line.hex : [], grams: 0 };
+    const band = bands.get(kind) ?? {
+      name: colorOf(line),
+      hex: isKnown(line) ? line.hex : [],
+      split: line.split,
+      grams: 0,
+    };
     band.grams += line.grams;
     bands.set(kind, band);
     grams += line.grams;
@@ -139,5 +146,4 @@ export function monthName(id: string, full = false) {
 }
 
 /** What the stylesheet paints a filament with. */
-export const fill = (hex: string[]) =>
-  hex.length > 1 ? `linear-gradient(135deg,${hex.join()})` : (hex[0] ?? "#a3aab4");
+export const fill = (hex: string[], split?: boolean) => filament(hex, split) ?? "#a3aab4";

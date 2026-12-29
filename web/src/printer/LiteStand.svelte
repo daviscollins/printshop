@@ -62,6 +62,12 @@
         r={wound}
         fill={colors.length > 1 ? `url(#${id}c${n})` : /^linear-gradient\(([^,]+)/.exec(p.css)?.[1]}
       />
+      {#if p.split}
+        <!-- side by side, the first on the left, each in two halves so no slice is a half circle -->
+        {#each colors as color, i (i)}{#each [0, 1] as half (half)}{const from = $derived(
+              90 + ((i + half / 2) * 360) / colors.length,
+            )}<path d={wedge(x, y, 0, wound, from, from + 180 / colors.length)} fill={color} />{/each}{/each}
+      {/if}
       {#each { length: Math.max(0, Math.floor((wound - core - 3) / 2.6)) }, i (i)}<circle
           cx={x}
           cy={y}

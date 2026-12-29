@@ -4,13 +4,15 @@
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
-  import { ago, grams, listed, today } from "../lib/format";
-  import { isHex } from "../lib/color";
+  import { ago, grams, listed, plural, today } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
   import { load, shop } from "../store.svelte";
   import type { CatalogColor, Spool } from "../types";
-  import { isBambu, typeFromLine } from "./materials";
-  import { NO_COLOR, swatch } from "./paint";
+  import ColorList from "./ColorList.svelte";
+  import ListField from "./ListField.svelte";
+  import LookFields from "./LookFields.svelte";
+  import { alike, kindOf, listed as bambusColor, lookFrom, lookOf, lookToSave, offers } from "./looks";
+  import { brandChoices, isBambu, materialChoices, typeFromLine } from "./materials";
   import SpoolArt from "./SpoolArt.svelte";
   import SpoolCard from "./SpoolCard.svelte";
   import SpoolPast from "./SpoolPast.svelte";
@@ -29,21 +31,36 @@
     color: s.color ?? "",
     left: s.left ?? 0,
     total: s.total ?? 1000,
-    hex: s.hex ?? [],
-    clear: !!s.clear,
     opened: s.opened ?? "",
     dried: s.dried ?? "",
     state: s.state ?? "sealed",
   });
+  /** The colors the printer, Bambu or the order gave. A look is drawn over them and never replaces them. */
+  let given = $state.raw(untrack(() => s.given?.hex ?? s.hex ?? []));
+  let givenClear = untrack(() => !!(s.given?.clear ?? s.clear));
+  /** As it's drawn. */
+  let look = $state.raw(untrack(() => lookFrom(s)));
+  /** The look was changed here, so it's saved for the filament. */
+  let restyled = $state(false);
+  /** The look goes back to the maker's when saved. */
+  let resetting = $state(false);
   /** What the material is made of. Worked out from its name again once that changes. */
   let type = s.type ?? "";
   let onScale = $state<number | null>(null);
   let tare = $state(s.tare ?? null);
   let used = $state<number | null>(null);
 
+  const filament = $derived({ brand: draft.brand, line: draft.line, color: draft.color, hex: given });
+  /** Bambu's colors for the material, when it's one of theirs. */
   const bambuColors = $derived(
     isBambu(draft.brand) ? shop.catalog.filter(c => c.line.toLowerCase() === draft.line.trim().toLowerCase()) : [],
   );
+  const known = $derived(isBambu(draft.brand) ? bambusColor(filament, shop.catalog) : undefined);
+  const offer = $derived(offers({ ...filament, hex: look.hex }, shop.catalog));
+  const saved = $derived(shop.data?.looks?.[kindOf(filament)]);
+  /** A look was saved, or the spool has other colors than Bambu lists, as after an older printshop's one picker. */
+  const resettable = $derived(!!old && !resetting && (!!saved || (!!known && known.hex.join() !== given.join())));
+  const others = $derived(alike(shop.data?.spools ?? [], filament).filter(x => x.id !== old?.id).length);
   const weighed = $derived(onScale && tare != null ? onScale - tare : null);
   const badWeight = $derived(weighed != null && (weighed < 0 || weighed > s.total!));
   const weighHint = $derived(
@@ -56,15 +73,38 @@
           : grams(weighed) + " of filament left",
   );
 
-  function pickColor(c: CatalogColor) {
-    draft.color = c.name;
-    draft.hex = c.hex;
-    draft.clear = !!c.clear;
+  /** Draws it as the filament it now is, unless the look was being changed. */
+  function relook() {
+    if (restyled) return;
+    resetting = false;
+    look = lookFrom(lookOf({ ...filament, clear: givenClear }, saved, shop.catalog));
+  }
+  function pickColor(c: CatalogColor | null) {
+    draft.color = c?.name ?? "";
+    given = c?.hex ?? [];
+    givenClear = !!c?.clear;
+    restyled = false;
+    if (c) relook();
     dialog.dirty = true;
   }
-  function mixColor(hex: string) {
-    draft.hex = [hex.toUpperCase()];
-    draft.clear = false;
+  /** Another brand or material. A listed one of Bambu's takes a color of that name, or else its first. */
+  function refile() {
+    type = "";
+    dialog.dirty = true;
+    if (bambuColors.length) pickColor(bambuColors.find(c => c.name === draft.color) ?? bambuColors[0]);
+    else relook();
+  }
+  function restyle() {
+    restyled = true;
+    resetting = false;
+    dialog.dirty = true;
+  }
+  function reset() {
+    if (known) [given, givenClear] = [known.hex, !!known.clear];
+    restyled = false;
+    resetting = true;
+    look = lookFrom(lookOf({ ...filament, clear: givenClear }, undefined, shop.catalog));
+    dialog.dirty = true;
   }
   /** Saves, and closes the card if it worked. */
   const run = (path: string, body: object, message: string) =>
@@ -99,8 +139,18 @@
       "/api/spool",
       {
         ...fields,
-        hex: draft.hex,
-        clear: draft.clear,
+        brand: draft.brand.trim(),
+        line: draft.line.trim(),
+        // Only a listed color of Bambu's gives the spools theirs back
+        ...(resetting && !known
+          ? { reset: true }
+          : {
+              // One without colors goes by the ones it's given now, or every such spool would look alike
+              hex: given.length ? given : look.hex,
+              clear: givenClear,
+              ...(resetting && { reset: true }),
+              ...(restyled && { look: lookToSave(look, offer, draft.line) }),
+            }),
         type: type || typeFromLine(draft.line),
         ...(old && { id: old.id }),
       },
@@ -133,10 +183,7 @@
 
 <div class="dh">
   <span id="pv" style="line-height:0">
-    <SpoolArt
-      look={{ hex: draft.hex, clear: draft.clear, line: draft.line }}
-      full={(draft.left || 0) / (draft.total || 1000)}
-    />
+    <SpoolArt look={{ ...look, line: draft.line }} full={(draft.left || 0) / (draft.total || 1000)} />
   </span>
   <div>
     <!-- svelte-ignore a11y_autofocus -->
@@ -178,41 +225,49 @@
 {/if}
 
 <form id="ed" onsubmit={save}>
-  <label>Brand<input name="brand" list="brands" bind:value={draft.brand} /></label>
-  <label>
-    Material<input
-      name="line"
-      list="lines"
-      required
-      placeholder="PETG Basic"
-      bind:value={draft.line}
-      oninput={() => (type = "")}
-    />
-  </label>
+  <ListField
+    label="Brand"
+    bind:value={draft.brand}
+    options={brandChoices(shop.data?.spools ?? [])}
+    other="Other…"
+    placeholder="Who makes it?"
+    onchange={refile}
+  />
+  <ListField
+    label="Material"
+    bind:value={draft.line}
+    options={materialChoices(draft.brand, shop.catalog)}
+    other={isBambu(draft.brand) ? "Not listed" : "Other…"}
+    placeholder="PETG Basic"
+    required
+    onchange={refile}
+  />
   {#if bambuColors.length}
-    <div class="full">
-      <div class="sw">
-        {#each bambuColors as c (c.sku + c.name)}
-          <button
-            type="button"
-            title={c.name}
-            aria-label={c.name}
-            aria-pressed={c.name === draft.color}
-            style:background={swatch(c.hex)}
-            onclick={() => pickColor(c)}
-          ></button>
-        {/each}
-      </div>
+    <ColorList colors={bambuColors} value={draft.color} onpick={pickColor} />
+  {/if}
+  {#if !bambuColors.some(c => c.name === draft.color)}
+    <label class="full">
+      Color name<input
+        maxlength="60"
+        value={draft.color}
+        oninput={e => {
+          draft.color = e.currentTarget.value;
+          relook();
+        }}
+      />
+    </label>
+  {/if}
+  <LookFields bind:look {offer} line={draft.line} onchange={restyle} />
+  {#if ((restyled || resetting) && others) || resettable}
+    <div class="full aside">
+      <span aria-live="polite">
+        {#if (restyled || resetting) && others}Saving also changes your {plural(others, "other spool")} of this filament.{/if}
+      </span>
+      {#if resettable}<button type="button" onclick={reset}>
+          {isBambu(draft.brand) && known ? "Reset to Bambu’s" : "Reset the look"}
+        </button>{/if}
     </div>
   {/if}
-  <label>Color name<input name="color" bind:value={draft.color} /></label>
-  <label>
-    Color<input
-      type="color"
-      value={isHex(draft.hex[0] ?? "") ? draft.hex[0] : NO_COLOR}
-      oninput={e => mixColor(e.currentTarget.value)}
-    />
-  </label>
   <hr />
   <label>Left (g)<input name="left" type="number" min="0" step="any" bind:value={draft.left} /></label>
   <label>Full spool (g)<input name="total" type="number" min="1" step="any" bind:value={draft.total} /></label>

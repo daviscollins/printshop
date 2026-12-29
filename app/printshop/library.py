@@ -5,7 +5,7 @@ import re
 import threading
 import time
 
-from .catalog import hex_colors
+from .catalog import hex_color, hex_colors
 from .common import check_link, is_date, new_id, number, read_json, text, today, write_json
 from .printers import FIRST_ID
 
@@ -22,6 +22,9 @@ EDITABLE = {  # field: longest text
     "opened": 10,
     "dried": 10,
 }
+FINISHES = ("regular", "silk", "matte", "metallic", "glow")
+LOOK_COLORS = {"hex": (1, 8), "glitter": (0, 4), "specks": (0, 4)}  # field: fewest and most
+LOOK_FLAGS = ("split", "clear", "fiber")
 
 
 def new_spool(**fields):
@@ -73,7 +76,42 @@ def mark_finished(spool):
 
 def kind_of(spool):
     """Spools of the same filament share this, as the page counts them."""
-    return f"{spool['brand']}|{spool['line']}|{spool['color'] or ','.join(spool['hex'])}".lower()
+    color = spool["color"].strip() or ",".join(spool["hex"])
+    return f"{spool['brand'].strip()}|{spool['line'].strip()}|{color}".lower()
+
+
+def clean_look(look):
+    """
+    How the owner says a filament looks: its colors, whether they're side by side, its finish and its flecks. Only the
+    fields that are known are kept, and one that's missing is left as printshop would draw it anyway.
+    """
+    wrong = ValueError("That look couldn't be saved")
+    if not isinstance(look, dict):
+        raise wrong
+
+    def color(value):
+        if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            return hex_color(value)
+        raise wrong
+
+    clean = {}
+    for field, (fewest, most) in LOOK_COLORS.items():
+        if field in look:
+            if not isinstance(look[field], list) or not fewest <= len(look[field]) <= most:
+                raise wrong
+            clean[field] = [color(value) for value in look[field]]
+    for field in LOOK_FLAGS:
+        if field in look:
+            if not isinstance(look[field], bool):
+                raise wrong
+            clean[field] = look[field]
+    if "finish" in look:
+        if look["finish"] not in FINISHES:
+            raise wrong
+        clean["finish"] = look["finish"]
+    if "shimmer" in look:
+        clean["shimmer"] = color(look["shimmer"])
+    return clean
 
 
 def same_filament(spool, line, color, hexes):
@@ -139,7 +177,13 @@ class Library:
     # ── changes from the page ──
 
     def edit(self, body):
-        """Adds a spool, or changes the one with the given id."""
+        """
+        Adds a spool, or changes the one with the given id. `look` says how its filament looks from now on, and `reset`
+        forgets that, writing any `hex` sent along to every spool of the filament.
+        """
+        look = None if body.get("look") is None else clean_look(body["look"])
+        if look is not None and body.get("reset"):
+            raise ValueError("A look can't be saved and reset at once")
         with self.lock:
             old = self.require(body["id"]) if body.get("id") else None
             spool = copy.deepcopy(old) if old else new_spool()
@@ -149,8 +193,21 @@ class Library:
             else:
                 spool["weighed"] = ""
                 self.spools.append(spool)
+            if look is not None:
+                self.data.setdefault("looks", {})[kind_of(spool)] = look
+            elif body.get("reset"):
+                self.reset_look(spool, "hex" in body)
             self.save()
             return {"id": spool["id"]}
+
+    def reset_look(self, spool, recolor):
+        """`recolor` gives every spool of the filament this one's colors, which are then the maker's own."""
+        kind = kind_of(spool)
+        self.data.get("looks", {}).pop(kind, None)
+        if recolor:
+            for other in self.spools:
+                if kind_of(other) == kind:
+                    other["hex"], other["clear"] = list(spool["hex"]), spool["clear"]
 
     @staticmethod
     def apply_edit(spool, body):

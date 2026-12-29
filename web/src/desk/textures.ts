@@ -1,4 +1,6 @@
-// Small tiling textures for the stylesheet, painted once: the wall's plaster, kraft paper and glitter.
+// Small tiling textures for the stylesheet, painted once: the wall's plaster, kraft paper, and the flecks in filament.
+import type { Flecks } from "../filament/paint";
+import { rgb } from "../lib/color";
 import { smoothNoise } from "../lib/math";
 
 /** Paints one tile as a CSS image. `paint` fills in red, green, blue and opacity for every pixel. */
@@ -41,14 +43,48 @@ const kraft = (size: number) =>
     for (let i = 0; i < size * size; i++) gray(pixels, i, Math.random() < 0.5 ? 0 : 255, Math.random() * 17);
   });
 
-const glitter = (size: number) =>
-  tile(size, pixels => {
-    for (let i = 0; i < 230; i++) gray(pixels, Math.floor(Math.random() * size * size), 255, 90 + Math.random() * 165);
-  });
+const SIZE = 120;
+/** How many flecks of each kind a tile has, how big they are, and how solid at least and at most. */
+const FLECKS = {
+  glitter: { count: 230, radius: 0.9, from: 0.55, to: 1 },
+  shimmer: { count: 1700, radius: 0.45, from: 0.25, to: 0.7 },
+  specks: { count: 110, radius: 1.5, from: 0.65, to: 0.95 },
+  fiber: { count: 230, radius: 0.55, from: 0.1, to: 0.3 },
+};
+const painted = new Map<string, string>();
+
+/** A tile of flecks as a CSS image, painted the first time it's asked for. */
+export function fleckTile({ kind, colors }: Flecks) {
+  const key = kind + colors.join();
+  let image = painted.get(key);
+  if (image) return image;
+  const { count, radius, from, to } = FLECKS[kind];
+  // Twice the size it's shown at, so they stay sharp on a dense screen
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = SIZE * 2;
+  const context = canvas.getContext("2d")!;
+  context.scale(2, 2);
+  for (let i = 0; i < count; i++) {
+    const [r, g, b] = rgb(colors[i % colors.length]);
+    context.fillStyle = `rgb(${r} ${g} ${b} / ${from + Math.random() * (to - from)})`;
+    context.beginPath();
+    const [x, y] = [Math.random() * SIZE, Math.random() * SIZE];
+    const size = radius * (0.6 + Math.random() * 0.8);
+    // Specks are uneven chips, the rest are round
+    if (kind === "specks") context.ellipse(x, y, size * 1.4, size * 0.7, Math.random() * Math.PI, 0, Math.PI * 2);
+    else context.arc(x, y, size, 0, Math.PI * 2);
+    context.fill();
+  }
+  image = `url(${canvas.toDataURL()})`;
+  painted.set(key, image);
+  return image;
+}
+
+/** The layers for a spool's `--flecks`. */
+export const fleckLayers = (flecks: Flecks[]) => flecks.map(fleckTile).join() || undefined;
 
 export function paintTextures() {
   const { style } = document.documentElement;
   style.setProperty("--plaster", plaster(256));
   style.setProperty("--kraft", kraft(96));
-  style.setProperty("--glitter", glitter(120));
 }

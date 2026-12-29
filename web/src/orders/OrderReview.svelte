@@ -3,6 +3,7 @@
   import { untrack } from "svelte";
   import PartArt from "../equipment/PartArt.svelte";
   import { KINDS } from "../equipment/parts";
+  import { kindOf, lookOf } from "../filament/looks";
   import SpoolArt from "../filament/SpoolArt.svelte";
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
@@ -11,13 +12,19 @@
   import { Saver } from "../lib/save.svelte";
   import { toast } from "../lib/toast.svelte";
   import { load, shop } from "../store.svelte";
-  import { partLook, quantityFor, type Arrival, type Order } from "./order";
+  import { partLook, quantityFor, type Arrival, type Order, type OrderItem } from "./order";
 
   let { order, onback }: { order: Order; onback: () => void } = $props();
   const saver = new Saver();
   let arrival = $state<Arrival>("ordered");
   let saving = $state(false);
   let items = $state(untrack(() => order.items));
+
+  /** As that filament looks on the shelf. */
+  function drawn(item: OrderItem) {
+    const filament = { ...item, brand: "Bambu Lab" };
+    return { ...item, ...lookOf(filament, shop.data?.looks?.[kindOf(filament)], shop.catalog) };
+  }
 
   const total = (of: typeof items) => of.reduce((n, i) => n + i.qty, 0);
   const parts = $derived(total(items.filter(i => i.part)));
@@ -80,7 +87,7 @@
         {#if item.part}
           <PartArt part={partLook(item)} />
         {:else}
-          <SpoolArt look={item} full={1} />
+          <SpoolArt look={drawn(item)} full={1} />
         {/if}
         <div>
           {#if item.part}<b>{item.line}</b><small>{listed(item.color, KINDS[item.part])}</small>
