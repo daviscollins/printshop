@@ -396,19 +396,23 @@ export interface ProjectFile {
   shot?: Shot;
 }
 
+/** `was` is "" for something that only says it's different. */
+export type Difference = [what: string, was: string, is: string];
+
 /** A model file in a project. */
 export interface ModelFile extends ProjectFile {
   /** What sets it apart from the piece's other files. */
   label: string;
+  /** Marked by the owner as the one to print. */
   current: boolean;
-  /** Since the file before it: what, was, is. */
-  changes: [what: string, was: string, is: string][];
+  /** What differs from the file before it by date, which is called `than`. */
+  changes: { than: string; list: Difference[] } | null;
 }
 
 /** One thing a project is made of. */
 export interface Piece {
   name: string;
-  /** Newest first. */
+  /** The one marked to print, then newest first. */
   files: ModelFile[];
   /** The path of the file that stands for it. */
   front: string;

@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Which of a project's models shows in its drawer: the one that's clicked here, or else the newest current file
+  // Which of a project's models shows in its drawer: the one that's clicked here, or else the one that
+  // stands for the piece that changed last
   import type { Saver } from "../lib/save.svelte";
   import type { ModelFile, Piece, Project } from "../types";
   import { change } from "./changes";
@@ -25,7 +26,7 @@
     busy = true;
     await saver.run(
       () => change("/api/project/drawer", { path: file.path, on }),
-      on ? "It's in the drawer now" : "The drawer follows the current file",
+      on ? "It's in the drawer now" : "Picked automatically now",
     );
     busy = false;
   }
@@ -43,9 +44,9 @@
     </div>
     <div class="follow">
       {#if chosen}
-        <button onclick={() => choose(chosen, false)}>Follow the current file</button>
+        <button onclick={() => choose(chosen, false)}>Pick automatically</button>
       {:else}
-        Follows the current file
+        Picked automatically
       {/if}
     </div>
   </div>

@@ -1,7 +1,7 @@
 // Draws a model: a quick lit frame while something moves, then many samples with the lamp and the room's light moved
 // a little each time, averaged into a soft final image. view.ts decides which of the two happens.
 //
-// Entry points: vs + fs the model, vs + fsGhost the version it's compared with, vsLamp and vsSky + fsShadow the
+// Entry points: vs + fs the model, vs + fsGhost the file it's compared with, vsLamp and vsSky + fsShadow the
 // shadow maps, vsMap + fsMap the layer at the cut, vsMat + fsMat the cutting mat, vsFull + fsCopy and fsShow the screen.
 
 struct U {

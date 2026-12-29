@@ -4,6 +4,7 @@ import type {
   CareTask,
   CatalogColor,
   Part,
+  Difference,
   PrintRating,
   PrintRun,
   ProjectStatus,
@@ -501,7 +502,8 @@ export interface DemoFile {
   by?: string;
   current?: boolean;
   layer?: string;
-  changes?: [what: string, was: string, is: string][];
+  /** What differs from the one listed before it. */
+  changes?: Difference[];
   /** [material, hex] */
   filaments: [string, string][];
   plates?: number;
@@ -631,7 +633,6 @@ export const PROJECTS: DemoProject[] = [
           {
             file: "rocket_silk.3mf",
             note: "A shiny one for the birthday.",
-            current: true,
             filaments: [silk("#C8C8C8"), silk("#F4A925"), PURPLE],
             layer: "0.16",
             changes: [["Layer height", "0.2 mm", "0.16 mm"]],
@@ -650,7 +651,7 @@ export const PROJECTS: DemoProject[] = [
         "facet pot",
         [
           { file: "facet_pot.3mf", result: "good", filaments: [PINK], printed: [10] },
-          { file: "facet_pot_five_sides.3mf", current: true, filaments: [ICE], printed: [8] },
+          { file: "facet_pot_five_sides.3mf", filaments: [ICE], printed: [8] },
         ],
       ],
     ],

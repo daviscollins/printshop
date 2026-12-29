@@ -99,7 +99,7 @@ class ThreeMFTest(support.TestInFolder):
     def test_painted_models_show_every_filament(self):
         self.assertEqual(len(self.read(shape='<triangle paint_color="4"/>')["filaments"]), 2)
 
-    def test_changes_between_versions(self):
+    def test_changes_between_files(self):
         old = self.read(settings={"layer_height": "0.2", "enable_support": "0"})
         new = self.read(settings={"layer_height": "0.16", "enable_support": "1"}, shape="b")
         self.assertEqual(
@@ -135,20 +135,81 @@ class ProjectsTest(support.TestInFolder):
         for name in names:
             support.write_file(self.root / name, name.encode(), age=age)
         self.projects.scan()
+
     def notes(self, name="Roller"):
         return json.loads((self.root / name / "project.json").read_text())
 
-    def test_the_newest_file_that_worked_stands_for_its_piece(self):
+    def marked(self, name="Roller"):
+        return [f["name"] for f in self.files(name).values() if f["current"]]
+
+    # ── the one to print ──
+
+    def test_without_a_mark_the_newest_file_that_worked_stands_for_its_piece(self):
         self.projects.set_piece({"path": FLAT, "join": ROLLER})
-
-        def front():
-            return self.view()["pieces"][0]["front"]
-
-        self.assertEqual(front(), FLAT)
+        self.assertEqual(self.view()["pieces"][0]["front"], FLAT)
         self.projects.edit_file({"path": FLAT, "result": "failed"})
-        self.assertEqual(front(), ROLLER)
-        self.projects.edit_file({"path": FLAT, "current": True, "siblings": ["roller_v1.3mf"]})
-        self.assertEqual(front(), FLAT)
+        self.assertEqual(self.view()["pieces"][0]["front"], ROLLER)
+        self.assertEqual(self.pieces(), {"roller v1": ["roller_flat_side.3mf", "roller_v1.3mf"]})
+        self.assertEqual(self.marked(), [])  # only the owner marks one
+
+    def test_marking_the_one_to_print(self):
+        self.projects.set_piece({"path": FLAT, "join": ROLLER})
+        self.projects.edit_file({"path": FLAT, "current": True})
+        self.projects.edit_file({"path": ROLLER, "current": True})
+        self.assertEqual(self.marked(), ["roller_v1.3mf"])
+        self.add("Roller/roller_v3.3mf", age=1)
+        self.projects.set_piece({"path": "Roller/roller_v3.3mf", "join": ROLLER})
+        self.projects.edit_file({"path": ROLLER, "result": "failed"})
+        piece = self.view()["pieces"][0]
+        self.assertEqual(piece["front"], ROLLER)
+        self.assertEqual(
+            [f["name"] for f in piece["files"]], ["roller_v1.3mf", "roller_v3.3mf", "roller_flat_side.3mf"]
+        )
+        self.projects.edit_file({"path": ROLLER, "current": False})
+        self.assertEqual(self.marked(), [])
+
+    def test_marks_in_other_pieces_stay(self):
+        self.add("Roller/roller_v2.3mf", "Roller/roller_flat_side_v2.3mf")
+        self.projects.edit_file({"path": ROLLER, "current": True})
+        self.projects.edit_file({"path": FLAT, "current": True})
+        self.assertEqual(sorted(self.marked()), ["roller_flat_side.3mf", "roller_v1.3mf"])
+
+    def test_two_marks_in_one_piece(self):
+        """Written by hand, or left from two pieces that got the same name: the newer file has it."""
+        both = {"roller_v1.3mf": {"current": True, "part": "a"}, "roller_flat_side.3mf": {"current": True, "part": "b"}}
+        support.write_file(self.root / "Roller/project.json", json.dumps({"files": both}).encode())
+        self.projects.scan()
+        self.assertEqual(self.marked(), [])  # the only file of a piece needs none
+        self.projects.set_piece({"path": ROLLER, "name": "b"})
+        self.assertEqual(self.marked(), ["roller_flat_side.3mf"])
+        self.assertNotIn("current", self.notes()["files"]["roller_v1.3mf"])
+        both["roller_v1.3mf"]["part"] = "b"
+        support.write_file(self.root / "Roller/project.json", json.dumps({"files": both}).encode(), age=-5)
+        self.projects.scan()
+        self.assertEqual(self.marked(), ["roller_flat_side.3mf"])
+        self.projects.edit_file({"path": FLAT, "current": False})
+        self.assertEqual(self.marked(), [])
+
+    def test_a_marked_file_takes_its_mark_to_a_piece_without_one(self):
+        self.add("Roller/roller_v2.3mf")
+        self.projects.edit_file({"path": ROLLER, "current": True})
+        self.projects.set_piece({"path": ROLLER, "join": FLAT})
+        self.assertEqual(self.marked(), ["roller_v1.3mf"])
+
+    def test_the_piece_that_changed_last_is_first_whatever_is_marked(self):
+        self.add("Roller/roller_v2.3mf", age=10)
+        self.projects.edit_file({"path": ROLLER, "current": True})
+        self.assertEqual([p["name"] for p in self.view()["pieces"]], ["roller", "roller flat side"])
+
+    def test_differences_name_the_file_they_are_with(self):
+        self.assertEqual([f["changes"] for f in self.files().values()], [None, None])
+        self.projects.set_piece({"path": FLAT, "join": ROLLER})
+        self.projects.edit_file({"path": ROLLER, "current": True})  # the one before it by date, wherever it's listed
+        files = self.files()
+        self.assertEqual(
+            files[FLAT]["changes"], {"than": files[ROLLER]["label"], "list": [["Model data", "", "changed"]]}
+        )
+        self.assertIsNone(files[ROLLER]["changes"])
 
     # ── pieces ──
 

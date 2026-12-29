@@ -71,13 +71,13 @@ In the tests, the projects of the spec's table give the pieces it lists.
 
 **Independent test**: in "headphone stand", mark the older file, reload, and find it first in its piece, in the drawer and in 3D.
 
-- [ ] T026 [US3] Test the marks in `tests/test_projects.py`: each line of the table under Marks in `data-model.md`, none without the owner, today's `current` honored, two marks in one piece, and `Piece.front` with and without a mark or a failed print. This replaces `test_the_newest_version_that_worked_is_current`
-- [ ] T027 [US3] In `app/printshop/project_view.py`, make `ModelFile.current` only the owner's mark and put the marked file first in `Piece.files`, both as `data-model.md` (What the page gets) defines them
-- [ ] T028 [US3] In `edit_file` in `app/printshop/projects.py`, find the piece's other files on the server, clear their marks, and take a mark off with `current: false`. Drop `siblings`
-- [ ] T029 [P] [US3] Do the same in `web/src/demo/server.ts`, with a test in `web/src/demo/server.test.ts`
-- [ ] T030 [US3] In `web/src/projects/FileRow.svelte`, show "Print this one" for "Current", with "Mark to print" and "Take the mark off". In `DrawerModel.svelte`, say "Follows the one to print"
-- [ ] T031 [US3] Start with the project's `front` in `web/src/viewer/Stage.svelte` where nothing else was asked for
-- [ ] T032 [US3] Go through quickstart.md, part 3, and show before and after pictures
+- [X] T026 [US3] Test the marks in `tests/test_projects.py`: each line of the table under Marks in `data-model.md`, none without the owner, today's `current` honored, two marks in one piece, and `Piece.front` with and without a mark or a failed print. This replaces `test_the_newest_version_that_worked_is_current`
+- [X] T027 [US3] In `app/printshop/project_view.py`, make `ModelFile.current` only the owner's mark and put the marked file first in `Piece.files`, both as `data-model.md` (What the page gets) defines them
+- [X] T028 [US3] In `edit_file` in `app/printshop/projects.py`, find the piece's other files on the server, clear their marks, and take a mark off with `current: false`. Drop `siblings`
+- [X] T029 [P] [US3] Do the same in `web/src/demo/server.ts`, with a test in `web/src/demo/server.test.ts`
+- [X] T030 [US3] In `web/src/projects/FileRow.svelte`, show "Print this one" for "Current", with "Mark to print" and "Remove mark". In `DrawerModel.svelte`, say "Picked automatically"
+- [X] T031 [US3] Start with the project's `front` in `web/src/viewer/Stage.svelte` where nothing else was asked for
+- [X] T032 [US3] Go through quickstart.md, part 3, and show before and after pictures
 
 ## Phase 6: User Story 4 - Compare without being told a story (P3)
 
@@ -85,19 +85,19 @@ In the tests, the projects of the spec's table give the pieces it lists.
 
 **Independent test**: open a file with differences and read which file they're with. A piece with one file shows none.
 
-- [ ] T033 [US4] Test in `tests/test_projects.py` that differences name the file before by date, and that a piece with one file has none
-- [ ] T034 [US4] Send `ModelFile.changes` as `data-model.md` (What the page gets) defines it, from `app/printshop/project_view.py` and `web/src/demo/{data,server}.ts`
-- [ ] T035 [US4] Head them "Different from" and the file's label in `web/src/projects/FileRow.svelte`, with "instead of" for "was"
-- [ ] T036 [US4] Go through quickstart.md, part 4, and show before and after pictures
+- [X] T033 [US4] Test in `tests/test_projects.py` that differences name the file before by date, and that a piece with one file has none
+- [X] T034 [US4] Send `ModelFile.changes` as `data-model.md` (What the page gets) defines it, from `app/printshop/project_view.py` and `web/src/demo/{data,server}.ts`
+- [X] T035 [US4] Head them "Different from" and the file's label in `web/src/projects/FileRow.svelte`, with "instead of" for "was"
+- [X] T036 [US4] Go through quickstart.md, part 4, and show before and after pictures
 
 ## Phase 7: Polish
 
 - [X] T037 [P] Update `PRINTSHOP.md`: always record `part` for a new file of an existing piece, how files are sorted, the mark, the drawer's model, and the files renamed here
 - [X] T038 [P] Say pieces for versions of a model in `README.md` and `web/src/demo/Welcome.svelte`
-- [ ] T039 Search the page and the documents for "version" and "part" where a model file or a piece is meant (SC-005)
-- [ ] T040 Go through quickstart.md, part 5, and the edge cases in spec.md, and compare the actions with T003's list (SC-003)
+- [X] T039 Search the page and the documents for "version" and "part" where a model file or a piece is meant (SC-005)
+- [X] T040 Go through quickstart.md, part 5, and the edge cases in spec.md, and compare the actions with T003's list (SC-003)
 - [X] T041 Go through quickstart.md, part 6: `./preview.sh` against the spec's table, only looking, with the projects folder unchanged (SC-001, SC-002, SC-006)
-- [ ] T042 Run every check once more, then `./dev-site.sh`. The owner tries it in Safari on the dev demo and approves (SC-007)
+- [X] T042 Run every check once more, then `./dev-site.sh`. The owner tries it in Safari on the dev demo and approves (SC-007)
 
 ## Dependencies
 

@@ -18,14 +18,12 @@
 
   interface Props {
     pieces: Piece[];
-    /** The fingerprint of the model in the drawer. */
-    cover?: string | null;
     /** Paths of the files that are folded open. */
     open?: ReadonlySet<string>;
     /** The path of the one to start with. */
     first?: string;
   }
-  let { pieces, cover, open, first }: Props = $props();
+  let { pieces, open, first }: Props = $props();
 
   interface Choice {
     file: ModelFile;
@@ -35,12 +33,12 @@
     pieces.flatMap(piece => piece.files.filter(isDrawable).map(file => ({ file, piece }))),
   );
 
-  /** The best one to start with: asked for, printing now, folded open, or in the drawer. */
+  /** The best one to start with: asked for, printing now, folded open, or standing for the piece that changed last. */
   const suggest = () =>
     choices.find(c => c.file.path === first) ??
     choices.find(c => isPrinting(c.file)) ??
     choices.find(c => open?.has(c.file.path)) ??
-    choices.find(c => c.file.sha === cover) ??
+    choices.find(c => c.file.path === c.piece.front) ??
     choices[0];
 
   let picked = $state.raw(untrack(suggest)?.file);

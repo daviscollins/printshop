@@ -16,7 +16,7 @@
   let { path }: { path: string } = $props();
   const f = $derived(shop.projects?.loose?.find(f => f.path === path));
   const pieces = $derived<Piece[]>(
-    f ? [{ name: modelName(f), files: [{ ...f, label: "", current: true, changes: [] }], front: f.path }] : [],
+    f ? [{ name: modelName(f), files: [{ ...f, label: "", current: false, changes: null }], front: f.path }] : [],
   );
 
   $effect(() => {

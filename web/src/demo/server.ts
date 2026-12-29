@@ -5,6 +5,7 @@ import type {
   CareTask,
   CatalogColor,
   Job,
+  Difference,
   ModelFile,
   ModelId,
   Part,
@@ -117,16 +118,25 @@ function usedBy({ file, filaments }: data.DemoFile): PrintRun["used"] {
 
 const stemOf = (f: ProjectFile) => f.name.replace(/\.\w+$/, "").replaceAll("_", " ");
 
+/** What each file differs in, and the path of the file it was compared with. */
+const differences = new Map<ModelFile, { from: string; list: Difference[] }>();
+
 /** Puts a piece's files in order after a change, and says what each is called in it. */
 function arrange(piece: Piece) {
   piece.files.sort((a, b) => b.mtime - a.mtime);
-  const front = piece.files.find(f => f.current) ?? piece.files.find(f => f.result !== "failed") ?? piece.files[0];
-  piece.front = front.path;
+  const marked = piece.files.length > 1 ? piece.files.find(f => f.current) : undefined;
+  piece.front = (marked ?? piece.files.find(f => f.result !== "failed") ?? piece.files[0]).path;
   for (const f of piece.files) {
     const name = stemOf(f);
-    f.current = f === front;
+    f.current = f === marked;
     f.label = (name.startsWith(piece.name + " ") && name.slice(piece.name.length + 1)) || name;
   }
+  piece.files.forEach((f, i) => {
+    const before = piece.files[i + 1];
+    const found = differences.get(f);
+    f.changes = found && found.from === before?.path ? { than: before.label, list: found.list } : null;
+  });
+  if (marked) piece.files = [marked, ...piece.files.filter(f => f !== marked)];
   return piece;
 }
 
@@ -146,8 +156,11 @@ function makeProject({ id, status, notes = "", favorite = false, age, pieces }: 
       })),
       label: "",
       current: !!v.current,
-      changes: v.changes ?? [],
+      changes: null,
     }));
+    sent.forEach((v, i) => {
+      if (v.changes) differences.set(files[i], { from: files[i - 1].path, list: v.changes });
+    });
     return arrange({ name, files, front: "" });
   });
   const files = Object.keys(ASSETS)
@@ -764,7 +777,7 @@ const actions: Record<string, (body: Body) => object | void> = {
     if (to === old || (!body.join && old.files.length === 1)) return;
     if (!body.join) project.pieces.push(to);
     old.files = old.files.filter(f => f !== file);
-    file.current = false;
+    if (to.files.some(f => f.current)) file.current = false;
     to.files.push(file);
     project.pieces = project.pieces.filter(p => p.files.length);
     for (const piece of [old, to]) if (piece.files.length) arrange(piece);

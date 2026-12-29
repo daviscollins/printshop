@@ -83,9 +83,9 @@ spec's table. See [research.md](./research.md).
 - **Renaming**: a piece's heading is a field that looks like text, as the project's name is. A piece with one file has a
   "Name" field in its open row.
 - **The mark**: the teal outline and tag stay, and say "Print this one" where they said "Current". Its button in an open row
-  is "Mark to print", or "Take the mark off".
+  is "Mark to print", or "Remove mark".
 - **Differences** are headed "Different from *file*", with "instead of" where it says "was".
-- **`Stage.svelte`**: "Compare with another file". **`DrawerModel.svelte`**: "Follows the one to print".
+- **`Stage.svelte`**: "Compare with another file". **`DrawerModel.svelte`**: "Picked automatically".
 - **`Drawer.svelte`** and the line under the project's name: "4 pieces", or "4 files" for a single piece.
 - **Search, Favorites, `previews.ts` and assigning a print** follow the new names.
 

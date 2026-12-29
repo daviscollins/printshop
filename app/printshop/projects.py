@@ -275,9 +275,11 @@ class Projects(threading.Thread):
         with self.lock:
             _, folder, name = self.folder.file(body.get("path"))
             with self.folder.edit_notes(folder) as notes:
-                if "current" in body:  # only one file of a piece is pinned
-                    for sibling in body.get("siblings") or []:
-                        set_file_note(notes, str(sibling), current=False)
+                if "current" in body:  # only one file of a piece is marked
+                    pieces = self.pieces_of(folder.name, file_notes(notes))
+                    for other, piece in pieces.items():
+                        if piece == pieces.get(nfc(name)):
+                            set_file_note(notes, other, current=False)
                 set_file_note(notes, name, **fields)
         self.scan_now()
 
@@ -307,12 +309,15 @@ class Projects(threading.Thread):
 
     def pieces_of(self, project, about):
         """{model file: the name of its piece}"""
-        files = next((files for name, files in self.tree.items() if name and nfc(name) == nfc(project)), [])
         models = [
-            {"name": name, "part": str((about.get(name) or {}).get("part") or "")}
-            for name in (nfc(f["name"]) for f in files if f["kind"] == "model")
+            {"name": name, "part": str((about.get(name) or {}).get("part") or "")} for name in self.models_in(project)
         ]
         return dict(zip([m["name"] for m in models], project_view.sort_files(models), strict=True))
+
+    def models_in(self, project):
+        """{model file: when it changed}"""
+        files = next((files for name, files in self.tree.items() if name and nfc(name) == nfc(project)), [])
+        return {nfc(f["name"]): f["mtime"] for f in files if f["kind"] == "model"}
 
     def sorted_anew(self, body, folder, pieces, name, about):
         """What to write about each file for set_piece, as {file: fields}."""
@@ -321,7 +326,11 @@ class Projects(threading.Thread):
             new = " ".join(nfc(str(body["name"] or "")).split())[:LONGEST_PIECE].strip()
             if not new:
                 raise Problem("Give the piece a name")
-            return {f: {"part": new} for f, piece in pieces.items() if piece.lower() in (old.lower(), new.lower())}
+            changes = {f: {"part": new} for f, piece in pieces.items() if piece.lower() in (old.lower(), new.lower())}
+            marked = [f for f in changes if (about.get(f) or {}).get("current")]
+            for f in sorted(marked, key=self.models_in(folder.name).get)[:-1]:
+                changes[f]["current"] = False  # two pieces became one, and the newer file's mark stays
+            return changes
         if "join" in body:
             _, other_folder, other = self.folder.file(body["join"], MODELS, NOT_A_MODEL)
             if other_folder != folder or nfc(other) not in pieces:

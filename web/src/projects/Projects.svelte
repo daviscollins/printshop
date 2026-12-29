@@ -119,7 +119,7 @@
 
     {#if browsing && list.loose.length}
       <section class="sub2">
-        <h2 class="etch">Not in a project</h2>
+        <h2 class="etch">Loose Files</h2>
         <div class="rows">
           {#each list.loose as f (f.path)}
             <div class="row">
@@ -145,7 +145,7 @@
     {/if}
     {#if browsing && list.prints.length}
       <section class="sub2">
-        <h2 class="etch">Which project were these prints for?</h2>
+        <h2 class="etch">Unmatched Prints</h2>
         <div class="rows">
           {#each list.prints as run (run.id)}
             <div class="row">

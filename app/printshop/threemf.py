@@ -19,7 +19,7 @@ MAIN_MODEL = "3D/3dmodel.model"
 PROJECT_SETTINGS = "Metadata/project_settings.config"
 MODEL_SETTINGS = "Metadata/model_settings.config"
 
-# The settings worth comparing between versions: Bambu Studio's name, ours, and the unit ("?" for on or off)
+# The settings worth comparing between files: Bambu Studio's name, ours, and the unit ("?" for on or off)
 SETTINGS = [
     ("layer_height", "Layer height", " mm"),
     ("wall_loops", "Walls", ""),

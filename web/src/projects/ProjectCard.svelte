@@ -101,7 +101,7 @@
     const renamed = await saver.run(() => change("/api/project/piece", body).then(() => true), "Renamed");
     if (!renamed) input.value = piece.name;
   }
-  /** A file that went to another piece is somewhere else in the list, so go there with it. */
+  /** A file that was moved or marked is somewhere else in the list, so go there with it. */
   async function follow(path: string) {
     await tick();
     const row = column?.querySelector<HTMLElement>(`[data-v="${CSS.escape(path)}"]`);
@@ -215,7 +215,7 @@
     </div>
 
     <div class="pr" bind:this={column}>
-      <Stage bind:this={stage} pieces={project.pieces} cover={project.cover} {open} first={props.file} />
+      <Stage bind:this={stage} pieces={project.pieces} {open} first={props.file} />
       {#each sections as pieces (pieces[0].files[0].path)}
         {const piece = $derived(pieces[0])}
         <section>

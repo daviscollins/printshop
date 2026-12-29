@@ -26,12 +26,11 @@
     /** It was clicked open, so show it in 3D too. */
     onpick: () => void;
     ontoggle: (open: boolean) => void;
-    /** It's in another piece now, or its piece has another name. */
+    /** It has another place in the list, or its piece another name. */
     onmoved: () => void;
   }
   let { piece, pieces, file: f, saver, open, onpick, ontoggle, onmoved }: Props = $props();
 
-  const current = $derived(f.current && piece.files.length > 1);
   const others = $derived(pieces.filter(p => p !== piece));
   const single = $derived(piece.files.length === 1);
   const lastResult = $derived(f.prints.find(p => p.ended)?.result);
@@ -42,11 +41,15 @@
   const shorten = (text: string) => (text.length > 110 ? text.slice(0, 108).trim() + "…" : text);
 
   const edit = (fields: object) => saver.run(() => change("/api/project/file", { path: f.path, ...fields }), "Saved");
-  const makeCurrent = () =>
-    saver.run(
-      () => change("/api/project/file", { path: f.path, current: true, siblings: piece.files.map(v => v.name) }),
-      "Now the current file",
+  /** Marks it as the one to print, or takes that off. Its row then has another place in the list, so go there with it. */
+  async function mark() {
+    const on = !f.current;
+    const saved = await saver.run(
+      () => change("/api/project/file", { path: f.path, current: on }).then(() => true),
+      on ? "Marked to print" : "Mark removed",
     );
+    if (saved) onmoved();
+  }
   /** Puts it in another piece, or in one of its own. */
   async function move(select: HTMLSelectElement) {
     const to = select.value;
@@ -98,12 +101,12 @@
   }
 </script>
 
-<details class={["ver", { cur: current, unfolded: open }]} data-v={f.path} bind:this={details} ontoggle={onopened}>
+<details class={["ver", { cur: f.current, unfolded: open }]} data-v={f.path} bind:this={details} ontoggle={onopened}>
   <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
   <summary {onclick}>
     <FilePicture file={f} />
     <div>
-      <b>{fileName(f, piece)}</b>{#if current}<span class="tagc">Current</span>{/if}
+      <b>{fileName(f, piece)}</b>{#if f.current}<span class="tagc">Print this one</span>{/if}
       <small>
         {listed(
           when(f.mtime),
@@ -165,12 +168,12 @@
           <h4>Filament</h4>
           <FilamentList filaments={f.filaments} />
         </div>{/if}
-      {#if f.changes.length}
+      {#if f.changes}
         <div>
-          <h4>Changed since the file before it</h4>
+          <h4>Different from {f.changes.than}</h4>
           <ul class="chg">
-            {#each f.changes as [what, was, is]}<li>
-                {what}{#if was}: {is} <i>was {was}</i>{:else}{" "}{is}{/if}
+            {#each f.changes.list as [what, was, is]}<li>
+                {what}{#if was}: {is} <i>instead of {was}</i>{/if}
               </li>{/each}
           </ul>
         </div>
@@ -182,8 +185,8 @@
       <div class="bts">
         {#if inStudio}<button class="btn" onclick={() => openInStudio(f)}>Open copy in Bambu Studio</button>{/if}
         {#if !f.cloud}<a class={["btn", { quiet: inStudio }]} href={fileUrl(f.path)} download>Download</a>{/if}
-        {#if !GUEST && !single && !f.current}<button class="btn quiet" onclick={makeCurrent}>
-            Make current
+        {#if !GUEST && !single}<button class="btn quiet" onclick={mark}>
+            {f.current ? "Remove mark" : "Mark to print"}
           </button>{/if}
       </div>
       {#if f.saves.length}

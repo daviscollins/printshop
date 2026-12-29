@@ -144,7 +144,10 @@ class ProjectView:
         }
 
     def pieces(self, models):
-        """What the project is made of: each piece with its files, newest first, and the latest one to change first."""
+        """
+        What the project is made of: each piece with its files, and the latest one to change first. In a piece, the file
+        marked to print is first, then the newest.
+        """
         by_piece = {}
         for f, name in zip(models, sort_files(models), strict=True):
             by_piece.setdefault(name, []).append(f)
@@ -152,16 +155,20 @@ class ProjectView:
         for name, files in by_piece.items():
             files.sort(key=lambda f: f["mtime"])
             labels = file_labels([f["name"] for f in files], name)
-            front = choose_front(files)
-            before = {}
+            before, before_info = None, {}
             for f in files:
                 info = self.model_info(f["path"])
                 f["label"] = labels[f["name"]]
-                f["changes"] = threemf.changes(before, info) if before and info else []
-                f["current"] = f is front
-                before = info
-            pieces.append({"name": name, "files": files[::-1], "front": front["path"]})
-        return sorted(pieces, key=lambda p: -p["files"][0]["mtime"])
+                found = threemf.changes(before_info, info) if before_info and info else []
+                f["changes"] = {"than": before["label"], "list": found} if found else None
+                before, before_info = f, info
+            files.reverse()
+            marked = next((f for f in files if f["pinned"]), None) if len(files) > 1 else None
+            for f in files:
+                f["current"] = f is marked
+            files.sort(key=lambda f: not f["current"])
+            pieces.append({"name": name, "files": files, "front": choose_front(files)["path"]})
+        return sorted(pieces, key=lambda p: -max(f["mtime"] for f in p["files"]))
 
 
 def sort_files(models):
@@ -176,11 +183,8 @@ def web_link(link):
 
 
 def choose_front(files):
-    """The file that stands for its piece: the one that's pinned, or else the newest that didn't fail."""
-    newest_first = files[::-1]
-    pinned = [f for f in newest_first if f["pinned"]]
-    worked = [f for f in newest_first if f["result"] != "failed"]
-    return (pinned or worked or newest_first)[0]
+    """The file that stands for its piece: the one marked to print, or else the newest that didn't fail."""
+    return next((f for f in files if f["current"] or f["result"] != "failed"), files[0])
 
 
 def choose_cover(models, pieces):

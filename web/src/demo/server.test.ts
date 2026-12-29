@@ -203,3 +203,17 @@ test("files can be put together and taken apart", async () => {
   expect(await pieces("chess set")).toEqual(["bishop: bishop", "pawn: pawn", "tower: rook"]);
   expect(await pieces("headphone stand")).toEqual(["headphone stand: wide, headphone stand"]);
 });
+
+test("only the owner marks the one to print, and differences name the file they're with", async () => {
+  const files = async (id: string) =>
+    (await ask<ProjectList>("/api/projects")).projects.find(p => p.id === id)!.pieces[0].files;
+  const mark = async (id: string) => (await files(id)).map(f => (f.current ? "*" : "") + f.label);
+  expect(await mark("toy rocket")).toEqual(["silk", "rocket"]);
+  expect((await files("toy rocket")).map(f => f.changes?.than)).toEqual(["rocket", undefined]);
+  await ask("/api/project/file", { path: "toy rocket/rocket.3mf", current: true });
+  expect(await mark("toy rocket")).toEqual(["*rocket", "silk"]);
+  await ask("/api/project/file", { path: "toy rocket/rocket.3mf", current: false });
+  expect(await mark("toy rocket")).toEqual(["silk", "rocket"]);
+  await ask("/api/project/piece", { path: "toy rocket/rocket.3mf", alone: true });
+  expect((await files("toy rocket"))[0].changes).toBeNull();
+});

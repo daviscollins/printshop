@@ -29,7 +29,7 @@ async function createGpu() {
   const canvasFormat = navigator.gpu.getPreferredCanvasFormat();
   const drawing = device.createShaderModule({ code: sceneShader });
 
-  // Group 0 is the uniforms; group 1 is the shadow maps, the other version's outline and the cut map
+  // Group 0 is the uniforms; group 1 is the shadow maps, the other file's outline and the cut map
   const sceneGroup = device.createBindGroupLayout({
     entries: [{ binding: 0, visibility: VERTEX | FRAGMENT, buffer: {} }],
   });

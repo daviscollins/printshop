@@ -200,7 +200,7 @@ export class ModelView {
     this.paint(looks);
   }
 
-  /** Marks what's different from another version, or stops doing that. */
+  /** Marks what's different from another file, or stops doing that. */
   compare(other: GpuModel | null) {
     this.#use(this.#model, other);
     this.touch();
