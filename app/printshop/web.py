@@ -112,23 +112,23 @@ def actions_for(shop):
         "/api/spool/finish": library.finish,
         "/api/spool/reopen": library.reopen,
         "/api/delete": library.delete,
-        "/api/slot": lambda body: library.assign_slot(
-            body.get("slot"), body.get("spool"), shop.printer.trays().get(body.get("slot"))
-        ),
-        "/api/restore": lambda body: spool_sync.restore_deleted(library, body.get("slot"), shop.printer.trays()),
+        "/api/slot": lambda body: assign_slot(shop, body),
+        "/api/restore": lambda body: restore_deleted(shop, body),
         "/api/low": library.set_low,
         "/api/sync": lambda body: shop.account.sync_soon(),
         "/api/order/add": shop.order_import.add,
         "/api/order/arrived": lambda body: library.orders_arrived(),
-        "/api/part": parts.edit,
-        "/api/part/use": parts.use,
+        "/api/part": lambda body: parts.edit(body, shop.setup.which(body)),
+        "/api/part/use": lambda body: parts.use(body, shop.setup.which(body)),
         "/api/part/delete": parts.delete,
         "/api/part/arrived": parts.arrived,
         "/api/part/kit": lambda body: starter_kit(shop, body),
         "/api/setup/printer": shop.setup.set_printer,
+        "/api/setup/printer/name": shop.setup.rename_printer,
+        "/api/setup/printer/remove": shop.setup.remove_printer,
         "/api/setup/bambu/code": shop.setup.bambu_code,
         "/api/setup/bambu/login": shop.setup.bambu_login,
-        "/api/care": lambda body: shop.care.mark(body, shop.setup.model()),
+        "/api/care": lambda body: mark_care(shop, body),
         "/api/settings": shop.settings.edit,
         "/api/guest/new": lambda body: new_guest(shop.auth, body),
         "/api/guest/remove": lambda body: shop.auth.remove_guest(str(body.get("id") or "")),
@@ -147,10 +147,26 @@ def actions_for(shop):
     }
 
 
+def assign_slot(shop, body):
+    printer, slot = shop.setup.which(body), body.get("slot")
+    shop.library.assign_slot(slot, body.get("spool"), shop.printers.trays(printer).get(slot), printer)
+
+
+def restore_deleted(shop, body):
+    printer = shop.setup.which(body)
+    spool_sync.restore_deleted(shop.library, body.get("slot"), shop.printers.trays(printer), printer)
+
+
+def mark_care(shop, body):
+    printer = shop.setup.which(body)
+    shop.care.mark(body, shop.setup.model(printer), printer)
+
+
 def starter_kit(shop, body):
-    if not shop.setup.model():
+    printer = shop.setup.which(body)
+    if not shop.setup.model(printer):
         raise ValueError("Set up your printer first, so printshop knows what came with it")
-    return shop.accessories.add_starter_kit(body)
+    return shop.accessories.add_starter_kit(body, printer)
 
 
 def new_guest(auth, body):
@@ -322,7 +338,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_projects(self, is_guest):
         """The page sends the rev it has, and gets a short answer if nothing has changed."""
-        projects, spools = self.shop.projects, self.shop.state()["spools"]
+        projects, spools = self.shop.projects, self.shop.spools()
         loaded = hashlib.md5(repr([s["loaded"] for s in spools]).encode()).hexdigest()[:8]
         rev = f"{'g' if is_guest else ''}{projects.rev}-{self.shop.library.rev}-{loaded}"
         if self.path.endswith("?rev=" + rev):
@@ -346,7 +362,7 @@ class Handler(BaseHTTPRequestHandler):
             raise NotFound from None
         key, _, name = rest.partition("/")
         if is_guest:
-            allowed = projects.guest_files(self.shop.state()["spools"])
+            allowed = projects.guest_files(self.shop.spools())
             if not (nfc(rest) in allowed.paths if kind == "file" else key in allowed.keys):
                 raise NotFound
         if kind == "file":

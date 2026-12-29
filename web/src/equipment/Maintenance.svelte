@@ -56,7 +56,7 @@
       {@render list(care.tasks.filter(t => !t.must))}
     {:else}
       <p>Upkeep depends on the printer.</p>
-      {#if !GUEST}<button class="btn" onclick={openSetup}>Set up printer</button>{/if}
+      {#if !GUEST}<button class="btn" onclick={() => openSetup()}>Set up printer</button>{/if}
     {/if}
   </div>
 </div>

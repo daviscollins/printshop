@@ -69,6 +69,14 @@ html[data-guest] dialog .pg textarea {
   margin-top: 8px;
 }
 
+/* a group within one */
+.swh2 {
+  margin: 4px 0 -6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
 /* one that belongs to the switch above it */
 .swt.sub {
   padding-left: 18px;

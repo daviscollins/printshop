@@ -112,7 +112,7 @@ export class Clutter {
           bottom: box.bottom - area.top + margin,
         }));
 
-    const blocked = boxes("#mark,.sum,.hb,.tape,.note,.live3,#treat", 8);
+    const blocked = boxes("#mark,.sum,.hb,.desktray,.tape,.note,.live3,#treat", 8);
     blocked.push({ left: 0, top: 0, right: width, bottom: boxes(".lamp")[0].top + (narrow ? 48 : 62) });
     const [gauge] = boxes(".gauge");
     if (gauge && shop.data?.printer.job) blocked.push(roomForPrint(gauge, width));

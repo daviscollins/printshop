@@ -64,7 +64,7 @@ class PrinterConnection:
             if fingerprint and not hmac.compare_digest(fingerprint, self.fingerprint):
                 raise Refused(
                     f"The device at {ip} is not the printer that was connected before. "
-                    "If the printer was replaced or reset, enter its access code again under Settings, Set up printer again."
+                    "If the printer was replaced or reset, enter its access code again in Settings: press Change beside the printer."
                 )
             self.log_in(access_code)
             self.send(SUBSCRIBE, b"\x00\x01" + string(f"device/{serial}/report") + b"\x00")
@@ -95,7 +95,7 @@ class PrinterConnection:
         if body[1]:
             raise Refused(
                 "The printer rejected the access code. It changes if you refresh it on the printer's screen; "
-                "enter the new one under Settings, Set up printer again."
+                "enter the new one in Settings: press Change beside the printer."
             )
 
     def request_status(self):

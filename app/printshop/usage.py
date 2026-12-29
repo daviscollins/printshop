@@ -7,19 +7,21 @@ from bisect import bisect_left
 
 from .catalog import find_color
 from .maintenance import SAME_PRINT
+from .printers import FIRST_ID
 
 NOTHING = {"line": "", "color": "", "hex": []}
 
 
-def build(history, log, by_hand, spools, file_of, kg_price=None):
+def build(history, log, by_hand, spools, file_of, kg_price=None, serials=None):
     """
+    `serials` is {printer: its serial number}, for telling apart prints that two printers started at about one time.
     `history` is {task id: what maintenance.parse_task() returns}, `log` the print log, `file_of` {print's key: path}.
     -> {"since", "lines", "wins"}, where a line is some grams of one filament used by one print or by hand.
     """
     prices = {s["id"]: s["price"] / s["total"] for s in spools if s["price"] is not None and s["total"]}
     known = {s["id"]: {key: s[key] for key in NOTHING} for s in spools}
     lines = []
-    for print_ in join(history, log):
+    for print_ in join(history, log, serials):
         about = {
             "at": print_["at"],
             "print": print_["key"],
@@ -45,7 +47,7 @@ def build(history, log, by_hand, spools, file_of, kg_price=None):
     return {"since": lines[0]["at"] if lines else None, "lines": lines, "wins": wins}
 
 
-def join(history, log):
+def join(history, log, serials=None):
     """Every print that ended, once: the account's, with what the log knows about it, and those only in the log."""
     logged = [p for p in log if p.get("ended") and p.get("result") in ("finished", "stopped")]
     by_job = {p.get("job"): p for p in logged if p.get("job") not in (None, "", "0")}
@@ -56,7 +58,11 @@ def join(history, log):
         entry = by_job.get(task_id)
         if not entry:
             at = bisect_left(starts, task["start"])
-            near = [p for p in by_start[max(0, at - 1) : at + 1] if abs(p["started"] - task["start"]) < SAME_PRINT]
+            near = by_start[max(0, at - 1) : at + 1]
+            if len(serials or {}) > 1:  # the nearest may be another printer's
+                first, last = (bisect_left(starts, task["start"] + away) for away in (-SAME_PRINT, SAME_PRINT))
+                near = [p for p in by_start[first:last] if could_be(p, task, serials)]
+            near = [p for p in near if abs(p["started"] - task["start"]) < SAME_PRINT]
             near = [p for p in near if p["id"] not in used and p.get("job") not in history]
             entry = min(near, key=lambda p: abs(p["started"] - task["start"]), default=None)
         if entry:
@@ -86,6 +92,12 @@ def join(history, log):
                 }
             )
     return joined
+
+
+def could_be(entry, task, serials):
+    """Whether the printer a print was logged for may be the one the account has. True if either isn't known."""
+    logged = serials.get(entry.get("printer") or FIRST_ID)
+    return not logged or not task.get("serial") or logged == task["serial"]
 
 
 def credit(print_, known):

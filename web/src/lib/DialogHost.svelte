@@ -42,7 +42,7 @@
   {#if dialog.question}
     {const { text, yes, no, act } = dialog.question}
     <div class="ask" role="alert">
-      <span>{text}</span>
+      <span class={{ long: text.length > 60 }}>{text}</span>
       <button class="btn quiet danger" onclick={() => answer(act)}>{yes}</button>
       <button class="btn go" onclick={() => (dialog.question = null)}>{no}</button>
     </div>

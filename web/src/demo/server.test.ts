@@ -1,0 +1,190 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import catalog from "../../demo/public/catalog.json";
+import type { ProjectList, ServerState, SetupView } from "../types";
+
+const A1_MINI = { printer: "new", model: "A1 mini", ams: "AMS lite", ip: "192.168.1.21", serial: "0300AA0", code: "1" };
+
+let ask: <T>(path: string, body?: object) => Promise<T>;
+
+beforeEach(async () => {
+  vi.resetModules(); // the demo remembers changes
+  vi.stubGlobal("location", { href: "http://demo.test/" });
+  const { demoFetch } = await import("./server");
+  const answer = demoFetch(async () => Response.json(catalog));
+  ask = async (path, body) => {
+    const reply = await answer(path, body && { method: "POST", body: JSON.stringify(body) });
+    const value = await reply.json();
+    if (!reply.ok) throw new Error(value.error);
+    return value;
+  };
+});
+
+const state = () => ask<ServerState>("/api/state");
+const names = async () => (await state()).printers.map(p => p.name);
+/** The names of what's in use at a printer. */
+const usedAt = ({ parts }: ServerState, id: string) =>
+  parts.filter(p => p.in_use?.[id] && ["gear", "plate"].includes(p.kind)).map(p => p.name);
+
+test("the demo starts with one printer", async () => {
+  const { printers, spools } = await state();
+  expect(printers.map(p => [p.id, p.name, p.printer.job?.name])).toEqual([["first", "P2S", "ripple_shade"]]);
+  expect(spools.find(s => s.in_print)?.loaded).toBe("AMS slot 2");
+});
+
+test("one that's added has spools and a print of its own, and the first stays as it was", async () => {
+  const before = await state();
+  const { printer, connected } = await ask<{ printer: string; connected: boolean }>("/api/setup/printer", A1_MINI);
+  const after = await state();
+  const [first, added] = after.printers;
+  expect([connected, added.id, added.name, added.printer.job?.name]).toEqual([true, printer, "A1 mini", "bishop"]);
+  expect(first.printer.units).toEqual(before.printers[0].printer.units);
+  const loaded = after.printers.flatMap(p => p.printer.units!.flatMap(u => u.slots.map(s => s.spool))).filter(Boolean);
+  expect(new Set(loaded).size).toBe(loaded.length);
+  expect(added.printer.units!.flatMap(u => u.slots.filter(s => s.loaded))).toHaveLength(4);
+  expect(after.spools.filter(s => s.in_print).map(s => [s.loaded_in, s.loaded.split(", ")[0]])).toEqual(
+    expect.arrayContaining([
+      ["first", "P2S"],
+      [printer, "A1 mini"],
+    ]),
+  );
+  expect(usedAt(after, "first")).toEqual(usedAt(before, "first"));
+  expect(usedAt(after, printer).sort()).toEqual(["AMS lite", "Bambu Lab A1 mini", "Textured PEI plate"]);
+  const running = (await ask<ProjectList>("/api/projects")).projects
+    .flatMap(p => p.parts.flatMap(part => part.versions.flatMap(v => v.prints)))
+    .filter(run => !run.ended);
+  expect(running.map(run => run.printer).sort()).toEqual([printer, "first"].sort());
+});
+
+test("two of a kind get different names and things of their own", async () => {
+  await ask("/api/setup/printer", { printer: "new", model: "P2S", ams: "AMS" });
+  await ask("/api/setup/printer", { printer: "new", model: "A1", ams: "AMS lite" });
+  await ask("/api/setup/printer", { printer: "new", model: "A1", ams: "AMS lite" });
+  expect(await names()).toEqual(["P2S", "P2S 2", "A1", "A1 2"]);
+  const { parts, printers } = await state();
+  expect(new Set(parts.map(p => p.id)).size).toBe(parts.length);
+  for (const { id } of printers) expect(usedAt({ parts } as ServerState, id)).toHaveLength(id === "first" ? 4 : 3);
+});
+
+test("trying again changes the one that was added, and one that's there already is refused", async () => {
+  const wrong = await ask<{ printer: string; problem: string }>("/api/setup/printer", { ...A1_MINI, code: "00000000" });
+  expect(wrong.problem).toMatch("access code");
+  await ask("/api/setup/printer", { ...A1_MINI, printer: wrong.printer });
+  expect(await names()).toEqual(["P2S", "A1 mini"]);
+  await expect(ask("/api/setup/printer", A1_MINI)).rejects.toThrow("That's your A1 mini, which is already set up");
+  await expect(ask("/api/care", { task: "xy" })).rejects.toThrow("Pick a printer");
+});
+
+test("a fresh install has no printer, and a job done on one isn't done on the other", async () => {
+  await ask("/api/demo/fresh", {});
+  expect([(await names()).length, (await ask<SetupView>("/api/setup")).printers]).toEqual([0, []]);
+  await ask("/api/setup/printer", { ...A1_MINI, model: "P2S", serial: "22E1", ams: "AMS" });
+  const { printer } = await ask<{ printer: string }>("/api/setup/printer", {
+    printer: "new",
+    model: "P2S",
+    ams: "AMS",
+  });
+  await ask("/api/care", { printer, task: "xy" });
+  const done = (await state()).printers.map(p => !!p.care!.tasks.find(t => t.id === "xy")!.last);
+  expect(done).toEqual([false, true]);
+});
+
+test("the scene with two printers, and back", async () => {
+  await ask("/api/demo/scene", { scene: "printers" });
+  expect(await names()).toEqual(["P2S", "A1 mini"]);
+  await ask("/api/demo/scene", { scene: "standard" });
+  const back = await state();
+  expect([back.printers.length, usedAt(back, "first").length]).toEqual([1, 4]);
+});
+
+test("a printer that's removed leaves everything, and comes back as it was", async () => {
+  const { printer } = await ask<{ printer: string }>("/api/setup/printer", A1_MINI);
+  await ask("/api/setup/printer/name", { printer, name: " Shed " });
+  await expect(ask("/api/setup/printer/name", { printer, name: "p2s" })).rejects.toThrow("already have");
+  const job = (await state()).printers[1].care!.tasks[0].id;
+  await ask("/api/care", { printer, task: job });
+  const before = await state();
+  await ask("/api/setup/printer/remove", { printer });
+  const without = await state();
+  expect(without.printers.map(p => p.name)).toEqual(["P2S"]);
+  expect([without.parts.length, without.spools.length]).toEqual([before.parts.length, before.spools.length]);
+  expect([usedAt(without, printer), usedAt(without, "first")]).toEqual([[], usedAt(before, "first")]);
+  const back = await ask<{ printer: string }>("/api/setup/printer", {
+    printer: "new",
+    model: "A1 mini",
+    ams: "AMS lite",
+  });
+  const after = await state();
+  expect([back.printer, await names()]).toEqual([printer, ["P2S", "Shed"]]);
+  expect(usedAt(after, printer)).toEqual(usedAt(before, printer));
+  expect(after.parts).toHaveLength(before.parts.length);
+  expect(after.printers[1].care!.tasks.find(t => t.id === job)!.last).toBeGreaterThan(0);
+});
+
+test("the demo's own printer can go, and a scene brings it back", async () => {
+  await ask("/api/setup/printer/remove", { printer: "first" });
+  expect(await names()).toEqual([]);
+  await ask("/api/demo/scene", { scene: "standard" });
+  const back = await state();
+  expect([back.printers[0].name, usedAt(back, "first").length]).toEqual(["P2S", 4]);
+});
+
+/** Every spool is in one slot at most, and nothing's in use more often than there is of it. */
+async function expectNothingTwice() {
+  const now = await state();
+  const loaded = now.printers.flatMap(p => p.printer.units?.flatMap(u => u.slots.map(s => s.spool)) ?? []);
+  const ids = loaded.filter(Boolean);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(new Set(now.parts.map(p => p.id)).size).toBe(now.parts.length);
+  for (const part of now.parts)
+    expect(
+      Object.values(part.in_use ?? {}).reduce((a, b) => a + b, 0),
+      part.name,
+    ).toBeLessThanOrEqual(part.qty);
+  return now;
+}
+
+test("an H3C beside a P2S has its own slots and tools, and the P2S keeps its own", async () => {
+  const before = await state();
+  const connection = { ip: "192.168.1.30", serial: "", code: "" };
+  const { printer } = await ask<{ printer: string }>("/api/setup/printer", {
+    printer: "new",
+    model: "H3C",
+    ...connection,
+  });
+  const { parts, printers } = await expectNothingTwice();
+  expect(printers.map(p => p.name)).toEqual(["P2S", "H3C"]);
+  expect(printers[0].printer.units).toEqual(before.printers[0].printer.units);
+  expect(usedAt({ parts } as ServerState, "first")).toEqual(usedAt(before, "first"));
+  const tools = parts.filter(p => p.kind === "tool");
+  expect(tools.length).toBeGreaterThan(0);
+  expect(tools.every(t => !t.in_use?.first)).toBe(true);
+  expect(tools.some(t => t.in_use?.[printer])).toBe(true);
+});
+
+test("four printers, then one gone from the middle and back", async () => {
+  await ask("/api/setup/printer", A1_MINI);
+  await ask("/api/setup/printer", {
+    printer: "new",
+    model: "P2S",
+    ams: "AMS",
+    ip: "192.168.1.31",
+    serial: "22E9",
+    code: "1",
+  });
+  await ask("/api/setup/printer", {
+    printer: "new",
+    model: "X2D",
+    ams: "AMS 2 Pro",
+    ip: "192.168.1.32",
+    serial: "20P9",
+    code: "1",
+  });
+  const four = await expectNothingTwice();
+  expect(four.printers.map(p => p.name)).toEqual(["P2S", "A1 mini", "P2S 2", "X2D"]);
+  await ask("/api/setup/printer/remove", { printer: four.printers[2].id });
+  expect((await expectNothingTwice()).printers.map(p => p.name)).toEqual(["P2S", "A1 mini", "X2D"]);
+  await ask("/api/setup/printer", { printer: "new", model: "P2S", ams: "AMS" });
+  const back = await expectNothingTwice();
+  expect(back.printers.map(p => p.name)).toEqual(["P2S", "A1 mini", "X2D", "P2S 2"]);
+  expect(usedAt(back, four.printers[2].id).sort()).toEqual(usedAt(four, four.printers[2].id).sort());
+});

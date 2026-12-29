@@ -21,6 +21,7 @@ from printshop.library import Library
 from printshop.maintenance import Maintenance, correct_model
 from printshop.order_import import OrderImport
 from printshop.printer import Printer
+from printshop.printers import Printers
 from printshop.projects import Projects
 from printshop.settings import Settings
 from printshop.setup_wizard import Setup
@@ -35,28 +36,37 @@ def serve(auth):
     projects = Projects(PRINTS, DATA)
     care = Maintenance(DATA)
     settings = Settings(DATA)
-    printer = Printer(DATA, library, accessories, projects, care, settings)
+    printers = Printers(DATA, lambda printer: Printer(DATA, library, accessories, projects, care, settings, printer))
     account = BambuAccount(DATA, library, care, Ideas(DATA, projects))
+    account.printers = setup.printers.all
     setup.sync_soon = account.sync_soon
     accessories.model = setup.model
+    accessories.models = lambda: [setup.model(entry["id"]) for entry in setup.printers.all()]
 
-    def model_changed(model, before):
-        care.use(model)
-        accessories.swap_printer(model, before)
+    def model_changed(printer, model, before):
+        care.use(model, printer)
+        accessories.swap_printer(model, before, printer)
 
     setup.model_changed = model_changed
-    setup.corrected = lambda model, before: correct_model(care, projects.prints, model, before)
-    setup.ams_picked = accessories.pick_ams
-    setup.status_found = printer.seed
-    care.use(setup.model())
-    for thread in (projects, printer, account):
+    setup.ams_picked = lambda printer, ams, before: accessories.pick_ams(ams, before, printer)
+    setup.corrected = lambda printer, model, before: correct_model(care, projects.prints, model, before, printer)
+    def removed(printer):
+        accessories.put_away(printer)
+        projects.prints.give_up(printer)
+
+    setup.removed, setup.came_back = removed, accessories.take_back
+    setup.status_found, setup.printer_saved = printers.seed, printers.saved
+    for entry in setup.printers.all():
+        care.use(setup.model(entry["id"]), entry["id"])
+    for thread in (projects, account):
         thread.start()
+    printers.refresh()
     log(f"printshop on :{PORT}, {plural(len(library.spools), 'spool')}")
     shop = Shop(
         library=library,
         accessories=accessories,
         order_import=OrderImport(library, accessories),
-        printer=printer,
+        printers=printers,
         account=account,
         projects=projects,
         care=care,

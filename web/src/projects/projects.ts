@@ -30,10 +30,13 @@ export const versionName = (f: Version, part: ProjectPart) =>
 
 export const isPrinting = (f: ProjectFile) => f.prints.some(p => !p.ended);
 
-/** The project and file that are being printed right now, if they're known. */
+/** The project and file that the printer at the desk in front is printing right now, if they're known. */
 export function printing(): { project: Project; file: Version } | undefined {
+  const { desk, printers } = shop.data ?? {};
+  // One that doesn't say which printer it's on is from before there could be several
+  const isOurs = ({ printer }: PrintRun) => (printer || printers?.[0]?.id) === desk;
   for (const project of shop.projects?.projects ?? []) {
-    const file = versionsOf(project).find(isPrinting);
+    const file = versionsOf(project).find(f => f.prints.some(p => !p.ended && isOurs(p)));
     if (file) return { project, file };
   }
 }

@@ -7,6 +7,7 @@ import time
 from .common import load_json, new_id, write_json
 from .models import FIRST
 from .model_names import simplify
+from .printers import FIRST_ID
 
 LEAST_USED = 10  # grams; the printer's own estimate moves by less than this without a print
 
@@ -37,14 +38,15 @@ class PrintLog:
         if job_id == "0":  # it was sent over the local network
             job_id = str(job.get("task_id") or "0")
         stage = str(job.get("gcode_state") or "").upper()
+        printer = job.get("printer") or FIRST_ID
         ran_out = []
         with self.lock:
-            running = self.prints[-1] if self.prints and not self.prints[-1].get("ended") else None
+            running = self.running(printer)
             is_same = running and running["name"] == name and running["job"] == job_id
             if stage in ("RUNNING", "PAUSE", "PREPARE") and not is_same:
                 if running:
                     running |= {"ended": time.time(), "result": "unknown"}
-                self.start(name, job_id, weights, job.get("model"))
+                self.start(name, job_id, weights, job.get("model"), printer)
                 if stage != "PREPARE":
                     self.note_rolls(self.prints[-1], fed or {})
             elif stage in ("FINISH", "FAILED") and is_same:
@@ -71,11 +73,25 @@ class PrintLog:
             self.write()
         return ran_out
 
-    def in_print(self):
+    def latest(self, printer):
+        """A printer's last print, or None. Hold the lock."""
+        return next((p for p in reversed(self.prints) if (p.get("printer") or FIRST_ID) == printer), None)
+
+    def running(self, printer):
+        """The print a printer is on, or None. Hold the lock."""
+        latest = self.latest(printer)
+        return latest if latest and not latest.get("ended") else None
+
+    def last(self, printer):
+        """How a printer's last print went, without its name. None if it's still going or there was none."""
+        with self.lock:
+            latest = self.latest(printer)
+            return {key: latest[key] for key in ("result", "ended")} if latest and latest.get("ended") else None
+
+    def in_print(self, printer=FIRST_ID):
         """The spools the running print has used so far, also those waiting for their color's next turn."""
         with self.lock:
-            running = self.prints[-1] if self.prints and not self.prints[-1].get("ended") else {}
-            return set(running.get("fed", []))
+            return set((self.running(printer) or {}).get("fed", []))
 
     @staticmethod
     def note_rolls(entry, fed):
@@ -95,13 +111,14 @@ class PrintLog:
             entry.setdefault("rolls", {})[spool_id] = {key: roll[key] for key in ("line", "color", "hex")}
         return changed
 
-    def start(self, name, job_id, weights, model):
+    def start(self, name, job_id, weights, model, printer=FIRST_ID):
         self.prints.append(
             {
                 "id": new_id(),
                 "name": name,
                 "job": job_id,
                 "model": model or FIRST,
+                "printer": printer,
                 "started": time.time(),
                 "ended": None,
                 "result": "",
@@ -118,13 +135,20 @@ class PrintLog:
             entry["file"] = path
             self.write()
 
-    def change_model(self, model, before):
+    def change_model(self, model, before, printer=FIRST_ID):
         """The printer was this model all along, so what was logged under the other is its own."""
         with self.lock:
             for entry in self.prints:
-                if entry.get("model", FIRST) == before:
+                if entry.get("model", FIRST) == before and (entry.get("printer") or FIRST_ID) == printer:
                     entry["model"] = model
             self.write()
+
+    def give_up(self, printer):
+        """The printer was removed, so how its print ends will never be known."""
+        with self.lock:
+            if running := self.running(printer):
+                running |= {"ended": time.time(), "result": "unknown"}
+                self.write()
 
     def rename_project(self, old, new):
         for entry in self.prints:

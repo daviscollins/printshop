@@ -17,7 +17,15 @@ export interface Part {
   qty: number;
   low: number | null;
   state: "here" | "ordered" | "wishlist";
+  /** In use at the desk in front, or on any printer as the server sends it. */
   on: boolean;
+  /** How many each printer uses. Missing while it's on means one, on the first. */
+  in_use?: Record<string, number>;
+  /** How many the desk in front uses, and which others do. The page works them out: see sitAt in lib/desks.ts. */
+  used?: number;
+  others?: { name: string; count: number }[];
+  /** The models the owner says it's for. Missing means printshop works it out: see equipment/fits.ts. */
+  for_models?: ModelId[];
   place: string;
   link: string;
   price: number | null;
@@ -66,8 +74,10 @@ export interface Spool extends Look {
   opened: string;
   dried: string;
   note: string;
-  /** The AMS slot it's in, or "". */
+  /** The AMS slot it's in, or "". With several printers it starts with the printer's name. */
   loaded: string;
+  /** The printer it's in, or "". */
+  loaded_in: string;
   /** Has a Bambu tag. */
   tagged: boolean;
   in_bambu: boolean;
@@ -257,22 +267,40 @@ export interface Usage {
   wins: Win[];
 }
 
-export interface State {
+/** A printer that was set up, and everything that's only about that one. */
+export interface PrinterDesk {
+  id: string;
+  /** What the owner calls it. */
+  name: string;
+  /** The model picked in setup. */
+  model: ModelId | "";
+  /** What the connected printer really is, when it's saved as another model. Guests don't get it. */
+  found?: ModelId;
+  printer: Printer;
+  /** How its last print went, if that has ended. */
+  last: { result: "finished" | "stopped" | "unknown" | null; ended: number } | null;
+  care: Care | null;
+}
+
+/** What /api/state sends. */
+export interface ServerState {
   rev: number;
   low: number;
   settings: Settings;
   site: string;
   /** Whether https://printshop.local is set up, for devices that trust its certificate. */
   local_https: boolean;
-  /** The printer picked in setup, or "" if none was. */
-  model: ModelId | "";
-  /** What the connected printer really is, when it's saved as another model. Guests don't get it. */
-  found?: ModelId;
   spools: Spool[];
   parts: Part[];
-  printer: Printer;
-  care: Care | null;
+  /** In the order they were added. */
+  printers: PrinterDesk[];
   cloud: Cloud;
+}
+
+/** The same, with the things of the printer whose desk is in front. See lib/desks.ts. */
+export interface State extends ServerState, Pick<PrinterDesk, "model" | "found" | "printer" | "care"> {
+  /** That printer's id, or "" if none is set up. */
+  desk: string;
 }
 
 /** The sync with Bambu's Filament Manager. */
@@ -289,13 +317,19 @@ export type ModelId = "P2S" | "P1S" | "A1" | "A1 mini" | "X2D" | "H3C" | "P3C";
 
 /** What the wizard starts from. It never holds the access code or the Bambu token. */
 export interface SetupView {
+  printers: SetupPrinter[];
+  signed_in: boolean;
+  /** Only the demo sends this: what to type to see each thing go wrong. */
+  hint?: string;
+}
+
+export interface SetupPrinter {
+  id: string;
+  name: string;
   model: ModelId | "";
   /** The AMS picked in setup, or "". */
   ams: string;
   connection: { ip: string; serial: string; has_code: boolean } | null;
-  signed_in: boolean;
-  /** Only the demo sends this: what to type to see each thing go wrong. */
-  hint?: string;
 }
 
 // ── Projects ──
@@ -306,6 +340,8 @@ export type PrintRating = "" | "good" | "ok" | "failed";
 /** One print of a file. Times are in seconds since 1970. */
 export interface PrintRun {
   id: string;
+  /** The printer it was logged for. */
+  printer?: string;
   name: string;
   started: number;
   /** Nothing while it's still printing. */

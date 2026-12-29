@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { tubePath } from "./tube";
 
-const route = { x: 280, y: 440, up: false, left: 0, right: 1000, others: [] };
+const route = { x: 280, y: 440, left: 0, right: 1000, others: [] };
 const end = (path: string) => path.split(" ").slice(-2).map(Number);
 
 test("a tube leaves by the nearer side", () => {
@@ -23,8 +23,4 @@ test("from a row with another in front of it, it comes out beside the row", () =
   expect(end(tubePath(unit))).toEqual([-8, 207]);
   expect(start(tubePath({ ...unit, x: 720 }))).toEqual([966, 200]);
   expect(end(tubePath({ ...unit, x: 720 }))).toEqual([1008, 207]);
-});
-
-test("from an AMS lite it goes up", () => {
-  expect(end(tubePath({ ...route, up: true }))[1]).toBeLessThan(440);
 });

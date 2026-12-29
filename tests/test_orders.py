@@ -140,6 +140,21 @@ class ForThePickedPrinterTest(unittest.TestCase):
         self.assertEqual(order_parts.find_product("Flow Blocker - X2D"), ("care", "Flow blocker"))
         self.assertEqual(order_parts.find_product("Filament Track Switch"), ("other", "Filament Track Switch"))
 
+    def test_a_line_for_any_of_the_owners_printers_is_accepted(self):
+        def fitted(kind, line, *listed):
+            item = {"part": kind, "line": line, "printers": list(listed), "note": ""}
+            order_import.fit_to(item, "P2S", "A1 mini")
+            return item
+
+        self.assertEqual(fitted("nozzle", "Hotend", "P2")["fits"], "P2S")
+        mini = fitted("nozzle", "Hotend", "AM")
+        self.assertEqual((mini["note"], mini["fits"]), ("", "A1"))
+        self.assertEqual(fitted("plate", "Textured PEI plate", "AM")["bed"], "180")
+        both = fitted("care", "Silicone sock", "P2", "AM")
+        self.assertEqual((both["note"], both["for_models"]), ("", ["P2S", "A1 mini"]))
+        self.assertEqual(fitted("care", "Silicone sock")["fits"], "")  # it doesn't say, so it isn't guessed
+        self.assertIn("not the P2S or A1 mini", fitted("nozzle", "Hotend", "P1")["note"])
+
     def read_as(self, title, model):
         """A line from an order, as it's added for the picked printer."""
         (item,) = order_parts.find_parts([title, "Qty: 1", "$29.99"], set())

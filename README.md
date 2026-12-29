@@ -8,6 +8,7 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 
 - **Filament.** Every spool and how much is left, kept up to date by the printer and Bambu's Filament Manager. Orders are imported from a screenshot, PDF or email. A counter opens to what was used each month and on which projects, and a roll that's nearly gone gets nervous.
 - **Equipment.** Build plates, hotends and spares, plus maintenance that comes due by printing hours.
+- **Several printers.** Each gets a desk of its own, with its AMS, print, equipment and upkeep. They share your filament and projects, and an accessory shows at every printer it fits.
 - **Projects.** A folder of `.3mf` and `.stl` files, grouped into parts and versions, with what changed between them. Every save is kept, and models open in 3D, layer by layer.
 - **Sign-in.** Passkeys for the owner, and named links for guests, who can look but not change anything.
 
@@ -39,6 +40,8 @@ Self-hosted filament, project and print tracker for Bambu Lab printers. It shows
 | **Access code** | Same page | Same place |
 | **Serial number** | Device Information, or the printer's label | The QR code sticker inside the printer |
 
+For more than one printer, add the others under Settings. This hasn't been tried with two real ones yet.
+
 Reserve the IP address in your router. Leave LAN Only off. An A1 or A1 mini might need it on (untried), which stops Bambu Handy watching from away.
 
 **Optional:**
@@ -54,7 +57,7 @@ cd printshop
 ./setup.sh       # with a domain: PUBLIC_HOST=printshop.example.com ./setup.sh
 ```
 
-Then open http://printshop.local on a Mac, or http://localhost:8098 elsewhere. Settings, at the bottom of the page, changes your printer, Bambu account and whether print costs show.
+Then open http://printshop.local on a Mac, or http://localhost:8098 elsewhere. Settings, at the bottom of the page, changes your printers, Bambu account and whether print costs show.
 
 ### The 3D view on your other devices
 
@@ -75,7 +78,7 @@ On anything but a Mac, other devices need your own reverse proxy.
 
 ### Help get hardware out of beta
 
-Have beta hardware? Try it and [open an issue](https://github.com/daviscollins/printshop/issues) saying what did and didn't work: connecting (on an A1, did it need LAN Only?), loaded spools and how much is left, a whole print, and the maintenance list. Leave out your access code and serial number. More printers are coming.
+Have beta hardware? Try it and [open an issue](https://github.com/daviscollins/printshop/issues) saying what did and didn't work: connecting (on an A1, did it need LAN Only?), loaded spools and how much is left, a whole print, and the maintenance list. If you have two printers, say whether each one's spools and prints stay apart. Leave out your access code and serial number. More printers are coming.
 
 ## What's modern about it
 

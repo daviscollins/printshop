@@ -7,13 +7,15 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { listed } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
-  import { modelOf } from "../lib/models";
+  import { modelOf, MODELS, plateBed } from "../lib/models";
   import { load, shop } from "../store.svelte";
-  import type { Part } from "../types";
+  import type { ModelId, Part } from "../types";
+  import { forText, modelsFor, workedOut } from "./fits";
   import PartArt from "./PartArt.svelte";
   import RackSlots from "./RackSlots.svelte";
   import { misfits } from "./setup";
   import {
+    elsewhere,
     hoursOf,
     KINDS,
     MATERIALS,
@@ -23,11 +25,14 @@
     nameFor,
     partName,
     slotsOf,
+    spareOf,
     SURFACES,
   } from "./parts";
 
   let { id, fresh = {} }: { id?: string; fresh?: Partial<Part> } = $props();
 
+  /** The printer it was opened for. */
+  const printer = untrack(() => shop.data?.desk);
   // A copy from the moment it was opened, so a refresh in the background can't change what's being typed
   let old = $state.raw(untrack(() => shop.data?.parts.find(p => p.id === id)));
   const blank = untrack((): Part => ({
@@ -50,6 +55,8 @@
     ...fresh,
   }));
   const p = $derived(old ?? blank);
+  /** The models of the owner's printers, each once. */
+  const models = untrack(() => [...new Set(shop.data?.printers.map(x => x.model as ModelId) ?? [])].filter(Boolean));
   const summary = $derived(
     old
       ? listed(
@@ -60,6 +67,8 @@
             old.qty + { here: " on hand", ordered: " on the way", wishlist: " on the wishlist" }[old.state],
           old.state === "here" &&
             partState(old, fittedCount(old, shop.data?.parts ?? [], shop.data?.model)).toLowerCase(),
+          ...elsewhere(old).map(line => line[0].toLowerCase() + line.slice(1)),
+          forText(old, models).replace("For", "for"),
         )
       : "",
   );
@@ -82,6 +91,9 @@
   /** Where a tool goes in the rack, or "" to leave it out. */
   let position = $state(first.on && first.position ? String(first.position) : "");
   let standing = $state(first.state);
+  /** Which of the owner's printers it's for, as far as it's known. */
+  const isFor = (part: Pick<Part, "kind" | "name">) => models.filter(m => modelsFor(part)?.includes(m) ?? true);
+  let picked = $state<ModelId[]>();
   const saver = new Saver();
   const nozzle = $derived(draft.kind === "nozzle");
   const tool = $derived(draft.kind === "tool");
@@ -103,9 +115,22 @@
   /** Whether this is an AMS the printer can't take. It's kept in storage, whatever is asked. */
   const misfit = $derived(misfits(draft.kind, draft.name, shop.data?.model));
 
+  const asksFor = $derived(models.length > 1 && !["gear", "tool"].includes(draft.kind));
+  const meant = $derived(picked ?? isFor({ ...p, ...draft }));
+  /** What to save of it: the models it's for, or null when that's what printshop works out anyway. */
+  function choice() {
+    const known = workedOut({ ...p, ...draft }) ?? MODELS.map(m => m.id);
+    const chosen = MODELS.map(m => m.id).filter(m => (models.includes(m) ? picked!.includes(m) : known.includes(m)));
+    return chosen.join() === known.join() ? null : chosen;
+  }
+  /** Whether a plate is of another size than this printer's bed. */
+  const wrongSize = $derived(p.kind === "plate" && !!model && (p.bed ?? "") !== plateBed(model.id));
+  /** The only one is on another printer, so putting it on here takes it off there. */
+  const takenBy = $derived(!p.on && p.others?.length && !spareOf(p) ? p.others[0].name : "");
+
   const run = (path: string, body: object, message: string) =>
     saver.run(async () => {
-      await post(path, body);
+      await post(path, { printer, ...body });
       await load();
       dialog.close();
     }, message);
@@ -116,7 +141,7 @@
   const quick = (path: string, body: object, message: string, stay = false) =>
     saver.run(async () => {
       const before = p;
-      await post(path, { id, ...body });
+      await post(path, { printer, id, ...body });
       await load();
       const now = shop.data?.parts.find(x => x.id === id);
       if (!now || (!stay && !dialog.dirty)) return dialog.close();
@@ -133,6 +158,8 @@
   }
   function save(e: SubmitEvent) {
     e.preventDefault();
+    if (asksFor && picked && !picked.length && !(old && isFor(p).length === 0))
+      return void (saver.error = "Pick at least one printer it's for.");
     // Fields that don't apply are disabled, so they aren't sent
     const fields = Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement));
     const name = draft.name.trim() || fallback;
@@ -143,6 +170,7 @@
         ...fields,
         name,
         ...(old ? { id } : { on: p.on }),
+        ...(asksFor && picked && { for_models: choice() }),
         ...(tool && { for_thick: draft.for_thick, on: racks && !!position }),
       },
       misfit && standing === "here" ? `${done}. Your ${model!.name} can't use it, so it's in storage.` : done,
@@ -218,11 +246,11 @@
         </div>
         {#if p.qty && p.kind === "gear" && !misfit}
           <button class="btn" onclick={() => change({ on: !p.on }, "Saved")}>
-            {p.on ? "Put it in storage" : "It's set up"}
+            {p.on ? "Put it in storage" : takenBy ? `Move it here from the ${takenBy}` : "It's set up"}
           </button>
-        {:else if p.qty && (p.kind === "plate" || (p.kind === "nozzle" && !count))}
+        {:else if p.qty && ((p.kind === "plate" && !wrongSize) || (p.kind === "nozzle" && !count))}
           <button class="btn" onclick={() => change({ on: !p.on }, p.on ? "Back on the board" : "On the printer")}>
-            {p.on ? "Take it off the printer" : "Put it on the printer"}
+            {p.on ? "Take it off the printer" : takenBy ? `Move it here from the ${takenBy}` : "Put it on the printer"}
           </button>
         {/if}
       {/if}
@@ -294,6 +322,20 @@
         placeholder={holo ? "Starry, diamond grid, carbon fiber" : "Coarse gold PEI, dual-texture, leather grain"}
       />
     </label>
+    {#if asksFor}
+      <fieldset class="full sf">
+        <legend>Which printers is it for?</legend>
+        <div class="seg2">
+          {#each models as value}<label>
+              <input
+                type="checkbox"
+                checked={meant.includes(value)}
+                onchange={e => (picked = e.currentTarget.checked ? [...meant, value] : meant.filter(m => m !== value))}
+              />{value}
+            </label>{/each}
+        </div>
+      </fieldset>
+    {/if}
     <label>
       Other details<input
         name="detail"

@@ -1,7 +1,7 @@
 import { listed, minutes } from "../lib/format";
 import { modelOf as printerModel } from "../lib/models";
 import type { AmsUnit, Job, Part, Printer } from "../types";
-import { isPrinter } from "./parts";
+import { isPrinter, spareOf } from "./parts";
 
 export interface AmsOnDesk {
   part: Part;
@@ -35,9 +35,23 @@ function take(units: AmsUnit[], model: string): AmsUnit | null {
   return index >= 0 ? units.splice(index, 1)[0] : null;
 }
 
+/** Whether other printers use all there is of it. */
+const isElsewhere = (p: Part) => !p.on && p.qty > 0 && !!p.others?.length && !spareOf(p);
+
+/** Each one of an AMS, at most four: those this printer uses, then those in storage. */
+function eachOf(p: Part) {
+  const inUse = p.on ? (p.used ?? p.qty) : 0;
+  const count = p.used == null || p.state !== "here" ? p.qty : inUse + spareOf(p);
+  return Array.from({ length: Math.max(1, Math.min(4, count)) }, (_, i) => ({
+    part: p.on && i >= inUse && p.qty ? { ...p, on: false } : p,
+    key: `${p.id}-${i}`,
+  }));
+}
+
 /** Decides what stands where. The desk has what's in use; everything else that's owned or coming is in storage. */
 export function arrange(parts: Part[], printer: Printer, model = "") {
-  const gear = parts.filter(p => p.kind === "gear" && p.state !== "wishlist"); // wishes are on the pegboard
+  // Wishes are on the pegboard, and what other printers use is at their desks
+  const gear = parts.filter(p => p.kind === "gear" && p.state !== "wishlist" && !isElsewhere(p));
   const here = gear.filter(p => isPrinter(p) && p.state === "here");
   // One that isn't set up only stands on the desk if a printer is connected all the same
   const main = here.find(p => p.on) ?? (printer.status === "off" ? undefined : here[0]);
@@ -49,8 +63,8 @@ export function arrange(parts: Part[], printer: Printer, model = "") {
   const ht = (printer.units ?? []).filter(u => /HT/.test(u.name));
   const units: AmsOnDesk[] = gear
     .filter(p => !isPrinter(p))
-    .sort((a, b) => Number(b.on) - Number(a.on))
-    .flatMap(p => Array.from({ length: Math.max(1, Math.min(4, p.qty)) }, (_, i) => ({ part: p, key: `${p.id}-${i}` })))
+    .flatMap(eachOf)
+    .sort((a, b) => Number(b.part.on) - Number(a.part.on))
     .map(x => {
       const isHt = /\bHT\b/i.test(x.part.name);
       const usable = x.part.state === "here" && x.part.qty > 0;
@@ -89,12 +103,21 @@ export const fittedTools = (parts: Part[], { tools = [] }: Printer): number[] =>
     : parts.flatMap(p => (p.kind === "tool" && p.on && p.position ? [p.position] : []));
 
 /**
- * How wide the page has to be for the hour meter and the clipboard to both hang above the desk. An AMS HT is
- * small enough to stand close to the printer and leave them room. A second big AMS isn't.
+ * What stands beside the printer, for how far the hour meter and the clipboard move over: an AMS HT or two, an AMS
+ * lite, or a second big AMS. With more than that they don't fit above the desk.
  */
-export function wallFrom({ rest }: Pick<ReturnType<typeof arrange>, "rest">): number {
-  if (rest.length > 2 || rest.some(x => !x.ht)) return Infinity;
-  return rest.length === 2 ? 946 : 840;
+export function besideOf({ rest }: Pick<ReturnType<typeof arrange>, "rest">) {
+  if (!rest.length) return "";
+  if (rest.every(x => x.ht)) return rest.length === 1 ? "ht ht1" : rest.length === 2 ? "ht ht2" : null;
+  return rest.length > 1 ? null : rest[0].lite ? "wide lt" : "wide big";
+}
+
+/** How wide the page has to be for the hour meter and the clipboard to both hang above the desk. */
+export function wallFrom(desk: Parameters<typeof besideOf>[0]): number {
+  const beside = besideOf(desk);
+  return beside === null
+    ? Infinity
+    : { "": 840, "ht ht1": 840, "ht ht2": 946, "wide lt": 1040, "wide big": 1064 }[beside];
 }
 
 export function jobText(job: Job | null | undefined, online: boolean): string {

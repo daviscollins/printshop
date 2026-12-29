@@ -6,6 +6,7 @@ import re
 from . import threemf
 from .model_names import group, nfc, version_label
 from .print_log import match_file
+from .printers import FIRST_ID
 from .project_folder import file_notes, is_video, join_path
 
 LATEST_PRINTS = 12
@@ -54,6 +55,7 @@ class ProjectView:
         for entry in self.projects.prints.copy():
             path = self.file_of(entry, entry["name"], entry["started"])
             shown = {k: entry.get(k) for k in ("id", "name", "started", "ended", "result", "used")}
+            shown["printer"] = entry.get("printer") or FIRST_ID
             shown["won"] = bool(entry.get("wins"))  # a nearly empty spool made it through
             if path:
                 by_file.setdefault(path, []).append(shown)

@@ -1,18 +1,24 @@
 <script lang="ts">
   // How the page looks and moves on this device, then what printshop shows everywhere. Every change is saved right away.
   import { deskFor } from "../desk/minimal";
-  import { post } from "../lib/api";
+  import { get, post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
+  import { listed } from "../lib/format";
   import { modelOf } from "../lib/models";
   import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
-  import { openSetup } from "../setup/open";
+  import { openBambu, openSetup } from "../setup/open";
   import { load, shop } from "../store.svelte";
-  import type { Settings } from "../types";
+  import type { PrinterDesk, Settings, SetupView } from "../types";
 
   const saver = new Saver();
   const settings = $derived(shop.data?.settings);
+  const printers = $derived(shop.data?.printers ?? []);
+  let setup = $state.raw<SetupView>();
+  get<SetupView>("/api/setup")
+    .then(view => (setup = view))
+    .catch(() => {});
   const minimal = $derived(deskFor(prefs.desk, modelOf(shop.data?.model)?.tools ?? 0) === "minimal");
 
   const send = (path: string, change: object) =>
@@ -21,6 +27,21 @@
       await load();
     }, "Saved");
   const save = (change: Partial<Record<keyof Settings, unknown>>) => send("/api/settings", change);
+
+  /** What goes and what stays, before it's done. */
+  function askToDelete({ id, name }: PrinterDesk) {
+    dialog.confirm(
+      `Delete ${name}? Your spools, accessories and print history stay. If you add it again, its upkeep comes back.`,
+      "Delete",
+      async () => {
+        await saver.run(async () => {
+          await post("/api/setup/printer/remove", { printer: id });
+          await load();
+        }, `${name} deleted`);
+        document.getElementById("dt")?.focus(); // the button that had it is gone
+      },
+    );
+  }
 
   async function setLow(box: HTMLInputElement) {
     if (box.value) await send("/api/low", { low: box.value });
@@ -127,13 +148,43 @@
   {@render toggle("Usage for guests", "Lets them see how much filament you use.", !settings?.hide_usage, on =>
     save({ hide_usage: !on }),
   )}
+
+  <h3 class="swh">Connections</h3>
+  <h4 class="swh2">{printers.length > 1 ? "Printers" : "Printer"}</h4>
+  {#each printers as p (p.id)}
+    <div class="swt">
+      <span>
+        <b>{p.name}</b><small>
+          {listed(
+            p.name !== p.model && modelOf(p.model)?.name,
+            p.printer.status === "online"
+              ? "Connected"
+              : p.printer.status === "off"
+                ? "Not set up to connect"
+                : "Not connected",
+          )}
+        </small>
+      </span>
+      <button type="button" class="btn quiet danger" aria-label="Delete {p.name}" onclick={() => askToDelete(p)}>
+        Delete
+      </button>
+      <button type="button" class="btn" aria-label="Change {p.name}" onclick={() => openSetup(p.id)}>Change</button>
+    </div>
+  {/each}
   <div class="swt">
     <span>
-      <b>Printer and Bambu account</b><small>Change the printer, its access code or your Bambu sign-in.</small>
+      <b>{printers.length ? "Another printer" : "No printer yet"}</b><small>
+        {printers.length ? "It gets a desk of its own." : "Pick yours, and connect it if you like."}
+      </small>
     </span>
-    <button type="button" class="btn" onclick={openSetup}>
-      {shop.data?.model ? "Set up again" : "Set up"}
-    </button>
+    <button type="button" class="btn" onclick={() => openSetup("new")}>Add printer</button>
+  </div>
+  <h4 class="swh2">Account</h4>
+  <div class="swt">
+    <span>
+      <b>Bambu account</b><small>Brings in your filament library and past prints.</small>
+    </span>
+    <button type="button" class="btn" onclick={openBambu}>{setup?.signed_in ? "Change" : "Sign in"}</button>
   </div>
   <ErrorLine {saver} />
   <div class="acts"><span class="sp"></span><button class="btn quiet" onclick={dialog.close}>Close</button></div>

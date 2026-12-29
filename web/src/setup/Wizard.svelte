@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Setting up: which printer, how to reach it, then the Bambu account. Every step can be skipped, and running it
-  // again starts from what's saved.
+  // Setting up a printer: which one, how to reach it, then the Bambu account if nobody is signed in to it. Every step
+  // can be skipped, and running it again starts from what's saved.
   import { tick } from "svelte";
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
@@ -9,11 +9,35 @@
   import { Saver } from "../lib/save.svelte";
   import { toast } from "../lib/toast.svelte";
   import { load, shop } from "../store.svelte";
-  import type { ModelId, SetupView } from "../types";
+  import type { ModelId, SetupPrinter, SetupView } from "../types";
 
-  let { setup }: { setup: SetupView } = $props();
+  let {
+    setup,
+    printer = "new",
+    only,
+  }: {
+    setup: SetupView;
+    /** The id of the one to change, or "new" to add one. */
+    printer?: string;
+    /** Only the Bambu account, for changing the sign-in. */
+    only?: "bambu";
+  } = $props();
   // svelte-ignore state_referenced_locally
-  const saved = setup;
+  let id = printer;
+  // svelte-ignore state_referenced_locally
+  const saved: SetupPrinter = setup.printers.find(p => p.id === printer) ?? {
+    id,
+    name: "",
+    model: "",
+    ams: "",
+    connection: null,
+  };
+  // svelte-ignore state_referenced_locally
+  const another = id === "new" && !!setup.printers.length;
+  /** What the page is made to look good with. More can be added all the same. */
+  const PLENTY = 5;
+  // svelte-ignore state_referenced_locally
+  const tooMany = id === "new" && setup.printers.length >= PLENTY;
   const offered = MODELS.filter(m => m.offered);
   /** "P2S and P1S", however many there are. */
   const names = offered
@@ -21,18 +45,23 @@
     .join(", ")
     .replace(/, (?=[^,]*$)/, " and ");
 
-  let step = $state<"model" | "printer" | "bambu">("model");
+  // svelte-ignore state_referenced_locally
+  let step = $state<"many" | "model" | "printer" | "bambu">(only ?? (tooMany ? "many" : "model"));
   let model = $state<ModelId | "">(saved.model || (offered.length === 1 ? offered[0].id : ""));
   // What was picked before, or else what the printer reports or is listed as set up
-  const listed = shop.data?.parts.find(p => p.kind === "gear" && p.on && ALL_AMS.includes(p.name))?.name;
-  let ams = $state(saved.ams || shop.data?.printer.units?.[0]?.model || listed || "");
+  // svelte-ignore state_referenced_locally
+  const here = id === shop.data?.desk || !setup.printers.length ? shop.data : null;
+  const listed = here?.parts.find(p => p.kind === "gear" && p.on && ALL_AMS.includes(p.name))?.name;
+  let ams = $state(saved.ams || here?.printer.units?.[0]?.model || listed || "");
+  let name = $state(saved.name);
   let ip = $state(saved.connection?.ip ?? "");
   let serial = $state(saved.connection?.serial ?? "");
   let code = $state("");
   let email = $state("");
   let emailed = $state("");
   let asked = $state(false);
-  const signedIn = saved.signed_in;
+  // svelte-ignore state_referenced_locally
+  const signedIn = setup.signed_in;
   /** The model the serial number turned out to be, when it isn't the one picked. */
   let mismatch = $state<ModelId>();
   let busy = $state(false);
@@ -47,7 +76,17 @@
   });
   const hasCode = $derived(!!saved.connection?.has_code && (!saved.model || model === saved.model));
 
-  const TITLES = { model: "Which printer do you have?", printer: "Connect your printer", bambu: "Your Bambu account" };
+  // svelte-ignore state_referenced_locally
+  const TITLES = {
+    many: "Add another printer?",
+    model: another
+      ? "Which printer are you adding?"
+      : setup.printers.length > 1
+        ? `Change ${saved.name}`
+        : "Which printer do you have?",
+    printer: "Connect your printer",
+    bambu: "Your Bambu account",
+  };
 
   /** Changes the step, and tells a screen reader what's on it. */
   async function go(to: typeof step) {
@@ -65,13 +104,25 @@
     busy = false;
   }
 
+  /** After the printer comes the account, unless that's done. */
+  const afterPrinter = () => (signedIn ? dialog.close() : go("bambu"));
+
   interface Reply {
+    printer: string;
     connected?: boolean;
     problem?: string;
     mismatch?: ModelId;
   }
   const send = async (connection: object) => {
-    const reply = await post<Reply>("/api/setup/printer", { model, ams: picksAms ? ams : "", ...connection });
+    const reply = await post<Reply>("/api/setup/printer", {
+      printer: id,
+      model,
+      ams: picksAms ? ams : "",
+      ...connection,
+    });
+    // From here on it's changed and not added again, and its desk is the one behind this. The id can change once more,
+    // when it was taken to be a printer that was removed and its serial number says it's another.
+    if (id !== reply.printer) shop.sitAt((id = reply.printer));
     await load();
     return reply;
   };
@@ -84,6 +135,10 @@
       ip = other ? "" : (saved.connection?.ip ?? "");
       serial = other ? "" : (saved.connection?.serial ?? "");
       await send({});
+      if (name !== saved.name) {
+        await post("/api/setup/printer/name", { printer: id, name });
+        await load();
+      }
       await go("printer");
     });
   }
@@ -103,7 +158,7 @@
       else {
         toast("Printer connected");
         code = "";
-        await go("bambu");
+        await afterPrinter();
       }
     });
   }
@@ -130,15 +185,28 @@
     <!-- svelte-ignore a11y_autofocus -->
     <h2 id="dt" tabindex="-1" autofocus bind:this={heading}>{TITLES[step]}</h2>
     <div class="muted">
-      {#if step === "model"}printshop supports the {names}.
+      {#if step === "many"}printshop is designed for up to {PLENTY} printers, and you have {setup.printers.length}.
+      {:else if step === "model"}printshop supports the {names}.
       {:else if step === "printer"}printshop only reads from it, over your home network.
       {:else}Optional. It brings in your filament library and past prints.{/if}
     </div>
   </div>
 </div>
 
-{#if step === "model"}
+{#if step === "many"}
+  <div class="setup">
+    <p>You can add more, but the page may not look its best.</p>
+    <div class="acts">
+      <span class="sp"></span>
+      <button type="button" class="btn quiet" onclick={dialog.close}>Cancel</button>
+      <button type="button" class="btn go" onclick={() => go("model")}>Add anyway</button>
+    </div>
+  </div>
+{:else if step === "model"}
   <form class="setup" onsubmit={pick}>
+    {#if saved.name}
+      <label>Name<input bind:value={name} required maxlength="30" autocomplete="off" /></label>
+    {/if}
     <div class="seg2 pairs" role="radiogroup" aria-label="Printer">
       {#each offered as m (m.id)}<label>
           <input type="radio" name="model" value={m.id} bind:group={model} required />Bambu Lab {m.name}{#if m.beta}<span
@@ -207,7 +275,7 @@
     <div class="acts">
       <button type="button" class="btn" onclick={() => go("model")}>Back</button>
       <span class="sp"></span>
-      <button type="button" class="btn quiet" onclick={() => go("bambu")}>Skip</button>
+      <button type="button" class="btn quiet" onclick={afterPrinter}>Skip</button>
       <button class="btn go" disabled={busy}>{busy ? "Connecting…" : "Connect"}</button>
     </div>
   </form>
@@ -223,7 +291,9 @@
       </label>{/if}
     <ErrorLine {saver} />
     <div class="acts">
-      <button type="button" class="btn" onclick={() => (asked ? (asked = false) : go("printer"))}>Back</button>
+      {#if asked || !only}
+        <button type="button" class="btn" onclick={() => (asked ? (asked = false) : go("printer"))}>Back</button>
+      {/if}
       <span class="sp"></span>
       <button type="button" class={["btn", signedIn && !asked ? "go" : "quiet"]} onclick={dialog.close}>
         {signedIn ? "Done" : "Skip"}

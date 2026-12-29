@@ -7,6 +7,7 @@ export const SCENES = {
   scared: "Low, not printing",
   super: "0 g, still printing",
   empty: "Roll reads empty",
+  printers: "Two printers",
 } as const;
 export type Scene = keyof typeof SCENES;
 

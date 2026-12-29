@@ -18,10 +18,10 @@ class OrderImport:
 
     def annotate(self, order):
         """Tells the page how much of each item is already here, and whether the order was added before."""
-        model = self.accessories.model()
+        printers = self.accessories.models()
         for item in order["items"]:
             if item.get("part"):
-                fit_to(item, model)
+                fit_to(item, *printers)
                 owned = self.accessories.owned(
                     item["part"], item["line"], item["color"], item["size"], item.get("fits", ""), item.get("bed", "")
                 )
@@ -86,6 +86,9 @@ class OrderImport:
         # What the order's line said counts over the owner's printer
         if parts.differs_by_printer(part) and item.get("fits") in models.MODELS:
             part["fits"] = item["fits"]
+        elif part["kind"] == "care" and item.get("fits") == "":  # not known, with several printers to choose from
+            part.pop("fits", None)
+        parts.edit_models(part, item.get("for_models"))
         if part["kind"] == "plate" and "bed" in item:
             part.pop("bed", None)
             if str(item["bed"]) in OTHER_BEDS:
@@ -120,15 +123,22 @@ class OrderImport:
         return types[-1] if types else line.split(" ")[0]
 
 
-def fit_to(item, model):
-    """Says so if an accessory is listed only for other printers than the chosen one, and which printer it fits."""
+def fit_to(item, *printers):
+    """
+    Says so if an accessory is listed only for other printers than the owner's, whose models are given, and which
+    printer it fits: the first of theirs that it's listed for.
+    """
     listed = item.get("printers") or []
-    mine = models.MODELS.get(model)
-    other = bool(mine and listed) and mine.family not in listed
-    if other:
-        item["note"] = f"This one is listed for other printers, not the {model}. {item.get('note', '')}".strip()
-    if not mine:
+    printers = [model for model in dict.fromkeys(printers) if model in models.MODELS]
+    if not printers:
         return
+    theirs = [model for model in printers if models.MODELS[model].family in listed]
+    other = bool(listed) and not theirs
+    if other:
+        names = " or ".join(filter(None, (", ".join(printers[:-1]), printers[-1])))
+        item["note"] = f"This one is listed for other printers, not the {names}. {item.get('note', '')}".strip()
+    model = (theirs or printers)[0]
+    mine = models.MODELS[model]
     meant = [m for m, known in models.MODELS.items() if known.family in listed]
     if item["part"] == "nozzle":
         groups = {models.MODELS[m].hotends for m in meant}
@@ -138,7 +148,11 @@ def fit_to(item, model):
         bed = beds.pop() if len(beds) == 1 else mine.bed
         item["bed"] = str(bed) if bed != 256 else ""
     elif parts.differs_by_printer({"kind": item["part"], "name": item.get("line", "")}):
+        if len(theirs) > 1 and item["part"] == "care":
+            item["for_models"] = theirs
         fits = meant[0] if other and len(meant) == 1 else model
+        if not listed and len(printers) > 1 and item["part"] == "care":
+            fits = ""
         if item["part"] != "tool" or models.tools_of(fits):
             item["fits"] = fits
 

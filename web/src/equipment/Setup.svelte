@@ -6,18 +6,22 @@
   import { openSetup } from "../setup/open";
   import type { Part, State } from "../types";
   import AmsArt from "./AmsArt.svelte";
-  import { airText, arrange, fittedTools, jobText, wallFrom, type AmsOnDesk } from "./setup";
+  import { airText, arrange, besideOf, fittedTools, jobText, wallFrom, type AmsOnDesk } from "./setup";
   import { airOf } from "../printer/bays";
   import Maintenance from "./Maintenance.svelte";
   import PartEditor from "./PartEditor.svelte";
   import { partState } from "./parts";
-  import PlantArt from "./PlantArt.svelte";
+  import CatPicture from "./CatPicture.svelte";
+  import { decorOf } from "./decor";
+  import OrnamentArt from "./OrnamentArt.svelte";
   import PrinterArt from "./PrinterArt.svelte";
 
-  let { data }: { data: State } = $props();
+  /** `parts` are the ones that fit this printer. */
+  let { data, parts }: { data: State; parts: Part[] } = $props();
   const online = $derived(data.printer.status === "online");
   const job = $derived(online ? data.printer.job : null);
-  const setup = $derived(arrange(data.parts, data.printer, data.model));
+  const setup = $derived(arrange(parts, data.printer, data.model));
+  const decor = $derived(decorOf(data.printers.findIndex(p => p.id === data.desk)));
   /** The readings of the printer's own AMS. */
   const air = $derived(setup.own && online ? airOf(setup.own) : []);
   const size = (x: AmsOnDesk) => (x.lite ? "al" : x.ht ? "ah" : "ab");
@@ -27,7 +31,9 @@
   let gear = $state<HTMLElement>();
   let room = $state("");
   const wall = $derived(room === "above");
-  const beside = $derived(["", "ht ht1", "ht ht2"][setup.rest.length]);
+  const beside = $derived(besideOf(setup));
+  /** Whether its label shares the row under the printer: an AMS HT is too narrow to have one under it. */
+  const shares = (x: AmsOnDesk) => wall && x.ht;
 
   /** The width the desk needs: its padding, what stands on it and the spaces between, then the meter. */
   const needed = (widths: number[], padding: number, between: number, meter: number) =>
@@ -121,21 +127,20 @@
             {const top = $derived(setup.top)}
             {@render label(top.part.name, airText(top.unit) || connected, () => edit(top.part))}
           {/if}
-          {#if wall}
-            {#each setup.rest as x (x.key)}{@render amsLabel(x)}{/each}
-          {/if}
+          {#each setup.rest.filter(shares) as x (x.key)}{@render amsLabel(x)}{/each}
         </div>
       </div>
       {#each setup.rest as x (x.key)}
         <div class={["stand", gone(x.part) && "gn"]}>
           <div class={["eq", size(x)]}><AmsArt unit={x.unit} ht={x.ht} lite={x.lite} /></div>
           <div class="tags">
-            {#if !wall}{@render amsLabel(x)}{/if}
+            {#if !shares(x)}{@render amsLabel(x)}{/if}
           </div>
         </div>
       {/each}
       <div class="stand pl">
-        <PlantArt />
+        {#if decor.picture}<CatPicture cat={decor.picture} />{/if}
+        {#if decor.ornament}<OrnamentArt kind={decor.ornament} />{/if}
         <div class="tags"></div>
       </div>
     </div>

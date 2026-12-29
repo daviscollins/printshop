@@ -578,6 +578,7 @@ class StatusRequestTest(support.TestInFolder):
                 pass
 
         settings = {"model": model, "ip": "192.168.1.20", "serial": serial, "code": "1", "pin": "f"}
+        (self.folder / "printer.json").write_text(json.dumps(settings))
         follower = printer.Printer(self.folder, None, None, None, None, None)
         with mock.patch.object(printer, "PrinterConnection", Connection), mock.patch.object(printer.time, "time", lambda: clock[0]):
             for at in times:

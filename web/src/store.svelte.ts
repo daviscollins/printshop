@@ -1,8 +1,10 @@
 // What the whole page shares: the latest data from the server, and which tab is open.
 import { fromOldLink, tabUrl } from "./lib/address";
 import { get, messageOf } from "./lib/api";
+import { storage } from "./lib/browser";
+import { sitAt } from "./lib/desks";
 import { toast } from "./lib/toast.svelte";
-import type { CatalogColor, ProjectList, State } from "./types";
+import type { CatalogColor, ProjectList, ServerState } from "./types";
 
 export type Tab = "filament" | "equipment" | "projects";
 export const TABS: Record<Tab, string> = { filament: "Filament", equipment: "Equipment", projects: "Projects" };
@@ -18,7 +20,11 @@ function tabInUrl(): Tab {
 
 class Shop {
   /** The latest /api/state, replaced whole every few seconds. */
-  data = $state.raw<State | null>(null);
+  sent = $state.raw<ServerState | null>(null);
+  /** The printer whose desk was last used on this device. */
+  #deskAt = $state(storage.get("deskAt"));
+  /** The state at that desk. */
+  data = $derived(this.sent && sitAt(this.sent, this.#deskAt));
   /** The latest /api/projects. */
   projects = $state.raw<ProjectList | null>(null);
   /** Bambu's filament colors. */
@@ -26,6 +32,12 @@ class Shop {
   tab = $state(tabInUrl());
   /** The first load failed, so there's nothing to show. */
   unreachable = $state(false);
+
+  /** Moves to a printer's desk at once. goTo() in shell/moving.svelte.ts slides there. */
+  sitAt(printer: string) {
+    this.#deskAt = printer;
+    storage.set("deskAt", printer);
+  }
 
   showTab(tab: Tab) {
     this.tab = tab;
@@ -37,7 +49,7 @@ export const shop = new Shop();
 
 export async function load() {
   try {
-    shop.data = await get<State>("/api/state");
+    shop.sent = await get<ServerState>("/api/state");
     shop.unreachable = false;
   } catch {
     if (shop.data) toast("Lost connection to printshop");

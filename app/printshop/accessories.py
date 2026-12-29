@@ -7,6 +7,8 @@ from collections import Counter
 
 from . import models, tool_items
 from .common import check_link, log, new_id, number, text, today
+from .in_use import ams_model, free, put_on, save_uses, take_off, trim, used, uses
+from .printers import FIRST_ID
 
 KINDS = ("gear", "plate", "nozzle", "tool", "care", "other")
 STATES = ("here", "ordered", "wishlist")
@@ -60,6 +62,19 @@ def bed_of(part):
     return str(part.get("bed") or "256")
 
 
+def fits_model(part, model):
+    """Whether a part is for a model, by what the owner said or else what's recorded. True if neither says."""
+    if part.get("for_models"):
+        return model in part["for_models"]
+    if model not in models.MODELS:
+        return True
+    if part["kind"] == "nozzle":
+        return fits_of(part) == models.MODELS[model].hotends
+    if part["kind"] == "plate":
+        return bed_of(part) == str(models.bed_of(model))
+    return part.get("fits") in (None, "", model)
+
+
 def stamp(part, model):
     """Records what a part is for: a hotend's group, a spare's printer and a plate's size."""
     if not model or (part["kind"] == "tool" and not models.tools_of(model)):
@@ -81,24 +96,18 @@ def printer_model(name):
     return ""
 
 
-def identity(part):
-    """Two parts with the same identity are the same product."""
+def identity(part, by_owner=True):
+    """
+    Two parts with the same identity are the same product. The models the owner said it's for count too, unless
+    `by_owner` is off: what an order adds hasn't been given any.
+    """
     if part.get("kind") == "tool":  # the printer says what it's made of, and an order may not
         return "tool", part["name"].lower(), part.get("size"), part.get("fits") or "", bool(part.get("for_thick"))
     fields = ("kind", "name", "detail", "size", "material", "surface", "finish")
     known = tuple(re.sub(r"[^a-z0-9.]+", " ", str(part.get(f) or "").lower()).strip() for f in fields)
     fits = fits_of(part) if part.get("kind") == "nozzle" else ""
-    return known + (fits, bed_of(part) if part.get("kind") == "plate" else "")
-
-
-def ams_model(name):
-    """Which AMS something is by its name: "" if the name doesn't say, None if it isn't one."""
-    found = re.search(r"(?i)\bAMS\b(?:\s?(2\s?Pro|HT|lite)\b)?", name)
-    if not found:
-        return None
-    if found[1]:
-        return {"2": "AMS 2 Pro", "h": "AMS HT", "l": "AMS lite"}[found[1][0].lower()]
-    return "AMS" if re.fullmatch(r"(?i)\s*(?:bambu(?:\s+lab)?\s+)?AMS\s*", name) else ""
+    bed = bed_of(part) if part.get("kind") == "plate" else ""
+    return known + (fits, bed, tuple(part.get("for_models") or ()) if by_owner else ())
 
 
 def grants(part, wish):
@@ -170,12 +179,20 @@ def apply_edit(part, body):
             part[field] = count_or_price(field, body[field])
     if part["kind"] == "tool":
         part["qty"], part["low"] = 1, None
-    if "on" in body:
-        part["on"] = bool(body["on"])
-    part["on"] = part["on"] and part["state"] == "here" and part["qty"] > 0
+    if "for_models" in body:
+        edit_models(part, body["for_models"])
     edit_nozzle_fields(part, body)
     edit_plate_fields(part, body)
     edit_tool_fields(part, body)
+
+
+def edit_models(part, chosen):
+    """The models the owner says it's for. With none, printshop works it out."""
+    if chosen and not (isinstance(chosen, list) and all(isinstance(m, str) and m in models.MODELS for m in chosen)):
+        raise ValueError("Pick the printers it's for")
+    part.pop("for_models", None)
+    if chosen:
+        part["for_models"] = [model for model in models.MODELS if model in chosen]
 
 
 def count_or_price(field, given):
@@ -240,12 +257,21 @@ class Accessories:
     def __init__(self, library):
         self.library = library
         self.lock = library.lock
-        self.model = lambda: ""  # set to what says which printer is picked
-        self.tool_hours = {}  # {position: the last hours reported}
+        self.model = lambda: ""  # set to what says which model a printer is, the first unless one is given
+        self.models = lambda: [self.model()]  # set to what says those of all printers
+        self.tool_hours = {}  # {printer: {position: the last hours reported}}
 
     @property
     def parts(self):
         return self.library.data.setdefault("parts", [])
+
+    def model_of(self, printer):
+        return self.model() if printer == FIRST_ID else self.model(printer)
+
+    def kept(self, printer):
+        """What's kept for each printer: `connected`, `tools_seen` and `models_used`. The first one's is at the top."""
+        data = self.library.data
+        return data if printer == FIRST_ID else data.setdefault("by_printer", {}).setdefault(printer, {})
 
     def find(self, part_id):
         return next((p for p in self.parts if p["id"] == part_id), None)
@@ -261,12 +287,15 @@ class Accessories:
         if part["kind"] == "tool":
             self.parts.extend(tool_items.one_each(part))
             return part
-        same = next((p for p in self.parts if p["state"] == part["state"] and identity(p) == identity(part)), None)
+        chosen = "for_models" in part
+        wanted = identity(part, chosen)
+        same = next((p for p in self.parts if p["state"] == part["state"] and identity(p, chosen) == wanted), None)
         if not same:
             self.parts.append(part)
             return part
+        together = Counter(uses(same)) + Counter(uses(part))
         same["qty"] += part["qty"]
-        same["on"] = same["on"] or part["on"]
+        save_uses(same, together)
         if part.get("on_at"):
             same["on_at"] = part["on_at"]
         for field in ("place", "link"):
@@ -293,20 +322,29 @@ class Accessories:
                 self.parts.remove(wish)
         return part["qty"] - left
 
-    def edit(self, body):
-        """Adds a part, or changes the one with the given id."""
+    def edit(self, body, printer=FIRST_ID):
+        """Adds a part, or changes the one with the given id. Whether it's `on`, and where, is about one printer."""
         with self.lock:
             old = self.require(body) if body.get("id") else None
+            self.count_hotends()
             part = copy.deepcopy(old) if old else new_part()
+            before = used(part, printer)
             apply_edit(part, body)
-            if part["kind"] == "nozzle" and part["on"] and not (old and old["on"]):
+            if body.get("on") and not before and (not old or self.takes(part, printer)):
+                put_on(part, printer)
+            elif "on" in body and not body["on"]:
+                take_off(part, printer)
+            trim(part, printer)
+            if part["kind"] == "nozzle" and used(part, printer) and not before:
                 part["on_at"] = time.time()
+            if old and old.get("position") and part["on"] and not used(part, printer):
+                part["position"] = old["position"]  # in another printer's rack, which isn't what was edited
             if body.get("on"):
                 part.pop("was_on", None)  # put on by hand
             if not old and not part.get("fits") and not part.get("bed"):
-                stamp(part, self.model())
+                stamp(part, self.model_of(printer))
             if part["kind"] == "tool":
-                self.place_tool(part, chosen="position" in body)
+                self.place_tool(part, "position" in body, printer)
             if old and old["state"] == part["state"]:
                 self.parts[self.parts.index(old)] = part
             elif old:  # a wish that was ordered joins any that are on the way already
@@ -314,85 +352,137 @@ class Accessories:
                 part = self.stock(part)
             else:
                 part = self.stock(part)
-            self.fit_to_printer(part)
-            self.take_off_others(part)
+            self.fit_to_printer(part, printer)
+            self.take_off_others(part, printer)
             tool_items.forget_hours(self.parts)
+            self.count_hotends()
             self.library.save()
             return {"id": part["id"]}
 
-    def place_tool(self, part, chosen):
+    def place_tool(self, part, chosen, printer):
         """
         Gives a tool that goes on the lowest free position, or the one that was `chosen`, whose tool comes off. A
-        tool of another printer stays off.
+        tool of another model stays off.
         """
-        model = self.model()
-        part["on"] = part["on"] and part.get("fits") == model
-        if not part["on"]:
-            if not part.get("was_on"):
+        model = self.model_of(printer)
+        if part.get("fits") != model:
+            take_off(part, printer)
+        if not used(part, printer):
+            if not part["on"] and not part.get("was_on"):
                 part.pop("position", None)
             return
-        taken = {at: p for at, p in tool_items.in_rack(self.parts, model).items() if p["id"] != part["id"]}
+        taken = {at: p for at, p in tool_items.in_rack(self.parts, printer).items() if p["id"] != part["id"]}
         if not part.get("position") or (part["position"] in taken and not chosen):
             count = models.tools_of(model)
             part["position"] = tool_items.lowest_free(taken, count)
             if not part["position"]:
                 raise ValueError(f"All {count} slots are taken. Pick the one it goes in.")
         elif other := taken.get(part["position"]):
-            other["on"] = False
+            take_off(other, printer)
             other.pop("position")
 
-    def follow_tools(self, model, found):
-        """Keeps up with the tools in the printer's rack. `found` is from tools.fitted(), of a printer at rest."""
+    def follow_tools(self, model, found, printer=FIRST_ID):
+        """Keeps up with the tools in a printer's rack. `found` is from tools.fitted(), of a printer at rest."""
         with self.lock:
-            if model != self.model():  # it was changed since the report
+            if model != self.model_of(printer):  # it was changed since the report
                 return
-            seen = self.library.data.setdefault("tools_seen", {})
-            if tool_items.follow(self.parts, model, seen, found, self.tool_hours, new_part):
+            seen = self.kept(printer).setdefault("tools_seen", {})
+            if tool_items.follow(self.parts, model, seen, found, self.tool_hours.get(printer, {}), new_part, printer):
                 self.library.save()
-            self.tool_hours = {tool["n"]: tool["hours"] for tool in found}
+            self.tool_hours[printer] = {tool["n"]: tool["hours"] for tool in found}
 
-    def fit_to_printer(self, part):
+    def takes(self, part, printer):
+        """Whether a printer can use a part at all. If not, the one that has it keeps it."""
+        model = self.model_of(printer)
+        if not model:
+            return True
+        if part["kind"] == "gear":
+            return (ams_model(part["name"]) or None) in (None, *models.MODELS[model].ams)
+        if part["kind"] == "nozzle":  # with a rack of tools, one is only on as part of a tool
+            return not models.tools_of(model)
+        if part["kind"] == "plate":
+            return bed_of(part) == str(models.bed_of(model))
+        return part["kind"] != "tool" or part.get("fits") == model
+
+    def fit_to_printer(self, part, printer):
         """
         An AMS the printer can't take is in storage, and a plate of another size off it, however they were added. An
         AMS it can take unplugs the other sort.
         """
-        if part["kind"] == "plate" and part["on"] and self.model() and bed_of(part) != str(models.bed_of(self.model())):
-            part["on"] = False
-        kind = ams_model(part["name"]) if part["kind"] == "gear" and part["on"] else None
-        model = self.model()
-        if not kind or not model:
+        model = self.model_of(printer)
+        if not model or not used(part, printer):
+            return
+        if part["kind"] == "plate" and bed_of(part) != str(models.bed_of(model)):
+            take_off(part, printer)
+        kind = ams_model(part["name"]) if part["kind"] == "gear" else None
+        if not kind:
             return
         if kind in models.MODELS[model].ams:
-            self.unplug_the_other_sort(kind)
+            self.unplug_the_other_sort(kind, printer)
         else:
-            part["on"] = False
+            take_off(part, printer)
 
-    def swap_printer(self, model, before=""):
+    def swap_printer(self, model, before="", printer=FIRST_ID):
         """
         On a change of model: the other model's printer, plate and hotend are kept, no longer in use. This one's
-        are used again, or else added, with the plate and hotend it comes with. Nothing is deleted.
+        are used again, or else added, with the plate and hotend it comes with. Nothing is deleted, and nothing the
+        owner's other printers use is touched.
         """
         with self.lock:
+            self.count_hotends()
             printers = [p for p in self.parts if p["kind"] == "gear" and ams_model(p["name"]) is None]
             for part in printers:
                 named = printer_model(part["name"])
-                if named != model and part["on"]:  # one whose name gives no model goes too
-                    part["on"] = False
+                if named != model and used(part, printer):  # one whose name gives no model goes too
+                    take_off(part, printer)
                     if named or before:
                         part["was_on"] = named or before
-            mine = [p for p in printers if printer_model(p["name"]) == model and p["state"] == "here" and p["qty"]]
-            mine += [p for p in printers if not printer_model(p["name"]) and p.get("was_on") == model and p["qty"]]
+            there = [p for p in printers if p["state"] == "here" and (free(p) or used(p, printer))]
+            mine = [p for p in there if printer_model(p["name"]) == model]
+            mine += [p for p in there if not printer_model(p["name"]) and p.get("was_on") == model]
             if mine:
-                mine[0]["on"] = True
+                put_on(mine[0], printer)
                 mine[0].pop("was_on", None)
             else:
-                self.stock(new_part(kind="gear", name=f"Bambu Lab {model}", on=True))
-            self.swap_fitted(model, before)
-            self.fit_hotends(model, before=before)
-            self.swap_units(model, before)
+                self.stock(put_on(new_part(kind="gear", name=f"Bambu Lab {model}"), printer))
+            self.swap_fitted(model, before, printer)
+            self.fit_hotends(model, printer, before=before)
+            self.swap_units(model, before, printer)
+            self.count_hotends()
             self.library.save()
 
-    def swap_units(self, model, before):
+    def put_away(self, printer):
+        """The printer was removed. What it used stays, in use nowhere, and is remembered in case it's added again."""
+        with self.lock:
+            for part in self.parts:
+                if count := used(part, printer):
+                    take_off(part, printer)
+                    part["was_with"] = part.get("was_with", {}) | {printer: count}
+            for field in ("connected", "tools_seen"):  # what it reports when it's back is all news
+                self.kept(printer).pop(field, None)
+            self.tool_hours.pop(printer, None)
+            self.count_hotends()
+            self.library.save()
+
+    def take_back(self, printer):
+        """A removed printer is back, and gets what it had that nothing else uses by now."""
+        with self.lock:
+            for part in self.parts:
+                was_with = part.get("was_with") or {}
+                count = was_with.pop(printer, 0)
+                if not was_with:
+                    part.pop("was_with", None)
+                if part["state"] == "here" and (count := min(count, free(part))):
+                    put_on(part, printer, count)
+            self.count_hotends()
+            self.library.save()
+
+    @staticmethod
+    def comes_back(part, before, printer):
+        """Whether a printer may use something set aside by a change of model. A new one brings its own."""
+        return bool(before or printer == FIRST_ID) and part["state"] == "here" and free(part) > 0
+
+    def swap_units(self, model, before, printer):
         """
         AMS units the new printer can't take go to storage, and come back with the one they were on. So do any it
         doesn't need, having its own: one that's plugged in is set up again when the printer reports it.
@@ -402,128 +492,185 @@ class Accessories:
         units = [(p, ams_model(p["name"])) for p in self.parts if p["kind"] == "gear"]
         units = [(part, kind) for part, kind in units if kind]
         for part, kind in units:
-            if before and part["on"] and kind not in takes:
-                part["on"], part["was_on"] = False, before
+            if before and used(part, printer) and kind not in takes:
+                take_off(part, printer)
+                part["was_on"] = before
         for part, kind in units:
-            if part.get("was_on") == model and part["state"] == "here" and part["qty"]:
-                part["on"] = True
+            if part.get("was_on") == model and self.comes_back(part, before, printer):
+                put_on(part, printer)
                 del part["was_on"]
-                self.unplug_the_other_sort(kind)
+                self.unplug_the_other_sort(kind, printer)
         if before and before != model:
             for field in ("connected", "tools_seen"):  # the new printer's report is all news
-                self.library.data.pop(field, None)
-            self.tool_hours = {}
+                self.kept(printer).pop(field, None)
+            self.tool_hours.pop(printer, None)
 
-    def swap_fitted(self, model, before):
+    def swap_fitted(self, model, before, printer):
         """The plate, and the hotend or tools, which go by printer."""
         fitted = [p for p in self.parts if p["kind"] in ("plate", "nozzle", "tool")]
         group = models.MODELS[model].hotends
         if before and before != model:
             for part in fitted:
                 shared = part["kind"] == "nozzle" and fits_of(part) == group  # it stays where it is
-                if part["on"] and not shared:
-                    part["on"], part["was_on"] = False, before
+                if used(part, printer) and not shared:
+                    take_off(part, printer)
+                    part["was_on"] = before
             tool_items.forget_hours(self.parts)
 
-        def comes_back(part):
+        def was_its(part):
             was = part.get("was_on")
             return was == model or (part["kind"] == "nozzle" and was in models.MODELS and fits_of(part) == group)
 
         for part in fitted:
-            if comes_back(part) and part["state"] == "here" and part["qty"]:
-                part["on"] = True
+            if was_its(part) and self.comes_back(part, before, printer):
+                put_on(part, printer)
                 del part["was_on"]
         # Stock parts are for a printer used for the first time: one since removed or used up stays off
-        used = self.library.data.setdefault("models_used", [])
-        first = model not in used
-        used += [m for m in (before, model) if m and m not in used]
-        there = {p["kind"] for p in self.parts if p["on"]}
+        seen = self.kept(printer).setdefault("models_used", [])
+        first = model not in seen
+        seen += [m for m in (before, model) if m and m not in seen]
+        there = {p["kind"] for p in self.parts if used(p, printer)}
         for stock in models.MODELS[model].stock if first else ():
             if stock["kind"] not in there:
-                part = new_part(**stock, on=True, note=f"Came with the {model}.")
-                stamp(part, model)
-                # Listed by itself, not counted with one like it: that one belongs to the other printer
-                self.parts.append(fill_in(part))
+                self.add_stock(fill_in(stamp(new_part(**stock, note=f"Came with the {model}."), model)), printer)
 
-    def pick_ams(self, ams, before=""):
+    def add_stock(self, part, printer):
+        """
+        Puts on what comes with a printer. The first one's is listed by itself, not counted with one like it: that
+        belongs to the model before. Another printer uses a spare that's there already, or else counts with the others.
+        """
+        if printer == FIRST_ID or part["kind"] == "tool":
+            return self.parts.append(put_on(part, printer))
+        wanted = identity(part)
+        spare = next((p for p in self.parts if p["state"] == "here" and identity(p) == wanted and free(p)), None)
+        if spare:
+            put_on(spare, printer)
+        else:
+            self.stock(put_on(part, printer))
+
+    def pick_ams(self, ams, before="", printer=FIRST_ID):
         """Lists the AMS picked in setup as set up. One picked before is kept, no longer set up."""
         with self.lock:
             units = [p for p in self.parts if p["kind"] == "gear" and p["state"] == "here" and p["qty"]]
             for part in units:
                 if before and ams_model(part["name"]) == before:
-                    part["on"] = False
+                    take_off(part, printer)
             mine = [p for p in units if ams_model(p["name"]) == ams]
+            has = next((p for p in mine if used(p, printer) or self.unplugged(p, printer)), None)
             coming = [p for p in self.parts if p["kind"] == "gear" and p["state"] != "here" and ams_model(p["name"]) == ams]
-            if mine:
-                mine[0]["on"] = True
+            if has:
+                if not used(has, printer):
+                    self.plug_in(has, printer, None)
             elif coming:  # it was on the way or wished for, so it has come
                 part = min(coming, key=lambda p: p["state"] != "ordered")
                 part["qty"] -= 1
                 if part["qty"] <= 0:
                     self.parts.remove(part)
-                self.stock(part | {"id": new_id(), "state": "here", "qty": 1, "on": True})
+                self.stock(put_on(part | {"id": new_id(), "state": "here", "qty": 1}, printer))
             else:
-                self.stock(new_part(kind="gear", name=ams, on=True))
-            self.unplug_the_other_sort(ams)
+                self.stock(put_on(new_part(kind="gear", name=ams), printer))
+            self.unplug_the_other_sort(ams, printer)
             self.library.save()
 
-    def unplug_the_other_sort(self, ams):
+    def unplugged(self, part, printer):
+        """
+        How many of an AMS this printer could have: those in storage, and those another is listed as using but
+        doesn't report. An AMS that was moved over is one of these.
+        """
+        return free(part) + sum(self.not_reported(part, other) for other in uses(part) if other != printer)
+
+    def not_reported(self, part, printer):
+        reported = self.kept(printer).get("connected")
+        kind = ams_model(part["name"])
+        return max(0, used(part, printer) - reported.get(kind, 0)) if kind and reported else 0
+
+    def plug_in(self, part, printer, count):
+        """Has the printer use `count` of an AMS, first of those no other one reports."""
+        short = (count or 1) - used(part, printer) - free(part)
+        for other in list(uses(part)):
+            if short > 0 and other != printer and (loose := min(short, self.not_reported(part, other))):
+                counts = uses(part)
+                save_uses(part, counts | {other: counts[other] - loose})
+                short -= loose
+        put_on(part, printer, count)
+
+    def unplug_the_other_sort(self, ams, printer):
         """A printer takes an AMS lite or boxed units, never both."""
         for part in self.parts:
             kind = ams_model(part["name"]) if part["kind"] == "gear" else None
             if kind and (kind == models.AMS_LITE) != (ams == models.AMS_LITE):
-                part["on"] = False
+                take_off(part, printer)
 
-    def take_off_others(self, part):
-        """The printer holds one plate, and a hotend to each nozzle."""
-        if part["on"] and part["kind"] == "plate":
+    def take_off_others(self, part, printer):
+        """A printer holds one plate, and a hotend to each nozzle."""
+        if not used(part, printer):
+            return
+        if part["kind"] == "plate":
             for other in self.parts:
                 if other is not part and other["kind"] == "plate":
-                    other["on"] = False
-        elif part["on"] and part["kind"] == "nozzle":
-            self.fit_hotends(self.model(), keep=part)
+                    take_off(other, printer)
+        elif part["kind"] == "nozzle":
+            self.fit_hotends(self.model_of(printer), printer, keep=part)
 
-    def fit_hotends(self, model, keep=None, before=""):
+    def fit_hotends(self, model, printer, keep=None, before=""):
         """
         Takes off hotends there's no nozzle for, the one on longest first, and any of another size than the newest:
         Bambu prints with two of one size only. On a change of printer they're set aside for the one they were on.
         """
         # With a rack of tools, a hotend is only on as part of a tool
         room = 0 if models.tools_of(model) else len(models.nozzles_of(model)) or 1
-        on = [p for p in self.parts if p["kind"] == "nozzle" and p["on"]]
+        on = [p for p in self.parts if p["kind"] == "nozzle" and used(p, printer)]
         on.sort(key=lambda p: (p is keep, p.get("on_at", 0)), reverse=True)
         size = next((p["size"] for p in on if p["size"]), "")
         fitting = [p for p in on if p["size"] in ("", size)][:room]
         for part in [p for p in on if p not in fitting]:
-            part["on"] = False
+            take_off(part, printer)
             if before and before != model:
                 part["was_on"] = before
 
-    def connected(self, found):
+    def count_hotends(self):
         """
-        Keeps up with the AMS units the printer reports. Only one that wasn't connected before changes anything,
+        One kind of hotend fills both of a printer's two nozzles, if there are enough. How many that is changes with
+        how many there are, so it's worked out before and after each change.
+        """
+        hotends = [p for p in self.parts if p["kind"] == "nozzle" and p["on"]]
+        for printer in {printer for part in hotends for printer in uses(part)}:
+            on = [p for p in hotends if used(p, printer)]
+            both = len(on) == 1 and len(models.nozzles_of(self.model_of(printer))) > 1
+            for part in on:
+                counts = uses(part)
+                counts[printer] = 1 + bool(both and part["qty"] - sum(counts.values()) + counts[printer] > 1)
+                save_uses(part, counts)
+
+    def connected(self, found, printer=FIRST_ID):
+        """
+        Keeps up with the AMS units a printer reports. Only one that wasn't connected before changes anything,
         so putting one in storage or deleting it here isn't undone by the next report.
         """
         now = {model: count for model, count in Counter(found).items() if model}
         with self.lock:
-            before = self.library.data.get("connected") or {}
+            before = self.kept(printer).get("connected") or {}
             if now == before:
                 return
             for model, count in now.items():
                 if count > before.get(model, 0):
-                    self.set_up(model, count)
-                    self.unplug_the_other_sort(model)
-            self.library.data["connected"] = now
+                    self.set_up(model, count, printer)
+                    self.unplug_the_other_sort(model, printer)
+            self.kept(printer)["connected"] = now
             self.library.save()
 
-    def set_up(self, model, count):
-        """Makes sure `count` of an AMS are set up: from storage, then what was on the way or wished for, then new."""
+    def set_up(self, model, count, printer):
+        """
+        Makes sure a printer has `count` of an AMS set up: from storage or a printer that no longer reports it, then
+        what was on the way or wished for, then new.
+        """
         units = [p for p in self.parts if p["kind"] == "gear" and ams_model(p["name"]) in (model, "")]
-        missing = count - sum(p["qty"] for p in units if p["state"] == "here" and p["on"])
+        missing = count - sum(used(p, printer) for p in units if p["state"] == "here")
         for part in units:
-            if missing > 0 and part["state"] == "here" and part["qty"] and not part["on"]:
-                part["on"] = True
-                missing -= part["qty"]
+            taken = min(missing, self.unplugged(part, printer)) if part["state"] == "here" else 0
+            if taken > 0:
+                self.plug_in(part, printer, used(part, printer) + taken)
+                missing -= taken
         for state in ("ordered", "wishlist"):
             for part in units:
                 taken = min(missing, part["qty"])
@@ -532,18 +679,20 @@ class Accessories:
                 part["qty"] -= taken
                 if not part["qty"]:
                     self.parts.remove(part)
-                self.stock(part | {"id": new_id(), "state": "here", "qty": taken, "on": True})
+                self.stock(put_on(part | {"id": new_id(), "state": "here", "qty": taken}, printer))
                 missing -= taken
         if missing > 0:
             note = f"Found on the printer, {today()}."
-            self.stock(new_part(kind="gear", name=model, qty=missing, on=True, note=note))
+            self.stock(put_on(new_part(kind="gear", name=model, qty=missing, note=note), printer))
             log(f"accessories: found {missing} new {model} on the printer")
 
-    def use(self, body):
+    def use(self, body, printer=FIRST_ID):
         with self.lock:
             part = self.require(body)
+            self.count_hotends()
             part["qty"] = max(0, part["qty"] - 1)
-            part["on"] = part["on"] and part["qty"] > 0
+            trim(part, printer)
+            self.count_hotends()
             self.library.save()
             return {"qty": part["qty"]}
 
@@ -568,36 +717,39 @@ class Accessories:
             self.library.save()
             return {"arrived": sum(p["qty"] for p in arrived)}
 
-    def add_starter_kit(self, _body):
-        """What came in the printer's box. Setup asks about the AMS, and the printer reports it."""
+    def add_starter_kit(self, _body, printer=FIRST_ID):
+        """What came in a printer's box. Setup asks about the AMS, and the printer reports it."""
         with self.lock:
-            name = self.model() or models.FIRST
-            if any(p["kind"] in ("care", "other") for p in self.parts):
+            name = self.model_of(printer) or models.FIRST
+            if any(p["kind"] in ("care", "other") and fits_model(p, name) for p in self.parts):
                 raise ValueError("The board already has things on it")
             model = models.MODELS[name]
             box = [{"kind": "gear", "name": f"Bambu Lab {name}"}, *model.stock]
-            lite = any(p["kind"] == "gear" and ams_model(p["name"]) == models.AMS_LITE for p in self.parts)
+            lite = any(p["kind"] == "gear" and ams_model(p["name"]) == models.AMS_LITE for p in self.parts if used(p, printer) or not p["on"])
             spares = model.spares + (model.lite_spares if lite else ())
             box += [{"kind": "care", "name": spare, "qty": qty} for spare, qty in Counter(spares).items()]
             added = 0
-            has_tools = any(p["kind"] == "tool" and p.get("fits") == name for p in self.parts)
+            has_tools = any(p["kind"] == "tool" and p.get("fits") == name and (used(p, printer) or not p["on"]) for p in self.parts)
             for item in box:
                 if item["kind"] == "tool" and has_tools:  # the printer has reported them already
                     continue
-                part = new_part(**item, on=item["kind"] != "care", note=f"Came with the {name}.")
-                stamp(part, name)
-                if part["kind"] != "tool" and any(identity(p)[:2] == identity(part)[:2] and (p["on"] or item["kind"] == "gear") for p in self.parts):
+                part = fill_in(stamp(new_part(**item, note=f"Came with the {name}."), name))
+                same = [p for p in self.parts if identity(p)[:2] == identity(part)[:2]]
+                if part["kind"] != "tool" and any(used(p, printer) or item["kind"] == "gear" for p in same):
                     continue
-                self.parts.append(fill_in(part))
+                if part["kind"] == "care":
+                    self.parts.append(part)
+                else:
+                    self.add_stock(part, printer)
                 added += 1
             self.library.save()
             return {"added": added}
 
     def owned(self, kind, name, detail, size, fits="", bed=""):
         """How many of a product are here and on the way."""
-        wanted = identity(fill_in({"kind": kind, "name": name, "detail": detail, "size": size, "fits": fits, "bed": bed}))
+        wanted = fill_in({"kind": kind, "name": name, "detail": detail, "size": size, "fits": fits, "bed": bed})
         with self.lock:
-            same = [p for p in self.parts if identity(p) == wanted]
+            same = [p for p in self.parts if identity(p, False) == identity(wanted, False)]
         return {
             "have": sum(p["qty"] for p in same if p["state"] == "here"),
             "coming": sum(p["qty"] for p in same if p["state"] == "ordered"),

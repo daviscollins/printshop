@@ -64,21 +64,32 @@ export const onNow = (nozzles: NonNullable<Printer["nozzles"]>) =>
 
 /** How many of an entry are in the printer. A lone hotend entry fills both of two nozzles, if there are two of it. */
 export function fittedCount(p: Part, all: Part[], model: string | undefined): number {
+  if (p.used) return p.used;
   const both = p.kind === "nozzle" && (modelOf(model)?.nozzles.length ?? 0) > 1 && p.qty > 1;
   return both && !all.some(x => x.kind === "nozzle" && x.on && x.id !== p.id) ? 2 : 1;
 }
+
+/** How many no printer uses. `fitted` is how many this one does. */
+export const spareOf = (p: Part, fitted = p.used ?? 1) =>
+  Math.max(0, p.qty - (p.on ? fitted : 0) - (p.others ?? []).reduce((sum, o) => sum + o.count, 0));
+
+/** Where else it's in use: "On the A1 mini", or "One on the A1 mini" when there are more of it. */
+export const elsewhere = (p: Part): string[] =>
+  (p.others ?? []).map(({ name, count }) =>
+    p.qty === count ? `On the ${name}` : `${["", "One", "Two"][count] ?? count} on the ${name}`,
+  );
 
 export function partState(p: Part, fitted = 1): string {
   if (p.state === "ordered") return "On the way";
   if (p.state === "wishlist") return "On the wishlist";
   if (!p.qty) return "None left";
-  if (p.kind === "gear") return p.on ? "" : "In storage";
+  if (p.kind === "gear") return p.on || !spareOf(p) ? "" : "In storage";
   if (p.on && p.qty === fitted) return fitted === 2 ? "Two on the printer" : "On the printer";
   return p.low != null && p.qty <= p.low ? "Running low" : "";
 }
 
-/** Not on the board: wished for, on the way, used up, or the only one is in the printer. */
-export const isOut = (p: Part, fitted = 1) => p.state !== "here" || !p.qty || (p.on && p.qty === fitted);
+/** Not on the board: wished for, on the way, used up, or every one is in a printer. */
+export const isOut = (p: Part, fitted = 1) => p.state !== "here" || !p.qty || !spareOf(p, fitted);
 
 /** "14 h printed", or nothing for a tool the printer gave no hours for. */
 export const hoursOf = ({ hours }: Part) => (hours == null ? "" : `${Math.round(hours)} h printed`);

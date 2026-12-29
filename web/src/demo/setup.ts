@@ -4,7 +4,7 @@ import { isPrinter } from "../equipment/parts";
 import { amsKind } from "../equipment/setup";
 import { hotendsOf, modelOf, MODELS, plateBed, printerNamed } from "../lib/models";
 import { HOURS, toolsIn } from "./rack";
-import type { ModelId, Part, SetupView } from "../types";
+import type { ModelId, Part, SetupPrinter } from "../types";
 
 const WRONG_CODE = "00000000";
 const OFF_ADDRESS = "192.168.1.99";
@@ -198,7 +198,7 @@ export function pickAms(parts: Part[], ams: string) {
 }
 
 export interface Answer {
-  saved?: { model: ModelId; connection?: SetupView["connection"] } | false;
+  saved?: { model: ModelId; connection?: SetupPrinter["connection"] } | false;
   connected?: boolean;
   problem?: string;
   mismatch?: ModelId;

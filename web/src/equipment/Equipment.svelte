@@ -3,24 +3,37 @@
   import { post } from "../lib/api";
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
-  import { FIRST, hotendsOf } from "../lib/models";
   import { openSetup } from "../setup/open";
   import { attempt, load } from "../store.svelte";
   import type { Part, State } from "../types";
+  import { forText, isOnBoard } from "./fits";
   import PartArt from "./PartArt.svelte";
   import PartEditor from "./PartEditor.svelte";
-  import { hoursOf, isOut, fittedCount, madeOf, onNow, partName, partState, pegboard, rackOf } from "./parts";
+  import {
+    elsewhere,
+    hoursOf,
+    isOut,
+    fittedCount,
+    madeOf,
+    onNow,
+    partName,
+    partState,
+    pegboard,
+    rackOf,
+  } from "./parts";
   import Setup from "./Setup.svelte";
 
   let { data }: { data: State } = $props();
   const coming = $derived(data.parts.filter(p => p.state === "ordered").reduce((n, p) => n + p.qty, 0));
-  const board = $derived(pegboard(data.parts));
-  const rack = $derived(rackOf(data.parts, data.model, data.printer.tools));
+  const printers = $derived(data.printers.map(p => p.model));
+  const parts = $derived(data.parts.filter(p => isOnBoard(p, data.model, printers)));
+  const board = $derived(pegboard(parts));
+  const rack = $derived(rackOf(parts, data.model, data.printer.tools));
   const nozzles = $derived(data.printer.nozzles ?? []);
 
   const change = (path: string, message: string) =>
     attempt(async () => {
-      await post(path);
+      await post(path, { printer: data.desk });
       await load();
       return message;
     });
@@ -31,7 +44,7 @@
   <button
     class={[
       "pgi",
-      p.state === "wishlist" ? "wish3" : isOut({ ...p, on: false }) && "gone3",
+      p.state === "wishlist" ? "wish3" : isOut({ ...p, on: false }, 0) && "gone3",
       p.state === "ordered" && "way3",
     ]}
     onclick={() => dialog.open(PartEditor, { id: p.id })}
@@ -41,7 +54,7 @@
     <span class="lb">
       <b>{place || partName(p)}</b>
       {#if place}<small class="mt">{p.name === "PrintTool" && p.size ? `${p.size} mm` : partName(p)}</small>{/if}
-      {#each [p.material, p.for_thick && "For 2.85 mm", p.detail, hoursOf(p), other && `For ${p.fits}`, !place && (partState(p) || (!other && "Not in the rack"))] as line}
+      {#each [p.material, p.for_thick && "For 2.85 mm", p.detail, hoursOf(p), other && `For ${p.fits}`, ...elsewhere(p), !place && (partState(p) || (!other && !p.others?.length && "Not in the rack"))] as line}
         {#if line}<small>{line}</small>{/if}
       {/each}
     </span>
@@ -58,9 +71,9 @@
       </button>{/if}
   </div>
 {/if}
-<Setup {data} />
+<Setup {data} {parts} />
 <div class="peg">
-  {#if !GUEST && data.model && board.length && !data.parts.some(p => p.kind === "care" || p.kind === "other")}
+  {#if !GUEST && data.model && board.length && !parts.some(p => p.kind === "care" || p.kind === "other")}
     <div class="pnow">
       <button class="btn" onclick={() => change("/api/part/kit", "Added")}>
         Add the rest of what came with the {data.model}
@@ -93,7 +106,7 @@
       <h2>{section.title}</h2>
       <div class="hang">
         {#each section.parts as p (p.id)}
-          {const fitted = $derived(fittedCount(p, data.parts, data.model))}
+          {const fitted = $derived(fittedCount(p, parts, data.model))}
           {const status = $derived(partState(p, fitted))}
           <button
             class={[
@@ -108,13 +121,11 @@
             <span class="lb">
               <b>{partName(p)}</b>{#if madeOf(p)}<small class={["mt", p.kind === "nozzle" && !p.material && "warn"]}>
                   {madeOf(p)}
-                </small>{/if}{#if p.kind === "nozzle" && data.model && (p.fits ?? FIRST) !== hotendsOf(data.model)}<small>
-                  For {p.fits ?? FIRST}
-                </small>{/if}{#if p.detail}<small>{p.detail}</small>{/if}{#if status || p.on}<small
-                  class={/low|None/.test(status) ? "warn" : undefined}
-                >
+                </small>{/if}{#if forText(p, printers)}<small>{forText(p, printers)}</small>{/if}{#if p.detail}<small>
+                  {p.detail}
+                </small>{/if}{#if status || p.on}<small class={/low|None/.test(status) ? "warn" : undefined}>
                   {status || `${fitted === 2 ? "Two" : "One"} on the printer`}
-                </small>{/if}
+                </small>{/if}{#each elsewhere(p) as line}<small>{line}</small>{/each}
             </span>
           </button>
         {/each}
@@ -133,7 +144,7 @@
               Add what came with the {data.model}
             </button>
           {:else}
-            <button class="btn go" onclick={openSetup}>Set up printer</button>
+            <button class="btn go" onclick={() => openSetup()}>Set up printer</button>
           {/if}
         </div>{/if}
     </div>

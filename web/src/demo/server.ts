@@ -2,9 +2,12 @@
 // the page is reloaded.
 import { isHex } from "../lib/color";
 import type {
+  CareTask,
   CatalogColor,
+  Job,
   ModelId,
   Part,
+  PrinterDesk,
   PrintRun,
   Project,
   ProjectFile,
@@ -12,7 +15,7 @@ import type {
   Settings,
   SetupView,
   Spool,
-  State,
+  ServerState,
   Usage,
   Version,
   AmsUnit,
@@ -20,20 +23,22 @@ import type {
 import { amsOf, modelOf } from "../lib/models";
 import assets from "./assets.json";
 import * as data from "./data";
+import {
+  atPlace,
+  nameFor,
+  newPlace,
+  pickAmsAt,
+  placeFor,
+  putAway,
+  spares,
+  swapAt,
+  takeBack,
+  trim,
+  type Place,
+} from "./places";
 import { isScene, playScene } from "./scenarios";
 import { demoTools, fillTower, isTower, ownAms, printingFrom, slotOn } from "./rack";
-import {
-  boxSpares,
-  connectPrinter,
-  demoJobs,
-  HINT,
-  fitHotends,
-  fitToPrinter,
-  forgetHours,
-  pickAms,
-  placeTool,
-  swapPrinter,
-} from "./setup";
+import { connectPrinter, demoJobs, HINT, fitHotends, fitToPrinter, forgetHours, placeTool } from "./setup";
 
 type Body = Record<string, any>;
 
@@ -43,33 +48,30 @@ const ASSETS: Record<string, { sha: string; size: number }> = assets;
 let catalog: CatalogColor[];
 let spools: Spool[];
 let parts: Part[];
-const tasks = {
-  P2S: data.makeTasks("P2S"),
-  P1S: data.makeTasks("P1S"),
-  A1: data.makeTasks("A1"),
-  "A1 mini": data.makeTasks("A1 mini"),
-  X2D: data.makeTasks("X2D"),
-  H3C: data.makeTasks("H3C"),
-  P3C: data.makeTasks("P3C"),
-};
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
 let settings: Settings = { cost: true, kg_price: 22.99, edge_g: 30, hide_usage: false };
 let rev = 1;
-let model: ModelId | "" = "P2S";
-let ams = "AMS 2 Pro";
-let connection: SetupView["connection"] = { ip: "192.168.1.20", serial: "22E8AJ000000000", has_code: true };
+/** The demo's own printer, which is there from the start. */
+const ours = (): Place => ({
+  ...newPlace("first"),
+  name: "P2S",
+  model: "P2S",
+  ams: "AMS 2 Pro",
+  connection: { ip: "192.168.1.20", serial: "22E8AJ000000000", has_code: true },
+  slots: { ...data.SLOTS },
+  feeding: "0-1",
+  print: data.PRINTING,
+  used: new Set(["P2S"]),
+  isNew: false,
+});
+let places: Place[] = [ours()];
+/** The ones that were removed, the latest last. */
+let gone: Place[] = [];
 let signedIn = true;
-/** The models that have had their stock parts. */
-let used = new Set<ModelId>(["P2S"]);
 /** Showing printshop as it is right after installing. */
 let fresh = false;
-const slots = { ...data.SLOTS };
-/** The slot that's printed from, or null without a print. */
-let feeding: string | null = "0-1";
-/** What was in the slots before a printer with an AMS of its own was picked. */
-let usual: Record<string, string> | null = null;
 /** What was taken off with "Used some". */
 const byHand: { id: string; grams: number; at: number }[] = [];
 /** The spool the scenes are about, as it was. */
@@ -165,6 +167,7 @@ async function setUp(load: typeof fetch) {
   spools = data.makeSpools(catalog);
   scenic = { ...spools.find(s => s.id === data.SLOTS["0-1"])! };
   parts = data.makeParts();
+  for (const p of parts) if (p.on) p.in_use = { first: 1 };
   projects = data.PROJECTS.map(makeProject);
   loose = [
     {
@@ -178,81 +181,110 @@ async function setUp(load: typeof fetch) {
 
 function startFresh() {
   fresh = true;
-  model = "";
-  connection = null;
+  places = [];
+  gone = [];
   signedIn = false;
-  ams = "";
-  usual = null;
-  used = new Set();
   spools = [];
   parts = [];
   projects = [];
   loose = [];
-  for (const slot of Object.keys(slots)) delete slots[slot];
-  // Nothing has been done or printed, so every job is its whole interval away
-  for (const list of Object.values(tasks))
-    for (const task of list) {
-      if (task.left == null) continue;
-      const number = Number.parseInt(task.every) || 1;
-      const each = task.unit !== "days" ? 1 : task.every.includes("month") ? 30 : task.every.includes("week") ? 7 : 1;
-      Object.assign(task, { last: 0, from: data.now(), left: number * each, count: 0 });
-    }
+}
+
+/** A printer's jobs. On one that's new nothing has been done or printed, so every job is its whole interval away. */
+function tasksOf(place: Place): CareTask[] {
+  if (!place.model) return [];
+  return (place.tasks[place.model] ??= data.makeTasks(place.model).map(task => {
+    if (!place.isNew || task.left == null) return task;
+    const number = Number.parseInt(task.every) || 1;
+    const each = task.unit !== "days" ? 1 : task.every.includes("month") ? 30 : task.every.includes("week") ? 7 : 1;
+    return { ...task, last: 0, from: data.now(), left: number * each, count: 0 };
+  }));
 }
 
 /** A few spools in the AMS, as a first connection would report them. */
-function loadFirstSpools() {
+function loadFirstSpools(place: Place) {
   const loaded = Object.entries(data.SLOTS).filter(([slot]) => slot.startsWith("0-"));
   spools = data.makeSpools(catalog).filter(s => loaded.some(([, id]) => id === s.id));
-  if (isTower(model)) {
+  if (isTower(place.model)) {
     const more = data.makeSpools(catalog).filter(s => s.state === "open" && !spools.some(x => x.id === s.id));
     spools.push(...more.slice(0, 3));
   }
-  for (const [slot, id] of loaded) slots[slot] = id;
-  usual = null;
-  if (isTower(model)) toTower();
+  place.slots = Object.fromEntries(loaded);
+  place.usual = null;
+  if (isTower(place.model)) toTower(place);
 }
 
-const setSlots = (to: Record<string, string>) => {
-  for (const slot of Object.keys(slots)) delete slots[slot];
-  Object.assign(slots, to);
-};
+/** What a printer that was added has in it: spools from the shelf, and new ones if there are too few. */
+function loadFromShelf(place: Place) {
+  const wanted = isTower(place.model) ? modelOf(place.model)!.tools - 2 : 4;
+  const isFree = (s: Spool) => s.state === "open" && !loadedIn(s.id) && s.left > 100;
+  if (spools.filter(isFree).length < wanted) {
+    const more = data.makeSpools(catalog).filter(s => isFree(s) && !spools.some(x => x.id === s.id));
+    spools.push(...more.slice(0, wanted));
+  }
+  const unit = isTower(place.model) ? slotOn(place.model, "0-0").split("-")[0] : "0";
+  const picked = spools.filter(isFree).slice(0, wanted);
+  place.slots = Object.fromEntries(picked.map((s, n) => [`${unit}-${n}`, s.id]));
+  if (fresh) return;
+  const next = data.MORE_PRINTS.find(print => !places.some(p => p.print?.path === print.path));
+  if (next) Object.assign(place, { print: next, feeding: "0-1" });
+}
 
 /** Moves the spools to the printer's own AMS, with a few more from the shelf. */
-function toTower() {
-  usual ??= { ...slots };
-  const more = spools.filter(s => s.state === "open" && !Object.values(usual!).includes(s.id)).map(s => s.id);
-  setSlots(fillTower(model, usual, more));
+function toTower(place: Place) {
+  place.usual ??= { ...place.slots };
+  const taken = places.flatMap(p => Object.values(p === place ? place.usual! : p.slots));
+  const more = spools.filter(s => s.state === "open" && !taken.includes(s.id)).map(s => s.id);
+  place.slots = fillTower(place.model, place.usual, more);
 }
 
 // ── What the page asks for ──
 
 const allFiles = () => [...projects.flatMap(p => [...p.parts.flatMap(part => part.versions), ...p.files]), ...loose];
-const loadedIn = (id: string) => Object.keys(slots).find(slot => slots[slot] === id);
-const label = (slot: string) => {
+/** Which printer a spool is in, and which slot of it. */
+function loadedIn(id: string) {
+  for (const place of places) {
+    const slot = Object.keys(place.slots).find(slot => place.slots[slot] === id);
+    if (slot) return { place, slot };
+  }
+}
+/** Takes a spool out of wherever it is. */
+function unload(id: string) {
+  const at = loadedIn(id);
+  if (at) delete at.place.slots[at.slot];
+}
+const label = ({ ams, model }: Place, slot: string) => {
   const [unit, tray] = slot.split("-").map(Number);
   if (unit >= 128) return ams === "AMS lite" && !isTower(model) ? "" : "AMS HT";
   if (isTower(model)) return `AMS slot ${tray + 1}`;
   return `${ams === "AMS lite" ? ams : "AMS"} slot ${tray + 1}`;
 };
+/** Where a spool is, with the printer's name if there are several. */
+function whereIs(id: string) {
+  const at = loadedIn(id);
+  const text = at ? label(at.place, at.slot) : "";
+  return text && places.length > 1 ? `${at!.place.name}, ${text}` : text;
+}
 
-/** The print that's always running: it starts a third of the way in, and begins again when it's done. */
-function job() {
-  const seconds = data.PRINTING.minutes * 60;
-  const done = ((data.now() - opened + seconds * 0.34) % seconds) / seconds;
+/** The print that's always running on a printer. */
+function job({ print, feeding }: Place) {
+  if (!print || !feeding || fresh) return null;
+  const seconds = print.minutes * 60;
+  const done = ((data.now() - opened + seconds * print.done) % seconds) / seconds;
   return {
-    name: "ripple_shade",
+    name: print.path.split("/")[1].replace(/\.3mf$/, ""),
     pct: Math.floor(done * 100),
-    mins: Math.ceil((1 - done) * data.PRINTING.minutes),
+    mins: Math.ceil((1 - done) * print.minutes),
     paused: false,
     preparing: false,
-    layer: Math.max(1, Math.round(done * data.PRINTING.layers)),
-    layers: data.PRINTING.layers,
+    layer: Math.max(1, Math.round(done * print.layers)),
+    layers: print.layers,
     started: data.now() - Math.round(done * seconds),
   };
 }
 
 /** The slots the running print uses, and the one it's printing from now: none during a tool change. */
-function printing() {
+function printing({ feeding, model }: Place) {
   if (!feeding || fresh) return { uses: [], from: null };
   if (!isTower(model)) return { uses: [feeding], from: feeding };
   const from = printingFrom(feeding, data.now() - opened);
@@ -262,20 +294,43 @@ function printing() {
   };
 }
 
-function state(): State {
-  const { uses, from } = printing();
+function state(): ServerState {
   const shown = spools.map(s => {
-    const slot = loadedIn(s.id);
-    const in_print = !!slot && uses.includes(slot);
-    return { ...s, loaded: slot ? label(slot) : "", in_print };
+    const at = loadedIn(s.id);
+    return {
+      ...s,
+      loaded: whereIs(s.id),
+      loaded_in: at?.place.id ?? "",
+      in_print: !!at && printing(at.place).uses.includes(at.slot),
+    };
   });
+  return {
+    rev,
+    low,
+    settings,
+    site: "",
+    local_https: false,
+    spools: shown,
+    parts,
+    printers: places.map(deskOf),
+    cloud: signedIn
+      ? { status: "ok", error: "", last: data.now() - 240, count: spools.length }
+      : { status: "off", error: "", last: 0, count: null },
+  };
+}
+
+function deskOf(place: Place): PrinterDesk {
+  const { model, ams, slots, connection, isNew } = place;
+  const { from } = printing(place);
+  /** With nothing beside the AMS that was picked. */
+  const plain = fresh || isNew;
   const tray = (unit: number, n: number) => {
     const id = `${unit}-${n}`;
     const spool = spools.find(s => s.id === slots[id]);
     const base = {
       id,
       n: n + 1,
-      label: label(id),
+      label: label(place, id),
       spool: spool?.id ?? null,
       tagged: !!spool,
       feeding: id === from,
@@ -294,31 +349,27 @@ function state(): State {
   ];
   const two = !!modelOf(model)?.nozzles.length;
   // A lite has no readings, and takes no other beside it
-  if (isTower(model)) units.splice(0, fresh ? 2 : 1, ownAms(model, tray));
+  if (isTower(model)) units.splice(0, plain ? 2 : 1, ownAms(model, tray));
   else if (ams === "AMS lite") units.splice(0, 2, { ...units[0], humidity: null, temp: null });
-  // A fresh start has only the one that was picked, and an HT for the second nozzle
-  else if (fresh && ams === "AMS HT") units.splice(0, 2, { ...ht, slots: [tray(0, 0)] });
-  else if (fresh && !two) units.splice(1);
+  // One that was just set up has only what was picked, and an HT for the second nozzle
+  else if (plain && ams === "AMS HT") units.splice(0, 2, { ...ht, slots: [tray(0, 0)] });
+  else if (plain && !two) units.splice(1);
   if (isTower(model)) for (const unit of units.slice(1)) unit.feeds = "tool1";
   if (two) units.forEach((unit, i) => (unit.feeds = i ? "auxiliary" : "main"));
-  const { started: _, ...running } = job();
+  const { started: _, ...running } = job(place) ?? {};
   return {
-    rev,
-    low,
-    settings,
-    site: "",
-    local_https: false,
+    id: place.id,
+    name: place.name,
     model,
-    spools: shown,
-    parts,
-    // A fresh start has no printer until one is connected
+    last: null,
+    // One that was just picked says nothing until it's connected
     printer:
-      fresh && !connection
+      plain && !connection
         ? { status: "off" }
         : {
             status: "online",
             units,
-            job: fresh || !feeding ? null : running,
+            job: "pct" in running ? (running as Job) : null,
             nozzles: two
               ? [
                   { which: "main", size: "0.4", made: "hardened steel" },
@@ -327,7 +378,7 @@ function state(): State {
               : isTower(model)
                 ? []
                 : [{ which: "", size: "0.4", made: "" }],
-            ...(isTower(model) && { tools: demoTools(model as ModelId, units[0].slots, from, fittedNow()) }),
+            ...(isTower(model) && { tools: demoTools(model as ModelId, units[0].slots, from, fittedAt(place)) }),
             // A P1S has no chamber reading
             live: {
               ...(two ? { main: 220, auxiliary: 140 } : { nozzle: 220 }),
@@ -336,11 +387,8 @@ function state(): State {
               wifi: -54,
             },
           },
-    cloud: signedIn
-      ? { status: "ok", error: "", last: data.now() - 240, count: spools.length }
-      : { status: "off", error: "", last: 0, count: null },
     care: {
-      ...(fresh
+      ...(plain
         ? { hours: 0, prints: 0, good: 0, kg: 0, meters: 0, month: 0, longest: null, since: null, account: false }
         : {
             hours: 144,
@@ -353,29 +401,30 @@ function state(): State {
             since: data.daysAgo(21),
             account: true,
           }),
-      tasks: model ? demoJobs(tasks[model], model, ams) : [],
+      tasks: model ? demoJobs(tasksOf(place), model, ams) : [],
       codes: [],
     },
   };
 }
 
 /** The positions with a tool, which in the demo is what the accessories say. */
-const fittedNow = () => parts.flatMap(p => (p.kind === "tool" && p.on && p.position ? [p.position] : []));
+const fittedAt = ({ id }: Place) =>
+  parts.flatMap(p => (p.kind === "tool" && p.in_use?.[id] && p.position ? [p.position] : []));
 
 /** Fills in what follows from everything else: matching spools, the running print and each project's summary. */
 function projectList(): ProjectList {
-  const { started } = job();
-  const running: PrintRun = {
-    id: "now",
-    name: "ripple_shade",
-    started,
-    ended: null,
-    result: null,
-    used: null,
-  };
+  const running = new Map<string, PrintRun>();
+  for (const place of places) {
+    const now = job(place);
+    if (!now) continue;
+    const { name, started } = now;
+    const id = `now-${place.id}`;
+    running.set(place.print!.path, { id, name, printer: place.id, started, ended: null, result: null, used: null });
+  }
   for (const file of allFiles()) {
-    file.prints = file.prints.filter(p => p.id !== "now");
-    if (feeding && file.path === data.PRINTING.path) file.prints.unshift(running);
+    file.prints = file.prints.filter(p => p.ended);
+    const now = running.get(file.path);
+    if (now) file.prints.unshift(now);
     for (const f of file.filaments) {
       const spool = spools.find(s => s.line === f.line && s.hex[0] === f.hex && s.state !== "finished");
       f.have = spool
@@ -383,7 +432,7 @@ function projectList(): ProjectList {
             color: spool.color,
             hex: spool.hex,
             left: spool.left,
-            loaded: loadedIn(spool.id) ? label(loadedIn(spool.id)!) : "",
+            loaded: whereIs(spool.id),
             ordered: spool.state === "ordered",
           }
         : null;
@@ -394,7 +443,7 @@ function projectList(): ProjectList {
     const chosen = versions.find(v => v.drawer) ?? versions.filter(v => v.current).sort((a, b) => b.mtime - a.mtime)[0];
     p.cover = chosen?.sha ?? versions[0]?.sha ?? null;
     p.count = versions.length;
-    p.printing = !!feeding && versions.some(v => v.path === data.PRINTING.path);
+    p.printing = versions.some(v => running.has(v.path));
     p.printed = Math.max(0, ...versions.flatMap(v => v.prints.map(run => run.ended ?? run.started)));
   }
   return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0 };
@@ -516,7 +565,10 @@ function editSpool(body: Body) {
   return { id: spool.id };
 }
 
-function editPart(body: Body) {
+/** Spares that aren't the same on every printer, as models.SPECIFIC_SPARES has them. */
+const SPECIFIC = ["Silicone sock", "Filament cutter", "Nozzle wiping pad", "Purge wiper"];
+
+function editPart(body: Body, model: string) {
   const old = body.id ? findPart(body.id) : undefined;
   const part: Part = old ? { ...old } : { ...data.makeParts()[0], id: newId(), kind: "other", on: false, note: "" };
   assign(
@@ -529,11 +581,15 @@ function editPart(body: Body) {
   if (body.state) part.state = body.state;
   if ("qty" in body) part.qty = Math.max(0, Math.trunc(Number(body.qty) || 0));
   if ("on" in body) part.on = !!body.on;
+  if (body.for_models) part.for_models = body.for_models;
+  else if ("for_models" in body) delete part.for_models;
   if (part.kind === "tool") {
     if ("for_thick" in body) part.for_thick = !!body.for_thick;
     if (body.position) part.position = Number(body.position);
     if (body.fits) part.fits = body.fits;
   }
+  // As accessories.stamp
+  if (!old && part.kind === "care" && SPECIFIC.includes(part.name)) part.fits = model as ModelId;
   part.on = part.on && part.state === "here" && part.qty > 0;
   if (!part.name) throw new Error("Give it a name");
   if (part.on && part.kind === "plate") for (const other of parts) if (other.kind === "plate") other.on = false;
@@ -583,16 +639,15 @@ const actions: Record<string, (body: Body) => object | void> = {
   },
   "/api/delete": body => {
     spools = spools.filter(s => s.id !== body.id);
-    const slot = loadedIn(body.id);
-    if (slot) delete slots[slot];
+    unload(body.id);
   },
   "/api/slot": body => {
-    const old = loadedIn(body.spool);
-    if (old) delete slots[old];
-    delete slots[body.slot];
+    const place = placeFor(places, body.printer);
+    delete place.slots[body.slot];
     if (!body.spool) return;
     const spool = findSpool(body.spool);
-    slots[body.slot] = spool.id;
+    unload(spool.id);
+    place.slots[body.slot] = spool.id;
     if (spool.state !== "open") Object.assign(spool, { state: "open", opened: today() });
   },
   "/api/settings": body => {
@@ -609,11 +664,14 @@ const actions: Record<string, (body: Body) => object | void> = {
     for (const spool of arrived) Object.assign(spool, { state: "sealed", note: "" });
     return { arrived: arrived.length };
   },
-  "/api/part": editPart,
+  "/api/part": body => {
+    const place = places.length ? placeFor(places, body.printer) : newPlace("");
+    return atPlace(parts, place.id, () => editPart(body, place.model));
+  },
   "/api/part/use": body => {
     const part = findPart(body.id);
     part.qty = Math.max(0, part.qty - 1);
-    part.on = part.on && part.qty > 0;
+    trim(part, placeFor(places, body.printer).id);
   },
   "/api/part/delete": body => {
     parts = parts.filter(p => p.id !== body.id);
@@ -622,9 +680,9 @@ const actions: Record<string, (body: Body) => object | void> = {
     for (const part of body.id ? [findPart(body.id)] : parts.filter(p => p.state === "ordered")) part.state = "here";
   },
   "/api/care": body => {
-    if (!model) throw new Error("Set up your printer first");
-    const picked = model;
-    tasks[picked] = tasks[picked].map(t => {
+    const place = placeFor(places, body.printer);
+    const picked = place.model as ModelId;
+    place.tasks[picked] = tasksOf(place).map(t => {
       if (t.id !== body.task) return t;
       if (body.undo) return data.makeTasks(picked).find(fresh => fresh.id === t.id)!;
       const full = t.unit === "days" ? Math.max(t.left ?? 0, 30) : t.unit === "asked" ? null : Number.parseInt(t.every);
@@ -675,31 +733,57 @@ const actions: Record<string, (body: Body) => object | void> = {
   "/api/project/preview": () => {},
   // Setup is played out here: nothing typed leaves the page
   "/api/setup/printer": body => {
+    const adds = body.printer === "new" || !places.length;
+    const serial = String(body.serial ?? "")
+      .trim()
+      .toUpperCase();
+    const back = adds
+      ? gone.findLast(p => (serial ? p.connection?.serial === serial : p.model === body.model))
+      : undefined;
+    const isFirst = !places.length && !gone.some(p => p.id === "first");
+    const place = back ?? (adds ? newPlace(isFirst ? "first" : newId()) : placeFor(places, body.printer));
+    const taken = serial && places.find(p => p !== place && p.connection?.serial === serial);
+    if (taken) throw new Error(`That's your ${taken.name}, which is already set up`);
     const { saved, ...reply } = connectPrinter(body);
-    if (saved) {
-      if (saved.model !== model) {
-        swapPrinter(parts, saved.model, model, used);
-        connection = null; // it was the other printer's
+    if (!saved) return reply;
+    if (back) returnPlace(back);
+    else if (adds) places.push(place);
+    atPlace(parts, place.id, () => {
+      if (saved.model !== place.model) {
+        if (!place.name || place.name.startsWith(place.model)) place.name = nameFor(places, place, saved.model);
+        swapAt(parts, place, saved.model);
+        place.connection = null; // it was the other printer's
+        place.model = saved.model;
+        if (isTower(place.model)) toTower(place);
+        else if (place.usual) Object.assign(place, { slots: place.usual, usual: null });
       }
-      model = saved.model;
-      if (isTower(model)) toTower();
-      else if (usual) {
-        setSlots(usual);
-        usual = null;
-      }
-      connection = saved.connection ?? connection;
-      if (amsOf(model).includes(body.ams) && body.ams !== ams) {
-        // The demo plays an HT on an X2D's second nozzle, as a printer reporting one would add it
-        if (modelOf(model)?.nozzles.length) pickAms(parts, "AMS HT");
-        pickAms(parts, (ams = body.ams));
-      }
-      // After a fresh start, the first connection finds what's loaded
-      if (fresh && saved.connection && !spools.length) loadFirstSpools();
+      if (amsOf(place.model).includes(body.ams) && body.ams !== place.ams)
+        pickAmsAt(parts, place, (place.ams = body.ams));
+    });
+    if (saved.connection) {
+      place.connection = saved.connection;
+      // The first connection finds what's loaded
+      if (fresh && !spools.length) loadFirstSpools(place);
+      else if (place.isNew && !place.print && !Object.values(place.slots).some(id => spools.some(s => s.id === id)))
+        loadFromShelf(place);
     }
-    return reply;
+    return { ...reply, printer: place.id };
   },
-  "/api/part/kit": () => {
-    const box = boxSpares(parts, model);
+  "/api/setup/printer/name": body => {
+    const place = placeFor(places, body.printer);
+    const name = String(body.name ?? "")
+      .trim()
+      .replace(/\s+/g, " ");
+    if (!name) throw new Error("Give the printer a name");
+    if (name.length > 30) throw new Error("Use a name of up to 30 characters");
+    if (places.some(p => p !== place && p.name.toLowerCase() === name.toLowerCase()))
+      throw new Error(`You already have a printer called ${name}`);
+    place.name = name;
+  },
+  "/api/setup/printer/remove": body => removePlace(placeFor(places, body.printer)),
+  "/api/part/kit": body => {
+    const place = placeFor(places, body.printer);
+    const box = spares(parts, place);
     parts.push(...box);
     return { added: box.length };
   },
@@ -709,6 +793,41 @@ const actions: Record<string, (body: Body) => object | void> = {
     return { spools: spools.length, days: 90 };
   },
 };
+
+/** What the scene with two printers adds. */
+const SECOND = {
+  printer: "new",
+  model: "A1 mini",
+  ams: "AMS lite",
+  ip: "192.168.1.21",
+  serial: "0300AA000000000",
+  code: "12345678",
+};
+
+function removePlace(place: Place) {
+  putAway(parts, place);
+  places = places.filter(p => p !== place);
+  gone.push(place);
+}
+
+function returnPlace(place: Place) {
+  gone = gone.filter(p => p !== place);
+  takeBack(parts, places, place);
+  if (place.id === "first") places.unshift(place);
+  else places.push(place);
+}
+
+/** Back to the demo's own printer. */
+function removeAdded() {
+  places.filter(p => p.id !== "first").forEach(removePlace);
+  gone = gone.filter(p => p.id === "first");
+}
+
+const setupView = (): SetupView => ({
+  printers: places.map(({ id, name, model, ams, connection }) => ({ id, name, model, ams, connection })),
+  signed_in: signedIn,
+  hint: HINT,
+});
 
 /** A fetch that answers /api/ itself and passes everything else on to `load`. */
 export function demoFetch(load: typeof fetch): typeof fetch {
@@ -722,7 +841,7 @@ export function demoFetch(load: typeof fetch): typeof fetch {
     try {
       if ((init?.method ?? "GET") === "GET") {
         if (url.pathname === "/api/state") return reply(state());
-        if (url.pathname === "/api/setup") return reply({ model, ams, connection, signed_in: signedIn, hint: HINT });
+        if (url.pathname === "/api/setup") return reply(setupView());
         if (url.pathname === "/api/usage") return reply(usage());
         if (url.pathname === "/api/catalog") return reply(catalog);
         if (url.pathname === "/api/projects") {
@@ -741,8 +860,15 @@ export function demoFetch(load: typeof fetch): typeof fetch {
         if (!isScene(scene) || fresh) return reply({ error: "Not in this demo" }, 400);
         let spool = spools.find(s => s.id === scenic.id);
         if (!spool) spools.push((spool = { ...scenic })); // it was deleted
-        slots[slotOn(model, "0-1")] = scenic.id;
-        feeding = playScene(scene, spool, scenic, { its: "0-1", other: "0-3" });
+        // The scenes are about the demo's own printer, so it's back if it was removed
+        const ownPlace = gone.find(p => p.id === "first");
+        if (ownPlace) returnPlace(ownPlace);
+        const [first] = places;
+        if (scene === "standard") removeAdded();
+        unload(scenic.id);
+        first.slots[slotOn(first.model, "0-1")] = scenic.id;
+        first.feeding = playScene(scene, spool, scenic, { its: "0-1", other: "0-3" });
+        if (scene === "printers" && places.length < 2) actions["/api/setup/printer"](SECOND);
         rev++;
         return reply({ ok: true });
       }

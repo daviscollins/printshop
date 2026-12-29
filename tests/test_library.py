@@ -1,6 +1,7 @@
 import support
+from printshop import in_use
 from printshop.common import today
-from printshop.accessories import Accessories, new_part
+from printshop.accessories import Accessories, fits_model, new_part
 from printshop.library import Library
 from printshop.order_import import OrderImport
 
@@ -220,6 +221,161 @@ class ModelTest(support.TestInFolder):
         self.model = "P1S"
         self.accessories.edit(nozzle)
         self.assertEqual([(p.get("fits", ""), p["qty"]) for p in self.accessories.parts], [("", 2), ("P1S", 1)])
+
+
+class SeveralPrintersTest(support.TestInFolder):
+    """Accessories shared by a P2S, which is the first printer, a second P2S and an A1 mini."""
+
+    MODELS = {"first": "P2S", "b": "P2S", "c": "A1 mini"}
+    PLATE = {"kind": "plate", "name": "Smooth PEI plate", "surface": "smooth", "qty": 1}
+    HOTEND = {"kind": "nozzle", "name": "Hotend", "size": "0.4", "material": "Hardened steel", "qty": 1}
+
+    def setUp(self):
+        super().setUp()
+        self.accessories = Accessories(Library(self.folder))
+        self.models = dict(self.MODELS)
+        self.accessories.model = lambda printer="first": self.models[printer]
+
+    def tearDown(self):
+        for part in self.accessories.parts:
+            count = sum(in_use.uses(part).values())
+            self.assertLessEqual(count, part["qty"], part["name"])
+            self.assertEqual(part["on"], count > 0, part["name"])
+
+    def add(self, part, printer="first", **fields):
+        return self.accessories.find(self.accessories.edit(part | fields, printer)["id"])
+
+    def switch(self, part, on, printer):
+        self.accessories.edit({"id": part["id"], "on": on}, printer)
+        return self.uses(part)
+
+    def uses(self, part):
+        return in_use.uses(self.accessories.find(part["id"]))
+
+    def used_by(self, printer):
+        return sorted(p["name"] for p in self.accessories.parts if in_use.used(p, printer))
+
+    def test_what_was_on_before_is_the_first_printers(self):
+        plate = new_part(**self.PLATE, on=True)
+        self.accessories.parts.append(plate)
+        self.assertEqual(self.uses(plate), {"first": 1})
+        self.accessories.edit({"id": plate["id"], "note": "scratched"}, "b")
+        self.assertEqual(self.uses(plate), {"first": 1})
+        self.assertNotIn("in_use", self.accessories.parts[0])
+
+    def test_one_plate_moves_and_two_can_be_on_both(self):
+        plate = self.add(self.PLATE, on=True)
+        self.assertEqual(self.switch(plate, True, "b"), {"b": 1})
+        self.accessories.edit({"id": plate["id"], "qty": 2}, "b")
+        self.assertEqual(self.switch(plate, True, "first"), {"b": 1, "first": 1})
+        self.assertEqual(self.switch(plate, False, "b"), {"first": 1})
+
+    def test_putting_one_on_takes_off_only_that_printers(self):
+        mine, theirs = self.add(self.PLATE, on=True), self.add(self.PLATE, "b", name="Cool Plate", on=True)
+        other = self.add(self.PLATE, "b", name="Engineering plate", on=True)
+        self.assertEqual([self.uses(p) for p in (mine, theirs, other)], [{"first": 1}, {}, {"b": 1}])
+
+    def test_using_one_up_takes_it_off_where_it_was_used(self):
+        plate = self.add(self.PLATE, on=True, qty=2)
+        self.switch(plate, True, "b")
+        self.accessories.use({"id": plate["id"]}, "b")
+        self.assertEqual(self.uses(plate), {"first": 1})
+        self.accessories.use({"id": plate["id"]}, "b")
+        self.assertEqual(self.uses(plate), {})
+
+    def test_what_a_printer_cannot_use_stays_where_it_is(self):
+        self.models["b"] = "H3C"
+        hotend, plate = self.add(self.HOTEND, on=True), self.add(self.PLATE, on=True)
+        self.assertEqual(self.switch(plate, True, "c"), {"first": 1})
+        self.assertEqual(self.switch(hotend, True, "b"), {"first": 1})
+        lite = self.add({"kind": "gear", "name": "AMS lite", "qty": 1}, "c", on=True)
+        self.assertEqual(self.switch(lite, True, "first"), {"c": 1})
+
+    def test_two_nozzles_leave_the_others_hotend(self):
+        self.models["first"] = "X2D"
+        hotend = self.add(self.HOTEND, on=True, qty=3)
+        self.assertEqual(self.switch(hotend, True, "b"), {"first": 2, "b": 1})
+        self.accessories.use({"id": hotend["id"]})
+        self.assertEqual(self.uses(hotend), {"first": 1, "b": 1})
+        self.accessories.edit({"id": hotend["id"], "qty": 4}, "b")
+        self.assertEqual(self.uses(hotend), {"first": 2, "b": 1})
+
+    def test_changing_a_printers_model_leaves_the_others_things(self):
+        self.accessories.swap_printer("P2S")
+        self.accessories.pick_ams("AMS 2 Pro")
+        self.accessories.swap_printer("P2S", printer="b")
+        self.accessories.pick_ams("AMS 2 Pro", printer="b")
+        before = self.used_by("first")
+        self.assertEqual((before, len(before)), (self.used_by("b"), 4))
+        self.models["b"] = "A1 mini"
+        self.accessories.swap_printer("A1 mini", "P2S", "b")
+        self.accessories.pick_ams("AMS lite", "AMS 2 Pro", "b")
+        self.assertEqual(self.used_by("first"), before)
+        self.assertEqual(self.used_by("b"), ["AMS lite", "Bambu Lab A1 mini", "Hotend", "Textured PEI plate"])
+        self.models["b"] = "P2S"
+        self.accessories.swap_printer("P2S", "A1 mini", "b")
+        self.accessories.pick_ams("AMS 2 Pro", "AMS lite", "b")
+        self.assertEqual((self.used_by("first"), self.used_by("b")), (before, before))
+        self.assertEqual({p["name"]: p["qty"] for p in self.accessories.parts if p["on"]}, dict.fromkeys(before, 2))
+
+    def test_a_second_printer_uses_what_was_listed_already(self):
+        self.accessories.swap_printer("P2S")
+        for part in self.accessories.parts:
+            self.accessories.edit({"id": part["id"], "qty": 2})
+        self.accessories.swap_printer("P2S", printer="b")
+        self.assertEqual({p["qty"] for p in self.accessories.parts}, {2})
+        self.assertEqual(self.used_by("first"), self.used_by("b"))
+
+    def test_an_ams_plugged_in_is_that_printers(self):
+        self.accessories.connected(["AMS HT"])
+        self.accessories.connected(["AMS HT"], "b")
+        (unit,) = self.accessories.parts
+        self.assertEqual((unit["qty"], self.uses(unit)), (2, {"first": 1, "b": 1}))
+        self.accessories.connected(["AMS HT"], "b")
+        self.assertEqual(unit["qty"], 2)
+
+    def test_an_ams_moved_to_the_other_printer_isnt_a_new_one(self):
+        self.accessories.connected(["AMS HT", "AMS 2 Pro"])
+        self.accessories.connected(["AMS 2 Pro"])
+        self.accessories.connected(["AMS HT"], "b")
+        self.assertEqual((self.used_by("first"), self.used_by("b")), (["AMS 2 Pro"], ["AMS HT"]))
+        self.assertEqual({p["qty"] for p in self.accessories.parts}, {1})
+
+    def test_a_lite_unplugs_boxed_units_only_from_its_own_printer(self):
+        self.accessories.pick_ams("AMS 2 Pro")
+        self.accessories.connected(["AMS lite"], "c")
+        self.assertEqual((self.used_by("first"), self.used_by("c")), (["AMS 2 Pro"], ["AMS lite"]))
+
+    def test_deleting_and_arriving_keep_the_count(self):
+        plate = self.add(self.PLATE, on=True)
+        coming = self.add(self.PLATE, state="ordered")
+        self.accessories.arrived({"id": coming["id"]})
+        self.assertEqual((plate["qty"], self.uses(plate)), (2, {"first": 1}))
+        self.switch(plate, True, "b")
+        self.accessories.delete({"id": plate["id"]})
+        self.assertEqual(self.accessories.parts, [])
+
+    def test_the_kit_is_for_the_printer_it_was_asked_for(self):
+        self.accessories.swap_printer("P2S")
+        self.accessories.swap_printer("A1 mini", printer="c")
+        self.accessories.add_starter_kit({}, "c")
+        self.assertIn("Came with the A1 mini.", {p["note"] for p in self.accessories.parts if p["kind"] == "care"})
+        self.assertEqual(self.used_by("first"), ["Bambu Lab P2S", "Hotend", "Textured PEI plate"])
+
+    def test_the_owner_says_what_it_is_for(self):
+        glue = {"kind": "care", "name": "Glue", "qty": 1}
+        part = self.add(glue, for_models=["A1 mini", "P2S"])
+        self.assertEqual(part["for_models"], ["P2S", "A1 mini"])
+        self.assertEqual([fits_model(part, m) for m in ("P2S", "A1 mini", "P1S")], [True, True, False])
+        self.add(glue, for_models=["P1S"])
+        self.assertEqual([p["qty"] for p in self.accessories.parts], [1, 1])
+        self.add(glue)  # bought again, which says nothing about it
+        self.assertEqual([p["qty"] for p in self.accessories.parts], [2, 1])
+        self.accessories.edit({"id": part["id"], "for_models": None})
+        self.assertNotIn("for_models", self.accessories.find(part["id"]))
+        for wrong in (["P9"], "P2S", [1]):
+            with self.assertRaisesRegex(ValueError, "Pick the printers"):
+                self.accessories.edit({"id": part["id"], "for_models": wrong})
 
 
 class ConnectedAmsTest(support.TestInFolder):

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Adding an accessory: what it is, which one, then how many. It offers Bambu's own hardware,
   // and PartEditor takes over for anything else.
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
@@ -52,7 +52,7 @@
     {
       kind: "gear",
       name: "AMS or printer",
-      about: "An AMS, or the printer",
+      about: "An AMS, or another printer",
       look: { kind: "gear", name: "AMS 2 Pro" },
       title: "Which one?",
     },
@@ -84,6 +84,8 @@
   let heading = $state<HTMLElement>();
   const saver = new Saver();
 
+  /** The printer it was opened for. */
+  const printer = untrack(() => shop.data?.desk);
   const model = $derived(shop.data?.model);
   /** The AMS units set up, which decide which spares there's a use for. */
   const units = $derived(
@@ -100,8 +102,8 @@
   };
   const starts = $derived(racks ? [TOOL, ...START.map(s => ({ ...s, about: ABOUT[s.kind] ?? s.about }))] : START);
   const sold = $derived(soldFor(model || FIRST));
-  /** printshop follows one printer, so there's no adding another. */
-  const hasPrinter = $derived(!!shop.data?.parts.some(isPrinter));
+  /** This desk's printer is there, so another one gets a desk of its own. */
+  const hasPrinter = $derived(!!shop.data?.parts.some(p => isPrinter(p) && p.on));
   /** A tool going on the printer: there's one of it, and it needs a slot. */
   const goesIn = $derived(kind === "tool" && where === "on");
   const start = $derived(starts.find(s => s.kind === kind));
@@ -149,6 +151,7 @@
     if (!picked) return;
     const state = where === "on" ? "here" : where;
     const body = {
+      printer,
       ...Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement)),
       ...fieldsOf(shop.data?.parts ?? [], picked, state, model || FIRST),
       state,
@@ -166,8 +169,8 @@
   }
 </script>
 
-{#snippet tile(look: PartLook, name: string, about: string, onclick: () => void, disabled = false)}
-  <button type="button" {onclick} {disabled}>
+{#snippet tile(look: PartLook, name: string, about: string, onclick: () => void)}
+  <button type="button" {onclick}>
     <PartArt part={look} />
     <span>
       <b>{name}</b>{#if about}<small>{about}</small>{/if}
@@ -192,7 +195,7 @@
   <div class="acts foot">
     <button type="button" class="btn quiet" onclick={other}>Another brand or something else</button>
     <span class="sp"></span>
-    <button type="button" class="btn go" onclick={openSetup}>Set up printer</button>
+    <button type="button" class="btn go" onclick={() => openSetup()}>Set up printer</button>
   </div>
 {:else if !kind}
   <div class="pick two">
@@ -253,8 +256,11 @@
 {:else if !picked}
   <div class="pick two">
     {#each productsFor(kind, model, units) as p (p.name + p.for_thick)}
-      {const off = $derived(isPrinter(p) && hasPrinter)}
-      {@render tile(p, partName(p), off ? "One printer for now" : p.about, () => go(() => (picked = { ...p })), off)}
+      {#if isPrinter(p) && hasPrinter}
+        {@render tile(p, "Another printer", "It gets a desk of its own", () => openSetup("new"))}
+      {:else}
+        {@render tile(p, partName(p), p.about, () => go(() => (picked = { ...p })))}
+      {/if}
     {/each}
   </div>
 {/if}

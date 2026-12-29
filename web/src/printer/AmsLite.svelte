@@ -19,7 +19,7 @@
       return found && !found.slot.loaded && found.slot.present ? { full: 1 } : null;
     }),
   );
-  // In LiteStand's drawing, which is 380 wide: the ports its tubes leave from, and its spools
+  // In LiteStand's drawing, which is 380 wide: where its tubes run down behind it, and its spools
   const PORTS = [137, 159, 221, 243];
   const SPOOLS = [
     { x: 126, y: 100, r: 60 },

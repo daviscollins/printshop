@@ -794,9 +794,23 @@ html[data-pose="book"] .ledge {
   margin-left: auto;
 }
 
-.plant {
+/* What's on each desk just for looks, all as wide as the plant so nothing else moves */
+.plant,
+.ornament,
+.picture {
+  display: block;
   width: 74px;
   filter: drop-shadow(0 8px 5px #0008);
+}
+
+/* on the wall, as high as the hour meter */
+.picture {
+  filter: drop-shadow(0 3px 3px #0006);
+}
+
+.stand.pl:has(.picture) {
+  align-self: stretch;
+  grid-template-rows: 1fr;
 }
 
 .tags {

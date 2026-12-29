@@ -18,9 +18,10 @@
   let switching = $state(false);
   async function switchModel() {
     const to = found!;
+    const printer = shop.data!.desk;
     switching = true;
     await saver.run(async () => {
-      await post("/api/setup/printer", { model: to.id });
+      await post("/api/setup/printer", { printer, model: to.id });
       await load();
       toast(`Switched to ${to.name}`);
     });
@@ -44,7 +45,7 @@
 {#if printer.status === "off"}
   <div class="note">
     <b>Connect the printer to see what's in the AMS.</b>{#if !GUEST}<br />Setup can also import your filament library
-      from Bambu.<br /><button class="btn go" onclick={openSetup}>Set up printer</button>{/if}
+      from Bambu.<br /><button class="btn go" onclick={() => openSetup()}>Set up printer</button>{/if}
   </div>
 {:else if printer.status !== "online"}
   <div class="note">

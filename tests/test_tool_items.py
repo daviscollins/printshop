@@ -2,7 +2,7 @@ import json
 from unittest import mock
 
 import support
-from printshop import printer
+from printshop import printer, tool_items
 from printshop.accessories import Accessories
 from printshop.library import Library
 from printshop.settings import Settings
@@ -185,17 +185,18 @@ class ToolItemsTest(support.TestInFolder):
     def test_a_serial_number_is_sent_to_nobody(self):
         self.pick("H3C")
         self.report()
+        follower = mock.Mock(view=lambda: {"status": "off"}, care_view=lambda *_: {"longest": None, "tasks": []})
         shop = Shop(
             library=self.accessories.library,
             accessories=self.accessories,
             order_import=None,
-            printer=mock.Mock(view=lambda: {"status": "off"}, care_view=lambda *_: {"longest": None, "tasks": []}),
+            printers=mock.Mock(listed=lambda: [({"id": "first", "name": "H3C"}, follower)]),
             account=mock.Mock(view=dict),
-            projects=mock.Mock(),
+            projects=mock.Mock(**{"prints.last.return_value": None, "prints.copy.return_value": []}),
             care=None,
             auth=None,
             settings=Settings(self.folder),
-            setup=mock.Mock(model=lambda: "H3C", found=lambda: ""),
+            setup=mock.Mock(model=lambda _: "H3C", found=lambda _: "", **{"printers.removed.return_value": []}),
         )
         for state in (shop.state(), shop.guest_state()):
             self.assertEqual(sum(p["kind"] == "tool" for p in state["parts"]), 9)
@@ -263,6 +264,29 @@ class ToolItemsTest(support.TestInFolder):
         self.assertEqual(units(), [False, True])
         self.pick("P2S")
         self.assertEqual(units(), [True, True])
+
+    def test_two_of_a_model_each_have_a_rack(self):
+        self.accessories.model = lambda printer="first": "P3C"
+        found = lambda *serials: [  # noqa: E731
+            {"n": n, "fitted": bool(sn), "sn": sn, "kind": "print", "size": "0.4", "made": "", "flow": "", "thick": False}
+            | {"hours": len(sn) * 10 + n}
+            for n, sn in enumerate(serials, 1)
+        ]
+        racks = lambda: [  # noqa: E731
+            {at: (p["sn"], p["hours"]) for at, p in tool_items.in_rack(self.accessories.parts, printer).items()}
+            for printer in ("first", "b")
+        ]
+        self.accessories.follow_tools("P3C", found("A", "B"))
+        self.accessories.follow_tools("P3C", found("CC", "DD"), "b")
+        self.assertEqual(racks(), [{1: ("A", 11), 2: ("B", 12)}, {1: ("CC", 21), 2: ("DD", 22)}])
+        # one is moved over, and the printer it's in now says so first
+        self.accessories.follow_tools("P3C", found("CC", "DD", "B"), "b")
+        self.accessories.follow_tools("P3C", found("A", ""))
+        self.assertEqual(racks(), [{1: ("A", 11)}, {1: ("CC", 21), 2: ("DD", 22), 3: ("B", 13)}])
+        self.accessories.edit({"kind": "tool", "name": "PrintTool", "on": True})
+        self.assertEqual((sorted(racks_at := tool_items.in_rack(self.accessories.parts, "first")), len(self.tools)), ([1, 2], 5))
+        self.accessories.edit({"id": racks_at[1]["id"], "note": "sharp", "on": False}, "b")
+        self.assertEqual(sorted(tool_items.in_rack(self.accessories.parts, "first")), [1, 2])
 
     def test_what_comes_in_the_box(self):
         self.model = "H3C"

@@ -14,6 +14,7 @@
   import { dialog } from "./lib/dialog.svelte";
   import DialogHost from "./lib/DialogHost.svelte";
   import { ignoreDrop } from "./lib/drop";
+  import { endedOf, jobToTell } from "./lib/desks";
   import { modelOf } from "./lib/models";
   import { prefs } from "./lib/prefs.svelte";
   import ToastHost from "./lib/ToastHost.svelte";
@@ -26,6 +27,8 @@
   import { makePreviews } from "./projects/previews";
   import Projects from "./projects/Projects.svelte";
   import { watchFold } from "./shell/fold";
+  import { steady } from "./desk/steady.svelte";
+  import DeskTray from "./shell/DeskTray.svelte";
   import Footer from "./shell/Footer.svelte";
   import Header from "./shell/Header.svelte";
   import Tabs from "./shell/Tabs.svelte";
@@ -67,23 +70,23 @@
     const timers = [
       setInterval(() => document.hidden || load(), REFRESH.state),
       setInterval(() => document.hidden || refreshProjects(), REFRESH.projects),
-      setInterval(() => document.hidden && shop.data?.printer.job && load(), REFRESH.hidden),
+      setInterval(() => document.hidden && shop.data?.printers.some(p => p.printer.job) && load(), REFRESH.hidden),
     ];
     return () => timers.forEach(clearInterval);
   });
 
   // The browser tab shows how the print is going, also while another one is in front
-  let wasPrinting = false;
+  const wasPrinting = new Set<string>();
   let printEnded = $state(false);
   $effect(() => {
-    const { status, job } = shop.data?.printer ?? {};
-    if (status !== "online") return;
-    if (wasPrinting && !job && document.hidden) printEnded = true;
-    wasPrinting = !!job;
+    const printers = shop.sent?.printers ?? [];
+    const ended = endedOf(wasPrinting, printers);
+    if (ended.length && document.hidden) printEnded = true;
+    for (const id of ended) wasPrinting.delete(id);
+    for (const p of printers) if (p.printer.status === "online" && p.printer.job) wasPrinting.add(p.id);
   });
   $effect(() => {
-    const { status, job } = shop.data?.printer ?? {};
-    document.title = titleOf(status === "online" ? job : null, printEnded);
+    document.title = titleOf(jobToTell(shop.data), printEnded);
   });
 
   /** "/" goes to the search box of the open tab. */
@@ -125,6 +128,14 @@
     document.documentElement.dataset.sparkles = prefs.has("sparkles") ? "on" : "off";
   });
 
+  // With several printers, the mat doesn't change size from one to the next
+  let onDesk = $state<HTMLElement>();
+  const height = $derived(steady.heightFor(shop.data?.printers.map(p => p.id) ?? []));
+  $effect(() => {
+    const id = shop.data?.desk;
+    if (onDesk && id) return steady.follow(onDesk, id);
+  });
+
   /** What the text fields suggest. */
   const suggestions = $derived.by(() => {
     const spools = shop.data?.spools ?? [];
@@ -142,6 +153,7 @@
 
 {#if desk === "minimal"}
   <MinimalDesk>
+    <DeskTray />
     <div id="printer" role="region" aria-label="Printer">
       {#if shop.data}<MinimalPanel printer={shop.data.printer} spools={shop.data.spools} />{/if}
     </div>
@@ -149,7 +161,14 @@
 {:else}
   <Desk>
     <Header />
-    <div id="printer" role="region" aria-label="Printer">
+    <DeskTray />
+    <div
+      id="printer"
+      role="region"
+      aria-label="Printer"
+      style:min-height={height ? `${height}px` : undefined}
+      bind:this={onDesk}
+    >
       {#if shop.data}<PrinterPanel printer={shop.data.printer} spools={shop.data.spools} />{/if}
     </div>
   </Desk>

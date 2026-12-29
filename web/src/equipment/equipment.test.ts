@@ -157,7 +157,7 @@ test("each AMS shows the readings of its own model", () => {
   ]);
 });
 
-test("only a second big AMS, a third AMS HT or another printer takes the wall above the desk", () => {
+test("the more stands on the desk, the wider the page has to be to hang things above it", () => {
   const from = (...more: Partial<Part>[]) =>
     wallFrom(
       arrange(
@@ -171,7 +171,8 @@ test("only a second big AMS, a third AMS HT or another printer takes the wall ab
   expect(from({ name: "AMS HT", on: true })).toBe(840);
   expect(from({ name: "AMS HT", qty: 2, on: true })).toBe(946);
   expect(from({ name: "AMS HT", qty: 3, on: true })).toBe(Infinity);
-  expect(from({ name: "AMS 2 Pro", on: true })).toBe(Infinity);
+  expect(from({ name: "AMS 2 Pro", on: true })).toBe(1064);
+  expect(from({ name: "AMS 2 Pro", on: true }, { name: "AMS HT", on: true })).toBe(Infinity);
   expect(from({ name: "AMS 2 Pro" }, { name: "Bambu Lab P1S" })).toBe(840); // in storage, so not on the desk
 });
 
@@ -212,7 +213,7 @@ test("only what's in use stands on the desk, and the rest is in storage", () => 
   expect(desk.stored.ams.map(x => x.part.name)).toEqual(["AMS", "AMS HT"]);
 });
 
-test("an A1 carries no AMS, so the lite stands beside it and counts as wide", () => {
+test("an A1 carries no AMS, so the lite stands beside it, with room left above the desk", () => {
   const gear = [
     part({ kind: "gear", name: "Bambu Lab A1", on: true }),
     part({ kind: "gear", name: "AMS lite", on: true }),
@@ -222,7 +223,7 @@ test("an A1 carries no AMS, so the lite stands beside it and counts as wide", ()
     null,
     [["AMS lite", true, "AMS lite"]],
   ]);
-  expect(wallFrom(desk)).toBe(Infinity);
+  expect(wallFrom(desk)).toBe(1040);
 });
 
 test("an AMS the printer can't take is told apart", () => {
@@ -270,4 +271,23 @@ test("a tool can be put in any slot of the rack, also with every tool taken off"
   const slots = parts.slotsOf([tool(2), tool(3, false)], "P3C");
   expect(slots.map(s => s.part?.id)).toEqual([undefined, "t2", undefined, undefined, undefined, undefined, undefined]);
   expect(parts.slotsOf([], "P2S")).toEqual([]);
+});
+
+test("a desk has its own units, and what's in no printer is in storage", () => {
+  const unit = (more: Partial<Part>) =>
+    ({ id: "a", kind: "gear", name: "AMS 2 Pro", state: "here", on: false, qty: 3, ...more }) as Part;
+  const other = [{ name: "Attic", count: 1 }];
+  const { top, rest, stored } = arrange([unit({ on: true, used: 1, others: other })], { status: "off" }, "P2S");
+  expect([!!top, rest.length, stored.ams.map(x => x.part.on)]).toEqual([true, 0, [false]]);
+  const elsewhere = arrange([unit({ qty: 1, used: 0, others: other })], { status: "off" }, "P2S");
+  expect([elsewhere.top, elsewhere.rest.length, elsewhere.stored.ams.length]).toEqual([null, 0, 0]);
+});
+
+test("an accessory in use on another printer says where", () => {
+  const plate = (more: Partial<Part>) => ({ kind: "plate", state: "here", on: false, qty: 1, ...more }) as Part;
+  const only = plate({ used: 0, others: [{ name: "Attic", count: 1 }] });
+  expect([parts.elsewhere(only), parts.isOut(only)]).toEqual([["On the Attic"], true]);
+  const two = plate({ ...only, qty: 2 });
+  expect([parts.elsewhere(two), parts.isOut(two)]).toEqual([["One on the Attic"], false]);
+  expect(parts.isOut({ ...two, on: true, used: 1 })).toBe(true);
 });

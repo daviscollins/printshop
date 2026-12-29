@@ -6,6 +6,7 @@ its notes and hours stay with it.
 from collections import Counter
 
 from .common import log, new_id, today
+from .in_use import put_on, take_off, used
 
 NAMES = {"cut": "CutTool", "other": "Tool"}  # and anything else prints
 PRINT_TOOL = "PrintTool"
@@ -16,9 +17,9 @@ def is_tool(part):
     return part["kind"] == "tool"
 
 
-def in_rack(parts, model):
-    """{position: the tool there}"""
-    return {p["position"]: p for p in parts if is_tool(p) and p["on"] and p.get("fits") == model and p.get("position")}
+def in_rack(parts, printer):
+    """{position: the tool there}, for one printer. Two of a model each have a rack."""
+    return {p["position"]: p for p in parts if is_tool(p) and used(p, printer) and p.get("position")}
 
 
 def lowest_free(taken, count):
@@ -30,7 +31,7 @@ def signature(tool):
     return [tool[field] for field in ("fitted", "sn", "kind", "size", "made", "flow", "thick")]
 
 
-def follow(parts, model, seen, found, last_hours, new_part):
+def follow(parts, model, seen, found, last_hours, new_part, printer):
     """
     Matches the reported tools to the items in `parts`: by serial number, then by position, then a spare, then a new
     one. Only positions that changed since `seen`, {position: signature}, are touched, so what was deleted or put away
@@ -38,20 +39,20 @@ def follow(parts, model, seen, found, last_hours, new_part):
     """
     news = {tool["n"]: tool for tool in found if seen.get(str(tool["n"])) != signature(tool)}
     changed = bool(news)
-    before = in_rack(parts, model)
+    before = in_rack(parts, printer)
     settled = {p["id"] for position, p in before.items() if position not in news}
     chosen = choose(parts, model, news, before, settled, new_part)
     for position, part in before.items():
         if position in news and part["id"] not in settled:
-            part["on"] = False
+            take_off(part, printer)
             part.pop("position")
             if last_hours.get(position) is not None:
                 part["hours"] = last_hours[position]
     for position, part in chosen.items():
-        describe(part, position, news[position])
+        describe(part, position, news[position], printer)
     seen.update({str(position): signature(tool) for position, tool in news.items()})
     for tool in found:
-        part = in_rack(parts, model).get(tool["n"])
+        part = in_rack(parts, printer).get(tool["n"])
         if part and tool["hours"] is not None and part.get("hours") != tool["hours"]:
             part["hours"], changed = tool["hours"], True
     forget_hours(parts)
@@ -118,8 +119,9 @@ def added(parts, model, tool, new_part):
     return part
 
 
-def describe(part, position, tool):
-    part |= {"on": True, "position": position, "state": "here", "for_thick": tool["thick"]}
+def describe(part, position, tool, printer):
+    part |= {"position": position, "state": "here", "for_thick": tool["thick"]}
+    put_on(part, printer)
     part.pop("was_on", None)
     if tool["sn"]:
         part["sn"] = tool["sn"]

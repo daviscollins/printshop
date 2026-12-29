@@ -268,6 +268,7 @@ class ProjectsTest(support.TestInFolder):
         self.projects.prints.track(job | {"gcode_state": "FINISH"}, {"spool": 462})
         entry = self.versions()[FLAT]["prints"][0]
         self.assertEqual((entry["result"], entry["used"]), ("finished", {"spool": 38}))
+        self.assertEqual(entry["printer"], "first")
 
         self.assertFalse(self.view()["won"])
         self.projects.prints.prints[-1]["wins"] = ["spool"]

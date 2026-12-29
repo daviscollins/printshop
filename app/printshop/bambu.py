@@ -52,7 +52,7 @@ def explain(error, token):
     """Turns an HTTP error into one that says what to do."""
     reply = error.read(4000).decode("utf-8", "replace")
     if error.code == 401 and token:
-        return LoginExpired("Your Bambu login expired. Sign in again under Settings, Set up printer again.")
+        return LoginExpired("Your Bambu login expired. Sign in again under Settings, Bambu account.")
     if error.code in (403, 429) and "cloudflare" in reply.lower():
         return CloudError("Bambu's servers turned the request away for now. It retries by itself.")
     try:
@@ -91,6 +91,8 @@ class BambuAccount(threading.Thread):
         super().__init__(daemon=True)
         self.settings_file = folder / "bambu.json"
         self.library, self.care, self.ideas = library, care, ideas
+        self.printers = lambda: []  # set to what lists the owner's printers
+        self.told_fields = False
         self.status, self.error, self.last_sync, self.count = "off", "", 0, None
         self.asked = threading.Event()
 
@@ -118,7 +120,10 @@ class BambuAccount(threading.Thread):
         self.status = "syncing"
         try:
             entries = fetch_spools(token)
-            spool_sync.from_cloud(self.library, entries)
+            printers = self.printers()
+            if len(printers) > 1 and not self.told_fields:
+                self.told_fields = spool_sync.tell_fields(entries)
+            spool_sync.from_cloud(self.library, entries, printers)
             self.status, self.error = "ok", ""
             self.last_sync, self.count = time.time(), len(entries)
             self.sync_extra("history", self.care.fetch_history, token)

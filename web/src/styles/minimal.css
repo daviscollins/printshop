@@ -44,6 +44,32 @@ html .minimal header {
   color: var(--ink2);
 }
 
+/* the wall's own tray, as the tabs have */
+.minimal .desktrayroom {
+  --tray: color-mix(in srgb, var(--wall2) 78%, #000);
+  --tray-edge: inset 0 2px 5px var(--drop), 0 1px 0 var(--emboss);
+  --tray-ink: var(--ink);
+  --tray-ink2: var(--ink2);
+  --slider: linear-gradient(#fff, #dbe1e8);
+  --slider-edge: inset 0 1px 0 #fff, 0 1px 3px #0007;
+  margin-bottom: 14px;
+}
+
+.minimal .desktray [aria-selected="true"] {
+  --tray-ink: #1b222b;
+  --tray-ink2: #46505c;
+}
+
+html[data-lamp="off"] .minimal .desktrayroom {
+  --slider: linear-gradient(#56647a, #3a4658);
+  --slider-edge: inset 0 1px 0 #ffffff47, 0 1px 3px #000;
+}
+
+html[data-lamp="off"] .minimal .desktray [aria-selected="true"] {
+  --tray-ink: #fff;
+  --tray-ink2: #d5dde6;
+}
+
 /* nothing on the wall throws the long shadows of the desk */
 .minimal .wm {
   filter: none;

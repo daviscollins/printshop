@@ -77,12 +77,12 @@ class MigrationTest(SetupTest):
 
 class PrinterTest(SetupTest):
     def test_a_model_alone(self):
-        self.assertEqual(self.setup.set_printer({"model": "P2S"}), {"saved": True, "connected": False})
+        self.assertEqual(self.setup.set_printer({"model": "P2S"}), {"saved": True, "connected": False, "printer": "first"})
         self.assertEqual(self.saved(), {"model": "P2S"})
         self.assertEqual(self.tries, [])
 
     def test_the_wizard_takes_an_x2d(self):
-        self.assertEqual(self.setup.set_printer({"model": "X2D"}), {"saved": True, "connected": False})
+        self.assertEqual(self.setup.set_printer({"model": "X2D"}), {"saved": True, "connected": False, "printer": "first"})
         self.assertEqual(self.saved(), {"model": "X2D"})
 
     def test_only_what_is_offered(self):
@@ -92,18 +92,18 @@ class PrinterTest(SetupTest):
 
     def test_saving_a_model_says_so(self):
         told = []
-        self.setup.model_changed = lambda *given: told.append(given)
+        self.setup.model_changed = lambda printer, *given: told.append(given)
         self.setup.set_printer(PRINTER)
         self.setup.set_printer(PRINTER)
         self.assertEqual(told, [("P2S", "")])
 
     def test_the_picked_ams_is_saved_and_passed_on_once(self):
         told = []
-        self.setup.ams_picked = lambda *given: told.append(given)
+        self.setup.ams_picked = lambda printer, *given: told.append(given)
         for ams in ("AMS", "AMS", "AMS 2 Pro"):
             self.setup.set_printer({"model": "P1S", "ams": ams})
         self.assertEqual(told, [("AMS", ""), ("AMS 2 Pro", "AMS")])
-        self.assertEqual(self.setup.view()["ams"], "AMS 2 Pro")
+        self.assertEqual(self.setup.view()["printers"][0]["ams"], "AMS 2 Pro")
         with self.assertRaises(ValueError):
             self.setup.set_printer({"model": "P1S", "ams": "AMS lite"})
 
@@ -116,7 +116,7 @@ class PrinterTest(SetupTest):
         self.assertNotIn("ams", self.saved())
 
     def test_connecting(self):
-        self.assertEqual(self.setup.set_printer(PRINTER), {"saved": True, "connected": True})
+        self.assertEqual(self.setup.set_printer(PRINTER), {"saved": True, "connected": True, "printer": "first"})
         self.assertEqual(self.saved(), PRINTER | {"pin": "fingerprint"})
 
     def test_a_failed_try_keeps_the_model_and_the_old_connection(self):
@@ -139,7 +139,7 @@ class PrinterTest(SetupTest):
 
     def test_a_full_status_is_handed_on_before_saving(self):
         self.status, found = {"gcode_state": "IDLE", "ams": {}}, []
-        self.setup.status_found = lambda *given: found.append(given + ((self.folder / "printer.json").exists(),))
+        self.setup.status_found = lambda printer, *given: found.append(given + ((self.folder / "printer.json").exists(),))
         self.setup.set_printer(PRINTER)
         self.assertEqual(found, [("P2S", SERIAL, self.status, False)])
 
@@ -148,7 +148,7 @@ class PrinterTest(SetupTest):
             with self.subTest(picked):
                 self.setup.set_printer({"model": picked})
                 reply = self.setup.set_printer(PRINTER | {"model": picked, "serial": serial})
-                self.assertEqual(reply, {"saved": True, "connected": False, "mismatch": found})
+                self.assertEqual(reply, {"saved": True, "connected": False, "mismatch": found, "printer": "first"})
                 self.assertEqual(self.saved(), {"model": found})
         self.assertEqual(self.tries, [])
 
@@ -159,7 +159,7 @@ class PrinterTest(SetupTest):
                 reply = self.setup.set_printer(PRINTER | {"serial": serial, "ams": "AMS 2 Pro"})
                 self.assertEqual(reply["mismatch"], model)
                 reply = self.setup.set_printer(PRINTER | {"model": model, "serial": serial})
-                self.assertEqual(reply, {"saved": True, "connected": True})
+                self.assertEqual(reply, {"saved": True, "connected": True, "printer": "first"})
                 for ams in ("AMS lite", "AMS 3H", "AMS 3P"):
                     with self.assertRaises(ValueError):
                         self.setup.set_printer({"model": model, "ams": ams})
@@ -181,7 +181,7 @@ class PrinterTest(SetupTest):
         self.setup.set_printer(PRINTER)
         self.write("bambu.json", {"token": "secret-token"})
         view = self.setup.view()
-        self.assertEqual(view["connection"], {"ip": PRINTER["ip"], "serial": SERIAL, "has_code": True})
+        self.assertEqual(view["printers"][0]["connection"], {"ip": PRINTER["ip"], "serial": SERIAL, "has_code": True})
         self.assertTrue(view["signed_in"])
         for secret in (CODE, "fingerprint", "secret-token"):
             self.assertNotIn(secret, json.dumps(view))
@@ -195,7 +195,7 @@ class SavedAsAnotherModelTest(SetupTest):
         self.connection = {"ip": "192.168.1.20", "serial": "32X00A000000000", "code": CODE, "pin": "fingerprint"}
         self.write("printer.json", {"model": "P2S", "ams": "AMS 2 Pro"} | self.connection)
         self.corrected = []
-        self.setup.corrected = lambda *given: self.corrected.append(given)
+        self.setup.corrected = lambda printer, *given: self.corrected.append(given)
 
     def test_it_is_found_and_nothing_switches_by_itself(self):
         self.setup.migrate()
@@ -204,7 +204,7 @@ class SavedAsAnotherModelTest(SetupTest):
 
     def test_switching_keeps_the_connection(self):
         reply = self.setup.set_printer({"model": "H3C"})
-        self.assertEqual(reply, {"saved": True, "connected": False})
+        self.assertEqual(reply, {"saved": True, "connected": False, "printer": "first"})
         self.assertEqual({key: self.saved()[key] for key in self.connection}, self.connection)
         self.assertEqual((self.setup.found(), self.setup.model()), ("", "H3C"))
         self.assertEqual(self.corrected, [("H3C", "P2S")])
@@ -219,22 +219,23 @@ class SavedAsAnotherModelTest(SetupTest):
     def test_only_the_owner_is_told(self):
         library = Library(self.folder)
         care = {"longest": None, "tasks": []}
+        follower = mock.Mock(view=lambda: {"status": "off"}, care_view=lambda *_: dict(care))
         shop = Shop(
             library=library,
             accessories=None,
             order_import=None,
-            printer=mock.Mock(view=lambda: {"status": "off"}, care_view=lambda *_: dict(care)),
+            printers=mock.Mock(listed=lambda: [(self.setup.printers.get("first"), follower)]),
             account=mock.Mock(view=dict),
-            projects=mock.Mock(),
+            projects=mock.Mock(**{"prints.copy.return_value": []}),
             care=None,
             auth=None,
             settings=Settings(self.folder),
             setup=self.setup,
         )
-        self.assertEqual(shop.state()["found"], "H3C")
-        self.assertNotIn("found", shop.guest_state())
+        self.assertEqual(shop.state()["printers"][0]["found"], "H3C")
+        self.assertNotIn("found", shop.guest_state()["printers"][0])
         self.setup.set_printer({"model": "H3C"})
-        self.assertNotIn("found", shop.state())
+        self.assertNotIn("found", shop.state()["printers"][0])
 
     def test_an_h3c_and_a_p3c_can_be_picked_without_an_ams(self):
         for model in ("H3C", "P3C"):

@@ -57,6 +57,109 @@ header .sum {
   gap: 12px;
 }
 
+/* which printer's desk this is: a tray like the tabs', in the desk's own dark plastic */
+.desktrayroom {
+  container-type: inline-size;
+  margin: 0 0 22px;
+}
+
+.desktray {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 13px;
+  padding: 3px;
+  background: var(--tray, #0c0c0d);
+  box-shadow: var(--tray-edge, inset 0 2px 5px #000, 0 1px 0 #ffffff24);
+}
+
+.desktray .desks {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr; /* all one width, so the slider only has to slide */
+}
+
+.desktray .desks::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / var(--n));
+  translate: calc(var(--at) * 100%);
+  transition: translate 0.28s cubic-bezier(0.3, 1.15, 0.4, 1);
+  border-radius: 10px;
+  background: var(
+    --slider,
+    repeating-linear-gradient(#0000 0 2px, #00000012 2px 3px),
+    linear-gradient(#55575a, #3a3b3d)
+  );
+  box-shadow: var(--slider-edge, inset 0 1px 0 #ffffff3d, 0 1px 3px #000);
+}
+
+.desktray button {
+  position: relative; /* above the slider */
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: center;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  padding: 9px 20px;
+  color: var(--tray-ink, #f3eee4);
+  white-space: nowrap;
+}
+
+.desktray button :is(b, small) {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desktray b {
+  font: 700 16px/1.2 var(--din);
+}
+
+.desktray small {
+  font: 500 14px/1.2 var(--din);
+  font-variant-numeric: tabular-nums;
+  color: var(--tray-ink2, #cfc8ba);
+}
+
+/* with little room the state goes under the name, and more than four can be scrolled */
+@container (max-width: 560px) {
+  .desktray {
+    width: auto;
+  }
+
+  .desktray .desks {
+    min-width: calc(var(--n) * 78px);
+  }
+
+  .desktray button {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 4px;
+  }
+
+  .desktray button :is(b, small) {
+    max-width: 100%;
+  }
+
+  .desktray small {
+    font-size: 13px;
+  }
+}
+
+/* what slides past the edge of the page doesn't make it wider */
+html[data-moving] {
+  overflow-x: clip;
+}
+
 /* printed-plastic keys, faint layer lines and all */
 .key {
   position: relative;
@@ -590,10 +693,10 @@ html[data-pose="laptop"] .lampglow {
   translate: -1.7px -1.7px;
 }
 
-/* where an AMS lite's tubes leave it: 31 down a drawing 380 wide */
+/* where an AMS lite's tubes run down behind it */
 .port {
   position: absolute;
-  top: calc(var(--art) * 31 / 380);
+  bottom: 0;
   width: 0;
 }
 

@@ -275,6 +275,29 @@ html[data-lamp="off"] .clip {
   left: 478px;
 }
 
+/* beside an AMS lite, or a second big AMS */
+.gear.above.wide .scn {
+  gap: 14px;
+  padding-left: 20px;
+}
+
+.gear.above.lt .svc {
+  left: 470px;
+}
+
+.gear.above.big .svc {
+  left: 526px;
+}
+
+/* an A1 is low, so its wall is made as high as the others', with room for the whole clipboard */
+.gear.above.wide .scn {
+  min-height: 505px;
+}
+
+.gear.above.wide .scn:has(.h3c, .p3c) {
+  min-height: 612px;
+}
+
 .gear.above .stand.pl {
   display: none;
 }
@@ -334,14 +357,33 @@ html[data-lamp="off"] .clip {
   .gear.above .stand.pl {
     display: grid;
   }
-  .gear.above:not(.ht) .svc {
+  .gear.above:not(.ht, .wide) .svc {
     grid-template-columns: 236px minmax(0, 1fr);
     gap: 26px;
   }
-  .gear.above:not(.ht) .clip li button {
+  .gear.above:not(.ht, .wide) .clip li button {
     font-size: 14px;
     gap: 10px;
     padding-inline: 5px;
+  }
+}
+
+/* the clipboard's lines need the room more than what's there for looks */
+@container gear (max-width:1149px) {
+  .gear.above.wide .svc {
+    right: 6px;
+  }
+  .gear.above.wide .stand.pl {
+    display: none;
+  }
+}
+
+@container gear (max-width:1183px) {
+  .gear.above.big .svc {
+    right: 6px;
+  }
+  .gear.above.big .stand.pl {
+    display: none;
   }
 }
 

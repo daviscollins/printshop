@@ -106,6 +106,21 @@ class SpoolSyncTest(support.TestInFolder):
                     self.follow(model, state, {"ams": {"ams": [changed]}})
                 self.assertEqual([spool["left"] for spool in spools], [400] * count)
 
+    def test_with_several_printers_bambus_app_has_to_say_which(self):
+        spool, one, two = self.add(cloud_id=1), {"id": "first", "serial": "S1"}, {"id": "b2", "serial": "S2"}
+        placed = entry(inPrinter=True, amsId=0, slotId=1)
+        for printers, more, expected in (
+            ([], {}, "0-1"),
+            ([one], {}, "0-1"),
+            ([one, two], {}, ""),
+            ([one, two], {"deviceId": "S3"}, ""),
+            ([one, two], {"deviceId": "S1"}, "0-1"),
+            ([one, two], {"deviceId": "S2"}, "b2/0-1"),
+        ):
+            with self.subTest(printers=printers, more=more):
+                spool_sync.from_cloud(self.library, [placed | more], printers)
+                self.assertEqual(spool["mount"], expected)
+
     def test_a_built_in_slot_without_a_tag_is_set_by_hand(self):
         spool, slot = self.add(), "33-6"
         report = support.rack_report("P3C", loaded=[7])

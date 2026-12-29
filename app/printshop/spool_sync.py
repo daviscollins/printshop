@@ -9,8 +9,9 @@ import json
 import re
 
 from .catalog import find_color, hex_colors
-from .common import number, today
-from .library import mark_open, new_spool, same_filament, tray_key
+from .common import log, number, today
+from .library import mark_open, new_spool, same_filament, slot_key, tray_key
+from .printers import FIRST_ID
 
 WOBBLE = 10  # grams; the printer's estimate can go up by this much without the spool being refilled
 BAMBU_NAMES = ("bambu", "bambulab", "bambu lab")
@@ -87,24 +88,24 @@ def take_reading(spool, source, grams):
 # ── the printer ──
 
 
-def from_printer(library, trays):
-    """`trays` is {slot: tray} from printer.parse_tray()."""
+def from_printer(library, trays, printer=FIRST_ID):
+    """`trays` is {slot: tray} from printer.parse_tray(), for every slot of that printer."""
     with library.lock:
-        changes = [update_slot(library, slot, tray) for slot, tray in trays.items()]
-        changes.append(note_gone(library, trays))
+        changes = [update_slot(library, slot, tray, printer) for slot, tray in trays.items()]
+        changes.append(note_gone(library, trays, printer))
         if any(changes):
             library.save()
 
 
-def update_slot(library, slot, tray):
+def update_slot(library, slot, tray, printer=FIRST_ID):
     """Returns whether anything changed."""
-    slots = library.data["slots"]
+    slots, slot = library.data["slots"], slot_key(printer, slot)
     if not tray.get("loaded"):
         return slots.pop(slot, None) is not None
     if tray["rfid"]:
         if tray["rfid"] in library.data.get("hidden", []):
             return False
-        changed = update_tagged_spool(library, tray)
+        changed = update_tagged_spool(library, tray, printer)
         return slots.pop(slot, None) is not None or changed
     if slot in slots and library.data.get("slot_tray", {}).get(slot) != tray_key(tray):
         del slots[slot]  # a different filament was set for this slot
@@ -112,9 +113,10 @@ def update_slot(library, slot, tray):
     return False
 
 
-def update_tagged_spool(library, tray):
+def update_tagged_spool(library, tray, printer=FIRST_ID):
     changed = False
     spool = library.find_by("rfid", tray["rfid"])
+    moved = bool(spool) and last_seen_in(spool) != printer
     if not spool:
         changed = True
         spool = find_twin(library, tray["line"], tray["color"], tray["hex"], tray["left"], from_cloud=False)
@@ -124,14 +126,16 @@ def update_tagged_spool(library, tray):
         else:
             spool = add_from_tray(library, tray)
     elif spool["state"] == "finished":
-        # It stays finished unless it was taken out and put back with filament on it
-        if not (spool.get("gone") and tray["left"]):
+        # It stays finished unless it was taken out and put back with filament on it. In another printer, it was.
+        if not ((spool.get("gone") or moved) and tray["left"]):
             return changed
         changed = True
         mark_open(spool)
     elif spool["state"] in ("sealed", "ordered"):
         changed = True
         mark_open(spool)
+    if last_seen_in(spool) != printer:
+        changed, spool["seen_in"] = True, printer
     if spool.get("empty"):  # there's filament in the slot again
         changed, spool["empty"] = True, ""
     # A spool that was just put in can briefly report 0 before it has been read
@@ -158,13 +162,23 @@ def add_from_tray(library, tray):
     return spool
 
 
-def note_gone(library, trays):
-    """Marks finished spools that are in no slot any more. Returns whether anything changed."""
+def last_seen_in(spool):
+    """The printer that last had a spool."""
+    return spool.get("seen_in") or FIRST_ID
+
+
+def note_gone(library, trays, printer=FIRST_ID):
+    """
+    Marks finished spools that are in no slot any more. Only the printer that last had one can tell. Returns whether
+    anything changed.
+    """
     if not trays:
         return False
     loaded = {tray.get("rfid") for tray in trays.values() if tray.get("loaded")}
     gone = [
-        s for s in library.spools if s["state"] == "finished" and s["rfid"] not in loaded and not s.get("gone")
+        s
+        for s in library.spools
+        if s["state"] == "finished" and s["rfid"] not in loaded and not s.get("gone") and last_seen_in(s) == printer
     ]
     for spool in gone:
         spool["gone"] = True
@@ -181,20 +195,20 @@ def ran_out(library, spool_ids):
             library.save()
 
 
-def restore_deleted(library, slot, trays):
+def restore_deleted(library, slot, trays, printer=FIRST_ID):
     """Brings back a tagged spool that was deleted here but is loaded in the printer."""
     tag = (trays.get(slot) or {}).get("rfid")
     with library.lock:
         library.data["hidden"] = [h for h in library.data.get("hidden", []) if h != tag]
         library.save()
-    from_printer(library, trays)
+    from_printer(library, trays, printer)
 
 
 # ── Bambu's Filament Manager ──
 
 
-def from_cloud(library, entries):
-    """`entries` is everything in the account's filament library, as Bambu sends it."""
+def from_cloud(library, entries, printers=()):
+    """`entries` is everything in the account's filament library, as Bambu sends it. `printers` are the owner's."""
     with library.lock:
         before = json.dumps(library.data, sort_keys=True)
         hidden = library.data.get("hidden", [])
@@ -205,7 +219,7 @@ def from_cloud(library, entries):
             present.add(entry["id"])
             tag = clean_tag(entry.get("RFID"))
             if entry["id"] not in hidden and not (tag and tag in hidden):
-                update_from_entry(library, entry, tag)
+                update_from_entry(library, entry, tag, printers)
         for spool in library.spools:
             if spool.get("cloud_id") is not None and spool["cloud_id"] not in present:
                 spool["in_bambu"], spool["mount"] = False, ""
@@ -213,7 +227,7 @@ def from_cloud(library, entries):
             library.save()
 
 
-def update_from_entry(library, entry, tag):
+def update_from_entry(library, entry, tag, printers=()):
     listed, tagged = library.find_by("cloud_id", entry["id"]), library.find_by("rfid", tag)
     if listed and tagged and listed is not tagged and not listed["rfid"]:
         merge_spools(library, listed, tagged)
@@ -259,7 +273,7 @@ def update_from_entry(library, entry, tag):
         elif spool["left"] >= spool["total"] and not in_printer:
             spool["state"] = "sealed"
         library.spools.append(spool)
-    spool["mount"] = slot_of(entry)
+    spool["mount"] = slot_of(entry, printers)
 
 
 def describe_entry(entry):
@@ -287,7 +301,23 @@ def is_see_through(entry):
     return str(entry.get("color") or "").strip("#")[6:8].upper() not in ("", "FF")
 
 
-def slot_of(entry):
-    if entry.get("inPrinter") and entry.get("amsId") is not None and str(entry.get("slotId") or ""):
-        return f"{entry['amsId']}-{entry['slotId']}"
-    return ""
+def slot_of(entry, printers=()):
+    """
+    Where Bambu's app says a spool is. That's an AMS and a slot, which every printer has. So with several printers it
+    only counts if something in the entry is a printer's serial number: a guess could take filament off a wrong spool.
+    """
+    if not (entry.get("inPrinter") and entry.get("amsId") is not None and str(entry.get("slotId") or "")):
+        return ""
+    slot = f"{entry['amsId']}-{entry['slotId']}"
+    if len(printers) < 2:
+        return slot_key(printers[0]["id"] if printers else FIRST_ID, slot)
+    said = {str(value) for value in entry.values()}
+    return next((slot_key(p["id"], slot) for p in printers if p.get("serial") in said), "")
+
+
+def tell_fields(entries):
+    """What Bambu calls the fields of a spool that's in a printer, never what's in them, to see if one is the printer."""
+    entry = next((e for e in entries if e.get("inPrinter")), None)
+    if entry:
+        log("cloud: a spool in a printer has", ", ".join(sorted(map(str, entry))))
+    return bool(entry)

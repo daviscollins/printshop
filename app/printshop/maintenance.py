@@ -12,9 +12,11 @@ import time
 from datetime import date, datetime, timedelta
 
 from . import models, tools
-from .accessories import ams_model
+from .accessories import fits_model
 from .catalog import hex_colors
 from .common import load_json, log, number, write_json
+from .in_use import ams_model, used
+from .printers import FIRST_ID
 
 HOUR, DAY = 3600, 86400
 MONTH_OF_DAYS = 30
@@ -197,34 +199,46 @@ class Maintenance:
         self.history = load_json(self.history_file, dict)  # {Bambu's task id: what parse_task() returns}
         self.data.setdefault("done", {})  # {task: {"at": when, "before": the time before that}}
         self.data.setdefault("since", time.time())
-        self.counters_saved = 0
+        self.counters_saved = {}  # {printer: when}
         self.told_fields = False
 
-    def use(self, model):
+    def of(self, printer):
+        """What's kept for one printer. The first one's is at the top of the file. Hold the lock."""
+        if printer == FIRST_ID:
+            return self.data
+        kept = self.data.setdefault("printers", {}).setdefault(printer, {})
+        kept.setdefault("done", {})
+        kept.setdefault("since", time.time())
+        return kept
+
+    def use(self, model, printer=FIRST_ID):
         """
         Upkeep belongs to one printer. On a change of model what was done is put aside under the old one, and
         what was done on the new one before comes back.
         """
         with self.lock:
-            old = self.data.get("model") or models.FIRST
+            data = self.of(printer)
+            old = data.get("model") or (models.FIRST if printer == FIRST_ID else "")
             if not model or model == old:
                 return
-            shelved = self.data.setdefault("shelved", {})
-            shelved[old] = {"done": self.data["done"], "since": self.data["since"]}
-            self.data.pop("dryer", None)
+            shelved = data.setdefault("shelved", {})
+            if old:
+                shelved[old] = {"done": data["done"], "since": data["since"]}
+            data.pop("dryer", None)
             kept = shelved.pop(model, {})
-            self.data |= {"model": model, "done": kept.get("done", {}), "since": kept.get("since", time.time())}
+            data |= {"model": model, "done": kept.get("done", {}), "since": kept.get("since", time.time())}
             write_json(self.file, self.data)
 
-    def remember_dryer(self, has):
+    def remember_dryer(self, has, printer=FIRST_ID):
         """Whether the AMS has a dryer, kept so its upkeep doesn't come and go with the connection."""
         with self.lock:
-            if has != self.has_dryer():
-                self.data["dryer"] = has
+            if has != self.has_dryer(printer):
+                self.of(printer)["dryer"] = has
                 write_json(self.file, self.data)
 
-    def has_dryer(self):
-        return bool(self.data.get("dryer"))
+    def has_dryer(self, printer=FIRST_ID):
+        with self.lock:
+            return bool(self.of(printer).get("dryer"))
 
     def fetch_history(self, call):
         """
@@ -261,19 +275,19 @@ class Maintenance:
         with self.lock:
             return dict(self.history)
 
-    def record_counters(self, care):
+    def record_counters(self, care, printer=FIRST_ID):
         """Keeps the printer's own upkeep counters, first and latest, so their meaning can be worked out."""
         if not isinstance(care, list):
             return
         counters = {str(x.get("id")): str(x.get("info")) for x in care if isinstance(x, dict)}
         with self.lock:
-            kept = self.data.setdefault("printer", {})
+            kept = self.of(printer).setdefault("printer", {})
             unchanged = counters == (kept.get("last") or {}).get("care")
-            if not counters or unchanged or time.time() - self.counters_saved < COUNTERS_EVERY:
+            if not counters or unchanged or time.time() - self.counters_saved.get(printer, 0) < COUNTERS_EVERY:
                 return
             kept["last"] = {"at": time.time(), "care": counters}
             kept.setdefault("first", kept["last"])
-            self.counters_saved = time.time()
+            self.counters_saved[printer] = time.time()
             write_json(self.file, self.data)
 
     def has_seen(self, model):
@@ -283,34 +297,42 @@ class Maintenance:
 
     # ── what the page shows ──
 
-    def view(self, log, serial, codes, parts, model, has=()):
-        """`codes` is every warning the printer shows, and `has` what a job may need that not every printer has."""
+    def view(self, log, serial, codes, parts, model, has=(), printer=FIRST_ID, others=(), strays=None):
+        """
+        `log` is the printer's own prints, `codes` every warning it shows, and `has` what a job may need that not
+        every printer has. For `others` and `strays` see all_prints().
+        """
         now = time.time()
         running = next((p["started"] for p in reversed(log) if not p.get("ended")), None)
         if running and now - running >= 30 * DAY:
             running = None
-        usage = Usage(self.all_prints(log, serial, model), running, now)
+        usage = Usage(self.all_prints(log, serial, model, others, strays), running, now)
         with self.lock:
-            done, since = dict(self.data["done"]), self.data["since"]
+            own = self.of(printer)
+            done, since = dict(own["done"]), own["since"]
+        fitting = [p for p in parts if fits_model(p, model)]
         kind = models.MODELS.get(model)  # no printer picked, so no printer's jobs
         tasks = [
-            self.view_task(task, kind.axes, (done.get(task["id"]) or {}).get("at") or 0, since, usage, codes, parts)
+            self.view_task(task, kind.axes, (done.get(task["id"]) or {}).get("at") or 0, since, usage, codes, fitting)
             for task in (kind.tasks if kind else [])
-            if applies(task, parts, has)
+            if applies(task, parts, has, printer)
         ]
         return usage.totals() | {"account": bool(self.history), "tasks": tasks, "codes": codes[:CODES_SHOWN]}
 
-    def all_prints(self, log, serial, model):
+    def all_prints(self, log, serial, model, others=(), strays=None):
         """
         The account's prints, plus the ones it doesn't know about, such as those sent over the network. Another
-        model's aren't this printer's, whatever the connected one was saved as.
+        model's aren't this printer's, whatever the connected one was saved as, and nor are those with the serial
+        number of one of the `others`. With several printers, `strays` are the models that prints from a printer that isn't
+        set up can be of to count here, so none counts twice. "" is a model that can't be told.
         """
-        others = [None, "", model]
+        strays = ("", model) if strays is None else strays
         with self.lock:
             history = {
                 i: p
                 for i, p in self.history.items()
-                if models.model_of_serial(p["serial"]) in others or (serial and p["serial"] == serial)
+                if (serial and p["serial"] == serial)
+                or (p["serial"] not in others and (models.model_of_serial(p["serial"]) or "") in strays)
             }
         log = [p for p in log if not model or p.get("model", models.FIRST) == model]
         if serial and any(p["serial"] == serial for p in history.values()):
@@ -378,13 +400,13 @@ class Maintenance:
 
     # ── "I did this" ──
 
-    def mark(self, body, model):
+    def mark(self, body, model, printer=FIRST_ID):
         """Logs that a task was done, on a given date or now, or takes the last one back."""
         task = str(body.get("task") or "")
         if model not in models.MODELS or task not in [t["id"] for t in models.MODELS[model].tasks]:
             raise ValueError("Unknown task")
         with self.lock:
-            done = self.data["done"]
+            done = self.of(printer)["done"]
             old = done.get(task)
             if not body.get("undo"):
                 done[task] = {"at": time_done(body.get("date"))} | ({"before": old["at"]} if old else {})
@@ -395,25 +417,25 @@ class Maintenance:
             write_json(self.file, self.data)
 
 
-def correct_model(care, log, model, before):
+def correct_model(care, log, model, before, printer=FIRST_ID):
     """
     Moves the prints logged under `before` when the printer turns out to have been `model` all along, unless there
     really was one of the other, whose prints they may be.
     """
     if not care.has_seen(before):
-        log.change_model(model, before)
+        log.change_model(model, before, printer)
 
 
-def applies(task, parts, has=()):
+def applies(task, parts, has=(), printer=FIRST_ID):
     """
     Whether a job is for what's here. One may need something the printer has to have, or name the AMS units it's for,
     and then it's left out only if the units set up are all others.
     """
     if "needs" in task and task["needs"] not in has:
         return False
-    used = {ams_model(p["name"]) for p in parts if p["kind"] == "gear" and p.get("on") and p["state"] == "here"}
-    used -= {None, ""}
-    return "ams" not in task or not used or bool(used & set(task["ams"]))
+    units = {ams_model(p["name"]) for p in parts if p["kind"] == "gear" and used(p, printer) and p["state"] == "here"}
+    units -= {None, ""}
+    return "ams" not in task or not units or bool(units & set(task["ams"]))
 
 
 def spares_for(task, parts):

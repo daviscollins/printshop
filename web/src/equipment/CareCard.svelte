@@ -13,6 +13,8 @@
   let { task: t, since }: { task: CareTask; since: number | null } = $props();
   const now = today();
   const saver = new Saver();
+  // The printer the card was opened for, and its model
+  const { desk: printer, model } = shop.data!;
   let date = $state(now);
 
   const due = $derived(
@@ -29,7 +31,7 @@
 
   const send = (body: { date: string } | { undo: true }, message: string) =>
     saver.run(async () => {
-      await post("/api/care", { task: t.id, ...body });
+      await post("/api/care", { printer, task: t.id, ...body });
       await load();
       dialog.close();
     }, message);
@@ -47,8 +49,8 @@
   <dl class="facts" style="padding:0">
     <dt>How often</dt>
     <dd>
-      {t.unit === "asked" ? "When the printer asks" : `Every ${t.every}`}{t.must && shop.data?.model
-        ? `. Bambu's schedule for the ${shop.data.model}`
+      {t.unit === "asked" ? "When the printer asks" : `Every ${t.every}`}{t.must && model
+        ? `. Bambu's schedule for the ${model}`
         : ""}
     </dd>
     <dt>Last done</dt>

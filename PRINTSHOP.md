@@ -1,6 +1,6 @@
 # printshop
 
-Filament library for a Bambu Lab P2S, X2D, H3C, P3C, P1S, A1 or A1 mini with an AMS. Which one an installation has is picked in setup (`model` in `data/printer.json`). Open http://printshop.local, or the web address in `PUBLIC_HOST` with a passkey (then printshop.local redirects there). On the Mac it runs on, http://localhost:8098 works without signing in, which is the way in if the domain or passkey ever fails.
+Filament library for a Bambu Lab P2S, X2D, H3C, P3C, P1S, A1 or A1 mini with an AMS. Which one an installation has is picked in setup (`model` in `data/printer.json`), and it can have several. Open http://printshop.local, or the web address in `PUBLIC_HOST` with a passkey (then printshop.local redirects there). On the Mac it runs on, http://localhost:8098 works without signing in, which is the way in if the domain or passkey ever fails.
 
 Details of one particular installation (its address, DNS, neighbors) belong in `PRINTSHOP.local.md` and `.env`, which git ignores. **If `PRINTSHOP.local.md` exists, read it too.** Never put them in this file.
 
@@ -16,7 +16,7 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 1. **Put files you make straight into the project's folder there.** Don't leave them for the owner to download and move. Start a new folder for a new project.
 2. **Never save over or delete a file. Every change is a new file**, named `<part>_<what changed>.3mf`, e.g. `toothpaste_roller_P2S_flat_side.3mf`. Keep the part's name at the start: that's how versions group.
 3. **Record it** in the folder's `project.json` (create it if missing, keep what's there): `"files": {"<file name>": {"by": "Claude", "note": "<what changed and why>"}}`. Other file fields: `part` (group name, only if the file name doesn't say it), `result` (good, ok, failed), `current` (true pins it). Top level: `status` (idea, active, done, paused) `notes` and `link` (where the model came from). Read the notes first; they hold decisions like "don't change the click mechanism".
-4. Set files up for the installation's printer (`model` in `data/printer.json`, P2S if missing), the nozzle that's on it and its AMS. Pick filament from `data/library.json`.
+4. Set files up for the installation's printer (`model` in `data/printer.json`, P2S if missing; ask which one if `more` has others), the nozzle that's on it and its AMS. Pick filament from `data/library.json`.
 5. A 3MF only gets a picture in printshop if it has `Metadata/plate_1.png`, so include one.
 6. Files that show 0 disk blocks are only in iCloud. A container or the device shell can't read them ("Resource deadlock avoided"); staging one downloads it.
 7. What came out of the printer is in `data/prints.json`.
@@ -25,6 +25,7 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 - `compose.yaml`: OrbStack project `printshop`, two containers: `printshop` and `printshop-net`, which holds its network and firewall. Port 127.0.0.1:8098.
 - `net/rules.sh`: the firewall. printshop can answer visitors, reach the internet (Bambu's cloud) and reach port 8883 at home (the printer). The rest of the Mac, other containers and the home network are blocked, so a break-in stays inside. If the rules can't be set, printshop doesn't start. Anything new it should talk to at home needs a line there.
 - `app/server.py` starts the server; the rest is in `app/printshop/`. `app/` is mounted read-only. The main modules:
+  - `printers.py` has the list of printers and what follows each, and `in_use.py` which of them uses an accessory.
   - `setup_wizard.py` saves the printer and Bambu sign-in from the page, and `models.py` holds what differs between printer models (`web/src/lib/models.ts` has what only the page shows).
   - `web.py` answers requests and decides who may do what; `state.py` puts together what the page shows; `auth.py` has the passkeys and guest links.
   - `library.py` keeps the spools and `accessories.py` the parts. `spool_sync.py` matches them with what `printer.py` (over `mqtt.py`) and `bambu.py` (the cloud) report. `maintenance.py` has the upkeep and `ideas.py` the MakerWorld ideas.
@@ -48,9 +49,15 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 
 ## Setting up the printer
 
-A wizard on the page (`web/src/setup/`) picks the model, connects it and optionally signs in to Bambu. It's offered while no model is picked, and again from Settings, "Printer and Bambu account". The install scripts ask nothing about either.
+A wizard on the page (`web/src/setup/`) picks the model, connects it and optionally signs in to Bambu. It's offered while no model is picked, and again from Settings, "Connections", where printers are also added, renamed and deleted. The install scripts ask nothing about either.
 
 `data/printer.json` holds `model` and, once connected, `ip`, `serial`, `code` and `pin`. A model can be saved without a connection. The wizard tries a connection before saving it, only on a private address, and never sends the code back; an empty code keeps the saved one for the same printer. The model is told from the start of the serial number, so nothing extra is sent to the printer. At start, an installation from before there were models gets `model` P2S (`migrate` in `setup_wizard.py`). While no model is picked, nothing of any model's is shown: no upkeep, starter kit or hardware list. New prints in `data/prints.json` record their `model`.
+
+**Several printers.** Everything about the first is where it was when there could be only one, so an older printshop still reads it, and what isn't marked with a printer is the first's (`FIRST_ID`). In `printer.json` the others are under `more`, each with an `id` and the same fields. In `library.json` an accessory's `in_use` is `{printer: how many}` (left out when it's one on the first), a slot of another printer is `<id>/0-1`, and `connected` and `tools_seen` are under `by_printer`; `care.json` has `printers`, and a print its `printer`. Spools, projects, the history and the Bambu account are shared. Each printer has a follower with its own connection (`Printers`), so one that's off or being changed doesn't disturb the rest. A request that's about a printer names it, and with several one that doesn't is refused, never guessed (`which`). A print counts toward the hours of the printer that made it (`maker`), told by serial number in the account's history. None of it has been tried with two real ones: see `specs/009-multiple-printers/`.
+
+**Deleting a printer** forgets its address, code and certificate, and ends a print it was on as `unknown`. Its accessories stay, in use nowhere, with `was_with`; its upkeep, prints and slots stay under its id; and `removed` in `printer.json` remembers its id, name, model and serial number. Added again it gets all of that back. As the wizard asks for the model first, a new printer is taken to be the last deleted one of its model until its serial number says otherwise (`right_one`).
+
+**A desk for each.** The server sends every printer, and `sitAt` in `lib/desks.ts` puts one printer's things where the page reads "the printer", so the desk and the Equipment tab can't differ. The tray above the desk switches, and each device remembers its last desk (`deskAt`). With one printer there's no tray. The mat stays as tall as the tallest printer needs (`desk/steady.svelte.ts`). The page is designed for up to 5; the wizard says so before adding more. What an accessory fits is worked out in `equipment/fits.ts`, unless the owner said (`for_models`); one that fits none of the printers is on every board, labeled.
 
 Upkeep belongs to one printer: each model's jobs are in `models.py`, where a job may name the AMS units it's for (`ams`; the desiccant job is left out with only an AMS lite) or something the printer may lack (`needs`). A job comes round by `days`, `prints`, `hours` of printing or the axes' table, and at once on one of the printer's warnings in its `codes`; one with only `codes` has no date until then. On a change of model `care.json` puts `done` and `since` aside under `shelved` and brings back the new one's (`model` says whose they are; missing means P2S). Another model's prints don't count toward its hours.
 

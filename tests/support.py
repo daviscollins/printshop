@@ -186,3 +186,110 @@ def tool_change(model="H3C", before=1, after=3, **more):
         under_way(rack_report(model, after, **more), after, coming, 255),
         rack_report(model, after, **more),
     ]
+
+
+# ── several printers, all made up ──
+
+SEVERAL = {
+    "model": "P2S",
+    "ip": "192.168.1.20",
+    "serial": "22E8AJ000000000",
+    "code": "11111111",
+    "pin": "pin-1",
+    "extra": 1,
+    "more": [
+        {"id": "b2", "model": "P2S", "name": "P2S 2", "ip": "192.168.1.21", "serial": "22E8AJ000000001"}
+        | {"code": "22222222", "pin": "pin-2"},
+        {"id": "c3", "model": "P1S", "name": "Attic", "ip": "192.168.1.22", "serial": "01P00A000000002"}
+        | {"code": "33333333", "pin": "pin-3"},
+    ],
+}
+
+
+def tagged(slot, tag, remain=80, line="PLA Basic"):
+    """A slot of an AMS with a Bambu spool in it, as a printer reports it."""
+    about = {"tray_type": "PLA", "tray_sub_brands": line, "tray_color": "000000FF", "tray_weight": "1000"}
+    return {"id": str(slot), "tray_uuid": tag, "remain": remain} | about
+
+
+def ams_report(*trays, now=255, **fields):
+    """A whole report of a printer with one AMS. Slots that aren't given are empty."""
+    bits = sum(1 << int(tray["id"]) for tray in trays)
+    full = [next((t for t in trays if t["id"] == str(n)), {"id": str(n)}) for n in range(4)]
+    ams = {"tray_exist_bits": f"{bits:x}", "tray_now": str(now), "ams": [{"id": "0", "info": "1003", "tray": full}]}
+    return {"gcode_state": "IDLE", "ams": ams} | fields
+
+
+def write_data(folder, **files):
+    """Puts JSON files in a data folder: write_data(folder, printer={...}) is printer.json."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, value in files.items():
+        (folder / f"{name}.json").write_text(json.dumps(value))
+
+
+class Shopful:
+    """The server's parts wired up over a folder, with printers that say what a test has them say."""
+
+    def __init__(self, folder):
+        from printshop.accessories import Accessories
+        from printshop.library import Library
+        from printshop.maintenance import Maintenance
+        from printshop.printer import Printer
+        from printshop.printers import Printers
+        from printshop.projects import Projects
+        from printshop.settings import Settings
+        from printshop.setup_wizard import Setup
+        from printshop.state import Shop
+
+        class Quiet(Printer):
+            def start(self):  # no thread, and so no connection
+                pass
+
+        (folder / "prints").mkdir(exist_ok=True)
+        self.library, self.projects = Library(folder), Projects(folder / "prints", folder)
+        self.care, self.settings, self.setup = Maintenance(folder), Settings(folder), Setup(folder)
+        self.accessories = Accessories(self.library)
+        self.accessories.model = self.setup.model
+        self.accessories.models = lambda: [self.setup.model(entry["id"]) for entry in self.setup.printers.all()]
+        parts = (folder, self.library, self.accessories, self.projects, self.care, self.settings)
+        self.printers = Printers(folder, lambda printer: Quiet(*parts, printer))
+        self.printers.refresh()
+        self.setup.printer_saved = self.printers.saved
+        self.setup.removed, self.setup.came_back = self.put_away, self.accessories.take_back
+        self.setup.model_changed = self.change_model
+        self.shop = Shop(
+            library=self.library,
+            accessories=self.accessories,
+            order_import=None,
+            printers=self.printers,
+            account=mock.Mock(view=dict),
+            projects=self.projects,
+            care=self.care,
+            auth=None,
+            settings=self.settings,
+            setup=self.setup,
+        )
+
+    def put_away(self, printer):
+        self.accessories.put_away(printer)
+        self.projects.prints.give_up(printer)
+
+    def change_model(self, printer, model, before):
+        self.care.use(model, printer)
+        self.accessories.swap_printer(model, before, printer)
+
+    def say(self, printer, report):
+        """Has a printer report something, as if it were connected."""
+        follower = self.printers.of(printer)
+        saved = self.setup.saved(printer)
+        follower.model, follower.serial = saved["model"], saved.get("serial", "")
+        follower.receive(json.loads(json.dumps(report)))
+        return follower
+
+    def spool(self, tag):
+        return self.library.find_by("rfid", tag)
+
+    def shown(self, tag):
+        """A spool as the page gets it."""
+        spool = self.spool(tag)
+        return next(s for s in self.shop.state()["spools"] if s["id"] == spool["id"])

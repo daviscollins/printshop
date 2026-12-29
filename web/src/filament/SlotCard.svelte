@@ -12,6 +12,8 @@
 
   let { slot, close }: { slot: LoadedSlot; close: () => void } = $props();
   const saver = new Saver();
+  /** The printer the card was opened for. */
+  const printer = shop.data?.desk;
 
   // Spools of the same material first
   const alike = (type: string) => Number(type.slice(0, 3) === slot.type.slice(0, 3));
@@ -23,7 +25,7 @@
 
   const send = (path: string, body: object) =>
     saver.run(async () => {
-      await post(path, { slot: slot.id, ...body });
+      await post(path, { printer, slot: slot.id, ...body });
       await load();
       close();
     }, "Saved");

@@ -39,6 +39,12 @@ class UsageTest(unittest.TestCase):
         self.assertEqual(shown(found), [("Red", "r", 40), ("Green", "g", 20)])
         self.assertEqual(found["since"], 150_000)
 
+    def test_two_printers_at_once_keep_their_own_prints(self):
+        log = [entry(1000, id="a", fed=["r"], rolls=self.rolls), entry(1060, id="b", printer="b2", fed=["g"], rolls=self.rolls)]
+        history = {"7": task(1055, 40, serial="S1"), "8": task(1005, 20, serial="S2")}
+        found = usage.build(history, log, [], [], {}, serials={"first": "S1", "b2": "S2"})
+        self.assertEqual(sorted(shown(found)), [("Green", "g", 20), ("Red", "r", 40)])
+
     def test_the_accounts_split_is_matched_to_the_spools_that_fed_it(self):
         split = [
             {"grams": 30, "type": "PLA", "hex": ["#FF0000"], "filament": ""},

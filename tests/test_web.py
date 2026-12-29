@@ -131,6 +131,16 @@ class WebTest(unittest.TestCase):
     def as_guest(self, path):
         return self.get(path, headers=self.guest, host=support.PUBLIC)
 
+    def test_guests_cannot_add_or_change_a_printer(self):
+        for printer in ("new", "first"):
+            body = {"printer": printer, "model": "A1", "ams": "AMS lite"}
+            status = self.request("POST", "/api/setup/printer", json.dumps(body).encode(), self.guest | {"X-Printshop": "1"}, support.PUBLIC)[0]
+            self.assertIn(status, (401, 403))
+        for path in ("name", "remove"):
+            body = json.dumps({"printer": "first", "name": "Mine"}).encode()
+            headers = self.guest | {"X-Printshop": "1"} | ORIGIN
+            self.assertEqual(self.request("POST", f"/api/setup/printer/{path}", body, headers, support.PUBLIC)[0], 403)
+
     def test_guests_get_the_edge_but_no_prices(self):
         settings = json.loads(self.as_guest("/api/state")[1])["settings"]
         self.assertEqual(settings, {"cost": False, "kg_price": None, "edge_g": 30, "hide_usage": False})
@@ -223,12 +233,14 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.post("/api/low", {"low": 1}, {"Origin": "https://evil"}, host=support.PUBLIC)[0], 403)
 
     def test_setup_is_for_the_owner(self):
-        self.assertEqual(self.post("/api/setup/printer", {"model": "P2S"})[1], {"saved": True, "connected": False})
-        self.assertEqual(self.get_json("/api/state")["model"], "P2S")
-        self.assertEqual(self.get_json("/api/state")["printer"], {"status": "off"})  # picked, not connected
-        self.assertEqual(self.get_json("/api/setup")["model"], "P2S")
+        self.assertEqual(self.post("/api/setup/printer", {"model": "P2S"})[1], {"saved": True, "connected": False, "printer": "first"})
+        (desk,) = self.get_json("/api/state")["printers"]
+        self.assertEqual((desk["model"], desk["printer"]), ("P2S", {"status": "off"}))  # picked, not connected
+        self.assertEqual(self.get_json("/api/setup")["printers"][0]["model"], "P2S")
+        self.assertEqual(self.post("/api/care", {"task": "xy", "printer": "gone"})[0], 400)
+        self.assertEqual(self.post("/api/care", {"task": "xy"})[0], 200)
         self.assertEqual(self.as_guest("/api/setup")[0], 403)
-        self.assertEqual(json.loads(self.as_guest("/api/state")[1])["model"], "P2S")
+        self.assertEqual(json.loads(self.as_guest("/api/state")[1])["printers"][0]["model"], "P2S")
 
     def test_guests_can_look(self):
         self.assertIn(b"data-guest", self.as_guest("/")[1])

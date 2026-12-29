@@ -41,6 +41,7 @@ Three rules shape the design:
 | [app/printshop/web.py](app/printshop/web.py#L106-L145) | Who may ask for what, and which function answers |
 | [app/printshop/state.py](app/printshop/state.py#L19-L39) | Puts together what the page shows |
 | [app/printshop/printer.py](app/printshop/printer.py#L146-L158), [mqtt.py](app/printshop/mqtt.py#L58-L73) | Follows the printer live |
+| `printers.py`, `in_use.py` | The list of printers and what follows each, and which of them uses an accessory |
 | [app/printshop/bambu.py](app/printshop/bambu.py#L87-L88) | Copies the Bambu account's filament library |
 | [app/printshop/library.py](app/printshop/library.py#L73-L101), [spool_sync.py](app/printshop/spool_sync.py#L1-L6) | The spools, and matching them with the printer and cloud |
 | `accessories.py`, `maintenance.py`, `models.py` | Parts, upkeep, and what differs between printer models |
@@ -77,9 +78,9 @@ The image is Python plus three things: Tesseract for screenshots, pdftotext for 
 
 ### The server
 
-`serve` creates one object for each job, wires a few callbacks between them, and starts three threads: the project folder
-scanner, the printer and the Bambu account ([app/server.py:30-51](app/server.py#L30-L51)). The main thread then runs the
-web server, with a thread for each request ([app/printshop/web.py:521-525](app/printshop/web.py#L521-L525)).
+`serve` creates one object for each job, wires a few callbacks between them, and starts a thread for each source: the
+project folder scanner, each printer and the Bambu account ([app/server.py:30-51](app/server.py#L30-L51)). The main
+thread then runs the web server, with a thread for each request ([app/printshop/web.py:521-525](app/printshop/web.py#L521-L525)).
 
 It's dependency injection by hand. Where Aurelia's container would construct and inject, `server.py` passes each object
 to the ones that need it.
@@ -150,7 +151,7 @@ use is subtracted from it.
 | State | Where | Notes |
 | --- | --- | --- |
 | Spools, parts, slot picks | `data/library.json` | Behind a lock; a daily backup, 30 kept ([library.py:73-101](app/printshop/library.py#L73-L101)) |
-| Printer connection | `data/printer.json` | Written by the setup wizard |
+| Printer connections | `data/printer.json` | Written by the setup wizard; the first at the top, others under `more` |
 | What the printer last said | Memory only | `Printer.state` ([printer.py:154-155](app/printshop/printer.py#L154-L155)) |
 | Print history | `data/prints.json` | [print_log.py:28-54](app/printshop/print_log.py#L28-L54) |
 | Projects | The files themselves, and a `project.json` in each folder | printshop edits `project.json`, but never deletes or saves over your files |
@@ -281,5 +282,6 @@ The 215 server tests and 77 page tests passed when this was written. Not covered
 - **Components.** The page's tests are for plain modules; none mounts a Svelte component
   ([web/vite.config.ts:42](web/vite.config.ts#L42)).
 - **Drawing.** The desk, the cats and the shaders are checked by eye.
-- **Most hardware.** Only a P2S with an AMS 2 Pro has been tried for real; other printers and AMS units are marked beta.
+- **Most hardware.** Only a P2S with an AMS 2 Pro has been tried for real; other printers and AMS units are marked beta. Two
+  real printers at once haven't been tried.
 - **No CI.** The repository has no workflow, so tests run only when someone runs them.

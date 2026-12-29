@@ -7,6 +7,7 @@ import time
 
 from .catalog import hex_colors
 from .common import check_link, is_date, new_id, number, read_json, text, today, write_json
+from .printers import FIRST_ID
 
 KEEP_BACKUPS = 30
 STATES = ("ordered", "sealed", "open", "finished")
@@ -80,6 +81,11 @@ def same_filament(spool, line, color, hexes):
         return False
     same_name = bool(color) and spool["color"].lower() == color.lower()
     return same_name or (bool(hexes) and spool["hex"] == hexes)
+
+
+def slot_key(printer, slot):
+    """What a printer's slot goes by in `slots`, `slot_tray` and `mount`. Every printer has a 0-0."""
+    return slot if printer == FIRST_ID else f"{printer}/{slot}"
 
 
 def tray_key(tray):
@@ -228,10 +234,11 @@ class Library:
             self.data["slots"] = {slot: i for slot, i in self.data["slots"].items() if i != spool["id"]}
             self.save()
 
-    def assign_slot(self, slot, spool_id, tray):
+    def assign_slot(self, slot, spool_id, tray, printer=FIRST_ID):
         """Says which spool is in a slot, for spools without a Bambu tag. No spool id empties it."""
         if not re.fullmatch(r"\d{1,3}-\d{1,3}", slot or ""):
             raise ValueError("Unknown slot")
+        slot = slot_key(printer, slot)
         with self.lock:
             spool = self.require(spool_id) if spool_id else None
             slots = {s: i for s, i in self.data["slots"].items() if i != spool_id and s != slot}

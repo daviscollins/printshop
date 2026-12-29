@@ -28,10 +28,11 @@
         const box = port.getBoundingClientRect();
         const row = port.closest("[data-aside]")?.parentElement?.getBoundingClientRect();
         const unit = port.closest(".ams")?.getBoundingClientRect();
+        // From an AMS lite's feeders it runs down behind the stand, whose foot is drawn 6 short of 326 high
+        const stand = port.closest(".lite")?.querySelector(".art > svg:last-of-type")?.getBoundingClientRect() ?? box;
         const path = tubePath({
           x: box.left + box.width / 2 - origin.left,
-          y: (row ? row.bottom - 10 : unit ? unit.bottom : box.top) - origin.top,
-          up: !unit,
+          y: (row ? row.bottom - 10 : unit ? unit.bottom : stand.bottom - (stand.height * 6) / 326) - origin.top,
           left: left - origin.left,
           right: right - origin.left,
           beside: row && unit ? { left: unit.left - origin.left, right: unit.right - origin.left } : undefined,

@@ -112,6 +112,7 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
       dried: "",
       note: state === "ordered" ? "On its way." : "",
       loaded: "",
+      loaded_in: "",
       tagged: true,
       in_bambu: state !== "ordered" && state !== "finished",
       in_print: false,
@@ -174,9 +175,9 @@ export const makeParts = (): Part[] => [
   hotend("hotend-8", "0.8", { qty: 2 }),
   hotend("hotend-wc", "0.4", { material: "Tungsten carbide", state: "ordered" }),
   hotend("hotend-hf", "0.4", { name: "High flow hotend", state: "wishlist" }),
-  care("sock", "Silicone sock", { qty: 3, low: 1 }),
-  care("cutter", "Filament cutter"),
-  care("wiper", "Nozzle wiping pad", { qty: 1, low: 1 }),
+  care("sock", "Silicone sock", { qty: 3, low: 1, fits: "P2S" }),
+  care("cutter", "Filament cutter", { fits: "P2S" }),
+  care("wiper", "Nozzle wiping pad", { qty: 1, low: 1, fits: "P2S" }),
   care("oil", "Lubricant oil"),
   care("grease", "Lubricant grease"),
   care("tube", "PTFE tube", { qty: 2, note: "" }),
@@ -766,4 +767,10 @@ export const EARLIER: [ago: number, grams: number, line: string, color: string, 
   [133, 90, "PLA Wood", "Classic Birch"],
 ];
 
-export const PRINTING = { path: "ripple lamp/ripple_shade.3mf", minutes: 95, layers: 420 };
+export const PRINTING = { path: "ripple lamp/ripple_shade.3mf", minutes: 95, layers: 420, done: 0.34 };
+/** What the printers that are added print, one each. */
+export const MORE_PRINTS: (typeof PRINTING)[] = [
+  { path: "chess set/bishop.3mf", minutes: 74, layers: 310, done: 0.71 },
+  { path: "lighthouse/lighthouse.3mf", minutes: 160, layers: 640, done: 0.12 },
+  { path: "moon lantern/moon.3mf", minutes: 210, layers: 500, done: 0.52 },
+];

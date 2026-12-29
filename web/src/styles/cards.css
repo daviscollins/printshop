@@ -551,6 +551,11 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
   font-weight: 600;
 }
 
+/* above the buttons on a phone */
+.ask .long {
+  flex-basis: 280px;
+}
+
 #toast {
   position: fixed;
   inset: auto auto 28px 50%;

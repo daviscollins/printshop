@@ -6,8 +6,9 @@ import time
 
 from . import maintenance, models, spool_sync, tools
 from .catalog import find_color, hex_colors
-from .common import log, number, read_json, write_json
+from .common import log, number
 from .mqtt import PrinterConnection, Refused
+from .printers import FIRST_ID, FOLLOWED, PrinterFile
 from .state import find_loaded
 
 PING_EVERY = 25  # seconds
@@ -212,11 +213,13 @@ def explain(error, ip):
 
 
 class Printer(threading.Thread):
-    """Keeps a connection open and passes on what the printer says."""
+    """Keeps a connection open to one printer and passes on what it says."""
 
-    def __init__(self, folder, library, accessories, projects, care, settings):
+    def __init__(self, folder, library, accessories, projects, care, settings, printer=FIRST_ID):
         super().__init__(daemon=True)
-        self.settings_file = folder / "printer.json"
+        self.id, self.file = printer, PrinterFile(folder)
+        self.stopped, self.woken = threading.Event(), threading.Event()
+        self.appeared = {}  # {slot: (the tag in it, since when)}
         self.library, self.accessories = library, accessories
         self.projects, self.care, self.settings = projects, care, settings
         self.lock = threading.Lock()  # for `state`
@@ -228,29 +231,36 @@ class Printer(threading.Thread):
     # ── staying connected ──
 
     def run(self):
-        while True:
-            try:
-                settings = read_json(self.settings_file)
-            except ValueError:
-                settings = None
-            if not settings or not settings.get("ip"):  # none yet, or only the model was picked
+        while not self.stopped.is_set():
+            settings = self.file.get(self.id)
+            if not settings.get("ip"):  # none yet, or only the model was picked
                 self.status = "off"
-                time.sleep(3)
+                self.woken.wait(3)
+                self.woken.clear()
                 continue
-            changed = self.changed_at()
-            self.wait_for_change(changed, self.follow(settings))
+            self.wait_for_change(settings, self.follow(settings))
 
-    def changed_at(self):
-        """When setup last wrote the settings, or None if they're gone."""
-        try:
-            return self.settings_file.stat().st_mtime
-        except FileNotFoundError:
-            return None
+    def wake(self):
+        """Setup saved something, so connect again now."""
+        self.woken.set()
 
-    def wait_for_change(self, changed, seconds):
+    def stop(self):
+        """The printer was removed."""
+        self.stopped.set()
+        self.woken.set()
+
+    def is_current(self, settings):
+        """Whether setup has saved nothing new for this printer. What it saved for another doesn't matter."""
+        if self.stopped.is_set() or self.woken.is_set():
+            return False
+        now = self.file.get(self.id)
+        return all(now.get(key) == settings.get(key) for key in FOLLOWED)
+
+    def wait_for_change(self, settings, seconds):
         end = time.time() + seconds
-        while time.time() < end and self.changed_at() == changed:
+        while time.time() < end and self.is_current(settings):
             time.sleep(1)
+        self.woken.clear()
 
     def follow(self, settings):
         """Listens until the connection ends. Returns how many seconds to wait before trying again."""
@@ -282,12 +292,17 @@ class Printer(threading.Thread):
         self.serial = str(settings["serial"])
         self.model = settings.get("model") or models.model_of_serial(self.serial) or models.FIRST
         self.ams = settings.get("ams") or ""
-        changed = self.changed_at()
+        self.woken.clear()
         connection = PrinterConnection(settings["ip"], settings["serial"], settings["code"], settings.get("pin"))
         try:
             if not settings.get("pin"):
-                write_json(self.settings_file, settings | {"pin": connection.fingerprint}, 0o600)
-                changed = self.changed_at()
+
+                def add_pin(saved):
+                    same = saved.get("serial") == settings["serial"]
+                    return saved | {"pin": connection.fingerprint} if same else saved
+
+                self.file.change(self.id, add_pin)
+                settings = settings | {"pin": connection.fingerprint}
             connection.socket.settimeout(READ_TIMEOUT)
             model = models.MODELS.get(self.model, models.MODELS[models.FIRST])
             with self.lock:
@@ -296,7 +311,7 @@ class Printer(threading.Thread):
                 elif not model.report_every:
                     self.state = {}  # it's all about to be sent again
             quiet, pinged, missed = 0, time.time(), True
-            while self.changed_at() == changed:
+            while self.is_current(settings):
                 # Ask for everything on connecting and now and then, but never sooner than the model can take
                 since = time.time() - self.asked_at
                 if (missed and since >= model.report_every) or since > FULL_STATUS_EVERY:
@@ -319,10 +334,12 @@ class Printer(threading.Thread):
             connection.close()
 
     def receive(self, report):
+        if self.stopped.is_set():
+            return  # removed, so it uses nothing any more
         with self.lock:
             merge_report(self.state, report, models.MODELS.get(self.model, models.MODELS[models.FIRST]).partial)
             self.last_report = time.time()
-        self.care.record_counters(report.get("care"))
+        self.care.record_counters(report.get("care"), self.id)
         self.status, self.error = "online", ""
         if models.tools_of(self.model):
             self.follow_rack(report)
@@ -330,11 +347,12 @@ class Printer(threading.Thread):
             return
         trays = self.trays()
         if "ams" in report:
-            spool_sync.from_printer(self.library, trays)
-            self.accessories.connected(self.models())
+            self.note_appearances(trays)
+            spool_sync.from_printer(self.library, trays, self.id)
+            self.accessories.connected(self.models(), self.id)
         with self.lock:
             job = {k: self.state.get(k) for k in ("gcode_state", "subtask_name", "subtask_id", "task_id")}
-            job["model"] = self.model
+            job |= {"model": self.model, "printer": self.id}
             fed = self.rolls(trays, feeding(self.state, self.model))
         emptied = {slot for slot, tray in trays.items() if not tray.get("loaded")}
         ran_out = self.projects.prints.track(job, self.weights(trays), fed, emptied)
@@ -348,9 +366,17 @@ class Printer(threading.Thread):
             found = tools.fitted(self.state, models.tools_of(self.model)) if "device" in report and not busy else []
             dryer = has_dryer(self.state) if "ams" in report else None
         if found:
-            self.accessories.follow_tools(self.model, found)
+            self.accessories.follow_tools(self.model, found, self.id)
         if dryer is not None:
-            self.care.remember_dryer(dryer)
+            self.care.remember_dryer(dryer, self.id)
+
+    def note_appearances(self, trays):
+        """A spool that two printers say they have is in the one it appeared in last. See place_spools in state.py."""
+        now = time.time()
+        for slot, tray in trays.items():
+            tag = tray.get("rfid") if tray.get("loaded") else ""
+            if tag != self.appeared.get(slot, ("", 0))[0]:
+                self.appeared[slot] = (tag, now)
 
     def rolls(self, trays, slots):
         """{spool id: its slot, material and color} for the spools in `slots`."""
@@ -361,7 +387,7 @@ class Printer(threading.Thread):
                 tray = trays[slot]
                 if not tray.get("loaded"):
                     continue
-                spool = self.library.find(find_loaded(tray | {"id": slot}, tray["rfid"], self.library.data))
+                spool = self.library.find(find_loaded(tray | {"id": slot}, tray["rfid"], self.library.data, self.id))
                 if spool:
                     about = {key: spool[key] for key in ("line", "color", "hex")}
                     rolls[spool["id"]] = {"slot": slot, "edge": 0 < edge >= spool["left"]} | about
@@ -413,11 +439,13 @@ class Printer(threading.Thread):
                 view["tools"] = view_tools(state, self.model, shown, self.status == "online")
             return view
 
-    def care_view(self, parts, model):
+    def care_view(self, parts, model, log, others=(), strays=None):
+        """See Maintenance.view()."""
         with self.lock:
             codes = maintenance.health_codes(self.state) if self.status == "online" else []
-            has = ("dryer",) if self.care.has_dryer() else ()
-        return self.care.view(self.projects.prints.copy(), self.serial, codes, parts, model, has)
+            has = ("dryer",) if self.care.has_dryer(self.id) else ()
+        serial = str(self.file.get(self.id).get("serial") or "")
+        return self.care.view(log, serial, codes, parts, model, has, self.id, others, strays)
 
 
 def unit_names(models):
