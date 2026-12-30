@@ -606,7 +606,8 @@ def view_nozzles(state, printer_model=""):
     names = models.nozzles_of(printer_model)
     if names:
         return two_nozzles(state, names)
-    kind = str(state.get("nozzle_type") or "").lower()
-    made = next((material for word, material in NOZZLES.items() if word in kind), "")
+    kind = str(state.get("nozzle_type") or "")
+    made = next((material for word, material in NOZZLES.items() if word in kind.lower()), "")
+    made = made or NOZZLE_CODES.get(kind[2:4], "")  # or it's a code, as for a P2S's tungsten carbide one: HS05
     found = nozzle("", state.get("nozzle_diameter"), made)
     return [found] if found else []
