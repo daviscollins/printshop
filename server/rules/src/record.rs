@@ -235,8 +235,9 @@ macro_rules! record {
             /// As `write`, with every field that printshop knows in it, also those that say what they'd mean anyway.
             #[allow(dead_code)]
             pub fn write_all(&self) -> $crate::json::Object {
-                let mut to = self.write();
+                let mut to = self.source.clone();
                 $({
+                    $crate::record::write_field::<$type>(&mut to, $name, &self.$field, $missing);
                     let written = to.get($name).and_then(<$type as $crate::record::Field>::read);
                     if written.as_ref() != Some(&self.$field) && !$crate::record::Field::is_left_out(&self.$field) {
                         to.insert($name.to_owned(), $crate::record::Field::write(&self.$field));

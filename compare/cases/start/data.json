@@ -49,6 +49,14 @@
   {"get": "/api/state"},
   {"get": "/api/projects"}
  ]},
+ {"name": "data: damaged settings and sign-ins are set aside", "files": {"data/settings.json": "{\"cost\": true", "data/auth.json": "{\"keys\": ["}, "steps": [
+  {"get": "/api/state"},
+  {"post": "/api/settings", "body": {"edge_g": 50}},
+  {"post": "/api/guest/new", "body": {"name": "Pat"}},
+  {"get": "/api/guests"},
+  {"post": "/api/settings", "body": {"edge_g": 60}},
+  {"get": "/api/state"}
+ ]},
  {"name": "data: fields nobody knows are kept", "data": "1.6.1", "files": {"data/settings.json": {"cost": false, "from_the_future": {"a": [1, 2.5, "é"]}}}, "steps": [
   {"post": "/api/settings", "body": {"cost": true}},
   {"get": "/api/state"},
