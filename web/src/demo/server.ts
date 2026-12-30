@@ -546,7 +546,7 @@ function projectList(): ProjectList {
     if (!now) continue;
     const { name, started } = now;
     const id = `now-${place.id}`;
-    running.set(place.print!.path, { id, name, printer: place.id, started, ended: null, result: null, used: null });
+    running.set(place.print!.path, { id, name, printer: place.id, started, ended: null, result: "", used: null });
   }
   for (const file of allFiles()) {
     file.prints = file.prints.filter(p => p.ended);

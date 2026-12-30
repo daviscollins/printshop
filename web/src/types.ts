@@ -458,7 +458,8 @@ export interface PrintRun {
   started: number;
   /** Nothing while it's still printing. */
   ended: number | null;
-  result: "finished" | "stopped" | "unknown" | null;
+  /** The same goes for "". */
+  result: "finished" | "stopped" | "unknown" | "";
   /** Grams by spool id. */
   used: Record<string, number> | null;
   /** A nearly empty spool made it through. */
@@ -579,6 +580,6 @@ export interface ProjectList {
 export interface Guest {
   id: string;
   name: string;
-  /** When they last signed in, or 0. */
-  seen: number;
+  /** When they last signed in. Nothing if they haven't yet. */
+  seen: number | null;
 }
