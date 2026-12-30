@@ -31,10 +31,14 @@ def load_json(path, kind):
             return kind() if value is None else value
     except ValueError:
         pass
+    set_aside(path)
+    return kind()
+
+
+def set_aside(path):
     aside = path.with_name(f"{path.stem}.unreadable-{datetime.now():%Y%m%d-%H%M%S}{path.suffix}")
     path.rename(aside)
     log(f"{path.name} couldn't be read, so it's now {aside.name} and a new one was started")
-    return kind()
 
 
 def write_json(path, value, mode=0o644):
@@ -47,6 +51,18 @@ def write_json(path, value, mode=0o644):
         file.flush()
         os.fsync(file.fileno())
     os.replace(temporary, path)
+
+
+def write_over(path, value, mode=0o644, is_fine=lambda saved: isinstance(saved, dict)):
+    """write_json for a file that's read each time it's needed. One that can't be read is renamed first."""
+    try:
+        saved = read_json(path)
+        damaged = saved is not None and not is_fine(saved)
+    except ValueError:
+        damaged = True
+    if damaged:
+        set_aside(path)
+    write_json(path, value, mode)
 
 
 def new_id(length=8):

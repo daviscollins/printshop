@@ -88,6 +88,18 @@ class AuthTest(support.TestInFolder):
         with self.assertRaises(Denied):
             self.auth.check_invite("any")
 
+    def test_a_damaged_file_is_set_aside_by_the_next_change(self):
+        for broken in ('{"keys": [', '{"keys": {}, "sessions": {}}'):
+            self.auth.file.write_text(broken)
+            self.assertIsNone(self.auth.role(""))
+            self.assertEqual(self.auth.file.read_text(), broken)  # looking changes nothing
+            self.auth.add_guest("Pat")
+            self.auth.add_guest("Lee")
+            self.assertEqual([guest["name"] for guest in self.auth.guests()], ["Pat", "Lee"])
+            (aside,) = self.folder.glob("auth.unreadable-*.json")
+            self.assertEqual(aside.read_text(), broken)
+            aside.unlink()
+
     def test_strangers_cannot_block_signing_in(self):
         self.add(self.passkey)
         for _ in range(2000):

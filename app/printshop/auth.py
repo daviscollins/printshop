@@ -19,7 +19,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding, rsa
 
-from .common import new_id, plural, read_json, today, write_json
+from .common import new_id, plural, read_json, today, write_json, write_over
 
 MINUTE, DAY = 60, 86400
 OWNER_SESSION, GUEST_SESSION = 60 * DAY, 30 * DAY
@@ -116,12 +116,14 @@ class Auth:
             data = read_json(self.file)
         except ValueError:
             data = None
-        if isinstance(data, dict) and isinstance(data.get("keys"), list) and isinstance(data.get("sessions"), dict):
-            return data
-        return {"keys": [], "sessions": {}}
+        return data if self.is_fine(data) else {"keys": [], "sessions": {}}
+
+    @staticmethod
+    def is_fine(data):
+        return isinstance(data, dict) and isinstance(data.get("keys"), list) and isinstance(data.get("sessions"), dict)
 
     def store(self, data):
-        write_json(self.file, data, 0o600)
+        write_over(self.file, data, 0o600, self.is_fine)
 
     # ── sessions ──
 
