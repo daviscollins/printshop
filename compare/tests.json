@@ -255,6 +255,7 @@
 "test_printer.TwoNozzleTest.test_which_nozzle_an_ams_feeds": ["recorded: models.nozzles_of", "recorded: models.tools_of", "recorded: printer.feeds"],
 "test_printer.X2DReportTest.test_a_report_of_one_part_of_the_device_keeps_the_others": ["recorded: printer reports"],
 "test_printer.X2DReportTest.test_slots_and_progress_are_read": ["recorded: catalog.find_color", "recorded: catalog.hex_color", "recorded: catalog.hex_colors", "recorded: printer reports", "recorded: printer.grams_left", "recorded: printer.model_of", "recorded: printer.parse_tray", "recorded: printer.view_job", "recorded: spool_sync.clean_tag"],
+"test_printer.X2DReportTest.test_the_plate_that_is_printing_is_in_the_name_of_its_gcode": ["recorded: printer reports", "recorded: printer.view_job"],
 "test_printers.AddingTest.test_another_model_than_was_picked": ["rust: setup::adding_another_model_than_was_picked"],
 "test_printers.AddingTest.test_one_that_is_already_set_up_is_refused_by_name": ["rust: setup::one_that_is_already_set_up_is_refused_by_name"],
 "test_printers.AddingTest.test_the_first_is_left_alone": ["rust: setup::the_first_is_left_alone"],

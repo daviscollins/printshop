@@ -119,6 +119,8 @@ pub struct Job {
     pub preparing: bool,
     pub layer: i64,
     pub layers: i64,
+    /// Which plate of its file is printing, counted from 1, or 0 if the report doesn't say.
+    pub plate: u32,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -281,6 +283,7 @@ impl Known {
             preparing: stage == Stage::Preparing,
             layer: whole(self.get("layer_num")).unwrap_or(0),
             layers: whole(self.get("total_layer_num")).unwrap_or(0),
+            plate: plate_of(&text(self.get("gcode_file"))).unwrap_or(0),
         })
     }
 
@@ -346,6 +349,13 @@ impl Known {
 fn signal(written: &str) -> Option<i64> {
     let digits: String = written.strip_prefix('-')?.chars().take_while(char::is_ascii_digit).collect();
     digits.parse::<i64>().ok().map(|strength| -strength)
+}
+
+/// The plate a G-code file is of. A P2S says "/data/Metadata/plate_2.gcode".
+fn plate_of(gcode: &str) -> Option<u32> {
+    let (_, digits) = gcode.strip_suffix(".gcode")?.rsplit_once("plate_")?;
+    let is_number = digits.len() <= 4 && digits.bytes().all(|digit| digit.is_ascii_digit());
+    digits.parse().ok().filter(|_| is_number)
 }
 
 fn nozzle(which: &'static str, size: Option<&Value>, made: &'static str) -> Option<Nozzle> {
