@@ -112,6 +112,12 @@ class OneNozzleTest(unittest.TestCase):
         self.assertEqual(printer.view_nozzles({}, "P2S"), [])
         self.assertEqual(maintenance.live_readings(state, "P2S"), {"nozzle": 220})
 
+    def test_what_a_nozzle_is_made_of_can_be_a_code(self):
+        for kind, made in (("HS05", "tungsten carbide"), ("HS01", "hardened steel"), ("HS77", ""), ("", ""), (None, "")):
+            with self.subTest(kind):
+                state = {"nozzle_diameter": "0.4", "nozzle_type": kind}
+                self.assertEqual(printer.view_nozzles(state, "P2S"), [{"which": "", "size": "0.4", "made": made}])
+
 
 class X2DReportTest(unittest.TestCase):
     """Made-up reports in the shape of an X2D's: an AMS 2 Pro and an AMS HT, and a `device` block."""

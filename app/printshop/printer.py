@@ -403,13 +403,13 @@ class Printer(threading.Thread):
         return [kind for kind in kinds if kind not in BUILT_IN]
 
     def weights(self, trays):
-        """{spool id: grams left} for the tagged spools now loaded."""
+        """{spool id: grams left} for the tagged spools now loaded, leaving out what a doubted estimate went up by."""
         weights = {}
         with self.library.lock:
             for tray in trays.values():
                 spool = self.library.find_by("rfid", tray.get("rfid"))
                 if spool and tray["left"] is not None:
-                    weights[spool["id"]] = tray["left"]
+                    weights[spool["id"]] = spool["seen"].get("expected", tray["left"])
         return weights
 
     # ── what the page shows ──
@@ -606,7 +606,8 @@ def view_nozzles(state, printer_model=""):
     names = models.nozzles_of(printer_model)
     if names:
         return two_nozzles(state, names)
-    kind = str(state.get("nozzle_type") or "").lower()
-    made = next((material for word, material in NOZZLES.items() if word in kind), "")
+    kind = str(state.get("nozzle_type") or "")
+    made = next((material for word, material in NOZZLES.items() if word in kind.lower()), "")
+    made = made or NOZZLE_CODES.get(kind[2:4], "")  # or it's a code, as for a P2S's tungsten carbide one: HS05
     found = nozzle("", state.get("nozzle_diameter"), made)
     return [found] if found else []
