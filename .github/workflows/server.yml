@@ -19,4 +19,5 @@ jobs:
       - run: server/check.sh
       - run: docker build server
       - run: compare/test_compare.py
+      - run: compare/visitors.py
       - run: compare/run.py --so-far

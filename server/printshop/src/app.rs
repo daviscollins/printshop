@@ -13,6 +13,7 @@ use rules::sign_ins::Session;
 use rules::time::Time;
 use serde_json::json;
 use std::io::ErrorKind;
+use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex};
 
 pub struct App {
@@ -21,6 +22,8 @@ pub struct App {
     pub sign_in: SignInDesk,
     pub projects: Arc<ProjectDesk>,
     pub updates: Arc<UpdateDesk>,
+    /// How many strangers are being answered.
+    pub strangers: Arc<AtomicUsize>,
     /// Held while a printer is being set up.
     pub setting_up: Mutex<()>,
     /// When Bambu was last asked to email a code.
@@ -32,7 +35,9 @@ impl App {
         let sign_in = SignInDesk::new(config.public_host.as_deref().unwrap_or_default());
         let projects = Arc::new(ProjectDesk::new(&config, shared.clone()));
         let updates = Arc::new(UpdateDesk::new(&config, shared.clone()));
-        Self { config, shared, sign_in, projects, updates, setting_up: Mutex::new(()), code_sent: Mutex::new(None) }
+        let strangers = Arc::default();
+        let (setting_up, code_sent) = (Mutex::new(()), Mutex::new(None));
+        Self { config, shared, sign_in, projects, updates, strangers, setting_up, code_sent }
     }
 
     /// Whose session it is, going by the fingerprint of its cookie.

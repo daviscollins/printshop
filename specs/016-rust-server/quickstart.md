@@ -22,6 +22,15 @@ Says how many tests, routes and files match, and lists each difference. Without 
 
 To see that it notices: change a number in `server/rules/src/`, run it again, and it names the case and the place.
 
+## What each visitor gets
+
+```bash
+compare/visitors.py
+```
+
+Asks for everything in [the list](./contracts/http-routes.md) as the owner, a guest and a stranger, and looks for marked secrets in what the
+last two get. It ends without a `✗`.
+
 ## After a fix on `dev`
 
 ```bash

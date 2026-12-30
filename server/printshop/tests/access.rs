@@ -10,9 +10,11 @@ use printshop::secrets::fingerprint;
 use printshop::shared::Shared;
 use printshop::web::{Limits, Method, Reply};
 use serde_json::json;
+use std::io::{Read, Write};
 use std::net::SocketAddr;
 use std::sync::Arc;
-use support::{TestFolder, body, header, send, start, status};
+use std::time::Duration;
+use support::{TestFolder, body, connect, header, send, start, status};
 
 const PUBLIC: &str = "shop.example.test";
 const ORIGIN: &str = "Origin: https://shop.example.test";
@@ -120,6 +122,44 @@ fn other_websites_cannot_get_in() {
     // Caddy's mark counts, whatever name was asked for
     assert_eq!(post("localhost", &["X-Printshop: 1", "X-Printshop-Public: 1", ORIGIN]), 401);
     assert_eq!(post("localhost", &["X-Printshop: 1", "X-Printshop-Public;"]), 400);
+}
+
+/// They could otherwise take every connection there is, and the owner couldn't get in, not even at home.
+#[test]
+fn strangers_leave_room_for_everyone_else() {
+    let folder = TestFolder::new();
+    let server = server(&folder, ROUTES, &[("PUBLIC_HOST", PUBLIC)]);
+    let slow = format!(
+        "POST /api/auth/start HTTP/1.1\r\nHost: {PUBLIC}\r\nX-Printshop: 1\r\n{ORIGIN}\r\nContent-Length: 9\r\n\r\n"
+    );
+    let open = || {
+        let mut stream = connect(server);
+        stream.write_all(slow.as_bytes()).unwrap();
+        stream
+    };
+    let get = |host: &str, cookie: &str| status(&ask(server, "GET /api/state", host, &[cookie]));
+    let mut held: Vec<_> = (0..Limits::default().connections / 2).map(|_| open()).collect();
+    let is_full = (0..100).any(|_| {
+        std::thread::sleep(Duration::from_millis(20));
+        get(PUBLIC, "Cookie: x") == 503
+    });
+    assert!(is_full);
+    // Those who are refused don't keep a connection either, even if they stay
+    for _ in 0..Limits::default().connections {
+        let mut refused = open();
+        let mut answer = String::new();
+        refused.read_to_string(&mut answer).unwrap();
+        assert_eq!(status(&answer), 503);
+        held.push(refused);
+    }
+    assert_eq!((get("localhost", "Cookie: x"), get(PUBLIC, OWNER), get(PUBLIC, GUEST)), (200, 200, 200));
+    assert_eq!(get(PUBLIC, "Cookie: x"), 503);
+    drop(held);
+    let is_over = (0..100).any(|_| {
+        std::thread::sleep(Duration::from_millis(50));
+        get(PUBLIC, "Cookie: x") == 401
+    });
+    assert!(is_over, "they make room again");
 }
 
 #[test]

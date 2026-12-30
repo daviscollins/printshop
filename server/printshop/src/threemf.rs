@@ -23,6 +23,9 @@ const LAYERS: &str = "custom_gcode_per_layer";
 /// How far into the main model its title is looked for.
 const START: u64 = 20_000;
 const LARGEST_FILE: u64 = 900 * MB;
+const LARGEST_LAYERS: u64 = 5 * MB;
+/// The same for all of them, since they're in memory at once. Bambu Studio only ever writes one.
+const MOST_LAYERS: u64 = 20 * MB;
 /// How much of the models is looked through for paint, all in all. A small file can unpack to very much.
 const MOST_LOOKED_THROUGH: u64 = 4 << 30;
 const PAINT: &[u8] = b"paint_color=";
@@ -104,9 +107,12 @@ impl<R: Read + Seek> Archive<R> {
             self.unpack(at, START, |file| file.read_to_end(&mut start))?;
         }
         let named: Vec<String> = self.files.keys().filter(|name| name.contains(LAYERS)).cloned().collect();
-        let mut layers = Vec::new();
+        let (mut layers, mut left) = (Vec::new(), MOST_LAYERS);
         for name in named {
-            layers.extend(self.contents_of(&name, 0, 5 * MB)?);
+            if let Some(contents) = self.contents_of(&name, 0, LARGEST_LAYERS.min(left))? {
+                left -= contents.len() as u64;
+                layers.push(contents);
+            }
         }
         Ok(Contents { settings, objects, start, layers, is_painted: self.is_painted()?, shapes: self.shapes() })
     }

@@ -31,6 +31,7 @@ pub struct Limits {
 }
 
 pub const HEADERS: usize = 100;
+pub const TOO_MANY: &str = "Too many visitors at once. Try again.";
 
 impl Default for Limits {
     fn default() -> Self {
@@ -57,7 +58,7 @@ pub fn serve(listener: &TcpListener, limits: Limits, handler: Arc<Handler>) -> !
         let place = Place::take(&open);
         if place.number > limits.connections {
             let _ = stream.set_write_timeout(Some(Duration::from_millis(100)));
-            let _ = Refuse::new(503, "Too many visitors at once. Try again.").reply().send(&stream, false);
+            let _ = Refuse::new(503, TOO_MANY).reply().send(&stream, false);
             continue;
         }
         let handler = Arc::clone(&handler);
@@ -71,14 +72,14 @@ pub fn serve(listener: &TcpListener, limits: Limits, handler: Arc<Handler>) -> !
     }
 }
 
-/// One of the connections there may be at once. It's given back however its thread ends.
-struct Place {
+/// One of a number that there may be at once. It's given back however its thread ends.
+pub struct Place {
     open: Arc<AtomicUsize>,
-    number: usize,
+    pub number: usize,
 }
 
 impl Place {
-    fn take(open: &Arc<AtomicUsize>) -> Self {
+    pub fn take(open: &Arc<AtomicUsize>) -> Self {
         Self { number: open.fetch_add(1, Ordering::Relaxed) + 1, open: Arc::clone(open) }
     }
 }
@@ -92,7 +93,7 @@ impl Drop for Place {
 fn answer(stream: &TcpStream, limits: Limits, handler: &Handler) {
     let _ = stream.set_write_timeout(Some(limits.silence));
     let _ = stream.set_nodelay(true);
-    let (reply, is_head, is_read) = match Request::receive(stream, limits) {
+    let (reply, is_head, is_done) = match Request::receive(stream, limits) {
         Err(None) => return, // nobody's there any more
         Err(Some(refusal)) => (refusal.reply(), false, false),
         Ok(mut request) => {
@@ -106,12 +107,14 @@ fn answer(stream: &TcpStream, limits: Limits, handler: &Handler) {
                     Refuse::new(500, "Something went wrong").reply()
                 }
             };
-            (reply, request.method == Method::Head, request.is_read())
+            // Whoever is one too many doesn't keep the connection by still sending
+            let is_done = request.is_read() || reply.status == 503;
+            (reply, request.method == Method::Head, is_done)
         }
     };
     let _ = reply.send(stream, is_head); // an error is a visitor who left
     let _ = stream.shutdown(Shutdown::Write);
-    if !is_read {
+    if !is_done {
         drain(stream);
     }
 }

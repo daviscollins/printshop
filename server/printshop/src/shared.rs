@@ -96,7 +96,12 @@ impl Held {
     /// Takes over what was changed by hand, or by passkey.sh, in the files where that counts at once.
     fn follow_files(&mut self) {
         for file in File::ALL {
-            let is_new = file.is_followed() && self.folder.has_changed(file) && !self.unsaved.contains(&file);
+            // One that's gone may be why it couldn't be saved. One that's there was written after that, so it counts
+            let is_ours = self.unsaved.contains(&file) && !self.folder.exists(file);
+            let is_new = file.is_followed() && self.folder.has_changed(file) && !is_ours;
+            if is_new {
+                self.unsaved.remove(&file);
+            }
             if is_new && let Err(error) = self.load(file) {
                 log(format!("{} couldn't be read: {error}", file.name()));
             }

@@ -10,6 +10,8 @@ use std::thread;
 use std::time::Duration;
 
 const PATIENCE: Duration = Duration::from_secs(60);
+/// No order has this much text, but a small PDF can be made to.
+const LARGEST_TEXT: u64 = 20 << 20;
 const TOO_LONG: &str = "That took too long to read. Try a smaller file.";
 const ONLY_A_PICTURE: &str = "That PDF is a picture with no text in it. A screenshot of it will work.";
 
@@ -52,11 +54,11 @@ fn run(program: &str, options: &[&str], file: Vec<u8>, what: &str, patience: Dur
     let (tell, told) = mpsc::channel();
     thread::spawn(move || {
         let mut written = Vec::new();
-        let is_read = output.is_some_and(|mut output| output.read_to_end(&mut written).is_ok());
-        tell.send(is_read.then_some(written))
+        let is_read = output.is_some_and(|output| output.take(LARGEST_TEXT + 1).read_to_end(&mut written).is_ok());
+        tell.send((is_read && written.len() as u64 <= LARGEST_TEXT).then_some(written))
     });
     let written = told.recv_timeout(patience);
-    if written == Err(RecvTimeoutError::Timeout) {
+    if !matches!(written, Ok(Some(_))) {
         let _ = running.kill();
     }
     let ended = running.wait();
@@ -86,6 +88,8 @@ mod tests {
         assert_eq!(run_briefly("cat", &[], b"\xffx").unwrap(), "\u{fffd}x");
         assert_eq!(run_briefly("false", &[], b"").unwrap_err(), "Couldn't read that PDF.");
         assert_eq!(run_briefly("sleep", &["20"], b"").unwrap_err(), TOO_LONG);
+        // One that writes far more than any order has
+        assert_eq!(run_briefly("head", &["-c", "50000000", "/dev/zero"], b"").unwrap_err(), "Couldn't read that PDF.");
         assert!(run_briefly("no-such-program", &[], b"").unwrap_err().starts_with("Reading PDF needs the updated"));
     }
 }

@@ -8,7 +8,7 @@ use crate::access::{self, Member, Owner, Visitor};
 use crate::app::App;
 use crate::clock::{now, with_moment};
 use crate::web::Method::{Get, Post};
-use crate::web::{JSON, Method, Refuse, Reply, Request};
+use crate::web::{JSON, Method, Place, Refuse, Reply, Request, TOO_MANY};
 use crate::{bambu, files_out, order_text, page, setup, sign_in, updates};
 use Path::{Exact, Page, Under};
 use rules::catalog;
@@ -24,6 +24,9 @@ use serde_json::json;
 
 pub const LARGEST_BODY: u64 = 100_000;
 const LARGEST_ORDER: u64 = 25 << 20;
+/// How many strangers are answered at once. It's half of all connections, or they could keep everyone else out by
+/// sending slowly.
+const MOST_STRANGERS: usize = 128;
 pub const LOOK_ONLY: &str = "Guests can look, not change things";
 
 pub struct Route {
@@ -244,8 +247,13 @@ pub fn answer_from(routes: &[Route], app: &App, request: &mut Request) -> Result
             }
         }
     }
+    let visitor = app.visitor(request);
+    let stranger = matches!(visitor, Visitor::Stranger).then(|| Place::take(&app.strangers));
+    if stranger.as_ref().is_some_and(|place| place.number > MOST_STRANGERS) {
+        return Err(Refuse::new(503, TOO_MANY));
+    }
     let Some(route) = route else { return Err(missing(app, request)) };
-    match (&route.answer, &app.visitor(request)) {
+    match (&route.answer, &visitor) {
         (Answer::Anyone(answer), _) => answer(app, request),
         (_, Visitor::Stranger) => Err(Refuse::new(401, "Sign in first")),
         (Answer::Guests(answer), Visitor::Member(member)) => answer(app, request, member),

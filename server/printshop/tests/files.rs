@@ -2,10 +2,13 @@
 
 mod support;
 
+use printshop::config::Config;
 use printshop::files::{Folder, Save, write};
 use printshop::shared::{NotChanged, Shared};
+use printshop::sign_in::run_command;
 use rules::json::to_file;
 use rules::shop::{Event, File, SpoolChange};
+use rules::sign_ins::SignIn;
 use serde_json::{Value, json};
 use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
@@ -152,6 +155,26 @@ fn what_couldnt_be_saved_is_saved_with_the_next_change() {
     settings(&shared, json!({"edge_g": 12})).unwrap();
     let saved: Value = serde_json::from_str(&folder.read("settings.json")).unwrap();
     assert_eq!((&saved["cost"], &saved["edge_g"]), (&json!(true), &json!(12.0)));
+}
+
+/// Or passkey.sh would say that everyone's signed out, guests included, and the next change would let them in again.
+#[test]
+fn starting_over_counts_even_after_a_save_that_failed() {
+    let folder = TestFolder::new();
+    let shared = open(&folder);
+    let away = folder.path().with_extension("away");
+    std::fs::rename(folder.path(), &away).unwrap();
+    let add =
+        |name: &str| shared.change(Event::SignIn(SignIn::GuestAdded { name: name.to_owned(), code: name.to_owned() }));
+    assert!(matches!(add("Sam"), Err(NotChanged::NotSaved(_))));
+    std::fs::rename(&away, folder.path()).unwrap();
+    let data = folder.path().to_str().unwrap().to_owned();
+    let config = Config::read(|name| (name == "DATA_DIR").then(|| data.clone())).unwrap();
+    run_command(&config, true).unwrap();
+    add("Robin").unwrap();
+    let saved: Value = serde_json::from_str(&folder.read("auth.json")).unwrap();
+    let names: Vec<_> = saved["guests"].as_array().unwrap().iter().map(|guest| &guest["name"]).collect();
+    assert_eq!(names, ["Robin"]);
 }
 
 #[test]

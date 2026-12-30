@@ -205,10 +205,10 @@ changed.
 
 **Independent test**: ask for everything as the owner, a guest and a stranger, and get exactly what the list says.
 
-- [ ] T086 [US5] Test in `server/printshop/tests/answer_list.rs` that [http-routes.md](./contracts/http-routes.md) and the table of routes have the same paths, methods and visitors (US5 scenario 2)
-- [ ] T087 [US5] Ask for every route as each visitor in the running container, at home and at the public address, and compare with the list (SC-005). A made-up route that says nothing is refused (US5 scenario 1)
-- [ ] T088 [P] [US5] Search all answers to a guest and a stranger for marked secrets in the made-up data: access codes, serials, prices, tokens, secret projects (US5 scenario 3)
-- [ ] T089 [US5] Have the changes reviewed for security: web server, sign-in, certificates, files, uploads and unpacking. Each finding is fixed with a test
+- [X] T086 [US5] Test in `server/printshop/tests/answer_list.rs` that [http-routes.md](./contracts/http-routes.md) and the table of routes have the same paths, methods and visitors (US5 scenario 2)
+- [X] T087 [US5] Ask for every route as each visitor in the running container, at home and at the public address, and compare with the list (SC-005). A made-up route that says nothing is refused (US5 scenario 1)
+- [X] T088 [P] [US5] Search all answers to a guest and a stranger for marked secrets in the made-up data: access codes, serials, prices, tokens, secret projects (US5 scenario 3)
+- [X] T089 [US5] Have the changes reviewed for security: web server, sign-in, certificates, files, uploads and unpacking. Each finding is fixed with a test. What was found is in [security-review.md](./security-review.md)
 
 ---
 

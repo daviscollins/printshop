@@ -10,7 +10,9 @@ BUILDS="/cache/builds/$(cksum <<< "$PWD" | cut -d' ' -f1)"
 
 RUST="$(awk '$1 == "FROM" {print $2; exit}' Dockerfile)"
 docker build -q --build-arg "RUST=$RUST" -t "$IMAGE" - < checks.Dockerfile >/dev/null
-inside() { docker run --rm --init -v "$PWD:/server:${MODE:-ro}" -v "$CACHE:/cache" -e CARGO_HOME=/cache/cargo -e CARGO_TERM_COLOR=never -w /server "$IMAGE" "$@"; }
+# The list of what the server answers is beside this folder, and a test reads it from there
+LISTS=specs/016-rust-server/contracts
+inside() { docker run --rm --init -v "$PWD:/server:${MODE:-ro}" -v "${PWD%/*}/$LISTS:/$LISTS:ro" -v "$CACHE:/cache" -e CARGO_HOME=/cache/cargo -e CARGO_TERM_COLOR=never -w /server "$IMAGE" "$@"; }
 
 case "${1:-}" in
   "") ;;

@@ -1,7 +1,8 @@
 # Contract: What the Server Answers, and to Whom
 
 This is the answer list of the spec (FR-009, SC-005). Contents and wording are as today's server has them, and the comparison
-checks that. Both the server and this list are read by a test, which fails if either has something the other doesn't.
+checks that. `server/printshop/tests/answer_list.rs` reads this list, and fails if it isn't the same as the server's own.
+`compare/visitors.py` asks a running server for all of it, as every kind of visitor.
 
 - **Anyone**: also strangers at the public address.
 - **Guests**: guests and the owner. "Less" means a guest gets a smaller answer, or a refusal for what's hidden.
@@ -15,7 +16,7 @@ At home, without the public address, every visitor is the owner.
 |---|---|---|
 | `/api/ping` | anyone | also for a host name it doesn't know |
 | `/`, and the page's own addresses | anyone | a stranger gets the sign-in page, a guest the page marked for guests |
-| icons and `app.webmanifest` | anyone | |
+| `/icon.svg`, `icon-180.png`, `icon-192.png`, `icon-512.png`, `icon-mask.png`, `apple-touch-icon.png`, `app.webmanifest` | anyone | |
 | `/https`, `/printshop-local.crt` | anyone | only with `LOCAL_HTTPS` |
 | `/get/<token>/<name>` | anyone | one file, for 5 minutes |
 | `/assets/<name>` | guests | only known kinds of files |

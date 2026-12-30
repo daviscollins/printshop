@@ -108,6 +108,28 @@ fn whats_far_bigger_inside_is_left_out() {
     assert_eq!((inside.plates, inside.filaments.len(), picture), (0, 0, None));
 }
 
+/// Each is small enough, but there's no end to them. Holding them all would take more memory than there is.
+#[test]
+fn many_small_files_dont_add_up() {
+    let switch = b"<layer extruder=\"2\"/>".as_slice();
+    let mut filled = switch.to_vec();
+    filled.resize((5 << 20) - 1, b' ');
+    let names: Vec<String> =
+        (0..100).map(|number| format!("Metadata/{number:03}/custom_gcode_per_layer.xml")).collect();
+    let files: Vec<(&str, &[u8])> = names.iter().map(|name| (name.as_str(), filled.as_slice())).collect();
+    let before = most_memory();
+    assert!(read(&zipped(&files)).is_ok());
+    let more = most_memory() - before;
+    assert!(more < 250, "{more} MB");
+}
+
+/// The most this program ever used, in MB.
+fn most_memory() -> u64 {
+    let about = std::fs::read_to_string("/proc/self/status").unwrap();
+    let most = about.lines().find_map(|line| line.strip_prefix("VmHWM:")).unwrap();
+    most.trim().trim_end_matches(" kB").parse::<u64>().unwrap() / 1024
+}
+
 /// A file that says it's small inside, and isn't.
 #[test]
 fn a_file_that_lies_about_its_size_is_refused() {

@@ -14,8 +14,9 @@ from container import ROOT, go_inside
 go_inside(server=False)
 
 import run  # noqa: E402
+import visitors  # noqa: E402
 from same import Comparison  # noqa: E402
-from servers import prepare_app  # noqa: E402
+from servers import add_addresses, prepare_app  # noqa: E402
 
 EVERYTHING = {
     "files": ["*"],
@@ -45,21 +46,35 @@ CHANGES = {
     "what a printer is sent": ("mqtt.py", '"sequence_id": "0"', '"sequence_id": "1"', "printer: connected in setup", r"what the printer at .* was asked"),
 }
 
+# The same for compare/visitors.py: (the file, what's in it, what it becomes, what it then says)
+OPENED = {
+    "a route for guests": ("web.py", 'if path == "/api/setup":\n            if is_guest:', 'if path == "/api/setup":\n            if False:', r"/api/setup is for owner, and guest got 200"),
+    "a route for strangers": ("web.py", "if not role:", 'if not role and path != "/api/catalog":', r"/api/catalog is for guests, and stranger got 200"),
+    "a price": ("state.py", '{"note": "", "price": None, "link": ""}', '{"note": "", "link": ""}', r"guest got a spool's price"),
+    "the longest print": ("state.py", 'longest["name"] = ""', "pass", r"guest got a print of a secret project"),
+    "a secret project": ("project_view.py", 'if not p["secret"] and not p["bad"]', 'if not p["bad"]', r"guest got what's in a secret file"),
+    "a file": ("web.py", "if is_guest:\n            allowed", "if False:\n            allowed", r"/file/Marked%20Secret/marked-plan.stl: the owner got 200, a guest 200"),
+    "the log": ("web.py", "role = self.role()\n", "role = self.role()\n        log(self.headers.get('Cookie'))\n", r"the log has a guest's session"),
+}
 
-def compare(changed=None, wanted=()):
-    """Today's server beside itself, or beside a copy with a change."""
-    apps = [Path(tempfile.mkdtemp()) for _ in range(2)]
-    for app in apps:
-        prepare_app(app)
+
+def todays(changed=None):
+    """Today's server, or a copy of it with a change. -> (the command that starts it, the folder with its page)"""
+    app = Path(tempfile.mkdtemp())
+    prepare_app(app)
     if changed:
         name, old, new = changed
-        file = apps[1] / "printshop" / name
+        file = app / "printshop" / name
         text = file.read_text()
         if old not in text:
             raise ValueError(f"{name} has no {old!r} any more")
         file.write_text(text.replace(old, new))
-    today, other = ((["python", "-B", str(app / "server.py")], app) for app in apps)
-    return run.run_all(run.load_cases(wanted), today, other, EVERYTHING)
+    return ["python", "-B", str(app / "server.py")], app
+
+
+def compare(changed=None, wanted=()):
+    """Today's server beside itself, or beside a copy with a change."""
+    return run.run_all(run.load_cases(wanted), todays(), todays(changed), EVERYTHING)
 
 
 class ComparisonTest(unittest.TestCase):
@@ -76,6 +91,17 @@ class ComparisonTest(unittest.TestCase):
             with self.subTest(what):
                 found = [where for result in looked[what].result() for where, _, _ in result.differences]
                 self.assertTrue(any(re.search(place, where) for where in found), found)
+
+    def test_visitors_get_what_the_list_says(self):
+        add_addresses()
+        with ThreadPoolExecutor(4) as pool:
+            as_it_is = pool.submit(visitors.check, *todays())
+            looked = {what: pool.submit(visitors.check, *todays(change[:3])) for what, change in OPENED.items()}
+        self.assertEqual(as_it_is.result()[0], [])
+        for what, (*_, says) in OPENED.items():
+            with self.subTest(what):
+                problems = looked[what].result()[0]
+                self.assertTrue(any(re.search(says, problem) for problem in problems), problems)
 
     def test_what_counts_as_the_same(self):
         now = 1_800_000_000
