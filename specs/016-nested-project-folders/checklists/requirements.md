@@ -32,8 +32,8 @@
 ## Notes
 
 - All items pass. Open choices were settled in the 2026-12-30 session and recorded in the
-  spec's Clarifications and Assumptions sections: mixed folders stay projects, carts follow on
-  scrolling instead of paging, and the feature answers the owner's own library at scale, not a
+  spec's Clarifications and Assumptions sections: mixed folders stay projects if there's a model
+  or a `project.json` in them, the carts keep their pages while the index scrolls, and the feature answers the owner's own library at scale, not a
   hypothetical user (Constitution IV).
 - Two places lean on current behavior rather than restating it ("as today"): depth of accepted
   paths and the look of a flat library. Both are deliberate bounds, and the plan should keep
