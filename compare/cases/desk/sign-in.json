@@ -101,6 +101,10 @@
   {"post": "/api/guest/new", "body": {"id": "x"}},
   {"post": "/api/guest/remove", "body": {"id": "x"}},
   {"post": "/api/setup/printer", "body": {"id": "x"}},
+  {"post": "/api/setup/printer", "body": {"printer": "new", "model": "A1", "ams": "AMS lite"}},
+  {"post": "/api/setup/printer/name", "body": {"printer": "first", "name": "Mine"}},
+  {"post": "/api/setup/printer/hours", "body": {"printer": "first", "hours": "5"}},
+  {"post": "/api/setup/printer/remove", "body": {"printer": "first"}},
   {"post": "/api/order/read", "body": {"id": "x"}},
   {"post": "/api/nothing", "body": {"id": "x"}}
  ]},

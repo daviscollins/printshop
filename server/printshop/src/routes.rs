@@ -9,7 +9,7 @@ use crate::app::App;
 use crate::clock::with_moment;
 use crate::web::Method::{Get, Post};
 use crate::web::{JSON, Method, Refuse, Reply, Request};
-use crate::{page, setup, sign_in};
+use crate::{files_out, page, setup, sign_in};
 use Path::{Exact, Page, Under};
 use rules::catalog;
 use rules::json::Object;
@@ -18,11 +18,12 @@ use rules::parts::edit::PartChange;
 use rules::shop::{Event, SpoolChange};
 use rules::sign_ins::SignIn;
 use rules::view::guest::GuestState;
+use rules::view::projects::GuestFiles;
 use rules::view::state::Site;
 use serde_json::json;
 
 pub const LARGEST_BODY: u64 = 100_000;
-const LOOK_ONLY: &str = "Guests can look, not change things";
+pub const LOOK_ONLY: &str = "Guests can look, not change things";
 
 pub struct Route {
     pub method: Method,
@@ -111,16 +112,16 @@ pub static ROUTES: &[Route] = &[
     anyone(Get, Exact("/app.webmanifest"), page::icon),
     anyone(Get, Exact("/https"), page::https_help),
     anyone(Get, Exact("/printshop-local.crt"), page::certificate),
-    anyone(Get, Under("/get/"), |_, _| not_built()),
+    anyone(Get, Under("/get/"), files_out::linked),
     guests(Get, Under("/assets/"), page::asset),
     guests(Get, Exact("/api/state"), state),
-    guests(Get, Exact("/api/projects"), |_, _, _| not_built()),
-    guests(Get, Exact("/api/usage"), |_, _, _| not_built()),
+    guests(Get, Exact("/api/projects"), files_out::projects),
+    guests(Get, Exact("/api/usage"), files_out::usage),
     guests(Get, Exact("/api/catalog"), |_, _, _| Ok(Reply::new(catalog::JSON, JSON))),
-    guests(Get, Under("/file/"), |_, _, _| not_built()),
-    guests(Get, Under("/save/"), |_, _, _| not_built()),
-    guests(Get, Under("/thumb/"), |_, _, _| not_built()),
-    guests(Get, Under("/photo/"), |_, _, _| not_built()),
+    guests(Get, Under("/file/"), files_out::file),
+    guests(Get, Under("/save/"), files_out::save),
+    guests(Get, Under("/thumb/"), files_out::thumb),
+    guests(Get, Under("/photo/"), files_out::photo),
     route(Get, Exact("/api/guests"), |app, _, _| Ok(Reply::json(&app.shared.read(|shop| shop.sign_ins.view_guests())))),
     route(Get, Exact("/api/setup"), setup::view),
     route(Get, Exact("/api/updates"), |_, _, _| not_built()),
@@ -166,30 +167,34 @@ pub static ROUTES: &[Route] = &[
     route(Post, Exact("/api/guest/new"), sign_in::new_guest),
     change("/api/guest/remove", |body| Event::SignIn(SignIn::GuestRemoved { id: text(body.get("id")) })),
     // Projects
-    route(Post, Exact("/api/project/upload"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/new"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/edit"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/file"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/piece"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/favorite"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/drawer"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/photo"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/small"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/preview"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/move"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/restore"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/print"), |_, _, _| not_built()),
-    route(Post, Exact("/api/project/link"), |_, _, _| not_built()),
+    route(Post, Exact("/api/project/upload"), files_out::upload),
+    route(Post, Exact("/api/project/new"), files_out::create),
+    route(Post, Exact("/api/project/edit"), files_out::edit),
+    route(Post, Exact("/api/project/file"), files_out::edit_file),
+    route(Post, Exact("/api/project/piece"), files_out::piece),
+    route(Post, Exact("/api/project/favorite"), files_out::favorite),
+    route(Post, Exact("/api/project/drawer"), files_out::drawer),
+    route(Post, Exact("/api/project/photo"), files_out::main_photo),
+    route(Post, Exact("/api/project/small"), files_out::small),
+    route(Post, Exact("/api/project/preview"), files_out::preview),
+    route(Post, Exact("/api/project/move"), files_out::move_file),
+    route(Post, Exact("/api/project/restore"), files_out::restore),
+    route(Post, Exact("/api/project/print"), files_out::print),
+    route(Post, Exact("/api/project/link"), files_out::link),
 ];
 
 fn state(app: &App, _: &mut Request, member: &Member) -> Result<Reply, Refuse> {
     let site =
         Site { host: app.config.public_host.as_deref().unwrap_or_default(), has_local_https: app.config.local_https };
-    let state = with_moment(|moment| app.shared.read(|shop| shop.state(site, moment)));
-    Ok(match member {
-        Member::Owner(_) => Reply::json(&state),
-        // T057 knows which prints they may see
-        Member::Guest => Reply::json(&GuestState::new(state, |_| false)),
+    app.shared.read(|shop| {
+        let state = with_moment(|moment| shop.state(site, moment));
+        Ok(match member {
+            Member::Owner(_) => Reply::json(&state),
+            Member::Guest => {
+                let allowed = GuestFiles::new(shop.view_projects(&[]).as_ref());
+                Reply::json(&GuestState::new(state, |print| allowed.may_name(print)))
+            }
+        })
     })
 }
 

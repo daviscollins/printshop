@@ -87,6 +87,9 @@ class ComparisonTest(unittest.TestCase):
         self.assertTrue(differs({"id": "0a1b2c3d", "of": "0a1b2c3d"}, {"id": "9f8e7d6c", "of": "11111111"}))
         self.assertTrue(differs({"a": "0a1b2c3d", "b": "1a1b2c3d"}, {"a": "9f8e7d6c", "b": "9f8e7d6c"}))
         self.assertTrue(differs({"id": "c0ffee00"}, {"id": "9f8e7d6c"}))  # it was there before
+        rev = "{}-1798617130787-55ff11e1".format
+        self.assertFalse(differs({"rev": rev(5)}, {"rev": rev(6)}))
+        self.assertTrue(differs({"rev": rev("g5")}, {"rev": rev(5)}))
         self.assertTrue(differs({"hex": ["ff0000"]}, {"hex": ["00ff00"]}))
         self.assertFalse(differs({"at": now}, {"at": now + 1.5}))
         self.assertTrue(differs({"at": now}, {"at": now + 3}))

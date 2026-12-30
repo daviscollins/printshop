@@ -11,10 +11,12 @@ use printshop::app::App;
 use printshop::clock::log;
 use printshop::config::Config;
 use printshop::follow;
+use printshop::projects;
 use printshop::routes;
 use printshop::shared::Shared;
 use printshop::sign_in;
 use printshop::web::{self, Limits};
+use rules::shop::Next;
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::process::ExitCode;
@@ -27,7 +29,7 @@ fn main() -> ExitCode {
         "serve" => serve(config),
         "ping" => ping(&config),
         "passkey" => sign_in::run_command(&config, std::env::args().nth(2).as_deref() == Some("reset")),
-        "projects" => Err("This part isn't built yet.".to_owned()),
+        "projects" => projects::run_command(&config),
         _ => Err("Usage: printshop serve | passkey [reset] | ping | projects".to_owned()),
     });
     match done {
@@ -40,14 +42,19 @@ fn main() -> ExitCode {
 }
 
 fn serve(config: Config) -> Result<(), String> {
-    let (tell, next) = mpsc::channel();
-    let shared = Shared::open(&config.data, move |what| drop(tell.send(what))).map_err(|error| error.to_string())?;
+    let ((tell, next), (look, looks)) = (mpsc::channel(), mpsc::channel());
+    let pass_on = move |what| match what {
+        Next::ReadFolder => drop(look.send(())),
+        what => drop(tell.send(what)),
+    };
+    let shared = Shared::open(&config.data, pass_on).map_err(|error| error.to_string())?;
     let shared = Arc::new(shared);
     follow::start(shared.clone(), config.printer_port, next);
     let port = config.port;
     let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).map_err(|error| format!("port {port}: {error}"))?;
     log(format!("printshop on :{port}"));
     let app = App::new(config, shared);
+    app.projects.clone().watch(looks);
     web::serve(&listener, Limits::default(), Arc::new(move |request| routes::answer(&app, request)))
 }
 

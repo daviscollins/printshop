@@ -13,6 +13,7 @@ use rules::spools::{Library, Spool, look, slot_key, tray_key};
 use rules::time::{Moment, Time};
 use rules::view::guest::GuestState;
 use rules::view::printer::{Filament, Tray};
+use rules::view::projects::GuestFiles;
 use rules::view::state::{Loaded, Site, view_spool};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -325,9 +326,9 @@ fn state(case: &Case, is_guest: bool) -> Result<(), String> {
     let state = case.at_its_time(|moment| shop.state(site, moment));
     let fields = ["low", "settings", "spools", "parts", "printers", "site", "local_https"];
     if is_guest {
-        // The names of prints that guests may know come with the projects
-        let ours = json!(GuestState::new(state, |_| false));
-        same_fields(&case.0["gives"], &ours, &[&fields[..], &["guest", "cloud"]].concat(), &["name"])
+        let allowed = GuestFiles::new(shop.view_projects(&[]).as_ref());
+        let ours = json!(GuestState::new(state, |print| allowed.may_name(print)));
+        same_fields(&case.0["gives"], &ours, &[&fields[..], &["guest", "cloud"]].concat(), &[])
     } else {
         same_fields(&case.0["gives"], &json!(state), &[&fields[..], &["looks"]].concat(), &[])
     }

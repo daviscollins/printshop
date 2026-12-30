@@ -87,3 +87,49 @@ pub fn header<'a>(answer: &'a str, name: &str) -> Option<&'a str> {
     let head = answer.split("\r\n\r\n").next()?;
     head.lines().filter_map(|line| line.split_once(": ")).find(|(key, _)| *key == name).map(|(_, value)| value)
 }
+
+/// Writes a file that was last changed a while ago, so it counts as fully saved. A higher age is older.
+pub fn write_old(path: &Path, contents: impl AsRef<[u8]>, age: i64) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, contents).unwrap();
+    let at = std::time::UNIX_EPOCH + Duration::from_secs(u64::try_from(1_750_000_000 - age).unwrap());
+    std::fs::File::options().write(true).open(path).unwrap().set_modified(at).unwrap();
+}
+
+/// A picture, as far as printshop looks at it.
+pub fn png() -> Vec<u8> {
+    [b"\x89PNG\r\n\x1a\n".as_slice(), &[0; 1000]].concat()
+}
+
+/// A ZIP file with these files in it.
+pub fn zipped(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut archive = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let packed = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    for (name, contents) in files {
+        archive.start_file(*name, packed).unwrap();
+        archive.write_all(contents).unwrap();
+    }
+    archive.finish().unwrap().into_inner()
+}
+
+/// A 3MF the way Bambu Studio writes them, with one object printed in the first of two filaments.
+pub fn make_3mf(shape: &str, settings: &[(&str, &str)]) -> Vec<u8> {
+    let mut all = serde_json::json!({
+        "filament_colour": ["#FF0000FF", "#00FF0080"],
+        "filament_settings_id": ["Bambu PLA Basic @BBL P2S", "Bambu PETG Basic (0.4)"],
+    });
+    for (name, value) in settings {
+        all[*name] = (*value).into();
+    }
+    zipped(&[
+        ("3D/3dmodel.model", b"<model><metadata name=\"Title\">Puppy &amp;amp; co</metadata></model>"),
+        ("3D/Objects/object_1.model", format!("<triangles>{shape}</triangles>").as_bytes()),
+        ("Metadata/project_settings.config", all.to_string().as_bytes()),
+        (
+            "Metadata/model_settings.config",
+            b"<config><object id=\"1\"><metadata key=\"name\" value=\"ears.stl\"/>\
+              <metadata key=\"extruder\" value=\"1\"/></object><plate/></config>",
+        ),
+        ("Metadata/plate_1.png", &png()),
+    ])
+}

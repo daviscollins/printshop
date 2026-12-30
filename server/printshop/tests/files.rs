@@ -136,9 +136,9 @@ fn a_change_by_hand_counts_at_once() {
 #[test]
 fn a_part_that_isnt_built_leaves_its_file_alone() {
     let folder = TestFolder::new();
-    folder.write("saves.json", "{");
+    folder.write("ideas.json", "{");
     settings(&open(&folder), json!({"cost": true})).unwrap();
-    assert_eq!(folder.read("saves.json"), "{");
+    assert_eq!(folder.read("ideas.json"), "{");
 }
 
 #[test]

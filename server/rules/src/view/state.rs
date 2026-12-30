@@ -99,17 +99,26 @@ pub struct Loaded {
 }
 
 impl Shop {
+    /// Every printer that's set up, with what it says.
+    fn listed<'a>(&'a self, off: &'a Following) -> Vec<(Saved, &'a Following)> {
+        let with_said = |saved: Saved| {
+            let following = self.followed.get(&saved.id).unwrap_or(off);
+            (saved, following)
+        };
+        self.printers.all().into_iter().map(with_said).collect()
+    }
+
+    /// The spools, with where each of them is.
+    pub fn shown_spools(&self) -> Vec<SpoolShown> {
+        let off = Following::default();
+        let listed = self.listed(&off);
+        let mut views: Vec<Shown> = listed.iter().map(|(_, following)| following.view()).collect();
+        self.view_spools(&listed, &mut views)
+    }
+
     pub fn state(&self, site: Site, moment: &Moment) -> State {
         let off = Following::default();
-        let listed: Vec<(Saved, &Following)> = self
-            .printers
-            .all()
-            .into_iter()
-            .map(|saved| {
-                let following = self.followed.get(&saved.id).unwrap_or(&off);
-                (saved, following)
-            })
-            .collect();
+        let listed = self.listed(&off);
         let mut views: Vec<Shown> = listed.iter().map(|(_, following)| following.view()).collect();
         let spools = self.view_spools(&listed, &mut views);
         let saved: Vec<Saved> = listed.iter().map(|(saved, _)| saved.clone()).collect();
@@ -137,14 +146,19 @@ impl Shop {
         }
     }
 
+    /// The serial number of every printer, or "". Also of those that were removed, so their prints aren't another's.
+    pub(crate) fn serials(&self) -> BTreeMap<PrinterId, String> {
+        let serial = |saved: &Saved| if saved.serial.is_empty() { &saved.known } else { &saved.serial }.clone();
+        let mut serials: BTreeMap<PrinterId, String> =
+            self.printers.removed().into_iter().map(|gone| (gone.id, gone.serial)).collect();
+        serials.extend(self.printers.all().iter().map(|saved| (saved.id.clone(), serial(saved))));
+        serials
+    }
+
     /// The upkeep of these printers, which are all there are. No print counts twice.
     fn upkeep(&self, saved: &[Saved], moment: &Moment) -> Vec<jobs::Shown> {
         let off = Following::default();
-        let serial = |saved: &Saved| if saved.serial.is_empty() { &saved.known } else { &saved.serial }.clone();
-        // Also those that were removed, so their prints aren't another's
-        let mut serials: BTreeMap<PrinterId, String> =
-            self.printers.removed().into_iter().map(|gone| (gone.id, gone.serial)).collect();
-        serials.extend(saved.iter().map(|saved| (saved.id.clone(), serial(saved))));
+        let serials = self.serials();
         let mut seen: Vec<Option<Model>> = Vec::new();
         let mut shown = Vec::new();
         for printer in saved {

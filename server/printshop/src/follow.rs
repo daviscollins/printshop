@@ -88,7 +88,7 @@ pub fn start(shared: Arc<Shared>, port: u16, next: Receiver<Next>) {
                         signal.send(|wanted| wanted.is_woken = true);
                     }
                 }
-                // T078 asks Bambu, and T070 reads the folder
+                // T078 asks Bambu. The folder is read by projects.rs
                 Ok(Next::StopFollowing(_) | Next::AskBambu | Next::ReadFolder) | Err(_) => {}
             }
         }

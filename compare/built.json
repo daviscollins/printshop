@@ -11,7 +11,20 @@
   "data/auth.unreadable-*",
   "data/care.json",
   "data/history.json",
-  "data/prints.json"
+  "data/prints.json",
+  "data/saves.json",
+  "data/models.json",
+  "data/favorites.json",
+  "data/saves",
+  "data/saves/*",
+  "data/thumbs",
+  "data/thumbs/*",
+  "data/photos",
+  "data/photos/*",
+  "data/saves.unreadable-*",
+  "data/models.unreadable-*",
+  "data/favorites.unreadable-*",
+  "prints/*"
  ],
  "talks to": [
   "printer"
@@ -26,9 +39,6 @@
   "GET /api/state": [
    "update",
    "cloud"
-  ],
-  "GET /api/state as a guest": [
-   "printers[].printer.job.name"
   ]
  }
 }

@@ -3,6 +3,7 @@
 pub mod care;
 pub mod parts;
 pub mod printer;
+pub mod projects;
 pub mod spools;
 
 use jiff::tz::TimeZone;
@@ -168,7 +169,7 @@ pub fn check(recorded: &str, built: &str, answer: impl Fn(&Case) -> Option<Answe
         let is_listed = built.iter().any(|name| name == case.call());
         match answer(&case) {
             // The program does these, and its own tests go through their recordings
-            None if case.call().starts_with("mqtt.") => {}
+            None if ["mqtt.", "threemf.read"].iter().any(|start| case.call().starts_with(start)) => {}
             None if is_listed => wrong.push(format!("{} is in built.json, and isn't built", case.call())),
             Some(_) if !is_listed => wrong.push(format!("{} is built, and isn't in built.json", case.call())),
             None => {}

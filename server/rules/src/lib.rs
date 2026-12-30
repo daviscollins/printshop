@@ -5,6 +5,7 @@
 
 pub mod care;
 pub mod catalog;
+pub mod html;
 pub mod ids;
 pub mod json;
 pub mod loose;
@@ -14,6 +15,7 @@ pub mod pattern;
 pub mod printer;
 pub mod printers;
 pub mod prints;
+pub mod projects;
 pub mod record;
 pub mod settings;
 pub mod setup;
@@ -22,5 +24,6 @@ pub mod sign_ins;
 pub mod spools;
 pub mod time;
 pub mod tools;
+pub mod usage;
 pub mod values;
 pub mod view;

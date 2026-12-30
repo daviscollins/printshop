@@ -2,13 +2,20 @@
 
 use crate::ids::{PrinterId, SpoolId};
 use crate::models::Model;
+use crate::pattern::Look;
 use crate::printer::report::Known;
+use crate::projects::names::{base, simplify, split_ending};
 use crate::record::{By, Field, Filled, Maybe};
 use crate::time::{Moment, Time};
 use crate::values::{round, text};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
+
+crate::patterns! {
+    /// What's added to a model's name for a print of it.
+    PLATE = r"(?i)(_plate_?\d+|\.gcode|\.3mf)+$";
+}
 
 /// Grams. The printer's own estimate moves by less than this without a print.
 const LEAST_USED: f64 = 10.0;
@@ -260,6 +267,47 @@ impl Prints {
     pub fn write(&self) -> Value {
         self.0.write()
     }
+}
+
+/// A model that a print can be of. Its names are looked at once for all prints.
+#[derive(Clone, Debug)]
+pub struct Model3d {
+    pub path: String,
+    mtime: f64,
+    stem: String,
+    titles: [String; 2],
+}
+
+impl Model3d {
+    /// `titles` are the project's and the profile's, or "".
+    pub fn new(path: &str, mtime: f64, titles: [&str; 2]) -> Self {
+        let stem = simplify(split_ending(base(path)).0);
+        Self { path: path.to_owned(), mtime, stem, titles: titles.map(simplify) }
+    }
+}
+
+/// Which model a print was. Bambu Studio names a print after the file or the project's title.
+pub fn match_file<'a>(name: &str, started: f64, models: &'a [Model3d]) -> Option<&'a str> {
+    let name = simplify(&PLATE.replace_in(name, ""));
+    let mut best = None;
+    for model in models {
+        let letters = model.stem.chars().count();
+        let (score, shared) = if model.stem == name {
+            (3, 0)
+        } else if letters > 5 && name.starts_with(&model.stem) {
+            (2, letters)
+        } else if !name.is_empty() && model.titles.contains(&name) {
+            (1, 0)
+        } else {
+            continue;
+        };
+        let existed = model.mtime <= started + 120.0;
+        let rank = (score, shared, existed, model.mtime);
+        if best.is_none_or(|(before, _): (_, &str)| rank > before) {
+            best = Some((rank, &model.path));
+        }
+    }
+    best.map(|(_, path)| path)
 }
 
 impl Print {

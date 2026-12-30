@@ -15,7 +15,9 @@ use crate::parts::{Equipment, ToolHours};
 use crate::printers::Printers;
 use crate::printers::following::{Following, Status};
 use crate::prints::Prints;
-use crate::record::{By, Field};
+use crate::projects::names::nfc;
+use crate::projects::{Found, Projects, Saves};
+use crate::record::{By, Field, Mark};
 use crate::settings::Settings;
 use crate::setup::Tried;
 use crate::sign_ins::{Invite, SignIn, SignIns};
@@ -221,7 +223,39 @@ pub enum Event {
         report: Object,
     },
     AccountRead,
-    FolderRead,
+    /// There's a folder with projects to watch.
+    FolderConnected,
+    FolderRead(Box<Found>),
+    /// The folder couldn't be read. What to tell the owner.
+    FolderFailed {
+        problem: String,
+    },
+    ProjectRenamed {
+        old: String,
+        new: String,
+    },
+    /// Something got the mark of a favorite, or lost it. `path` is "" for a project itself.
+    Favored {
+        path: String,
+        on: bool,
+    },
+    /// A file outside any project was moved into one, which has its mark now.
+    LooseFileMoved {
+        name: String,
+    },
+    /// The browser made a small copy of a picture, and it was saved.
+    SmallPictureMade {
+        key: String,
+    },
+    /// The browser drew a model, and that was saved.
+    ModelDrawn {
+        sha: String,
+    },
+    /// The owner said which file a print was.
+    PrintAssigned {
+        print: String,
+        path: String,
+    },
     /// The owner set up a printer, and this came of trying its address, if there was one to try.
     PrinterSetUp {
         body: Object,
@@ -316,6 +350,7 @@ pub struct Shop {
     pub care: Care,
     pub history: History,
     pub prints: Prints,
+    pub projects: Projects,
     pub tool_hours: ToolHours,
     /// What's needed to ask the Bambu account, if somebody signed in to it.
     pub account: Option<Object>,
@@ -343,7 +378,12 @@ impl Shop {
                 let prints = contents.and_then(|list| Vec::read_noting(&list, "", wrong));
                 self.prints = Prints(prints.unwrap_or_default());
             }
-            File::Saves | File::Models | File::Ideas | File::Favorites | File::Updates => {}
+            File::Saves => self.projects.copies.saves = Saves::read(read, "", wrong),
+            File::Models => {
+                self.projects.copies.models = By::read_noting(&read.into(), "", wrong).unwrap_or_default();
+            }
+            File::Favorites => self.projects.favorites = read,
+            File::Ideas | File::Updates => {}
         }
     }
 
@@ -366,7 +406,10 @@ impl Shop {
             File::Care => Some(Value::Object(self.care.write())),
             File::History => Some(self.history.write()),
             File::Prints => Some(self.prints.write()),
-            File::Saves | File::Models | File::Ideas | File::Favorites | File::Updates => None,
+            File::Saves => Some(Value::Object(self.projects.copies.saves.write_all())),
+            File::Models => Some(self.projects.copies.models.write()),
+            File::Favorites => Some(Value::Object(self.projects.favorites.clone())),
+            File::Ideas | File::Updates => None,
         }
     }
 
@@ -374,9 +417,14 @@ impl Shop {
     ///
     /// Each kind has one place here that lists everything that follows.
     pub fn apply(&mut self, event: Event, moment: &mut Moment) -> Result<Effects, String> {
-        let effects = self.follow_up(event, moment)?;
+        let mut effects = self.follow_up(event, moment)?;
         if effects.save.contains(&File::Library) {
             self.rev += 1;
+        }
+        if effects.save.contains(&File::Prints) {
+            // The projects show them, and one may have been an idea
+            self.projects.rev += 1;
+            effects.next.push(Next::ReadFolder);
         }
         Ok(effects)
     }
@@ -385,6 +433,7 @@ impl Shop {
         Ok(match event {
             Event::Started { was_in_use } => {
                 self.rev = (moment.now.0 * 1000.0) as u64;
+                self.projects.rev = 1;
                 let mut effects = Effects::default();
                 effects.save_if(self.printers.migrate(was_in_use), File::Printers);
                 self.care.begin(moment.now);
@@ -449,8 +498,52 @@ impl Shop {
             Event::PrinterReported { printer, report } => self.reported(&printer, &report, moment),
             // [spools, then past prints, then ideas; one that fails leaves the others]
             Event::AccountRead => Effects::default(),
-            // [files, saved copies, notes carried along with renamed files]
-            Event::FolderRead => Effects::default(),
+            Event::FolderConnected => {
+                self.projects.is_connected = true;
+                Effects::default()
+            }
+            // The program made the copies, and carried notes along with renamed files
+            Event::FolderRead(found) => {
+                let has_copies = self.projects.found(*found);
+                if has_copies { Effects::save([File::Saves, File::Models]) } else { Effects::default() }
+            }
+            Event::FolderFailed { problem } => {
+                (self.projects.is_ready, self.projects.error) = (true, problem);
+                Effects::default()
+            }
+            // Its copies, and the prints that were said to be of its files
+            Event::ProjectRenamed { old, new } => {
+                self.projects.copies.rename_project(&old, &new);
+                self.prints.rename_project(&old, &new);
+                Effects::save([File::Saves, File::Models, File::Prints])
+            }
+            Event::Favored { path, on } => {
+                self.projects.rev += 1;
+                let mut effects = Effects::default();
+                effects.save_if(!path.is_empty() && self.projects.favor(&path, on), File::Favorites);
+                effects
+            }
+            Event::LooseFileMoved { name } => {
+                let was_there = self.projects.favorites.shift_remove(&nfc(&name)).is_some();
+                let mut effects = Effects::default();
+                effects.save_if(was_there, File::Favorites);
+                effects
+            }
+            Event::SmallPictureMade { key } => {
+                self.projects.small.insert(key);
+                self.projects.rev += 1;
+                Effects::default()
+            }
+            Event::ModelDrawn { sha } => {
+                let Some(inside) = self.projects.copies.models.get_mut(&sha) else { return Ok(Effects::default()) };
+                (inside.thumb, inside.drawn) = (Mark(true), Mark(true));
+                self.projects.rev += 1;
+                Effects::save([File::Models])
+            }
+            Event::PrintAssigned { print, path } => {
+                self.prints.assign(&print, &path)?;
+                Effects::save([File::Prints])
+            }
             Event::PrinterSetUp { body, tried } => self.set_up(&body, tried, moment)?,
             Event::RemovePrinter { body } => self.remove_printer(&body, moment)?,
             Event::RenamePrinter { body } => {

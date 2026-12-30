@@ -166,16 +166,16 @@ changed.
 
 ### Projects
 
-- [ ] T064 [US1] Record projects, names, copies, prints and usage, from `tests/test_projects.py`, `test_models.py` and `test_usage.py`
-- [ ] T065 [P] [US1] Names of models in `rules/projects/names.rs`, carrying over `app/printshop/model_names.py`
-- [ ] T066 [P] [US1] Reading 3MF files in `printshop/threemf.rs`, carrying over `app/printshop/threemf.py`, with limits on how much is unpacked. Tests with files that are damaged, or far bigger inside than out
-- [ ] T067 [US1] The projects folder in `printshop/folder.rs`, carrying over `app/printshop/project_folder.py`: `project.json` is the only file it ever writes over, a path can't lead out of the folder, and names are free of case and accent trouble
-- [ ] T068 [US1] Saved copies and small pictures in `printshop/saves.rs` and `printshop/pictures.rs`, carrying over `app/printshop/saves.py` and `pictures.py`: `saves.json`, `models.json`, `thumbs/`, `photos/`
-- [ ] T069 [US1] The print log in `rules/print_log.rs`, carrying over `app/printshop/print_log.py`: `prints.json`, and matching a print with its file
-- [ ] T070 [US1] Projects in `rules/projects/` and `printshop/projects.rs`, carrying over `app/printshop/projects.py`: watching the folder without holding the lock, `favorites.json`, drawers, and notes that follow renamed files
-- [ ] T071 [US1] What the page shows of projects in `rules/view/projects.rs`, for the owner and as a guest's own type, carrying over `app/printshop/project_view.py`, with the same `rev`
-- [ ] T072 [P] [US1] Usage in `rules/usage.rs`, for the owner and guests, carrying over `app/printshop/usage.py`
-- [ ] T073 [US1] Routes for projects, files, pictures, links and usage, with `printshop projects`, and cases in `compare/cases/projects/`: uploads, parts of a file, links that ran out, secret projects as a guest
+- [X] T064 [US1] Record projects, names, copies, prints and usage, from `tests/test_projects.py`, `test_models.py` and `test_usage.py`
+- [X] T065 [P] [US1] Names of models in `rules/projects/names.rs`, carrying over `app/printshop/model_names.py`
+- [X] T066 [P] [US1] Reading 3MF files in `printshop/threemf.rs`, carrying over `app/printshop/threemf.py`, with limits on how much is unpacked. Tests with files that are damaged, or far bigger inside than out
+- [X] T067 [US1] The projects folder in `printshop/folder.rs`, carrying over `app/printshop/project_folder.py`: `project.json` is the only file it ever writes over, a path can't lead out of the folder, and names are free of case and accent trouble
+- [X] T068 [US1] Saved copies and small pictures in `printshop/saves.rs` and `printshop/pictures.rs`, carrying over `app/printshop/saves.py` and `pictures.py`: `saves.json`, `models.json`, `thumbs/`, `photos/`
+- [X] T069 [US1] The print log in `rules/print_log.rs`, carrying over `app/printshop/print_log.py`: `prints.json`, and matching a print with its file
+- [X] T070 [US1] Projects in `rules/projects/` and `printshop/projects.rs`, carrying over `app/printshop/projects.py`: watching the folder without holding the lock, `favorites.json`, drawers, and notes that follow renamed files
+- [X] T071 [US1] What the page shows of projects in `rules/view/projects.rs`, for the owner and as a guest's own type, carrying over `app/printshop/project_view.py`, with the same `rev`
+- [X] T072 [P] [US1] Usage in `rules/usage.rs`, for the owner and guests, carrying over `app/printshop/usage.py`
+- [X] T073 [US1] Routes for projects, files, pictures, links and usage, with `printshop projects`, and cases in `compare/cases/projects/`: uploads, parts of a file, links that ran out, secret projects as a guest
 
 ### Orders, the Bambu account and updates
 

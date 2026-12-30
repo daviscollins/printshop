@@ -128,6 +128,17 @@ class Server:
             if (self.data / name).exists():
                 (self.data / name).chmod(0o600)
 
+    def write(self, name, contents, file=None, days_old=None):
+        """As if it was changed by hand while the server runs. `file` is one in compare/files."""
+        path = self.folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if file:
+            path.write_bytes((ROOT / "compare/files" / file).read_bytes())
+        else:
+            path.write_text(contents if isinstance(contents, str) else json.dumps(contents))
+        if days_old is not None:  # otherwise it looks like it's still being saved
+            os.utime(path, (LONG_AGO - days_old * 86400,) * 2)
+
     def edit(self, name, change):
         """Unless it's one that can't be read, which is then what the case is about."""
         file = self.data / name

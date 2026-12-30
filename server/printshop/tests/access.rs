@@ -170,6 +170,9 @@ fn the_page_and_what_belongs_to_it() {
     ] {
         assert_eq!(status(&ask(server, &format!("GET {path}"), "localhost", &[])), 404, "{path}");
     }
+    let without_demo = self::server(&folder, ROUTES, &[("PUBLIC_HOST", PUBLIC)]);
+    let sign_in = ask(without_demo, "GET /projects/floppy-eggs", PUBLIC, &[]);
+    assert!(sign_in.contains("SIGN IN") && !sign_in.contains("demo") && !sign_in.contains("BUILT"));
     std::fs::remove_file(folder.path().join("app/dist/index.html")).unwrap();
     assert!(ask(server, "GET /", "localhost", &[]).contains("npm run build"));
 }

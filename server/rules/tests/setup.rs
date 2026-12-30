@@ -37,7 +37,7 @@ fn merged(value: Value, more: Value) -> Value {
 fn at<T>(now: f64, act: impl FnOnce(&mut Moment) -> T) -> T {
     let mut random = |bytes: &mut [u8]| {
         bytes.fill(NEXT.get());
-        NEXT.set(NEXT.get() + 1);
+        NEXT.set(NEXT.get().wrapping_add(1));
     };
     act(&mut Moment { now: Time(now), zone: &jiff::tz::TimeZone::UTC, random: &mut random })
 }
@@ -428,6 +428,17 @@ fn names_that_can_be_given() {
 }
 
 #[test]
+fn every_print_is_kept() {
+    let mut shop = three();
+    let model = shop.model_of(&"first".into());
+    for number in 0..600 {
+        let doing = Doing { stage: "RUNNING".to_owned(), name: "old".to_owned(), job: number.to_string() };
+        at(NOW, |moment| shop.prints.track(&doing, &Loaded::default(), model, &"first".into(), moment));
+    }
+    assert_eq!(shop.prints.0.len(), 600);
+}
+
+#[test]
 fn removing_loses_nothing_but_the_connection() {
     let mut shop = three();
     let doing = Doing { stage: "RUNNING".to_owned(), name: "ears".to_owned(), job: "1".to_owned() };
@@ -438,7 +449,7 @@ fn removing_loses_nothing_but_the_connection() {
     assert!(!used_by(&shop, "b2").is_empty());
     let effects = remove(&mut shop, "b2").unwrap();
     assert_eq!(effects.save, BTreeSet::from([File::Printers, File::Library, File::Prints]));
-    assert_eq!(effects.next, [Next::StopFollowing("b2".into())]);
+    assert_eq!(effects.next, [Next::StopFollowing("b2".into()), Next::ReadFolder]);
     assert_eq!(names(&shop), ["P2S", "Attic"]);
     assert_eq!((owned(&shop), used_by(&shop, "b2"), used_by(&shop, "first")), (had, vec![], first));
     assert!(shop.care.write()["printers"]["b2"]["done"]["xy"].is_object());

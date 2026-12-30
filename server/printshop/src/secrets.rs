@@ -6,7 +6,11 @@ use base64::prelude::{BASE64_URL_SAFE_NO_PAD, Engine};
 
 /// SHA-256, in hexadecimal digits.
 pub fn fingerprint(of: impl AsRef<[u8]>) -> String {
-    digest(&SHA256, of.as_ref()).as_ref().iter().map(|byte| format!("{byte:02x}")).collect()
+    hex(digest(&SHA256, of.as_ref()).as_ref())
+}
+
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// A code made of so many random bytes, that can be part of a link.

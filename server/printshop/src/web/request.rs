@@ -96,6 +96,14 @@ impl<'a> Request<'a> {
         self.target.split_once('?').map_or("", |(_, query)| query)
     }
 
+    /// What the address has for a name after the question mark, or "". If it's there twice, the last counts.
+    pub fn asked_for(&self, name: &str) -> String {
+        let decode = |text: &str| percent_decode(&text.replace('+', " "));
+        let pairs = self.query().split('&').rev().filter_map(|pair| pair.split_once('='));
+        let mut its = pairs.filter(|(key, value)| !value.is_empty() && decode(key).as_deref() == Some(name));
+        its.next().and_then(|(_, value)| decode(value)).unwrap_or_default()
+    }
+
     /// A header by its name in any letters. If it was sent twice, the first counts.
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())

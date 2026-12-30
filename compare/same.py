@@ -16,6 +16,8 @@ STAMP = re.compile(r"(?<![0-9A-Za-z])(\d{8}-\d{6}|\d{13})(?![0-9A-Za-z])")  # as
 # A part has these only once they mean something. Today's server puts each last as it comes up, so their order says
 # nothing, and the new one always uses the same
 AS_NEEDED = {"fits", "bed", "on_at", "position", "for_thick", "for_models", "in_use", "sn", "hours", "was_on", "was_with"}
+# Which answer about the projects this was. It counts what changed since the start, and that depends on when each looked
+REV = re.compile(r"g?(?=\d+-\d{13}-[0-9a-f]{8}$)")
 COLORS = ("hex", "color", "hexes", "tray_color")  # these look like ids, and never are
 
 
@@ -80,6 +82,9 @@ class Comparison:
 
     def are_same_text(self, today, new):
         """The same apart from what was made up on the spot."""
+        revs = [REV.match(text) for text in (today, new)]
+        if all(revs):
+            return revs[0][0] == revs[1][0]
         stamps = [STAMP.findall(text) for text in (today, new)]
         if len(stamps[0]) != len(stamps[1]) or not all(self.are_same_stamp(a, b) for a, b in zip(*stamps)):
             return False

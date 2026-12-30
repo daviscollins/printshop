@@ -172,7 +172,11 @@ class Run:
                 contents = step.get("contents")
                 if "changes" in step:  # the rest stays, such as the fingerprints of this run's printers
                     contents = json.loads((server.folder / step["write"]).read_text()) | step["changes"]
-                (server.folder / step["write"]).write_text(contents if isinstance(contents, str) else json.dumps(contents))
+                server.write(step["write"], contents, step.get("file"), step.get("days_old"))
+            elif "rename" in step:
+                (server.folder / step["rename"]).rename(server.folder / step["to"])
+            elif "remove" in step:
+                (server.folder / step["remove"]).unlink()
             elif "restart" in step:
                 server.stop()
                 server.start()
