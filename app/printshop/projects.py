@@ -196,6 +196,10 @@ class Projects(threading.Thread):
             view = project_view.ProjectView(self, [])
             return {p["key"]: path for p in prints if (path := view.file_of(p["entry"] or p, p["name"], p["at"]))}
 
+    def project_of(self, path):
+        """The project a file is in, or "" for none."""
+        return self.folder.resolve(path)[0] if self.connected and path else ""
+
     def guest_view(self, spools):
         return project_view.for_guests(self.view(spools))
 

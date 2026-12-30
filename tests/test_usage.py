@@ -96,6 +96,11 @@ class UsageTest(unittest.TestCase):
         log = [entry(1000, ended=None, result="", used={"r": 9}), entry(2000, result="unknown", used={"r": 9})]
         self.assertEqual(build(log=log), {"since": None, "lines": [], "wins": []})
 
+    def test_guests_dont_get_the_project_of_what_they_cant_open(self):
+        line = {"name": "a", "file": "Gifts/Mia/a.stl", "project": "Gifts/Mia"}
+        guest = usage.for_guests({"lines": [line, line | {"file": "Gifts/b.stl", "project": "Gifts"}], "wins": []}, {"Gifts/b.stl"})
+        self.assertEqual([line["project"] for line in guest["lines"]], ["", "Gifts"])
+
     def test_guests_get_no_costs_and_no_names_they_cant_open(self):
         log = [entry(1000, used={"r": 20}, wins=["r"]), entry(200_000, used={"r": 5})]
         found = build(log=log, spools=[spool("r", RED, 20)], files={"p1000": "Hidden/a.stl", "p200000": "Roller/b.stl"})

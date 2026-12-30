@@ -153,6 +153,6 @@ def for_guests(usage, visible):
 
     def shown(item):
         item = {key: value for key, value in item.items() if key != "cost"}
-        return item if item["file"] in visible else item | {"name": "", "file": ""}
+        return item if item["file"] in visible else item | {k: "" for k in ("name", "file", "project") if k in item}
 
     return usage | {"lines": [shown(line) for line in usage["lines"]], "wins": [shown(win) for win in usage["wins"]]}

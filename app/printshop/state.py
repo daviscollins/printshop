@@ -97,8 +97,9 @@ class Shop:
         serials = self.serials([entry for entry, _ in self.printers.listed()])
         files = self.projects.files_of(usage.join(history, log, serials))
         found = usage.build(history, log, by_hand, spools, files, settings["kg_price"] if settings["cost"] else None, serials)
-        if not settings["cost"]:
-            for line in found["lines"]:
+        for line in found["lines"]:
+            line["project"] = self.projects.project_of(line["file"])
+            if not settings["cost"]:
                 line["cost"] = None
         return found
 

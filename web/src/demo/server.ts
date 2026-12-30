@@ -221,7 +221,7 @@ function makeProject({ id, status, notes = "", favorite = false, age, pieces }: 
     mtime: data.daysAgo(age),
     count: made.reduce((n, p) => n + p.files.length, 0),
     printing: false,
-    won: id === data.PRINTING.path.split("/")[0],
+    won: id === projectOf(data.PRINTING.path),
     printed: 0,
   };
 }
@@ -334,13 +334,19 @@ function whereIs(id: string) {
   return text && places.length > 1 ? `${at!.place.name}, ${text}` : text;
 }
 
+/** The project that a file is in, going by its path: the demo's have no folders inside. */
+const projectOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
+
 /** The print that's always running on a printer. */
 function job({ print, feeding }: Place) {
   if (!print || !feeding || fresh) return null;
   const seconds = print.minutes * 60;
   const done = ((data.now() - opened + seconds * print.done) % seconds) / seconds;
   return {
-    name: print.path.split("/")[1].replace(/\.3mf$/, ""),
+    name: print.path
+      .split("/")
+      .pop()!
+      .replace(/\.3mf$/, ""),
     pct: Math.floor(done * 100),
     mins: Math.ceil((1 - done) * print.minutes),
     paused: false,
@@ -602,6 +608,7 @@ function usage(): Usage {
           print: run.id,
           name: run.name,
           file: file.path,
+          project: projectOf(file.path),
           failed: run.result === "stopped",
         };
         return { ...print, grams, ...about(spool), cost: cost(grams, spool) };
@@ -610,12 +617,13 @@ function usage(): Usage {
   );
   for (const [ago, grams, line, color, file = ""] of data.EARLIER) {
     const spool = spools.find(s => s.line === line && s.color === color);
-    const print = { at: data.daysAgo(ago), print: `e${ago}`, name: "", file, failed: false };
+    const print = { at: data.daysAgo(ago), print: `e${ago}`, name: "", file, project: projectOf(file), failed: false };
     lines.push({ ...print, grams, ...about(spool), cost: cost(grams, spool) });
   }
   for (const { at, grams, id } of byHand) {
     const spool = spools.find(s => s.id === id);
-    lines.push({ at, grams, print: "", name: "", file: "", failed: false, ...about(spool), cost: cost(grams, spool) });
+    const print = { at, print: "", name: "", file: "", project: "", failed: false };
+    lines.push({ ...print, grams, ...about(spool), cost: cost(grams, spool) });
   }
   lines.sort((a, b) => a.at - b.at);
   const wins = [71, 20].map(ago => ({
@@ -881,7 +889,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   },
   "/api/project/piece": body => {
     const file = findFile(body.path) as ModelFile;
-    const project = findProject(file.path.split("/")[0]);
+    const project = findProject(projectOf(file.path));
     const old = pieceOf(file);
     if ("name" in body) {
       const name = String(body.name ?? "").trim();
@@ -910,7 +918,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   },
   "/api/project/drawer": body => {
     const file = findFile(body.path);
-    const project = findProject(file.path.split("/")[0]);
+    const project = findProject(projectOf(file.path));
     for (const other of modelsIn(project)) other.drawer = false;
     file.drawer = body.on ?? true;
   },

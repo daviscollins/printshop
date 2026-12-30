@@ -62,20 +62,25 @@ function mostFirst(a: { name: string; grams: number }, b: { name: string; grams:
   return last(a) - last(b) || b.grams - a.grams;
 }
 
-/** The project a print's file is in. */
-const projectOf = (line: UsageLine) => (line.file.includes("/") ? line.file.split("/")[0] : NO_PROJECT);
+/** The name of the project a print's file is in, and the folders that one sits in. */
+function projectOf({ project }: UsageLine) {
+  const at = project.lastIndexOf("/");
+  return { name: project.slice(at + 1) || NO_PROJECT, group: project.slice(0, Math.max(0, at)) };
+}
 
 export function rowsBy(group: Group, lines: UsageLine[]): Row[] {
   const groups = new Map<string, UsageLine[]>();
   for (const line of lines) {
-    const key = group === "color" ? kindOf(line) : group === "material" ? line.line : projectOf(line);
+    const key = group === "color" ? kindOf(line) : group === "material" ? line.line : line.project;
     groups.set(key, [...(groups.get(key) ?? []), line]);
   }
   return [...groups.values()]
     .map(list => {
       const [first] = list;
-      const name = group === "color" ? colorOf(first) : group === "material" ? first.line || UNKNOWN : projectOf(first);
-      const about = group === "color" && first.line !== name ? first.line : "";
+      const name =
+        group === "color" ? colorOf(first) : group === "material" ? first.line || UNKNOWN : projectOf(first).name;
+      const about =
+        group === "project" ? projectOf(first).group : group === "color" && first.line !== name ? first.line : "";
       return { name, about, ...sumOf(list) };
     })
     .sort(mostFirst);
@@ -86,8 +91,7 @@ export function pastOf(spool: Pick<Spool, "id" | "total" | "left" | "opened" | "
   const prints = new Map<string, { name: string; at: number; grams: number }>();
   for (const line of usage?.lines ?? []) {
     if (line.spool !== spool.id) continue;
-    const project = projectOf(line);
-    const name = project !== NO_PROJECT ? project : line.name || (line.print ? "A print" : "Taken off by hand");
+    const name = line.project ? projectOf(line).name : line.name || (line.print ? "A print" : "Taken off by hand");
     const key = line.print || `${line.at}`;
     const use = prints.get(key) ?? { name, at: line.at, grams: 0 };
     use.grams += line.grams;

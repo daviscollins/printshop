@@ -573,6 +573,10 @@ class GroupedProjectsTest(ProjectsTest):
         self.assertEqual(sorted(ids), ["Gifts/For Leo/Hilda", "Gifts/For Mia", "Hidden", "Roller"])
         self.assertNotIn("Gifts", ids)  # a folder of folders isn't one big project
 
+    def test_which_project_a_file_is_in(self):
+        for path, project in {HILDA: "Gifts/For Leo/Hilda", ROLLER: "Roller", "loose.stl": "", "": ""}.items():
+            self.assertEqual(self.projects.project_of(path), project, path)
+
     def test_two_projects_with_the_same_name(self):
         support.write_file(self.root / "Other/For Leo/Hilda/mini.stl", b"solid mini")
         self.projects.scan()

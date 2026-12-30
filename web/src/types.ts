@@ -353,6 +353,8 @@ export interface UsageLine {
   name: string;
   /** The file that was printed, or "". */
   file: string;
+  /** The id of the project it's in, or "". */
+  project: string;
   failed: boolean;
   /** Null without a price. Guests don't get it. */
   cost?: number | null;
