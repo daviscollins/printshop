@@ -802,12 +802,17 @@ export const MORE_PRINTS: (typeof PRINTING)[] = [
 
 // ── Updates ──
 
-export const VERSION = "1.5.0";
+/** The release this was built from, filled in by vite.config.ts. */
+declare global {
+  const DEMO_VERSION: string;
+}
+export const VERSION = DEMO_VERSION;
+const [major, minor, patch] = VERSION.split(".").map(Number);
 
-/** Made up, like everything here. */
+/** Made up, like everything here, so their numbers come after whichever version this is. */
 export const RELEASES: Release[] = [
   {
-    version: "1.6.0",
+    version: `${major}.${minor + 1}.0`,
     date: dateAgo(1),
     big: false,
     url: "",
@@ -824,7 +829,7 @@ export const RELEASES: Release[] = [
 - Searching finds a spool by its order number.`,
   },
   {
-    version: "1.5.1",
+    version: `${major}.${minor}.${patch + 1}`,
     date: dateAgo(9),
     big: false,
     url: "",
