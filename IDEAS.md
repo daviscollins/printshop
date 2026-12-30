@@ -2,6 +2,42 @@
 
 Potential features. None of them is built or scheduled.
 
+## Show that it runs on what you already do
+
+One of printshop's real strengths is easy to miss: it hooks into things Bambu owners already do, rather than adding
+steps. The hooks below are built. The idea is to make them the first thing a potential user reads, in the README and
+beside the demo, ahead of the list of features. The first five follow a roll from its receipt to its last grams.
+
+A draft:
+
+> **Keep printing the way you do now.** Scan a spool, load the AMS, start a print, save a file. printshop picks it up
+> from there, and the desk comes alive.
+
+| What you already do | What printshop does with it |
+| --- | --- |
+| Order from Bambu, and get a receipt | Drop in a screenshot of it, the email or a PDF. After a quick check, the filament and accessories in it are on the way. |
+| Scan a new spool in Bambu Handy | It appears on the shelf with its color, material and weight. If it was on order, it's marked as arrived. |
+| Load it into the AMS | It shows in its slot on the desk. A sealed spool is marked open. |
+| Print, from Bambu Studio, Handy or the printer | The print shows live on the desk. The spools it uses go down, it joins the history, and its hours count toward maintenance. |
+| Use up a roll | Once the print is over, it asks if the roll is finished, then says how many more like it you have or have coming. |
+| Save a file in your prints folder | It shows up in its project, in 3D if it's a `.3mf` or `.stl`. Every new folder is a project, and earlier saves are kept. |
+| Print one of those files | The print is listed under the file, and a project that was only an idea moves to in progress. |
+| Save a model to a MakerWorld collection named `Ideas` | It becomes a project, with its picture and link. |
+
+What to be upfront about, so the promise holds:
+
+- Setup comes first: connecting the printer and Bambu account, and choosing the folder.
+- Adding the receipt is an extra step, because Bambu has no way for printshop to look orders up. It's a drop or a paste
+  instead of typing in each roll. It's made for orders from Bambu's store.
+- Filament on the way is marked as arrived by scanning or loading it. An AMS is too, once it's plugged in, but most other
+  accessories take a click.
+- Bambu's account is read every 15 minutes, so a scanned spool can take that long to appear. "Sync now" does it at once.
+- Loading is recognized by Bambu's own tag. A spool without one may need to be picked for its slot by hand, and its
+  weight only follows along if it's in Bambu's Filament Manager.
+- Prints are matched to files by name. One that can't be matched is assigned by hand.
+
+It's also a test for new features: can it work from something people already do, before asking them to do more?
+
 ## Retired nozzles and plates
 
 When a nozzle or build plate reaches 100% of its maintenance hours and is retired, it isn't deleted. It gets a tiny chalk
