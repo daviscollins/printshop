@@ -6,7 +6,7 @@
 
 **Status**: Done
 
-**Input**: User description: "Lets clean up the README, particularly the What you need to set it up section, which is very wordy and hard to follow"
+**Summary**: A shorter, clearer README, above all the part about what setup needs.
 
 ## User Scenarios & Testing *(mandatory)*
 

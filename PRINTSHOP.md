@@ -40,6 +40,7 @@ Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~app
 - `data/saves/`: a copy of every save of every model file (15 per file, 2 GB in all), listed in `data/saves.json`. Only copies that are taken off that list are ever deleted.
 - `data/*.unreadable-*.json`: a data file that couldn't be read (`load_json` in `common.py`). It's set aside and a new one started, so put right what's wrong in it and rename it back while printshop is stopped. `library.json` is the exception: printshop won't start with a damaged one.
 - `docker/Dockerfile`: Python plus the two tools that read screenshots and PDFs.
+- **Prebuilt images.** Each release tag makes `.github/workflows/images.yml` publish both images, for Intel and ARM, to `ghcr.io/daviscollins/printshop` and `printshop-net`. `compose.yaml` lists them as `cache_from`, so `docker compose build` downloads what matches and builds what doesn't. The local names stay `printshop:local` and `printshop-net:local`, which `update.sh` relies on. Both base images are pinned by digest: move them on before a release (`docker buildx imagetools inspect python:3.13-slim`, the same for `alpine:3`).
 - `data/library.json`: every spool. **Read this first when planning a print.** Daily copies in `data/backups/` (30 kept).
 - `data/printer.json`, `data/bambu.json`, `data/auth.json`: printer access code, Bambu login token, sign-ins. Secrets: don't open, print or copy them.
 - `bonjour.sh` + LaunchAgent `local.printshop-bonjour`: announces printshop.local to the network.

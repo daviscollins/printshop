@@ -6,7 +6,8 @@
 
 **Status**: Draft
 
-**Input**: User description: "Lets add a section for filament usage stats. I'm about to finish my first roll so now is the time to flesh out what happens in that scenario as well", and then: "something similar to that filament chicken idea ... some sort of special indicator that i'm pushing this roll to the edge. not necessarily a error or treating it like something bad, more just a fun warning. This is hobby printing afterall not some print farm"
+**Summary**: Filament usage stats, what happens when a roll runs out, and a playful sign for a roll that is printed to
+its last grams.
 
 ## Clarifications
 

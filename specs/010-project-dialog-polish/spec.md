@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "The project dialog needs some love. I think it's mainly from the POC as well. Particularly the close button is in a weird spot. Overall the dialog is a little clunky. I like the way it looks though overall. Also the favorite indicator is rendered poorly in several spots particuarly the project drawers where it doesn't mesh with the liquid glass effect"
+**Summary**: A smoother project dialog, and favorite marks that suit where they are.
 
 ## Clarifications
 

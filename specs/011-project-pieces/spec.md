@@ -6,9 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Something about the projects that just clicked for me that's not working is the fact that it treats each one as a "version" sometimes a project might be broken up into multiple files. we honestly probably need to take a step back and rethink how projects are tracked and displayed. The UI we have is good but how it is populated need to be spec'd out. one thing I like is how forgiving the current system is though, even though it tries to make sense out of the files as versions it doesn't really enforce that logic by restricting what is shown or anything but that maybe can explain the strange confusion I feel when I'm looking at the project screen"
-
-"Each one" means each model file (.3mf, .stl and so on), as the owner confirmed.
+**Summary**: Projects shown as the pieces they are made of, instead of treating every file as a version.
 
 ## Clarifications
 

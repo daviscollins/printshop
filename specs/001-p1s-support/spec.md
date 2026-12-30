@@ -6,20 +6,8 @@
 
 **Status**: Draft
 
-**Input**: User description: "Lets add support for out first printer other printer, the P1S. This
-should be really easy because the P2S is largely the same exact printer but with a few QOL
-features"
-
-**Later input**: "we'll want to remove any printer specific config from the setup process and move
-it into a setup wizard that lives in the app. That's where we should collect the printer model and
-info to connect and define the 'default' printer (we're only supporting one printer for now, multi
-printer workflows will wait until there's an actual user base for that use case)"
-
-**Later input**: "In the demo we'll want to add the ability to trigger the fresh start state of the
-app"
-
-**Later input**: "Anything done to support the P1S should be forwards compatible with future printer
-models that we'll add later" "To the extent that it makes sense that is"
+**Summary**: Support for the P1S, a setup wizard in the app in place of printer settings in the setup script, and a
+fresh start in the demo. One printer at a time for now, in a way that later models can build on.
 
 ## Clarifications
 

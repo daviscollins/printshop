@@ -6,9 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Let's add support for the A1 printer next, this will also require
-support for the AMS Lite" (with Bambu's product pictures of the A1, the A1 with an AMS lite, and
-the AMS lite from the front and from an angle)
+**Summary**: Support for the A1 and the AMS lite.
 
 ## Clarifications
 

@@ -2,7 +2,9 @@
 name: printshop
 services:
   net:                          # owns printshop's network and its firewall
-    build: ./net
+    build:
+      context: ./net
+      cache_from: ["ghcr.io/daviscollins/printshop-net:latest"]   # published with each release
     image: printshop-net:local
     container_name: printshop-net
     cap_drop: [ALL]
@@ -15,7 +17,9 @@ services:
     healthcheck: {test: ["CMD", "test", "-f", "/tmp/ready"], interval: 5s, timeout: 3s, retries: 6}
     restart: unless-stopped
   printshop:
-    build: ./docker
+    build:
+      context: ./docker
+      cache_from: ["ghcr.io/daviscollins/printshop:latest"]   # published with each release
     image: printshop:local
     container_name: printshop
     command: ["python", "-B", "/app/server.py"]

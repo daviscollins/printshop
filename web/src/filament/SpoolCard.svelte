@@ -16,7 +16,7 @@
   import SpoolArt from "./SpoolArt.svelte";
   import SpoolCard from "./SpoolCard.svelte";
   import SpoolPast from "./SpoolPast.svelte";
-  import { newSpool, spoolName, STATES } from "./spools";
+  import { newSpool, spoolName, STATES, whyFull } from "./spools";
 
   let { spool, from }: { spool?: Spool; from?: Partial<Spool> } = $props();
 
@@ -50,6 +50,9 @@
   let tare = $state(s.tare ?? null);
   let used = $state<number | null>(null);
 
+  /** Set for a spool that hasn't been opened. Its Left is its Full spool, and what was typed comes back once it's Open. */
+  const why = $derived(whyFull(draft.state));
+  const left = $derived(why ? draft.total : draft.left);
   const filament = $derived({ brand: draft.brand, line: draft.line, color: draft.color, hex: given });
   /** Bambu's colors for the material, when it's one of theirs. */
   const bambuColors = $derived(
@@ -133,8 +136,10 @@
   function save(e: SubmitEvent) {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement));
-    // Sending the weight counts as weighing it, so leave it out when it's the same
-    if (old && draft.left === old.left) delete fields.left;
+    // A disabled field isn't in the form, so the weight is added here. Sending it counts as weighing the spool, so
+    // leave it out when it's the same.
+    if (old && left === old.left) delete fields.left;
+    else fields.left = String(left ?? "");
     run(
       "/api/spool",
       {
@@ -160,7 +165,10 @@
   function weigh(e: SubmitEvent) {
     e.preventDefault();
     if (weighed == null || badWeight) return;
-    quick("/api/spool", { left: Math.round(weighed * 10) / 10, tare }, grams(weighed) + " left");
+    const now = Math.round(weighed * 10) / 10;
+    // Less than a full spool on the scale means it has been opened
+    const opened = now < old!.total && whyFull(old!.state) && { state: "open", opened: old!.opened || today() };
+    quick("/api/spool", { left: now, tare, ...opened }, grams(weighed) + " left");
   }
   function subtract(e: SubmitEvent) {
     e.preventDefault();
@@ -183,7 +191,7 @@
 
 <div class="dh">
   <span id="pv" style="line-height:0">
-    <SpoolArt look={{ ...look, line: draft.line }} full={(draft.left || 0) / (draft.total || 1000)} />
+    <SpoolArt look={{ ...look, line: draft.line }} full={(left || 0) / (draft.total || 1000)} />
   </span>
   <div>
     <!-- svelte-ignore a11y_autofocus -->
@@ -275,8 +283,20 @@
     </div>
   {/if}
   <hr />
-  <label>Left (g)<input name="left" type="number" min="0" step="any" bind:value={draft.left} /></label>
+  <label title={why || undefined}>
+    Left (g)<input
+      name="left"
+      type="number"
+      min="0"
+      step="any"
+      disabled={!!why}
+      aria-describedby={why ? "whyfull" : undefined}
+      bind:value={() => left, v => (draft.left = v!)}
+    />
+  </label>
   <label>Full spool (g)<input name="total" type="number" min="1" step="any" bind:value={draft.total} /></label>
+  <!-- a touch screen has no tooltips, so it gets the reason in words -->
+  {#if why}<span id="whyfull" class="full whyfull">{why}</span>{/if}
   <label>
     Status<select name="state" bind:value={draft.state}>
       {#each Object.entries(STATES) as [value, name] (value)}<option {value}>{name}</option>{/each}

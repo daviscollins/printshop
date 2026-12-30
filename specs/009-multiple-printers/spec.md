@@ -6,9 +6,8 @@
 
 **Status**: Draft
 
-**Input**: User description: "Lets do the multi printer support now. I think it actually might be pretty straightforward if we have some sort of way to shift from desk to desk and each desk being a different printer setup. Accessories that are compatible with a particular model should show say on both printers of 2 even if they're different models. The compatibility determines if it shows up on the board."
-
-**Added while drafting**: "I suppose the setup wizard should allow for configuring more printers. Unless there's a reason for a limit I guess we shouldn't set one"
+**Summary**: Several printers, each with a desk of its own, added in the setup wizard, with accessories shown on every
+printer they fit.
 
 ## Clarifications
 

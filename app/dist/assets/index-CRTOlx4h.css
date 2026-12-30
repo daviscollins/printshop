@@ -2758,6 +2758,26 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
   color: #5d6876;
 }
 
+/* a weight that follows from the status. The browser's own graying is too faint to tell on a phone */
+#ed input:disabled {
+  background: #e4e8ee;
+  color: #5d6876;
+  box-shadow: none;
+}
+
+#ed .whyfull {
+  display: none;
+  margin-top: -6px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+
+@media (hover: none) {
+  #ed .whyfull {
+    display: block;
+  }
+}
+
 /* between groups of fields */
 #ed hr {
   grid-column: 1/-1;

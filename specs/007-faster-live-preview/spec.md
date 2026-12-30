@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "The 3D preview of the running print on the desk should appear faster"
+**Summary**: The 3D preview of the running print shows up sooner.
 
 ## Clarifications
 
