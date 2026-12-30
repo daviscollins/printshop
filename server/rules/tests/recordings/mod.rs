@@ -1,6 +1,7 @@
 //! Reading the recordings that compare/record.py made of today's server, and comparing with them.
 
 pub mod care;
+pub mod orders;
 pub mod parts;
 pub mod printer;
 pub mod projects;
@@ -54,9 +55,9 @@ impl<'a> Case<'a> {
     /// Runs a rule as if it were when this was recorded, where that was.
     pub fn at_its_time<T>(&self, run: impl FnOnce(&mut Moment) -> T) -> T {
         let zone = TimeZone::posix("EST5EDT,M3.2.0,M11.1.0").unwrap();
-        let mut made = 0;
+        let mut made = 0_u8;
         let mut random = |bytes: &mut [u8]| {
-            made += 1;
+            made = made.wrapping_add(1);
             bytes.fill(made);
         };
         run(&mut Moment { now: Time(self.0["now"].as_f64().unwrap()), zone: &zone, random: &mut random })

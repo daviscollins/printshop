@@ -12,6 +12,7 @@ pub mod files_out;
 pub mod folder;
 pub mod follow;
 pub mod mqtt;
+pub mod order_text;
 pub mod page;
 pub mod pictures;
 pub mod projects;

@@ -51,6 +51,11 @@ pub fn cut(value: Option<&Value>, most: usize) -> String {
     value.and_then(Value::as_str).unwrap_or_default().chars().take(most).collect()
 }
 
+/// So many characters of a text from its start.
+pub fn start_of(text: &str, most: usize) -> String {
+    text.chars().take(most).collect()
+}
+
 /// Whether the value is `true`, and not only something like it.
 pub fn is_true(value: Option<&Value>) -> bool {
     value == Some(&Value::Bool(true))

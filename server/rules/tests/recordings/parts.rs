@@ -65,16 +65,41 @@ fn before<'a>(case: &Case<'a>) -> &'a str {
     text(if case.named("before").is_string() { case.named("before") } else { case.given(1) })
 }
 
+/// What there is of equipment, and the printers it's for.
+pub struct Owns {
+    pub library: Library,
+    models: BTreeMap<PrinterId, Model>,
+    tool_hours: ToolHours,
+}
+
+impl Owns {
+    pub fn read(case: &Case) -> Self {
+        let models = object(&case.of()["models"]);
+        let hours =
+            |tools: &Value| object(tools).iter().map(|(n, hours)| (n.parse().unwrap(), hours.as_f64())).collect();
+        let tool_hours = object(&case.of()["tool_hours"]);
+        Self {
+            library: <Library as Field>::read(&case.of()["library"]).unwrap(),
+            models: models.iter().filter_map(|(id, name)| Some((PrinterId::new(id), model(name)?))).collect(),
+            tool_hours: tool_hours.iter().map(|(id, tools)| (PrinterId::new(id), hours(tools))).collect(),
+        }
+    }
+
+    pub fn equipment(&mut self) -> Equipment<'_> {
+        Equipment { library: &mut self.library, tool_hours: &mut self.tool_hours, models: &self.models }
+    }
+
+    /// As the recorder writes it. Which printers there are isn't changed, but it lists those that things are on.
+    pub fn left(&self, case: &Case) -> Value {
+        let after = case.0.get("left").unwrap_or(case.of());
+        let (library, hours) = (self.library.write(), &self.tool_hours);
+        json!({"library": library, "models": after["models"], "all": after["all"], "tool_hours": hours})
+    }
+}
+
 fn of_equipment(case: &Case, moment: &mut Moment) -> Option<Answer> {
-    let mut library = <Library as Field>::read(&case.of()["library"]).unwrap();
-    let models: BTreeMap<PrinterId, Model> =
-        object(&case.of()["models"]).iter().filter_map(|(id, name)| Some((PrinterId::new(id), model(name)?))).collect();
-    let hours = |tools: &Value| {
-        object(tools).iter().map(|(n, hours)| (n.parse().unwrap(), hours.as_f64())).collect::<BTreeMap<i64, _>>()
-    };
-    let mut tool_hours: ToolHours =
-        object(&case.of()["tool_hours"]).iter().map(|(id, tools)| (PrinterId::new(id), hours(tools))).collect();
-    let mut equipment = Equipment { library: &mut library, tool_hours: &mut tool_hours, models: &models };
+    let mut owns = Owns::read(case);
+    let mut equipment = owns.equipment();
     let change = match case.call() {
         "accessories.edit" => Some(PartChange::Edit),
         "accessories.use" => Some(PartChange::Use),
@@ -112,16 +137,12 @@ fn of_equipment(case: &Case, moment: &mut Moment) -> Option<Answer> {
                 wanted.detail = text(case.given(2)).to_owned();
                 wanted.size = text(case.given(3)).to_owned();
                 (wanted.fits, wanted.bed) = (text(case.given(4)).into(), text(case.given(5)).into());
-                done = Ok(json!(library.owned_parts(&wanted)));
+                done = Ok(json!(equipment.library.owned_parts(&wanted)));
             }
             _ => return None,
         }
     }
-    // Which printers there are isn't changed here, but the recorder lists those that things are on
-    let after = case.0.get("left").unwrap_or(case.of());
-    let left = done.is_ok().then(|| {
-        json!({"library": library.write(), "models": after["models"], "all": after["all"], "tool_hours": tool_hours})
-    });
+    let left = done.is_ok().then(|| owns.left(case));
     Some(Answer { gives: done, left })
 }
 

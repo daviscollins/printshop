@@ -9,7 +9,7 @@ use crate::app::App;
 use crate::clock::with_moment;
 use crate::web::Method::{Get, Post};
 use crate::web::{JSON, Method, Refuse, Reply, Request};
-use crate::{files_out, page, setup, sign_in};
+use crate::{files_out, order_text, page, setup, sign_in};
 use Path::{Exact, Page, Under};
 use rules::catalog;
 use rules::json::Object;
@@ -23,6 +23,7 @@ use rules::view::state::Site;
 use serde_json::json;
 
 pub const LARGEST_BODY: u64 = 100_000;
+const LARGEST_ORDER: u64 = 25 << 20;
 pub const LOOK_ONLY: &str = "Guests can look, not change things";
 
 pub struct Route {
@@ -149,9 +150,9 @@ pub static ROUTES: &[Route] = &[
     change("/api/part/kit", |body| Event::PartChanged { change: PartChange::StarterKit, body }),
     change("/api/care", |body| Event::CareDone { body }),
     // Orders
-    route(Post, Exact("/api/order/read"), |_, _, _| not_built()),
-    route(Post, Exact("/api/order/add"), |_, _, _| not_built()),
-    route(Post, Exact("/api/order/arrived"), |_, _, _| not_built()),
+    route(Post, Exact("/api/order/read"), read_order),
+    change("/api/order/add", |body| Event::OrderAdded { body }),
+    change("/api/order/arrived", |_| Event::OrdersArrived),
     // Setting up
     route(Post, Exact("/api/setup/printer"), setup::set_printer),
     change("/api/setup/printer/name", |body| Event::RenamePrinter { body }),
@@ -196,6 +197,13 @@ fn state(app: &App, _: &mut Request, member: &Member) -> Result<Reply, Refuse> {
             }
         })
     })
+}
+
+fn read_order(app: &App, request: &mut Request, _: &Owner) -> Result<Reply, Refuse> {
+    let mut raw = Vec::new();
+    request.file(&mut raw, LARGEST_ORDER)?;
+    let order = order_text::read(raw).map_err(|problem| Refuse::new(400, problem))?;
+    Ok(Reply::json(&app.shared.read(|shop| with_moment(|moment| shop.view_order(order, moment)))))
 }
 
 /// Also answered under a name that printshop doesn't know, for Docker and setup.sh.

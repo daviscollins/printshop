@@ -4,7 +4,7 @@
 
 mod recordings;
 
-use recordings::{Answer, Case, care, check, parts, printer, projects, spools};
+use recordings::{Answer, Case, care, check, orders, parts, printer, projects, spools};
 use rules::settings::Settings;
 use serde_json::{Value, json};
 
@@ -21,7 +21,7 @@ macro_rules! kinds {
 kinds! {
     models: "models.json" => printer::models,
     names: "names.json" => |case| printer::colors(case).or_else(|| projects::names(case)),
-    orders: "orders.json" => |_| None,
+    orders: "orders.json" => orders::orders,
     parts: "parts.json" => parts::parts,
     printer: "printer.json" => printer::printer,
     prints: "prints.json" => |case| projects::matches(case).or_else(|| care::prints(case)),

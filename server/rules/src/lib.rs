@@ -10,6 +10,7 @@ pub mod ids;
 pub mod json;
 pub mod loose;
 pub mod models;
+pub mod orders;
 pub mod parts;
 pub mod pattern;
 pub mod printer;

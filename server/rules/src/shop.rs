@@ -10,10 +10,11 @@ use crate::ids::PrinterId;
 use crate::json::Object;
 use crate::loose;
 use crate::models::{Ams, Model, Serial};
+use crate::orders::{Order, import};
 use crate::parts::edit::PartChange;
 use crate::parts::{Equipment, ToolHours};
-use crate::printers::Printers;
 use crate::printers::following::{Following, Status};
+use crate::printers::{Printers, Saved};
 use crate::prints::Prints;
 use crate::projects::names::nfc;
 use crate::projects::{Found, Projects, Saves};
@@ -275,6 +276,12 @@ pub enum Event {
     CareDone {
         body: Object,
     },
+    /// What was picked of an order that was read.
+    OrderAdded {
+        body: Object,
+    },
+    /// The spools that were on the way.
+    OrdersArrived,
     PartChanged {
         change: PartChange,
         body: Object,
@@ -558,6 +565,15 @@ impl Shop {
                 Effects::save([File::Care])
             }
             Event::PartChanged { change, body } => self.part_changed(change, &body, moment)?,
+            Event::OrderAdded { body } => {
+                let models = self.models();
+                let added = self.equipment(&models).add_order(&body, moment)?;
+                Effects::save([File::Library]).replying(added)
+            }
+            Event::OrdersArrived => {
+                let arrived = self.library.orders_arrived();
+                Effects::save([File::Library]).replying(json!({"arrived": arrived}))
+            }
             Event::SettingsChosen { body } => {
                 self.settings.edit(&body)?;
                 Effects::save([File::Settings]).replying(self.settings.view())
@@ -605,6 +621,12 @@ impl Shop {
 
     pub fn model_of(&self, printer: &PrinterId) -> Option<Model> {
         self.printers.get(printer).and_then(|saved| saved.model())
+    }
+
+    /// What the page shows of an order that was read.
+    pub fn view_order(&self, order: Order, moment: &mut Moment) -> Value {
+        let printers: Vec<Model> = self.printers.all().iter().filter_map(Saved::model).collect();
+        import::annotate(order, &self.library, &printers, moment)
     }
 
     /// The model of every printer that's listed.

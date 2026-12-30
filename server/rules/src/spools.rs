@@ -105,6 +105,11 @@ crate::record! {
 }
 
 impl Spool {
+    /// Notes whether it was bought without a spool of its own. Only one from an order says.
+    pub(crate) fn came_as_refill(&mut self, is_so: bool) {
+        self.source.insert("refill".to_owned(), is_so.into());
+    }
+
     /// An open one with nothing said about it yet. It has every field, in the order that files have them.
     pub fn new(moment: &mut Moment) -> Self {
         let fields = json!({
@@ -165,6 +170,8 @@ crate::record! {
         /// Tags and Bambu's ids of deleted spools, or the next report would bring them straight back.
         pub hidden: Vec<Value> = "hidden" or Vec::new(),
         pub parts: Vec<Part> = "parts" or Vec::new(),
+        /// {order number: when it was added, and how much came with it}
+        pub orders: Object = "orders" or Object::new(),
         /// The first printer's `Kept`.
         pub connected: Maybe<By<i64>> = "connected" or Maybe(None),
         pub tools_seen: Maybe<By<Value>> = "tools_seen" or Maybe(None),

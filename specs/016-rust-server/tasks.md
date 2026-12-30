@@ -180,9 +180,9 @@ changed.
 ### Orders, the Bambu account and updates
 
 - [ ] T074 [US1] Record orders, the account, ideas and updates, from `tests/test_orders.py`, `test_bambu.py`, `test_ideas.py` and `test_updates.py`
-- [ ] T075 [P] [US1] Reading orders in `rules/orders/`, carrying over `app/printshop/orders.py`, `order_lines.py` and `order_parts.py`
-- [ ] T076 [P] [US1] Getting text out of files in `printshop/order_text.rs`, carrying over `app/printshop/order_text.py`: Tesseract and `pdftotext` run with the same limits, emails and web pages
-- [ ] T077 [US1] Adding an order in `rules/orders/import.rs`, carrying over `app/printshop/order_import.py`, with its routes and cases in `compare/cases/orders/`: a made-up screenshot, email, PDF and pasted text
+- [X] T075 [P] [US1] Reading orders in `rules/orders/`, carrying over `app/printshop/orders.py`, `order_lines.py` and `order_parts.py`
+- [X] T076 [P] [US1] Getting text out of files in `printshop/order_text.rs`, carrying over `app/printshop/order_text.py`: Tesseract and `pdftotext` run with the same limits, emails and web pages
+- [X] T077 [US1] Adding an order in `rules/orders/import.rs`, carrying over `app/printshop/order_import.py`, with its routes and cases in `compare/cases/orders/`: a made-up screenshot, email, PDF and pasted text
 - [ ] T078 [US1] The Bambu account in `printshop/bambu.rs`, carrying over `app/printshop/bambu.py`: `bambu.json`, signing in with a code, and the same waits after failures. A case with T023's account checks that it's asked no more often, and nothing but signing in is sent (FR-010)
 - [ ] T079 [US1] Spools and past prints from the account, in `rules/spools/sync.rs` and `rules/care/`, carrying over `from_cloud` in `app/printshop/spool_sync.py` and `parse_task` in `maintenance.py`
 - [ ] T080 [US1] Ideas in `rules/ideas.rs` and `printshop/ideas.rs`, carrying over `app/printshop/ideas.py`, with `ideas.json`

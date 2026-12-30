@@ -21,8 +21,8 @@ use std::collections::{BTreeMap, BTreeSet};
 macro_rules! words {
     ($($(#[$about:meta])* $name:ident: $kind:literal { $($word:ident = $written:literal,)* })*) => {$(
         $(#[$about])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-        pub enum $name { $($word,)* }
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+        pub enum $name { $(#[serde(rename = $written)] $word,)* }
 
         impl $name {
             pub fn name(self) -> &'static str {
@@ -180,6 +180,17 @@ pub fn capitalized(text: &str) -> String {
         .map_or_else(String::new, |first| first.to_uppercase().chain(letters.as_str().to_lowercase().chars()).collect())
 }
 
+impl Kind {
+    /// Whether something with this name says which printer it's for.
+    pub(crate) fn differs_by_printer(self, name: &str) -> bool {
+        match self {
+            Self::Nozzle | Self::Tool => true,
+            Self::Care => SPECIFIC_SPARES.contains(&name),
+            Self::Gear | Self::Plate | Self::Other => false,
+        }
+    }
+}
+
 impl Part {
     pub fn new(kind: Kind, name: &str, moment: &mut Moment) -> Self {
         let fields = json!({
@@ -196,12 +207,8 @@ impl Part {
     }
 
     /// Whether it says which printer it's for: hotends, tools, and spares that aren't the same on every one.
-    fn differs_by_printer(&self) -> bool {
-        match self.kind {
-            Kind::Nozzle | Kind::Tool => true,
-            Kind::Care => SPECIFIC_SPARES.contains(&&*self.name),
-            Kind::Gear | Kind::Plate | Kind::Other => false,
-        }
+    pub(crate) fn differs_by_printer(&self) -> bool {
+        self.kind.differs_by_printer(&self.name)
     }
 
     /// The size of bed a plate is for. One saved before there were sizes is 256 mm.

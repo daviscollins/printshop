@@ -1,0 +1,28 @@
+From: Made-up shop <orders@example.test>
+To: you@example.test
+Subject: =?utf-8?B?WW91ciBvcmRlciBVUzkwODE3MjYzIOKAkyBjb25maXJtZWQ=?=
+Date: Tue, 03 Feb 2026 22:15:00 -0500
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_made_up"
+
+--=_made_up
+Content-Type: text/plain; charset=utf-8
+
+See the web page for what you ordered.
+
+--=_made_up
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html><html><head><title>Order</title><style>td { color: #111 }</s=
+tyle></head><body><table><tr><td>Made-up filament shop</td></tr><tr><td>Ord=
+er US90817263 confirmed</td></tr><tr><td>PLA Basic</td></tr><tr><td>Black (=
+10101) / Refill / 1 kg</td></tr><tr><td>$19.99      x2</td></tr><tr><td>PET=
+G Basic</td></tr><tr><td>White (30106) / With Spool / 0.5 kg</td></tr><tr><=
+td>$22.99      Qty: 1</td></tr><tr><td>Hotend - P2S / H2</td></tr><tr><td>0=
+.4 mm Hardened Steel</td></tr><tr><td>$39.99      x1</td></tr><tr><td>Textu=
+red PEI Plate - A1 mini</td></tr><tr><td>$24.99      x1</td></tr><tr><td>Pu=
+rple Widget Holder</td></tr><tr><td>$5.00</td></tr><tr><td>Subtotal      $1=
+32.95</td></tr></table><p>Caf&eacute;&nbsp;&amp; co</p></body></html>
+
+--=_made_up--

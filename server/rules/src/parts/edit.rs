@@ -270,7 +270,7 @@ impl Part {
     }
 
     /// The models the owner says it's for. With none, printshop works it out.
-    fn edit_models(&mut self, chosen: &Value) -> Result<(), String> {
+    pub(crate) fn edit_models(&mut self, chosen: &Value) -> Result<(), String> {
         self.for_models = Maybe(None);
         if !is_something(Some(chosen)) {
             return Ok(());
