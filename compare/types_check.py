@@ -6,9 +6,8 @@ web/src/types.ts says. Only one of each form is kept, or it'd be the same few th
 import json
 import re
 
-from container import ROOT
+from container import ANSWERS
 
-FILE = ROOT / "web/src/types.check.ts"
 # What the page says it gets. Those in braces have no name there.
 TYPES = {
     "GET /api/state": "ServerState",
@@ -88,5 +87,5 @@ def write(answers):
     for number, route in enumerate(sorted(found)):
         kept = json.dumps(list(found[route].values()), ensure_ascii=False, indent=1)
         text += f"// {route}\nexport const answers{number} = are<{TYPES[route]}>()({kept});\n\n"
-    FILE.write_text(text)
+    ANSWERS.write_text(text)
     return sorted(TYPES.keys() - found.keys())

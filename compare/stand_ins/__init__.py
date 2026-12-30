@@ -10,10 +10,11 @@ class Notes:
     def __init__(self):
         self.lock, self.started, self.listed = threading.Lock(), time.time(), []
 
-    def add(self, what):
+    def add(self, what, connection=0):
         with self.lock:
-            self.listed.append({"after": time.time() - self.started} | what)
+            self.listed.append((connection, {"after": time.time() - self.started} | what))
 
     def so_far(self):
+        """Connection by connection: which one is noticed first, that one ends or the next begins, is up to chance."""
         with self.lock:
-            return list(self.listed)
+            return [what for _, what in sorted(self.listed, key=lambda note: note[0])]

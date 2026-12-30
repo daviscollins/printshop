@@ -270,7 +270,8 @@ class Server:
         wait_until(lambda: self.heard_since(before, desk), f"the report of {printer} wasn't heard")
 
     def settle(self):
-        """Waits until it listens to every printer it can, and has read what they said."""
+        """Waits until it has looked for updates and listens to every printer it can, and has read what they said."""
+        self.wait_for_updates()
         try:
             saved = json.loads((self.data / "printer.json").read_text())
             entries = [saved, *saved.get("more", [])]
@@ -279,7 +280,27 @@ class Server:
         for entry in entries:
             printer = self.printers.get(entry.get("ip"))
             if printer and entry.get("code") == printer.code and entry.get("pin") in (None, printer.pin):
-                self.say(entry["ip"], {"sequence_id": "0"}, entry.get("id", "first"))
+                count = -1
+                while count != (count := len(printer.told)):  # it may connect anew meanwhile, after setup
+                    end = time.time() + 1  # a P1S isn't asked for everything again when setup just did
+                    while not printer.is_followed() and time.time() < end:
+                        time.sleep(0.02)
+                    self.say(entry["ip"], {"sequence_id": "0"}, entry.get("id", "first"))
+
+    def wait_for_updates(self):
+        """The check that comes with starting, if there's one. It says when it last tried."""
+        if not self.case.get("checks_updates") or self.reads("settings").get("check_updates") is False:
+            return
+        end = time.time() + PATIENCE
+        while time.time() - self.reads("updates").get("tried", 0) > 3600 and time.time() < end:
+            time.sleep(0.05)
+
+    def reads(self, name):
+        """What's in one of its files, or nothing."""
+        try:
+            return dict(json.loads((self.data / f"{name}.json").read_text()))
+        except (OSError, ValueError, TypeError):
+            return {}
 
     def wait_until_quiet(self):
         """Until it has asked Bambu and GitHub everything that it was going to."""

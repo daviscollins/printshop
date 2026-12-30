@@ -58,7 +58,8 @@ class Comparison:
                 found += self.differences(today[key], new[other], where, ordered, key)
         found += [(f"{place}.{key}" if place else key, "nothing", new[key]) for key in left]
         in_order = [[key for key in keys if key not in AS_NEEDED] for keys in ([other for _, other in pairs], new)]
-        if ordered and not found and in_order[0] != in_order[1]:
+        # The files themselves are in the order of their names, of which some are up to chance
+        if ordered and place and not found and in_order[0] != in_order[1]:
             found.append((place, f"order: {', '.join(today)}", f"order: {', '.join(new)}"))
         return found
 

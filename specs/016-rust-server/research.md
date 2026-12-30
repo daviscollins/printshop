@@ -17,6 +17,25 @@ installed on the Mac itself, and doesn't need to be. "Tested" means it was run f
 
 So speed and memory aren't reasons for the rewrite. SC-007 only asks that they don't get worse.
 
+### Both servers, measured once everything was built
+
+`compare/measure.py 3` on 2026-12-30: both in one container, with the household of `printshop-rust.local`, its two printers
+reporting every second, and a request to each in turn. The middle value of three minutes, and what 19 of 20 stayed within.
+
+| What | Today's server | The new one |
+|---|---|---|
+| Ready after starting | 135 ms | 25 ms |
+| The page itself | 2.5 ms, 2.8 ms | 0.9 ms, 1.1 ms |
+| `/api/state` | 7.4 ms, 8.2 ms | 1.9 ms, 2.2 ms |
+| `/api/projects` | 8.5 ms, 9.4 ms | 2.3 ms, 2.6 ms |
+| `/api/catalog` | 1.0 ms, 1.2 ms | 0.3 ms, 0.4 ms |
+| `/api/usage` | 1.4 ms, 1.9 ms | 0.4 ms, 0.7 ms |
+| Memory at the end, and at most | 39.5 MB, 42.6 MB | 14.8 MB, 16.6 MB |
+| Of that, its own rather than files it reads | 25.5 MB | 8.3 MB |
+| Work, of one processor | 3.8 % | 1.0 % |
+
+SC-007 holds. The new server's memory didn't grow during the three minutes.
+
 ## 1. Printers' certificates
 
 **Decision**: `rustls`, with the saved fingerprint checked during the handshake. Where it can't read a certificate because it's

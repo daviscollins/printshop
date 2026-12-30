@@ -98,7 +98,7 @@ class ComparisonTest(unittest.TestCase):
         self.assertTrue(differs({"on": True}, {"on": 1}))
         self.assertTrue(differs({"a": None}, {}))
         self.assertFalse(differs({"a": 1, "b": 2}, {"b": 2, "a": 1}))
-        self.assertTrue(differs({"a": 1, "b": 2}, {"b": 2, "a": 1}, ordered=True))
+        self.assertTrue(differs({"file": {"a": 1, "b": 2}}, {"file": {"b": 2, "a": 1}}, ordered=True))
 
     def test_accepted_differences(self):
         result = run.Result({"name": "a case"}, "owner")

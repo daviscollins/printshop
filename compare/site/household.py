@@ -1,7 +1,8 @@
 """
 A made-up household for printshop-rust.local: two printers, spools, equipment and projects. Nothing in it is from a real one.
 
-    python household.py <folder>     makes data/ and prints/ in there, if they aren't there yet
+    python household.py <folder>           makes data/ and prints/ in there, if they aren't there yet
+    python household.py <folder> reset     makes them as new
 """
 
 import json
@@ -92,15 +93,18 @@ def date(days_ago):
     return time.strftime("%Y-%m-%d", time.localtime(time.time() - days_ago * DAY))
 
 
-def make(folder):
+def make(folder, is_reset=False):
     data, prints = folder / "data", folder / "prints"
+    if is_reset:
+        for old in (data, prints):
+            shutil.rmtree(old, ignore_errors=True)
     if not data.exists():
         unfinished = folder / "data.new"
         shutil.rmtree(unfinished, ignore_errors=True)
         unfinished.mkdir(parents=True)
         spools = [make_spool(number, *spool) for number, spool in enumerate(SPOOLS)]
         parts = [make_part(number, *part) for number, part in enumerate(PARTS)]
-        library = {"version": 2, "low": 200, "slots": {}, "spools": spools, "parts": parts, "orders": []}
+        library = {"version": 2, "low": 200, "slots": {}, "spools": spools, "parts": parts, "orders": {}}
         for name, contents in (
             ("library", library),
             ("printer", P2S | {"more": [H3C]}),
@@ -116,4 +120,4 @@ def make(folder):
 
 if __name__ == "__main__":
     os.umask(0o022)
-    make(Path(sys.argv[1]))
+    make(Path(sys.argv[1]), is_reset=sys.argv[2:] == ["reset"])

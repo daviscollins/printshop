@@ -123,8 +123,8 @@ class Run:
 
     def settle(self):
         if "printer" in self.built["talks to"]:
-            for server in self.both:
-                server.settle()
+            with ThreadPoolExecutor(2) as pool:  # at once, or the second is later with all that follows
+                list(pool.map(lambda server: server.settle(), self.both))
 
     def compare_refusals(self):
         """Neither may start, as when a file is damaged that it would write over."""
