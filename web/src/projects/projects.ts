@@ -59,7 +59,7 @@ export function livePrint() {
 
 export function describePrint(run: PrintRun) {
   const took = run.ended ? (run.ended - run.started) / 60 : 0;
-  const ending = { finished: "finished", stopped: "stopped early", unknown: "ending unknown" }[run.result ?? "unknown"];
+  const ending = { finished: "finished", stopped: "stopped early", unknown: "ending unknown" }[run.result || "unknown"];
   const used = Object.entries(run.used ?? {}).map(([id, amount]) => {
     const spool = shop.data?.spools.find(s => s.id === id);
     return `about ${grams(amount)}${spool ? " of " + spoolName(spool) : ""}`;
