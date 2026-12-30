@@ -39,7 +39,7 @@
       <section class="mjob" aria-label="Print progress">
         {#if job}
           <div class="mhead">
-            {#if live}{#key live.sha}<LivePrint file={live} className="mlive" camera={CAMERA} />{/key}{/if}
+            {#if live}{#key live.key}<LivePrint file={live.file} className="mlive" camera={CAMERA} />{/key}{/if}
             <div>
               {#if printing()}<button class="mname" onclick={openPrintingProject}>{job.name || "Printing"}</button>
               {:else}<b class="mname">{job.name || "Printing"}</b>{/if}

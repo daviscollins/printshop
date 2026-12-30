@@ -10,6 +10,8 @@ export interface DemoPrint {
   layers: number;
   /** How far along it was when the page was opened. */
   done: number;
+  /** Which plate of the file it is, if it has several. */
+  plate?: number;
 }
 
 export interface Place extends SetupPrinter {

@@ -21,12 +21,18 @@ const madeUpCard = {
   pipelines: { gather: { getBindGroupLayout() {} }, finish: { getBindGroupLayout() {} } },
 };
 
-/** Answers every file with one triangle. */
+/** Answers every file with one triangle on each of two plates. */
 class Reader {
   onmessage?: (e: { data: ReadResult }) => void;
   postMessage({ id }: ReadRequest) {
-    const plate = { vertices: new Float32Array(12), triangles: new Uint32Array(3), size: [1, 1, 1], slots: [0] };
-    const model = { plates: [plate] } as unknown as ModelInfo;
+    const plate = {
+      vertices: new Float32Array(12),
+      triangles: new Uint32Array(3),
+      size: [1, 1, 1],
+      slots: [0],
+      number: 1,
+    };
+    const model = { plates: [plate, { ...plate, number: 2 }] } as unknown as ModelInfo;
     queueMicrotask(() => this.onmessage?.({ data: { id, model } }));
   }
 }
@@ -57,6 +63,15 @@ test("a file is fetched while the graphics are still being set up", async () => 
 test("a model that's on the graphics card isn't fetched again", async () => {
   const model = await loadModel(file);
   expect(await loadModel(file)).toBe(model);
+  expect(download).toHaveBeenCalledOnce();
+});
+
+test("a plate can be picked once the file has been read, and another needs no second download", async () => {
+  const second = await loadModel(file, ({ plates }) => plates.findIndex(p => p.number === 2));
+  expect(second.plate).toBe(1);
+  expect(await loadModel(file, 1)).toBe(second);
+  expect((await loadModel(file)).plate).toBe(0);
+  expect((await loadModel(file, 9)).plate).toBe(1);
   expect(download).toHaveBeenCalledOnce();
 });
 

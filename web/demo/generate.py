@@ -603,6 +603,7 @@ MODELS = {
     "castle pencil cup/castle_cup.3mf": (one(castle_cup(), "turquoise"), {}),
     "cookie cutters/star_cutter.3mf": (one(star_cutter(), "red"), {"wall_loops": "3"}),
     "cookie cutters/heart_cutter.3mf": (one(heart_cutter(), "pink"), {"wall_loops": "3"}),
+    "cookie cutters/both_cutters.3mf": (pair([star_cutter(), heart_cutter()], "red", "pink"), {"wall_loops": "3"}),
     "moon lantern/moon.3mf": (one(moon(), "white"), {"wall_loops": "1"}),
     "gear fidget/gears.3mf": (pair(gear_pair(), "sunflower", "black"), {}),
     "bird feeder/bird_feeder.3mf": (pair(bird_feeder(), "apple", "terracotta"), {}),
@@ -612,6 +613,9 @@ MODELS = {
     "pocket whale/whale.3mf": (pair(whale(), "blue", "white"), {}),
     "spool_adapter.3mf": (one(spool_adapter(), "black"), {}),
 }
+
+# Which objects are on which plate, where there's more than one plate
+PLATES = {"cookie cutters/both_cutters.3mf": [[1], [2]]}
 
 # ── Photos ──
 
@@ -792,8 +796,8 @@ def main():
     shutil.rmtree(PUBLIC, ignore_errors=True)
     assets = {}
     for path, (objects, settings) in MODELS.items():
-        thumbnail = render(objects, 320, 320)
-        plates = None
+        plates = PLATES.get(path)
+        thumbnail = render([objects[n - 1] for n in plates[0]] if plates else objects, 320, 320)
         data = make_3mf(objects, settings, thumbnail, plates)
         sha = fingerprint(data)
         put(f"file/{path}", data)

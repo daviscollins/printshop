@@ -1,11 +1,12 @@
 <script lang="ts">
-  // The part that's being printed, standing at its real height so far
+  // The plate that's being printed, standing at its real height so far
   import { untrack } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import { openPrintingProject } from "../projects/open.svelte";
   import { shop } from "../store.svelte";
   import type { ProjectFile } from "../types";
   import { loadModel, type GpuModel } from "../viewer/models";
+  import { plateOf } from "../viewer/plates";
   import { fileLooks } from "../viewer/palette";
   import { cutAt, layersIn, printedLayers } from "../viewer/layers";
   import { ModelView, type Camera } from "../viewer/view";
@@ -14,20 +15,21 @@
     file,
     className,
     camera,
-  }: { /** To show another file, use {#key}. */ file: ProjectFile; className: string; camera: Camera } = $props();
+  }: { /** To show another file or plate, use {#key}. */ file: ProjectFile; className: string; camera: Camera } =
+    $props();
   let view = $state.raw<ModelView>();
   let model = $state.raw<GpuModel>();
   let ready = $state(false);
   let failed = $state(false);
 
   // Only what it started with: every refresh brings a new copy of the same file
-  const { f, options } = untrack(() => ({ f: file, options: camera }));
+  const { f, options, job } = untrack(() => ({ f: file, options: camera, job: shop.data?.printer.job }));
 
   const start: Attachment<HTMLCanvasElement> = canvas => {
     let closed = false;
     let opened: ModelView | undefined;
     (async () => {
-      const loaded = await loadModel(f);
+      const loaded = await loadModel(f, info => plateOf(job, info.plates));
       const created = await ModelView.create(canvas, { ...options, onDesk: true, onshown: () => (ready = true) });
       if (closed) return created.close();
       opened = created;

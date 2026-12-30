@@ -149,6 +149,19 @@ class X2DReportTest(unittest.TestCase):
         self.assertEqual((tray["loaded"], tray["type"], tray["left"]), (True, "PVA", 800))
         self.assertEqual(printer.view_job(self.state)["pct"], 40)
 
+    def test_the_plate_that_is_printing_is_in_the_name_of_its_gcode(self):
+        for file, plate in (
+            ("/data/Metadata/plate_2.gcode", 2),
+            ("Metadata/plate_12.gcode", 12),
+            ("plate_3_bracket.gcode.3mf", 0),
+            ("bracket.gcode.3mf", 0),
+            ("", 0),
+            (None, 0),
+        ):
+            with self.subTest(file):
+                self.report(gcode_file=file)
+                self.assertEqual(printer.view_job(self.state)["plate"], plate)
+
     def test_a_report_of_one_part_of_the_device_keeps_the_others(self):
         self.report(device={"extruder": {"info": [{"id": 0}]}})
         self.assertEqual(self.state["device"]["nozzle"]["exist"], 3)
