@@ -67,8 +67,8 @@ that no longer matches anything fails too.
 
 ### Differences found so far
 
-They're in `compare/accepted.json`, each with its reason. The owner approved them on 2026-12-30, except for the last three here. The very last
-can't be made to happen from outside and so isn't in that file. In short:
+They're in `compare/accepted.json`, each with its reason. The owner approved them on 2026-12-30. The last one here can't
+be made to happen from outside, so it isn't in that file, and the owner hasn't approved it yet. In short:
 
 | What | Today's server | The new one |
 |---|---|---|
