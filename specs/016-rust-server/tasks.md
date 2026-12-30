@@ -191,7 +191,7 @@ changed.
 ### All of it
 
 - [X] T082 [US1] Compare what the server answers with `web/src/types.ts`, in `web/src/types.check.ts` made by `compare/run.py`, with `npm run check`. What's wrong in `types.ts` is fixed on `dev` (FR-013)
-- [ ] T083 [US1] Nothing is `missing` in `compare/tests.json` or the summary (FR-001). Show the owner every difference that's left, to accept or not
+- [X] T083 [US1] Nothing is `missing` in `compare/tests.json` or the summary (FR-001). Show the owner every difference that's left, to accept or not
 - [X] T084 [US1] Speed and memory with the same made-up data beside today's server, in `compare/measure.py`, over some minutes and with a printer reporting (SC-007). Write the numbers in research.md
 - [ ] T085 [US1] Go through every part of the page on `printshop-rust.local` and today's server in a browser, with the same built page (FR-002), then ask the owner to try it
 
