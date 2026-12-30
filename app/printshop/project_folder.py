@@ -1,6 +1,6 @@
 """
-The "3D Prints" folder in iCloud Drive. Each folder of files in it is a project, and a folder of only folders
-holds them, at any depth.
+The "3D Prints" folder in iCloud Drive. A folder with a model or a project.json in it is a project, and a folder of
+other folders groups them, at any depth.
 
 What people write (notes, results, status) lives in a project.json inside each project's folder, so it travels
 with it. printshop never deletes anything here and never writes over an existing file, except project.json.
@@ -23,6 +23,8 @@ PICTURES = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 VIDEOS = {".mov", ".mp4", ".m4v", ".webm"}
 IGNORED = {NOTES, "Icon\r"}
 UNFINISHED = (".tmp", ".part", ".download", ".crdownload")
+# Folders that hold what a project is made of, as model sites and people sort it, so what's around them is the project
+PARTS = {"3mf", "files", "images", "photos", "pictures", "renders", "step", "stl", "stls"}
 DEEPEST = 3  # folders inside a project's folder
 WHOLE = 6  # the most names a path inside 3D Prints may have, as path() checks
 
@@ -206,17 +208,14 @@ class ProjectFolder:
 
     def list_files(self):
         """
-        {project: [files]}, with "" for files that aren't in one. A project may sit in folders of folders: a
-        folder of files is a project, a folder of only folders holds them, and an empty folder is a project
-        with nothing in it yet.
+        {project: [files]}, with "" for files that aren't in one. A project may sit in folders of folders, which only
+        group what's in them: a file that isn't a model doesn't make one of those a project.
         """
         tree = {"": []}
-        for entry in sorted(os.scandir(self.root), key=lambda e: e.name.lower()):
-            if entry.name[0] == "." or entry.is_symlink():
-                continue
+        for entry in readable(self.root):
             if entry.is_dir():
-                self._within(entry, entry.name, 1, tree)
-            elif entry.is_file():
+                self.read_into(tree, entry.name)
+            else:
                 tree[""] += describe_all(self.root, [entry.name])
         # Replaced whole, once the scan worked: requests look projects up in it while a scan is going on
         by_first = {}
@@ -225,20 +224,38 @@ class ProjectFolder:
         self._by_first = by_first
         return tree
 
-    def _within(self, entry, name, depth, tree):
-        """Puts one folder in the tree: as a project if it holds files, or as a group of the folders in it."""
-        inside = [e for e in sorted(os.scandir(entry.path), key=lambda e: e.name.lower()) if ok_to_read(e)]
-        if any(not e.is_dir() for e in inside) or not inside:
-            # How deep its files may sit: no path inside 3D Prints has more than WHOLE names
-            deepest = min(DEEPEST, WHOLE - depth - 1)
-            tree[name] = list(describe_all(entry.path, files_inside(entry.path, deepest)))
-        elif depth < WHOLE - 1:  # room below for a project with a file in it
-            for child in inside:
-                self._within(child, f"{name}/{child.name}", depth + 1, tree)
+    def read_into(self, tree, path, project=""):
+        """Puts a folder in the tree, with what's inside. `project` is the one it's part of, if it's in one."""
+        inside = readable(self.root / path)
+        files = [e.name for e in inside if not e.is_dir()]
+        folders = [e.name for e in inside if e.is_dir()]
+        # One with a project.json stays a project wherever it is, so what it says always counts, and it stays secret
+        if self.has_notes(path) or (not project and is_project(files, folders)):
+            project = path
+            tree[project] = []
+        if project:
+            within = path[len(project) + 1 :]
+            tree[project] += describe_all(self.root / project, [join_path(within, name) for name in files])
+        for name in folders:
+            child = f"{path}/{name}"
+            deep = len(child.split("/"))
+            if deep < WHOLE and (not project or deep - len(project.split("/")) <= DEEPEST):
+                self.read_into(tree, child, project)
+
+    def has_notes(self, path):
+        folder = self.root / path
+        return (folder / NOTES).exists() or (folder / f".{NOTES}.icloud").exists()
 
 
-def ok_to_read(entry):
-    return entry.name[0] != "." and not entry.is_symlink()
+def readable(folder):
+    """What's in a folder, without what's hidden or a link."""
+    entries = sorted(os.scandir(folder), key=lambda e: e.name.lower())
+    return [e for e in entries if e.name[0] != "." and not e.is_symlink()]
+
+
+def is_project(files, folders):
+    """Whether a folder without a project.json is a project, by the names of what's in it."""
+    return not folders or any(ending(f) in MODELS for f in files) or any(f.lower() in PARTS for f in folders)
 
 
 def read_dict(file):
@@ -246,18 +263,6 @@ def read_dict(file):
     if not isinstance(value, dict):
         raise ValueError("Not an object")
     return value
-
-
-def files_inside(folder, deepest=DEEPEST):
-    for base, folders, names in os.walk(folder):
-        depth = base[len(folder) :].count(os.sep)
-        folders[:] = sorted(
-            f for f in folders if depth < deepest and f[0] != "." and not os.path.islink(os.path.join(base, f))
-        )
-        for name in sorted(names):
-            path = os.path.join(base, name)
-            if name[0] != "." and not os.path.islink(path):
-                yield os.path.relpath(path, folder)
 
 
 def describe_all(folder, names):

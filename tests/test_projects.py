@@ -586,6 +586,31 @@ class GroupedProjectsTest(ProjectsTest):
         names = sorted(f["name"] for piece in self.view("Mixed")["pieces"] for f in piece["files"])
         self.assertEqual(names, ["Inside/lid.stl", "box.stl"])
 
+    def test_a_stray_file_doesnt_make_a_group_a_project(self):
+        before = sorted(p["id"] for p in self.projects.view([])["projects"])
+        for stray in ("Icon\r", "README.txt", "photo.jpg", "hilda.3mf.part", "notes.tmp"):
+            support.write_file(self.root / "Gifts" / stray, b"stray")
+        self.projects.scan()
+        self.assertEqual(sorted(p["id"] for p in self.projects.view([])["projects"]), before)
+
+    def test_a_folder_of_sorted_files_is_one_project(self):
+        support.write_file(self.root / "Gifts/Vase/files/vase.stl", b"solid vase")
+        support.write_file(self.root / "Gifts/Vase/Images/vase.jpg", support.JPEG)
+        support.write_file(self.root / "Gifts/Vase/LICENSE.txt", b"CC")
+        self.projects.scan()
+        vase = self.view("Gifts/Vase")
+        self.assertEqual([f["name"] for piece in vase["pieces"] for f in piece["files"]], ["files/vase.stl"])
+        self.assertEqual(sorted(f["name"] for f in vase["files"]), ["Images/vase.jpg", "LICENSE.txt"])
+
+    def test_a_secret_project_stays_secret_when_its_group_gets_a_model(self):
+        support.write_file(self.root / "Gifts/For Mia/project.json", b'{"secret": true}')
+        support.write_file(self.root / "Gifts/box.stl", b"solid box")
+        self.projects.scan()
+        self.assertEqual([f["name"] for f in self.files("Gifts/For Mia").values()], ["beads.3mf"])
+        self.assertEqual(list(self.files("Gifts")), ["Gifts/box.stl"])  # Hilda has a project.json too
+        self.assertNotIn("Gifts/For Mia", [p["id"] for p in self.projects.guest_view([])["projects"]])
+        self.assertFalse([p for p in self.projects.guest_files([]).paths if "For Mia" in p])
+
     def test_an_empty_folder_is_a_project_and_a_folder_of_them_a_group(self):
         (self.root / "Nothing/Someday").mkdir(parents=True)
         self.projects.scan()
