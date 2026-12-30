@@ -16,8 +16,8 @@ export function standing({ version, release, newest, progress }: Update, view?: 
   const { tried, worked } = view;
   const checked = worked ? `Checked ${when(worked)}.` : "Not checked yet.";
   const said = tried > worked ? `The last check didn't work. ${checked}` : checked;
-  if (!version) return `Not made from a release. ${said}`;
-  if (!release) return `Made after that release. ${said}`;
+  if (!version) return `Version unknown. ${said}`;
+  if (!release) return `Has unreleased changes. ${said}`;
   return worked && tried <= worked ? `Up to date. ${said}` : said;
 }
 
@@ -48,9 +48,9 @@ const REASONS: Record<UpdateReason, string> = {
   "not-newest": "There's a newer release by now, so install that one.",
   withdrawn: "That release isn't there any more.",
   big: "This release needs something from you, so read its notes and update by hand.",
-  "not-a-release": "This copy of printshop isn't exactly a release.",
+  "not-a-release": "This copy isn't an official release, so it can't be updated from here.",
   "changed-by-hand": "Some of printshop's own files were changed by hand, and the update would replace them.",
-  "not-a-successor": "That release doesn't follow from the version you have.",
+  "not-a-successor": "That release can't be installed over the version you have.",
   "no-projects-folder": "The folder with your projects isn't there. Connect its disk, then try again.",
   "no-docker": "Docker isn't running on the computer that runs printshop.",
   offline: "GitHub couldn't be reached. Check the internet connection, then try again.",

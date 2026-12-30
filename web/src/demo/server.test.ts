@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import catalog from "../../demo/public/catalog.json";
 import type { ProjectList, ServerState, SetupView, UpdatesView } from "../types";
+import { RELEASES, VERSION } from "./data";
 
 const A1_MINI = { printer: "new", model: "A1 mini", ams: "AMS lite", ip: "192.168.1.21", serial: "0300AA0", code: "1" };
 
@@ -228,6 +229,13 @@ test("only the owner marks the one to print, and differences name the file they'
   expect((await files("toy rocket"))[0].changes).toBeNull();
 });
 
+test("the demo says which release it was built from, and its made-up updates come after that", async () => {
+  expect((await state()).update).toMatchObject({ version: DEMO_VERSION, release: true });
+  const numbers = [...RELEASES.map(r => r.version), VERSION];
+  expect(numbers.toSorted((a, b) => b.localeCompare(a, "en", { numeric: true }))).toEqual(numbers);
+  expect(new Set(numbers).size).toBe(3);
+});
+
 test("checking finds the made-up update, and looking at it puts the notice away", async () => {
   expect((await state()).update).toMatchObject({ newest: "", notice: false });
   const { releases, install } = await ask<UpdatesView>("/api/updates/check", {});
@@ -244,7 +252,7 @@ test("an update that fails plays from start to finish", async () => {
   const start = Math.floor(Date.now() / 1000) * 1000;
   vi.useFakeTimers({ now: start, toFake: ["Date"] });
   try {
-    await ask("/api/updates/install", { version: "1.6.0" });
+    await ask("/api/updates/install", { version: RELEASES[0].version });
     const seen = [];
     for (const seconds of [0, 2, 4, 8]) {
       vi.setSystemTime(start + seconds * 1000 + 100);
@@ -255,7 +263,7 @@ test("an update that fails plays from start to finish", async () => {
     await expect(state()).rejects.toThrow("Restarting");
     vi.setSystemTime(start + 14_000);
     expect((await state()).update).toMatchObject({
-      version: "1.5.0",
+      version: VERSION,
       progress: { step: "put-back", reason: "no-start" },
     });
     expect((await ask<UpdatesView>("/api/updates")).install).toBe("yes");

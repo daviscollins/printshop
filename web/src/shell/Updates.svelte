@@ -144,7 +144,9 @@
     <div class="how">
       {#if view.install === "not-a-release"}
         <h3>To update</h3>
-        <p>This copy of printshop isn't exactly a release, so update it the way you got it.</p>
+        <p>
+          This copy isn't an official release, so it can't be updated from here. Update it the way you installed it.
+        </p>
       {:else}
         <h3>{view.install === "yes" ? "To update by hand" : "To update"}</h3>
         <p>

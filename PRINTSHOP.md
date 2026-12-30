@@ -116,7 +116,7 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 
 ## Versions and updates
 
-- **Which version this is** is in `app/dist/version.json`, written with the page (`versionFile` in `vite.config.ts`). `release.sh` stamps the number. Any other build says which release it comes after, and that it isn't one. A release's tag is on `main`, on a merge that `dev` never gets, so the build looks for the `dev` commit it was made from.
+- **Which version this is** is in `app/dist/version.json`, written with the page (`versionFile` in `vite.config.ts`). `release.sh` stamps the number. Any other build says which release it comes after, and that it isn't one. A release's tag is on `main`, on a merge that `dev` never gets, so the build looks for the `dev` commit it was made from. The demo says the same number (`demoVersion` there), read from the finished page on `main`, and its made-up updates are numbered after it.
 - **Checking** (`updates.py`): GitHub's list of releases, once a day (`check_updates` in `settings.json`, on unless turned off) or with "Check now" in Settings. It's told nothing about the installation. After a failure it waits an hour, doubling to a day. What it found is in `data/updates.json`, and can be deleted.
 - **The notice** beside Settings, the notes and the command to update are for the owner only: `guest_state` takes `update` out. It goes once the notes of that release were opened (`seen`). `INSTALL_DIR` in `.env`, written by `setup.sh`, is the folder in the command.
 - Notes are drawn by `lib/notes.ts`, which knows headings, lists, bold, code and links, and leaves the rest as plain text. Never put them in the page as HTML.
