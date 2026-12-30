@@ -51,34 +51,17 @@ function flecksOf(line: string, look: Partial<Look>) {
 /** Bambu's catalog says it in the color code, a dressed spool outright. */
 export const isSplit = ({ split, code }: { split?: boolean; code?: string }) => split ?? !!code?.startsWith("T");
 
-/**
- * A color shift on a wound roll, seen from the front. It never splits into halves there: the first color is what you
- * see, and the others come out where the lamp's light falls. `at` goes from 0, the top of the roll, to 1. The band
- * starts at `from`, holds from `lit` to `held` and is gone by `to`.
- */
-function shiftStops([base, ...others]: string[], [from, lit, held, to]: number[]) {
-  // one other color holds its band; several share it
-  const band = others.flatMap((color, i) =>
-    others.length > 1
-      ? { at: lit + (i * (held - lit)) / (others.length - 1), color }
-      : [lit, held].map(at => ({ at, color })),
-  );
-  return [{ at: 0, color: base }, { at: from, color: base }, ...band, { at: to, color: base }, { at: 1, color: base }];
-}
+/** Dual color filament is two thin ones extruded together, so only two colors lie side by side. More are blended. */
+const dual = (colors: string[], split?: boolean) => !!split && colors.length === 2;
 
-/** The desk's roll is shaded above and below, which takes some of the band. A flat drawing has to leave it out itself. */
-const ON_THE_DESK = [0.16, 0.34, 0.48, 0.76];
-const DRAWN = [0.24, 0.34, 0.4, 0.56];
+/** A roll of it in the AMS: both colors on every winding, as wide as the ridges drawn over it. */
+const striped = ([first, second]: string[]) => `repeating-linear-gradient(90deg,${first} 0 2.5px,${second} 0 5px)`;
+
+/** A short length of it, such as what's on its way out of the AMS. */
+export const strand = ([first, second]: string[]) => `linear-gradient(90deg,${first} 50%,${second} 0)`;
 
 /** A stop the way a stylesheet has it. */
 const percent = ({ at, color }: { at: number; color: string }) => `${color} ${Math.round(at * 100)}%`;
-
-/** The stops of an SVG gradient down a roll: blending colors, or with `split`, a color shift. */
-export function stops(colors: string[], split?: boolean) {
-  const n = colors.length;
-  if (split && n > 1) return shiftStops(colors, DRAWN);
-  return colors.map((color, i) => ({ at: n > 1 ? i / (n - 1) : 0, color }));
-}
 
 const parts = (colors: string[]) =>
   colors.map(
@@ -88,11 +71,8 @@ const parts = (colors: string[]) =>
 /** A filament seen from the side, or along a bar. Side by side colors lie one above the other. */
 export function fill(colors: string[], split?: boolean) {
   if (colors.length < 2) return colors[0];
-  return split ? `linear-gradient(180deg,${parts(colors)})` : `linear-gradient(135deg,${colors})`;
+  return dual(colors, split) ? `linear-gradient(180deg,${parts(colors)})` : `linear-gradient(135deg,${colors})`;
 }
-
-/** The same color shift for the stylesheet. */
-export const shifting = (colors: string[]) => `linear-gradient(180deg,${shiftStops(colors, ON_THE_DESK).map(percent)})`;
 
 /**
  * The stops of a gradient down a spool seen face on, the way it comes out in a print. The first and last color start
@@ -105,23 +85,23 @@ export const downward = (colors: string[]) =>
 const [HELD, GONE] = [0.05, 0.15];
 
 /**
- * A color shift on a spool seen face on: the other colors, clear between the two glints. It goes over the first color
- * and turns with the light, so it starts a quarter before the sheen.
+ * Dual color filament on a spool seen face on: the second color, clear between the two glints. It goes over the first
+ * color and turns with the light, so it starts a quarter before the sheen.
  */
-export function turning([, ...others]: string[]) {
+export function turning([, second]: string[]) {
   const part = (at: number) => `${+(at * 100).toFixed(2)}%`;
-  const across = others.length > 1 ? others : [others[0], others[0]];
   const glint = (at: number) => [
-    `${across[0]}00 ${part(at - GONE)}`,
-    ...across.map((color, i) => `${color} ${part(at - HELD + (i * 2 * HELD) / (across.length - 1))}`),
-    `${across.at(-1)}00 ${part(at + GONE)}`,
+    `${second}00 ${part(at - GONE)}`,
+    `${second} ${part(at - HELD)}`,
+    `${second} ${part(at + HELD)}`,
+    `${second}00 ${part(at + GONE)}`,
   ];
   return `conic-gradient(from calc(var(--sheen) - 90deg),${[...glint(0.25), ...glint(0.75)]})`;
 }
 
 /** A round swatch. Side by side colors share the circle, the first on the left. */
 export function disc(colors: string[], split?: boolean) {
-  return split && colors.length > 1 ? `conic-gradient(from 180deg,${parts(colors)})` : fill(colors);
+  return dual(colors, split) ? `conic-gradient(from 180deg,${parts(colors)})` : fill(colors);
 }
 
 /** What the stylesheet needs to draw a filament. `full` is how much of the spool is left, from 0 to 1. */
@@ -130,7 +110,7 @@ export function paint({ hex, line, clear, ...look }: Partial<Look> & { code?: st
   const colors = (hex ?? []).filter(isHex).map(c => (clear && c === "#000000" ? "#E3ECF6" : c));
   const [first = NO_COLOR] = colors;
   const amount = Math.max(0, Math.min(1, full));
-  const split = colors.length > 1 && isSplit(look);
+  const split = dual(colors, isSplit(look));
   const blends = colors.length > 1 && !split;
   // A background's last layer has to be an image, so one color is a gradient too
   const one = `linear-gradient(${first},${first})`;
@@ -139,8 +119,8 @@ export function paint({ hex, line, clear, ...look }: Partial<Look> & { code?: st
     side: colors.length > 1 ? fill(colors, split) : one,
     split,
     /** As `side`, on a roll in the AMS. */
-    wound: split ? shifting(colors) : colors.length > 1 ? fill(colors) : one,
-    /** On a spool seen face on, with what goes over it where the light falls, if it's a color shift. */
+    wound: split ? striped(colors) : colors.length > 1 ? fill(colors) : one,
+    /** On a spool seen face on, with what goes over it where the light falls, if it's dual color. */
     face: blends ? `linear-gradient(180deg,${downward(colors).map(percent)})` : one,
     turn: split ? turning(colors) : undefined,
     /** The color it glows in, if it glows in the dark. */

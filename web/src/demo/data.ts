@@ -157,7 +157,7 @@ export const SLOTS: Record<string, string> = {
   "0-0": spoolId("PLA Basic", "Pink"),
   "0-1": spoolId("PLA Matte", "Lemon Yellow"),
   "0-2": spoolId("PETG Matte", "Turquoise"),
-  "0-3": spoolId("PLA Silk", "Purple"),
+  "0-3": spoolId("PLA Silk", "Blue Hawaii"),
   "128-0": spoolId("PLA-CF", "Burgundy Red"), // the AMS HT, numbered from 128 as the printer does
 };
 

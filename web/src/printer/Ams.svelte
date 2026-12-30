@@ -1,7 +1,7 @@
 <script lang="ts">
   // An AMS from above: its spools, their labels, and the display. A built-in one has two rows of them.
   import { fleckLayers } from "../desk/textures";
-  import { NO_COLOR, paint } from "../filament/paint";
+  import { NO_COLOR, paint, strand } from "../filament/paint";
   import Aura from "../filament/Aura.svelte";
   import { moodOf } from "../filament/moods";
   import { fullness } from "../filament/spools";
@@ -66,10 +66,12 @@
           />{/if}{/each}
       {#each row as { slot, spool } (slot.id)}
         <div class={["bay", { super: isSuper(spool) }]} data-port={slot.id} data-aside={r < rows.length - 1 || null}>
-          {#if slot.loaded && slot.feeding}<i
+          {#if slot.loaded && slot.feeding}
+            {const p = $derived(paint(spool ?? slot, spool ? fullness(spool) : 1))}
+            <i
               class="tail"
-              style:--f={slot.hex.find(isHex) ?? NO_COLOR}
-              style:--h={(paint(spool ?? slot, spool ? fullness(spool) : 1).radius * 2).toFixed(1)}
+              style:--f={p.split ? strand((spool ?? slot).hex) : (slot.hex.find(isHex) ?? NO_COLOR)}
+              style:--h={(p.radius * 2).toFixed(1)}
             ></i>{/if}
           {#if slot.loaded}{@render roll(spool ?? slot, spool ? fullness(spool) : 1)}
           {:else if slot.present}{@render roll({}, 1)}{/if}

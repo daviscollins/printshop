@@ -1,6 +1,6 @@
 <script lang="ts">
   // An H3C or P3C from the front: one tower, its own AMS on top and a row of docks behind the door
-  import { stops } from "../filament/paint";
+  import RollFill from "../filament/RollFill.svelte";
   import type { AmsUnit } from "../types";
 
   interface Props {
@@ -46,9 +46,7 @@
   {#if slot?.loaded}
     {const y = $derived(lid - 2 - front - (back ? behind + 2 : 0))}
     {const tall = $derived(back ? behind : front)}
-    <linearGradient id="{id}f{i}" x2="0" y2="1">
-      {#each stops(slot.hex, slot.split) as stop}<stop offset={stop.at} stop-color={stop.color} />{/each}
-    </linearGradient>
+    <RollFill id="{id}f{i}" colors={slot.hex} split={slot.split} />
     <rect x={x + 2} y={y + 4} width={width - 4} height={tall - 4} fill="url(#{id}f{i})" />
     <rect x={x + 2} y={y + 4} width={width - 4} height={tall - 4} fill="url(#{id}r)" />
     {#each [x, x + width - 3.5] as edge}<rect x={edge} {y} width="3.5" height={tall} rx="1.5" fill="#9aa3ad" />{/each}

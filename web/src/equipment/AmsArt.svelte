@@ -1,7 +1,7 @@
 <script lang="ts">
   // An AMS with four spools, an AMS HT with one, or an AMS lite's open stand, from the front. The lid curves from front to back, so from here
   // it's nearly square, and the curve only shows in how the light falls on it.
-  import { stops } from "../filament/paint";
+  import RollFill from "../filament/RollFill.svelte";
   import LiteStand from "../printer/LiteStand.svelte";
   import type { AmsUnit, Slot } from "../types";
 
@@ -18,9 +18,7 @@
 <!-- A spool seen edge-on: the filament between two flanges, going down into the base -->
 {#snippet spool(slot: Slot | undefined, n: number, x: number, top: number, width: number, bottom: number)}
   {#if slot?.loaded}
-    <linearGradient id="{id}f{n}" x2="0" y2="1">
-      {#each stops(slot.hex, slot.split) as stop}<stop offset={stop.at} stop-color={stop.color} />{/each}
-    </linearGradient>
+    <RollFill id="{id}f{n}" colors={slot.hex} split={slot.split} />
     <rect x={x + 2} y={top + 5} width={width - 4} height={bottom - top - 5} fill="url(#{id}f{n})" />
     <rect x={x + 2} y={top + 5} width={width - 4} height={bottom - top - 5} fill="url(#{id}r)" />
     {#each [x, x + width - 4] as edge}<rect
