@@ -59,6 +59,8 @@ cd printshop
 ./setup.sh       # with a domain: PUBLIC_HOST=printshop.example.com ./setup.sh
 ```
 
+Setup downloads printshop's two Docker images, made for Intel and ARM, and builds them on the computer if it can't.
+
 This gets the latest release, with the page already built. Then open http://printshop.local on a Mac, or http://localhost:8098 elsewhere. Settings, at the bottom of the page, changes your printers, Bambu account and whether print costs show.
 
 ### Update
