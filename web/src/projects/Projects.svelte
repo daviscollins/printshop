@@ -14,7 +14,7 @@
   import FilePicture from "./FilePicture.svelte";
   import NewProject from "./NewProject.svelte";
   import { openLoose } from "./open.svelte";
-  import { describePrint, modelName, modelsOf } from "./projects";
+  import { describePrint, modelName, modelsOf, projectName } from "./projects";
   import { favoritesOf, inOrder, matchesProject, statusFilters, type StatusFilter } from "./search";
 
   let { list }: { list: ProjectList } = $props();
@@ -133,7 +133,7 @@
                 <select aria-label="Move {f.name} to a project" onchange={e => choose(e, option => moveTo(f, option))}>
                   <option>Move to a project</option>
                   <option>New project</option>
-                  {#each projects as p (p.id)}<option data-project={p.id}>{p.id}</option>{/each}
+                  {#each projects as p (p.id)}<option data-project={p.id}>{projectName(p)}</option>{/each}
                 </select>
               {/if}
               <a class="btn" href={fileUrl(f.path)} download>Download</a>
@@ -156,7 +156,7 @@
               >
                 <option>Choose the file</option>
                 {#each projects as p (p.id)}
-                  <optgroup label={p.id}>
+                  <optgroup label={projectName(p)}>
                     {#each modelsOf(p) as f (f.path)}<option data-path={f.path}>{stem(f.name)}</option>{/each}
                   </optgroup>
                 {/each}

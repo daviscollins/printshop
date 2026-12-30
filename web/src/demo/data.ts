@@ -650,6 +650,20 @@ export const PROJECTS: DemoProject[] = [
     ],
   },
   {
+    id: "gifts/hilda",
+    status: "done",
+    notes: "A birthday gift, in her favorite color.",
+    age: 3,
+    pieces: [["hilda", [{ file: "hilda_v1.3mf", result: "good", filaments: [PURPLE], printed: [3] }]]],
+  },
+  {
+    id: "gifts/luggage tag",
+    status: "active",
+    notes: "To go with the birthday gift.",
+    age: 1.5,
+    pieces: [["luggage tag", [{ file: "luggage_tag_v1.3mf", filaments: [ICE] }]]],
+  },
+  {
     id: "toy rocket",
     status: "done",
     age: 5,

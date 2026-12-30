@@ -157,6 +157,17 @@ class PrintLog:
                 entry["file"] = new + entry["file"].removeprefix(old)
         self.write()
 
+    def follow(self, moves):
+        """A file that moved in the Finder keeps the prints said to be it, so they stay matched."""
+        with self.lock:
+            followed = False
+            for entry in self.prints:
+                if (path := str(entry.get("file") or "")) in moves:
+                    entry["file"] = moves[path]
+                    followed = True
+            if followed:
+                self.write()
+
 
 def match_file(name, started, models):
     """

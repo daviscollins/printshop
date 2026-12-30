@@ -18,6 +18,9 @@ export const RATINGS: Record<PrintRating, string> = { "": "Not rated", good: "Go
 
 export const findProject = (id: string) => shop.projects?.projects?.find(p => p.id === id);
 export const modelsOf = (p: Project) => p.pieces.flatMap(piece => piece.files);
+/** A project's own name, with its group when another project is called the same. */
+export const projectName = (p: Project) =>
+  p.group && shop.projects?.projects?.some(o => o !== p && o.name === p.name) ? `${p.name} (${p.group})` : p.name;
 /** "4 pieces", or "2 files" when they're all of one piece. */
 export const contentsOf = (p: Project) =>
   p.pieces.length > 1 ? plural(p.pieces.length, "piece") : plural(p.count, "file");

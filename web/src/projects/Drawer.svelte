@@ -10,7 +10,7 @@
   import { addFiles } from "./changes";
   import Glass from "./Glass.svelte";
   import { drawers, openProject } from "./open.svelte";
-  import { contentsOf, shotUrl, STATUSES } from "./projects";
+  import { contentsOf, projectName, shotUrl, STATUSES } from "./projects";
   import Bookmark from "./Bookmark.svelte";
   import Wand from "./Wand.svelte";
 
@@ -55,7 +55,7 @@
     {#if p.photo}<span class="pol"><img src={shotUrl(p.photo)} alt="" decoding="async" /></span>{/if}
     <span class="card">
       <b>
-        {p.id}{#if p.secret}<LockIcon />{/if}
+        {projectName(p)}{#if p.secret}<LockIcon />{/if}
       </b>
       {#if p.printing}<span class="live">Printing now</span>
       {:else if p.won && p.printed}<span>Printed {day(p.printed)}</span>

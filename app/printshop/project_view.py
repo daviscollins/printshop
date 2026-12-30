@@ -74,7 +74,7 @@ class ProjectView:
         there = {join_path(project, f["name"]) for project, files in self.tree.items() for f in files}
         removed = {}
         for path, saves in self.saves.history.items():
-            project, _, name = path.partition("/")
+            project, name = self.projects.folder.resolve(path)
             if path not in there and saves and name and project in self.tree:
                 latest = saves[-1]
                 removed.setdefault(project, []).append({"name": name, "sha": latest["sha"], "mtime": latest["mtime"]})
@@ -126,6 +126,8 @@ class ProjectView:
         prints = [p for f in models for p in f["prints"]]
         return {
             "id": name,
+            "name": name.rsplit("/", 1)[-1],
+            "group": name.rsplit("/", 1)[0] if "/" in name else "",
             "status": notes.get("status") if notes.get("status") in ("idea", "done", "paused") else "active",
             "notes": str(notes.get("notes") or ""),
             "link": web_link(notes.get("link")),

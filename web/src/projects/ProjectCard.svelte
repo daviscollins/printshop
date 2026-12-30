@@ -20,7 +20,7 @@
   import { lightbox } from "./lightbox.svelte";
   import { followRename } from "./open.svelte";
   import Photos from "./Photos.svelte";
-  import { findProject, contentsOf, isVideo, modelsOf, STATUSES } from "./projects";
+  import { findProject, contentsOf, isVideo, modelsOf, projectName, STATUSES } from "./projects";
   import RestoreButton from "./RestoreButton.svelte";
   import Wand from "./Wand.svelte";
 
@@ -84,7 +84,7 @@
 
   async function rename(input: HTMLInputElement) {
     const renamed = await saver.run(async () => {
-      const result = await post<{ id: string }>("/api/project/edit", { project: id, name: input.value });
+      const result = await post<{ id: string; name: string }>("/api/project/edit", { project: id, name: input.value });
       await loadProjects(() => {
         for (const path of [...open]) {
           open.delete(path);
@@ -95,7 +95,7 @@
       });
       return result;
     }, "Renamed");
-    input.value = renamed?.id ?? id;
+    input.value = renamed?.name ?? project?.name ?? input.value;
   }
   async function renamePiece(piece: Piece, input: HTMLInputElement) {
     const body = { path: piece.front, name: input.value };
@@ -124,10 +124,10 @@
   <CardTop favorite={project.favorite} target={{ project: id }} {saver}>
     {#snippet title()}
       <!-- svelte-ignore a11y_autofocus -->
-      <h2 id="dt" class="sr" tabindex="-1" autofocus>{id}</h2>
+      <h2 id="dt" class="sr" tabindex="-1" autofocus>{projectName(project)}</h2>
       <input
         id="pname"
-        value={id}
+        value={project.name}
         aria-label="Project name"
         readonly={GUEST}
         onchange={e => rename(e.currentTarget)}
@@ -140,6 +140,7 @@
     <div class="muted">
       {listed(
         contentsOf(project),
+        project.group && "in " + project.group,
         project.mtime && "last changed " + day(project.mtime),
         project.printed && "last printed " + day(project.printed),
       )}

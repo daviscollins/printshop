@@ -21,6 +21,7 @@ from .project_folder import (
     NOTES,
     PICTURES,
     VIDEOS,
+    WHOLE,
     Problem,
     ProjectFolder,
     check_name,
@@ -30,7 +31,6 @@ from .project_folder import (
     join_path,
     put_in,
     set_file_note,
-    split_path,
 )
 from .saves import SaveStore
 
@@ -106,7 +106,13 @@ class Projects(threading.Thread):
     def read_folder(self):
         tree = self.folder.list_files()
         files = {join_path(project, f["name"]): f for project, inside in tree.items() for f in inside}
-        copied = self.saves.update(self.folder.root, files, self.carry_notes)
+        moves = {}  # {a path that's gone: where its file is now}, so prints said to be it follow it
+
+        def followed(old, new):
+            moves[old] = new
+            self.carry_notes(old, new)
+
+        copied = self.saves.update(self.folder.root, files, followed)
         if copied:
             self.saves.prune()
             self.prune_pictures(files)
@@ -114,6 +120,8 @@ class Projects(threading.Thread):
                 self.saves.write()
         notes = {project: self.folder.read_notes(self.folder.root / project) for project in tree if project}
         with self.lock:
+            if moves:
+                self.prints.follow(moves)
             if copied or tree != self.tree or notes != self.notes:
                 self.tree, self.notes = tree, notes
                 self.changed()
@@ -126,7 +134,7 @@ class Projects(threading.Thread):
             return
         latest = {}  # {idea: when its last print started}
         for path, prints in project_view.ProjectView(self, []).prints_of.items():
-            if (project := split_path(path)[0]) in ideas:
+            if (project := self.folder.resolve(path)[0]) in ideas:
                 latest[project] = max(latest.get(project, 0), *(p["started"] for p in prints))
         for project, started in latest.items():
             if started <= (self.notes[project].get("idea_again") or 0):
@@ -151,7 +159,8 @@ class Projects(threading.Thread):
 
     def carry_notes(self, old_path, new_path):
         """A renamed or moved file keeps what's written about it."""
-        (old_project, old_name), (new_project, new_name) = split_path(old_path), split_path(new_path)
+        (old_project, old_name) = self.folder.resolve(old_path)
+        (new_project, new_name) = self.folder.resolve(new_path)
         old_folder, new_folder = self.folder.root / old_project, self.folder.root / new_project
         if not old_project or not new_project or not old_folder.is_dir():
             return
@@ -196,14 +205,27 @@ class Projects(threading.Thread):
     # ── changes to a project ──
 
     def create(self, body):
-        name = check_name(body.get("name"))
+        name, group = check_name(body.get("name")), self.group_of(body.get("group"))
         with self.lock:
-            self.folder.check_unused(name)
-            folder = self.folder.root / name
+            parent = self.folder.root / group if group else self.folder.root
+            self.folder.check_unused(name, within=parent)
+            folder = parent / name
             folder.mkdir()
             write_json(folder / NOTES, {"status": "idea", "created": today()})
         self.scan_now()
-        return {"id": name}
+        return {"id": join_path(group, name), "name": name}
+
+    def group_of(self, group):
+        """The folder a new project goes in: "" for the top of 3D Prints, or a group's path."""
+        group = nfc(str(group or "")).strip("/")
+        if not group:
+            return ""
+        if len(group.split("/")) > WHOLE - 2:
+            raise Problem("That folder is too deep for a project in it")
+        folder = self.folder.project(group)
+        if any(nfc(project) == group for project in self.tree):
+            raise Problem("That's a project, not a group")
+        return self.folder.path_of(folder)
 
     def add_idea(self, name, link, picture=None):
         """Starts a project for a model from MakerWorld. `picture` is (contents, file ending). Returns its name."""
@@ -235,18 +257,21 @@ class Projects(threading.Thread):
                         notes["notes"] = str(body["notes"] or "")[:20000]
                     if "secret" in body:
                         set_mark(notes, "secret", body["secret"])
-            name = folder.name
-            if body.get("name") and nfc(body["name"]).strip() != nfc(name):
-                name = check_name(body["name"])
-                self.rename(folder, name)
+            path = self.folder.path_of(folder)
+            if body.get("name") and nfc(body["name"]).strip() != nfc(folder.name):
+                path = self.rename(folder, check_name(body["name"]))
         self.scan_now()
-        return {"id": name}
+        return {"id": path, "name": path.rsplit("/", 1)[-1]}
 
     def rename(self, folder, name):
-        self.folder.check_unused(name, besides=folder)
-        folder.rename(self.folder.root / name)
-        self.saves.rename_project(folder.name, name)
-        self.prints.rename_project(folder.name, name)
+        """Renames a project's folder where it sits. Its saved files and prints follow to the new path."""
+        old = self.folder.path_of(folder)
+        self.folder.check_unused(name, besides=folder, within=folder.parent)
+        folder.rename(folder.parent / name)
+        new = join_path(old.rsplit("/", 1)[0], name) if "/" in old else name
+        self.saves.rename_project(old, new)
+        self.prints.rename_project(old, new)
+        return new
 
     def set_photo(self, body):
         """Chooses the project's main picture: `file` is its name inside the project, or "" for none."""
@@ -254,7 +279,8 @@ class Projects(threading.Thread):
             folder = self.folder.project(body.get("project"))
             name = nfc(str(body.get("file") or ""))
             if name:
-                self.folder.file(f"{folder.name}/{name}", PICTURES, "Choose a picture that's in this project")
+                path = join_path(self.folder.path_of(folder), name)
+                self.folder.file(path, PICTURES, "Choose a picture that's in this project")
             with self.folder.edit_notes(folder) as notes:
                 notes.pop("photo", None)
                 if name:
@@ -276,7 +302,7 @@ class Projects(threading.Thread):
     def set_file_favorite(self, path, on):
         if not self.folder.path(path).is_file():
             raise Problem("That file no longer exists")
-        project, name = split_path(path)
+        project, name = self.folder.resolve(path)
         sha = self.saves.latest(path)
         # A loose file's mark follows it into a project, so taking it off means looking here for both
         loose = {n: s for n, s in self.favorites.items() if s != sha and (project or n != nfc(path))}
@@ -307,7 +333,7 @@ class Projects(threading.Thread):
             _, folder, name = self.folder.file(body.get("path"))
             with self.folder.edit_notes(folder) as notes:
                 if "current" in body:  # only one file of a piece is marked
-                    pieces = self.pieces_of(folder.name, file_notes(notes))
+                    pieces = self.pieces_of(self.folder.path_of(folder), file_notes(notes))
                     for other, piece in pieces.items():
                         if piece == pieces.get(nfc(name)):
                             set_file_note(notes, other, current=False)
@@ -327,7 +353,7 @@ class Projects(threading.Thread):
             notes, name = self.folder.read_notes(folder), nfc(name)
             if notes.get("_bad"):
                 raise Problem(notes["_bad"])
-            pieces = self.pieces_of(folder.name, file_notes(notes))
+            pieces = self.pieces_of(self.folder.path_of(folder), file_notes(notes))
             if name not in pieces:
                 raise Problem("That file is still being read. Try again in a moment.")
             changes = self.sorted_anew(body, folder, pieces, name, file_notes(notes))
@@ -359,7 +385,7 @@ class Projects(threading.Thread):
                 raise Problem("Give the piece a name")
             changes = {f: {"part": new} for f, piece in pieces.items() if piece.lower() in (old.lower(), new.lower())}
             marked = [f for f in changes if (about.get(f) or {}).get("current")]
-            for f in sorted(marked, key=self.models_in(folder.name).get)[:-1]:
+            for f in sorted(marked, key=self.models_in(self.folder.path_of(folder)).get)[:-1]:
                 changes[f]["current"] = False  # two pieces became one, and the newer file's mark stays
             return changes
         if "join" in body:
@@ -404,7 +430,7 @@ class Projects(threading.Thread):
                     set_file_note(notes, name, favorite=True)
                 self.save_favorites({n: sha for n, sha in self.favorites.items() if n != old_name})
         self.scan_now()
-        return {"id": folder.name}
+        return {"id": self.folder.path_of(folder)}
 
     def add_file(self, source, project, name):
         """Copies a file into a project, under a name that isn't taken."""
@@ -417,7 +443,7 @@ class Projects(threading.Thread):
     def restore(self, body):
         """Puts a saved copy back: under its old name if that file is gone, or else as a new file beside it."""
         sha, path = str(body.get("sha") or ""), str(body.get("path") or "")
-        project, name = split_path(path)
+        project, name = self.folder.resolve(path)
         if not project or not re.fullmatch(r"[0-9a-f]{32}", sha) or not self.saves.has(path, sha):
             raise Problem("That saved copy is gone")
         name = os.path.basename(name)

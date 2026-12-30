@@ -204,6 +204,8 @@ function makeProject({ id, status, notes = "", favorite = false, age, pieces }: 
     });
   return {
     id,
+    name: id.split("/").pop()!,
+    group: id.includes("/") ? id.slice(0, id.lastIndexOf("/")) : "",
     status,
     notes,
     link: "",
@@ -856,15 +858,15 @@ const actions: Record<string, (body: Body) => object | void> = {
     if (!id || /[/\\]/.test(id)) throw new Error("Give it a name without slashes");
     if (projects.some(p => p.id.toLowerCase() === id.toLowerCase())) throw new Error("That name is taken");
     projects.unshift(makeProject({ id, status: "idea", age: 0, pieces: [] }));
-    return { id };
+    return { id, name: id };
   },
   "/api/project/edit": body => {
     const project = findProject(body.project);
-    if (body.name && body.name !== project.id) throw new Error("Renaming is switched off in the demo");
+    if (body.name && body.name !== project.name) throw new Error("Renaming is switched off in the demo");
     if (body.status) project.status = body.status;
     if ("notes" in body) project.notes = String(body.notes ?? "");
     if ("secret" in body) project.secret = !!body.secret;
-    return { id: project.id };
+    return { id: project.id, name: project.name };
   },
   "/api/project/file": body => {
     const file = findFile(body.path) as ModelFile;

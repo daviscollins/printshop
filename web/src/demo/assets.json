@@ -158,5 +158,17 @@
   "ripple vase/photo_1.jpg": {
     "sha": "8de3694f3c7b5c779154755e868581fb",
     "size": 20974
+  },
+  "gifts/hilda/hilda_v1.3mf": {
+    "sha": "d083aabd8395e5b4133847a86a0829da",
+    "size": 69869
+  },
+  "gifts/luggage tag/luggage_tag_v1.3mf": {
+    "sha": "f05da3a243859a231ed353522915f0ea",
+    "size": 9459
+  },
+  "gifts/hilda/photo_1.jpg": {
+    "sha": "b8c88894b108d9731b1406d1f0fe722a",
+    "size": 26836
   }
 }

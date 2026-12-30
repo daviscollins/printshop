@@ -531,8 +531,12 @@ export interface Piece {
 }
 
 export interface Project {
-  /** The folder's name. */
+  /** The folders it sits in, from 3D Prints down. */
   id: string;
+  /** The project folder's own name. */
+  name: string;
+  /** The folders it sits in, or "" at the top of 3D Prints. */
+  group: string;
   status: ProjectStatus;
   notes: string;
   /** Where the model came from, or "". */

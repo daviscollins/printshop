@@ -549,3 +549,115 @@ class ProjectsTest(support.TestInFolder):
 
         self.projects.assign_print({"id": entry["id"], "path": ROLLER})
         self.assertEqual(len(self.files()[ROLLER]["prints"]), 1)
+
+
+HILDA = "Gifts/For Leo/Hilda/hilda_v1.3mf"
+
+
+class GroupedProjectsTest(ProjectsTest):
+    """Projects in folders of folders, as spec 016 has them."""
+
+    def setUp(self):
+        super().setUp()
+        support.write_file(self.root / HILDA, support.make_3mf(), age=80)
+        support.write_file(self.root / "Gifts/For Leo/Hilda/project.json", b'{"notes": "Green"}')
+        support.write_file(self.root / "Gifts/For Mia/beads.3mf", b"solid beads", age=60)
+        self.projects.scan()
+
+    def test_a_project_in_folders_of_folders_is_its_own(self):
+        hilda = self.view("Gifts/For Leo/Hilda")
+        self.assertEqual([f["path"] for piece in hilda["pieces"] for f in piece["files"]], [HILDA])
+        self.assertEqual((hilda["name"], hilda["group"], hilda["notes"]), ("Hilda", "Gifts/For Leo", "Green"))
+        ids = [p["id"] for p in self.projects.view([])["projects"]]
+        self.assertEqual(sorted(ids), ["Gifts/For Leo/Hilda", "Gifts/For Mia", "Hidden", "Roller"])
+        self.assertNotIn("Gifts", ids)  # a folder of folders isn't one big project
+
+    def test_two_projects_with_the_same_name(self):
+        support.write_file(self.root / "Other/For Leo/Hilda/mini.stl", b"solid mini")
+        self.projects.scan()
+        both = sorted(p["id"] for p in self.projects.view([])["projects"] if p["name"] == "Hilda")
+        self.assertEqual(both, ["Gifts/For Leo/Hilda", "Other/For Leo/Hilda"])
+
+    def test_a_folder_of_files_and_folders_stays_one_project(self):
+        support.write_file(self.root / "Mixed/box.stl", b"solid box")
+        support.write_file(self.root / "Mixed/Inside/lid.stl", b"solid lid")
+        self.projects.scan()
+        names = sorted(f["name"] for piece in self.view("Mixed")["pieces"] for f in piece["files"])
+        self.assertEqual(names, ["Inside/lid.stl", "box.stl"])
+
+    def test_an_empty_folder_is_a_project_and_a_folder_of_them_a_group(self):
+        (self.root / "Nothing/Someday").mkdir(parents=True)
+        self.projects.scan()
+        self.assertEqual(self.view("Nothing/Someday")["count"], 0)
+        self.assertNotIn("Nothing", [p["id"] for p in self.projects.view([])["projects"]])
+
+    def test_nesting_stops_where_paths_end(self):
+        support.write_file(self.root / "a/b/c/d/e/f/g.stl", b"solid deepest")
+        support.write_file(self.root / "w/x/y/z/p/f.stl", b"solid deep")
+        self.projects.scan()
+        ids = [p["id"] for p in self.projects.view([])["projects"]]
+        self.assertIn("w/x/y/z/p", ids)  # five folders to a project, six to its file
+        self.assertNotIn("a/b/c/d/e", ids)  # past that, nothing inside can be opened
+
+    def test_moving_a_project_keeps_its_notes_history_and_prints(self):
+        job = {"gcode_state": "RUNNING", "subtask_name": "hilda_v1", "subtask_id": "9"}
+        self.projects.prints.track(job, {})
+        self.projects.prints.track(job | {"gcode_state": "FINISH"}, {})
+        self.projects.assign_print({"id": self.projects.prints.prints[-1]["id"], "path": HILDA})
+
+        (self.root / "Presents").mkdir()
+        (self.root / "Gifts/For Leo").rename(self.root / "Presents/Leo")
+        self.projects.scan()
+
+        self.assertIsNone(self.view("Gifts/For Leo/Hilda"))
+        moved = self.view("Presents/Leo/Hilda")
+        self.assertEqual((moved["notes"], moved["group"]), ("Green", "Presents/Leo"))
+        self.assertIn("Presents/Leo/Hilda/hilda_v1.3mf", self.projects.saves.history)
+        self.assertNotIn(HILDA, self.projects.saves.history)
+        prints = self.files("Presents/Leo/Hilda")["Presents/Leo/Hilda/hilda_v1.3mf"]["prints"]
+        self.assertEqual(len(prints), 1)  # the print said to be that file followed it
+
+    def test_renaming_keeps_a_project_in_its_group(self):
+        self.projects.edit({"project": "Gifts/For Mia", "name": "Beads", "notes": "Round"})
+        self.assertEqual(self.view("Gifts/Beads")["notes"], "Round")
+        self.assertFalse((self.root / "Gifts/For Mia").exists())
+        self.assertIn("Gifts/Beads/beads.3mf", self.projects.saves.history)
+        with self.assertRaises(Problem):
+            self.projects.edit({"project": "Gifts/Beads", "name": "for leo"})  # taken, in the same group
+
+    def test_a_new_project_can_go_in_a_group(self):
+        made = self.projects.create({"name": "tag", "group": "Gifts/For Leo"})
+        self.assertEqual(made, {"id": "Gifts/For Leo/tag", "name": "tag"})
+        self.assertTrue((self.root / "Gifts/For Leo/tag/project.json").exists())
+        self.assertEqual(self.view("Gifts/For Leo/tag")["status"], "idea")
+        for where in ("Roller", "Gifts/For Leo/Hilda", "nope"):
+            with self.subTest(where), self.assertRaises(Problem):
+                self.projects.create({"name": "x", "group": where})
+        with self.assertRaises(Problem):
+            self.projects.create({"name": "hilda", "group": "Gifts/For Leo"})  # taken, in the same group
+
+    def test_marks_and_pieces_work_in_a_nested_project(self):
+        support.write_file(self.root / "Gifts/For Leo/Hilda/gift_box.3mf", b"solid box", age=20)
+        self.projects.scan()
+        self.projects.set_piece({"path": "Gifts/For Leo/Hilda/gift_box.3mf", "join": HILDA})
+        self.projects.edit_file({"path": HILDA, "current": True})
+        self.assertEqual(self.marked("Gifts/For Leo/Hilda"), ["hilda_v1.3mf"])
+        self.assertEqual(len(self.pieces("Gifts/For Leo/Hilda")["hilda v1"]), 2)
+
+    def test_a_file_moves_between_nested_projects(self):
+        self.projects.edit_file({"path": HILDA, "note": "Green"})
+        self.projects.move({"path": HILDA, "project": "Gifts/For Mia"})
+        self.assertEqual(self.notes("Gifts/For Mia")["files"], {"hilda_v1.3mf": {"note": "Green"}})
+
+    def test_guests_see_nothing_secret(self):
+        support.write_file(self.root / "Broken/thing.stl", b"solid broken")
+        support.write_file(self.root / "Broken/project.json", b"{")
+        self.projects.scan()
+        guest = self.projects.guest_view([])
+        self.assertEqual(sorted(p["id"] for p in guest["projects"]), ["Gifts/For Leo/Hilda", "Gifts/For Mia", "Roller"])
+
+    def test_guests_see_no_secret_projects_in_groups(self):
+        support.write_file(self.root / "Gifts/For Mia/project.json", b'{"secret": true}')
+        self.projects.scan()
+        guest = self.projects.guest_view([])
+        self.assertEqual(sorted(p["id"] for p in guest["projects"]), ["Gifts/For Leo/Hilda", "Roller"])

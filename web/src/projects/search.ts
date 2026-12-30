@@ -55,8 +55,8 @@ export function favoritesOf({ projects, loose }: ProjectList, words: string[]): 
         text: p.id + p.notes,
         favorite: {
           project: p.id,
-          name: p.id,
-          detail: p.printed ? "Last printed " + day(p.printed) : contentsOf(p),
+          name: p.name || p.id,
+          detail: listed(p.group && "in " + p.group, p.printed ? "Last printed " + day(p.printed) : contentsOf(p)),
           picture: { thumb: !!p.cover, sha: p.cover, cloud: false },
           photo: p.photo,
         },
