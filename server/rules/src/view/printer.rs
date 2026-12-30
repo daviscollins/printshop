@@ -287,12 +287,14 @@ impl Known {
     /// What's fitted. With two nozzles each is named, the main one first, and only `device` is believed.
     fn nozzles(&self, model: Model) -> Vec<Nozzle> {
         let Nozzles::Two(names) = model.nozzles() else {
-            let kind = text(self.get("nozzle_type")).to_lowercase();
+            let kind = text(self.get("nozzle_type"));
             let made =
                 [("hardened", "hardened steel"), ("stainless", "stainless steel"), ("tungsten", "tungsten carbide")]
                     .into_iter()
-                    .find_map(|(word, made)| kind.contains(word).then_some(made));
-            return nozzle("", self.get("nozzle_diameter"), made.unwrap_or("")).into_iter().collect();
+                    .find_map(|(word, made)| kind.to_lowercase().contains(word).then_some(made));
+            // Or it's a code, as for a P2S's tungsten carbide one: HS05
+            let made = made.unwrap_or_else(|| tools::made_of(&kind));
+            return nozzle("", self.get("nozzle_diameter"), made).into_iter().collect();
         };
         let fitted = whole(self.at(&["device", "nozzle", "exist"])).unwrap_or(0) as u64;
         let mut found = BTreeMap::new();

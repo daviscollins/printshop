@@ -158,7 +158,7 @@ fn of_spool(case: &Case, moment: &Moment) -> Option<Answer> {
         "library.unfinish" => spool.unfinish(),
         _ => {
             let source = if case.given(1) == "cloud" { Source::Cloud } else { Source::Printer };
-            gives = spool.take_reading(source, case.given(2).as_f64()).into();
+            gives = spool.take_reading(source, case.given(2).as_f64(), case.given(3) == true).into();
         }
     }
     let mut left = case.all_given();

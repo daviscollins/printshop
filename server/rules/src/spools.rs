@@ -62,6 +62,8 @@ crate::record! {
     pub struct Seen {
         pub printer: Option<f64> = "printer" or None,
         pub cloud: Option<f64> = "cloud" or None,
+        /// What the printer would say if its estimate hadn't gone up. Only while that's doubted.
+        pub expected: Maybe<f64> = "expected" or Maybe(None),
     }
 }
 

@@ -5,14 +5,14 @@
 
 use super::{BAMBU, Library, Spool, SpoolState, slot_key, tray_key};
 use crate::ids::{PrinterId, SpoolId};
-use crate::record::Mark;
+use crate::record::{Mark, Maybe};
 use crate::time::Moment;
 use crate::values::round_to;
 use crate::view::printer::{Filament, Tray};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Grams. A printer's estimate can go up by this much without the spool being refilled.
+/// Grams. A printer's estimate can go up by this much and still be right.
 const WOBBLE: f64 = 10.0;
 
 /// Who says what a spool weighs.
@@ -73,6 +73,7 @@ impl Library {
         let spool = &mut self.spools[at];
         let has_moved = known.is_some() && spool.seen_in != *printer;
         let has_filament = tray.left.is_some_and(|left| left != 0.0);
+        let is_reloaded = known.is_some() && (spool.state == SpoolState::Finished || !spool.empty.is_empty());
         // It stays finished unless it was taken out and put back with filament on it. In another printer, it was
         if spool.state == SpoolState::Finished && !((spool.gone.0 || has_moved) && has_filament) {
             return has_changed;
@@ -93,7 +94,7 @@ impl Library {
         if tray.left == Some(0.0) && spool.left > 50.0 {
             return has_changed;
         }
-        spool.take_reading(Source::Printer, tray.left) || has_changed
+        spool.take_reading(Source::Printer, tray.left, is_reloaded) || has_changed
     }
 
     /// Where the spool is, entered by hand or from an order, that this must be, so it isn't listed twice: the same
@@ -173,13 +174,22 @@ impl Spool {
     }
 
     /// Takes in a new weight. If the spool was weighed by hand, that weight stays, and only what has been used since is
-    /// taken off.
-    pub fn take_reading(&mut self, source: Source, grams: Option<f64>) -> bool {
+    /// taken off. `is_reloaded` is for a spool that was used up and is in a slot again.
+    pub fn take_reading(&mut self, source: Source, grams: Option<f64>, is_reloaded: bool) -> bool {
         let last = match source {
             Source::Printer => self.seen.printer,
             Source::Cloud => self.seen.cloud,
         };
         let Some(grams) = grams.filter(|grams| Some(*grams) != last) else { return false };
+        if source == Source::Printer {
+            // 0 can be what it says before the spool has been read
+            if let Some(last) = last.filter(|last| *last != 0.0 && !is_reloaded)
+                && (self.seen.expected.0.is_some() || grams > last + WOBBLE)
+            {
+                return self.doubt_reading(last, grams);
+            }
+            self.seen.expected = Maybe(None);
+        }
         let is_weighed = !self.weighed.is_empty();
         if is_weighed && last.is_some_and(|last| last < grams && grams <= last + WOBBLE) {
             return false; // and the lower reading stays the one to subtract from, or the same grams would come off twice
@@ -201,10 +211,27 @@ impl Spool {
             }
             self.weighed = String::new(); // refilled, or corrected in Bambu
         }
-        if printer_reports_it && grams >= self.left && !went_up {
+        let is_doubted = self.seen.expected.0.is_some(); // and Bambu's cloud may have the same estimate from the printer
+        if printer_reports_it && grams >= self.left && (is_doubted || !went_up) {
             return true; // the printer's own number is newer than the copy in Bambu's cloud
         }
         self.left = grams.min(self.total);
+        true
+    }
+
+    /// A roll with a tag never gains filament, but turning a printer off and on can bring back an estimate from days
+    /// ago. So when the estimate goes up, only what's used from then on is taken off, until the printer has corrected
+    /// itself: it says about what it would have if it hadn't gone up.
+    fn doubt_reading(&mut self, last: f64, grams: f64) -> bool {
+        let expected = self.seen.expected.0.unwrap_or(last);
+        let is_corrected = grams <= expected + WOBBLE;
+        if !is_corrected && last < grams && grams <= last + WOBBLE {
+            return false; // and the lower reading stays the one to subtract from
+        }
+        let used = if is_corrected { expected - grams } else { last - grams }.max(0.0);
+        self.seen.expected = Maybe((!is_corrected).then(|| (expected - used).max(0.0)));
+        self.seen.printer = Some(grams);
+        self.left = round_to(self.left - used, 1).max(0.0);
         true
     }
 }

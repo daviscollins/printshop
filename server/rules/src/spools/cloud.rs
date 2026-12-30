@@ -152,7 +152,7 @@ impl Library {
         }
         // A finished one keeps what was left on it
         if is_new || spool.state != SpoolState::Finished {
-            spool.take_reading(Source::Cloud, weight);
+            spool.take_reading(Source::Cloud, weight, false);
         }
         spool.left = spool.left.min(spool.total);
         if is_new {
@@ -238,6 +238,7 @@ impl Spool {
         (self.rfid, self.left, self.weighed, self.state) = (other.rfid, other.left, other.weighed, other.state);
         self.seen.printer = other.seen.printer.or(self.seen.printer);
         self.seen.cloud = other.seen.cloud.or(self.seen.cloud);
+        self.seen.expected.0 = other.seen.expected.0.or(self.seen.expected.0);
         let texts = [
             (&mut self.place, other.place),
             (&mut self.link, other.link),

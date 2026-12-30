@@ -100,12 +100,12 @@ impl Shop {
         slots.into_iter().filter_map(feed).collect()
     }
 
-    /// What's left on the spools with a tag that are in these slots.
+    /// What's left on the spools with a tag that are in these slots, leaving out what a doubted estimate went up by.
     fn weights(&self, trays: &BTreeMap<String, Tray>) -> By<f64> {
         let mut weights = By::default();
         for filament in trays.values().filter_map(Tray::filament) {
             if let (Some(spool), Some(left)) = (self.library.with_tag(&filament.rfid), filament.left) {
-                weights.set(spool.id.as_str(), left);
+                weights.set(spool.id.as_str(), spool.seen.expected.0.unwrap_or(left));
             }
         }
         weights
