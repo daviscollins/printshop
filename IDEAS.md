@@ -2,6 +2,8 @@
 
 Potential features. None of them is built or scheduled.
 
+A test for each: can it work from something people already do, before asking them to do more?
+
 ## Retired nozzles and plates
 
 When a nozzle or build plate reaches 100% of its maintenance hours and is retired, it isn't deleted. It gets a tiny chalk

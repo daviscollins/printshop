@@ -2,7 +2,7 @@
 
 import threading
 
-from .common import number, read_json, write_json
+from .common import number, read_json, write_over
 
 EDGE = 30  # grams
 
@@ -46,5 +46,5 @@ class Settings:
                 if edge is None or not 0 <= edge <= 10000:
                     raise ValueError("Enter a weight in grams")
                 settings["edge_g"] = edge
-            write_json(self.file, settings)
+            write_over(self.file, settings)
             return settings
