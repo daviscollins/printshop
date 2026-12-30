@@ -652,7 +652,7 @@ fn a_link_is_for_one_file_and_five_minutes() {
     assert_eq!(desk.projects.linked(&code, after(290.0)).as_deref(), Some(ROLLER));
     assert_eq!(desk.projects.linked(&code, after(301.0)), None);
     assert_eq!(desk.projects.linked("", after(0.0)), None);
-    assert!(desk.projects.new_link("Roller/gone.stl").is_err());
+    assert!(desk.projects.new_link("../data/auth.json").is_err());
 }
 
 // ── pictures ──
