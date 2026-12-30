@@ -33,7 +33,7 @@ CHANGES = {
     "a spool's weight": ("library.py", 'spool["left"] - grams, 1', 'spool["left"] - grams, 0', "spools: used, finished and opened again", r"body\.spools\[\d+\]\.left$"),
     "a header": ("web.py", '"X-Frame-Options", "DENY"', '"X-Frame-Options", "SAMEORIGIN"', "visitors: refusals", r"headers\.x-frame-options"),
     "a status": ("web.py", 'super().__init__(404, "Not found")', 'super().__init__(410, "Not found")', "visitors: the page and its files", r"status$"),
-    "who may see a file": ("auth.py", "write_json(self.file, data, 0o600)", "write_json(self.file, data, 0o644)", "visitors: a guest is invited and leaves", r"files: data/auth\.json\.mode$"),
+    "who may see a file": ("auth.py", "write_over(self.file, data, 0o600", "write_over(self.file, data, 0o644", "visitors: a guest is invited and leaves", r"files: data/auth\.json\.mode$"),
     "what's saved": ("settings.py", 'settings["edge_g"] = edge', 'settings["edge_g"] = edge + 1', "settings: read and changed", r"files: data/settings\.json\.contents\.edge_g$"),
     "the order of requests": (
         "bambu.py",
@@ -67,7 +67,7 @@ class ComparisonTest(unittest.TestCase):
         results = compare()
         self.assertGreater(len(results), 20)
         for result in results:
-            self.assertEqual((result.differences, result.missing), ([], []), f"{result.name}, as {result.role}")
+            self.assertEqual(([], []), (result.differences, result.missing), f"{result.name}, as {result.role}: {result.differences}")
 
     def test_a_change_is_found_and_named(self):
         with ThreadPoolExecutor(4) as pool:

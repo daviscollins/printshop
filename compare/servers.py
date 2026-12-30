@@ -26,6 +26,7 @@ PUBLIC = "shop.example.test"
 LONG_AGO = 1_750_000_000
 PORTS = itertools.count(20000)  # below the ones that the system gives to connections, which could be taken by then
 PATIENCE = 8  # seconds to wait for something that should happen soon
+READING = 90  # and for reading a screenshot, on a slow computer that does a lot at once
 NOT_BUILT = "This part isn't built yet."
 UNCOMPARED = ("date", "server", "connection", "content-length")  # the body itself is compared
 TOKENS = {"owner away": "made-up-owner-token", "guest": "made-up-guest-token"}
@@ -208,8 +209,8 @@ class Server:
 
     # ── asking ──
 
-    def request(self, method, path, headers, body=None):
-        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=PATIENCE)
+    def request(self, method, path, headers, body=None, patience=PATIENCE):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=patience)
         try:
             connection.request(method, path, body, headers)
             answer = connection.getresponse()
@@ -244,7 +245,7 @@ class Server:
             else:
                 body = json.dumps(self.fill_in(step.get("body", {})), ensure_ascii=False).encode()
         headers |= self.fill_in(step.get("headers", {}))
-        return self.request(method, path, {name: value for name, value in headers.items() if value is not None}, body)
+        return self.request(method, path, {name: value for name, value in headers.items() if value is not None}, body, READING if "file" in step else PATIENCE)
 
     def fill_in(self, value):
         """Puts in what was kept from earlier answers: "$egg" is what `keep` called egg."""
