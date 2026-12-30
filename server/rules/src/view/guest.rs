@@ -3,9 +3,12 @@
 //!
 //! They don't get order numbers, notes, prices, addresses, the names of private prints, or what version this is.
 
+use crate::care::jobs::{self, ShownJob};
+use crate::care::totals::Longest;
 use crate::ids::PrinterId;
 use crate::json::Object;
 use crate::printers::following::{Said, Shown, Status};
+use crate::prints::Ending;
 use crate::tools::Tool;
 use crate::view::printer::{Job, Nozzle, Unit};
 use crate::view::state::{Cloud, Desk, SpoolShown, State};
@@ -19,14 +22,41 @@ const OF_A_SPOOL: [&str; 20] = [
     "dried", "in_bambu", "weighed", "added", "finished", "empty", "refill",
 ];
 
+/// The same of a part.
+const OF_A_PART: [&str; 24] = [
+    "id",
+    "kind",
+    "name",
+    "detail",
+    "size",
+    "material",
+    "surface",
+    "finish",
+    "qty",
+    "low",
+    "state",
+    "on",
+    "place",
+    "added",
+    "on_at",
+    "position",
+    "for_thick",
+    "fits",
+    "bed",
+    "for_models",
+    "in_use",
+    "hours",
+    "was_on",
+    "was_with",
+];
+
 #[derive(Debug, Serialize)]
 pub struct GuestState {
     rev: u64,
     low: f64,
     settings: GuestSettings,
     spools: Vec<GuestSpool>,
-    /// T063 fills these in.
-    parts: Vec<Value>,
+    parts: Vec<GuestPart>,
     printers: Vec<GuestDesk>,
     cloud: Cloud,
     site: String,
@@ -58,14 +88,45 @@ struct GuestSpool {
 }
 
 #[derive(Debug, Serialize)]
+struct GuestPart {
+    #[serde(flatten)]
+    fields: Object,
+    note: &'static str,
+    price: Option<f64>,
+    link: &'static str,
+}
+
+#[derive(Debug, Serialize)]
 struct GuestDesk {
     id: PrinterId,
     name: String,
     model: &'static str,
     printer: GuestPrinter,
-    last: Option<Value>,
-    /// T063 fills it in.
-    care: Option<Value>,
+    last: Option<Ending>,
+    care: GuestCare,
+}
+
+#[derive(Debug, Serialize)]
+struct GuestCare {
+    hours: f64,
+    reading: Option<GuestReading>,
+    month: f64,
+    daily: f64,
+    prints: usize,
+    good: usize,
+    kg: f64,
+    meters: i64,
+    longest: Option<Longest>,
+    since: Option<f64>,
+    account: bool,
+    tasks: Vec<ShownJob>,
+    codes: Vec<String>,
+}
+
+/// That the hours were read from the printer's screen, and when.
+#[derive(Debug, Serialize)]
+struct GuestReading {
+    at: f64,
 }
 
 #[derive(Debug, Serialize)]
@@ -101,7 +162,7 @@ impl GuestState {
                 hide_usage: setting("hide_usage"),
             },
             spools: state.spools.into_iter().map(GuestSpool::from).collect(),
-            parts: vec![],
+            parts: state.parts.into_iter().map(GuestPart::from).collect(),
             printers: state.printers.into_iter().map(|desk| GuestDesk::new(desk, &may_name)).collect(),
             cloud: Cloud::off(),
             site: state.site,
@@ -129,6 +190,34 @@ impl From<SpoolShown> for GuestSpool {
     }
 }
 
+impl From<Object> for GuestPart {
+    fn from(mut fields: Object) -> Self {
+        fields.retain(|field, _| OF_A_PART.contains(&field.as_str()));
+        Self { fields, note: "", price: None, link: "" }
+    }
+}
+
+impl From<jobs::Shown> for GuestCare {
+    fn from(care: jobs::Shown) -> Self {
+        let jobs::Shown { totals, account, tasks, codes } = care;
+        Self {
+            hours: totals.hours,
+            reading: totals.reading.map(|reading| GuestReading { at: reading.at }),
+            month: totals.month,
+            daily: totals.daily,
+            prints: totals.prints,
+            good: totals.good,
+            kg: totals.kg,
+            meters: totals.meters,
+            longest: totals.longest.map(|longest| Longest { name: String::new(), ..longest }),
+            since: totals.since,
+            account,
+            tasks,
+            codes,
+        }
+    }
+}
+
 impl GuestDesk {
     fn new(desk: Desk, may_name: impl Fn(&str) -> bool) -> Self {
         let Shown { status, said } = desk.printer;
@@ -146,7 +235,7 @@ impl GuestDesk {
             tools: view.tools,
         });
         let (id, name, model) = (desk.id, desk.name, desk.model);
-        Self { id, name, model, printer: GuestPrinter { status, said }, last: desk.last, care: None }
+        Self { id, name, model, printer: GuestPrinter { status, said }, last: desk.last, care: desk.care.into() }
     }
 }
 

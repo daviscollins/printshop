@@ -1,8 +1,9 @@
 //! When something happened. The rules never look at a clock: a `Moment` is given to them.
 
 use crate::record::Field;
-use jiff::Timestamp;
+use jiff::civil::Date;
 use jiff::tz::TimeZone;
+use jiff::{Timestamp, ZonedDateTime};
 use serde_json::Value;
 
 pub const MINUTE: f64 = 60.0;
@@ -21,8 +22,12 @@ impl Time {
 
     /// Written as `strftime` would. A time that no calendar has is "".
     pub fn format(self, layout: &str, zone: &TimeZone) -> String {
-        let Ok(at) = Timestamp::from_microsecond((self.0 * 1e6).round_ties_even() as i64) else { return String::new() };
-        at.to_zoned_datetime(zone.clone()).strftime(layout).to_string()
+        self.zoned(zone).map(|at| at.strftime(layout).to_string()).unwrap_or_default()
+    }
+
+    fn zoned(self, zone: &TimeZone) -> Option<ZonedDateTime> {
+        let at = Timestamp::from_microsecond((self.0 * 1e6).round_ties_even() as i64).ok()?;
+        Some(at.to_zoned_datetime(zone.clone()))
     }
 
     /// Seconds from an earlier time to this one.
@@ -56,6 +61,16 @@ impl Moment<'_> {
     }
 
     /// A new id of so many letters and digits, up to 32.
+    pub fn date(&self) -> Date {
+        self.now.zoned(self.zone).map(|now| now.date()).unwrap_or_default()
+    }
+
+    /// When this month began.
+    pub fn month(&self) -> Time {
+        let first = self.date().first_of_month().to_zoned_datetime(self.zone.clone());
+        first.map_or(self.now, |first| Time(first.timestamp().as_second() as f64))
+    }
+
     pub fn new_id(&mut self, length: usize) -> String {
         let mut bytes = [0; 16];
         (self.random)(&mut bytes);

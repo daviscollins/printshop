@@ -6,7 +6,8 @@ pub mod sync;
 
 use crate::ids::{PrinterId, SpoolId};
 use crate::json::Object;
-use crate::record::{Field, Mark};
+use crate::parts::{Kept, Part};
+use crate::record::{By, Field, Mark, Maybe};
 use crate::time::Moment;
 use crate::values::trim;
 use crate::view::printer::Filament;
@@ -163,6 +164,13 @@ crate::record! {
         pub used: Vec<Value> = "used" or Vec::new(),
         /// Tags and Bambu's ids of deleted spools, or the next report would bring them straight back.
         pub hidden: Vec<Value> = "hidden" or Vec::new(),
+        pub parts: Vec<Part> = "parts" or Vec::new(),
+        /// The first printer's `Kept`.
+        pub connected: Maybe<By<i64>> = "connected" or Maybe(None),
+        pub tools_seen: Maybe<By<Value>> = "tools_seen" or Maybe(None),
+        pub models_used: Maybe<Vec<String>> = "models_used" or Maybe(None),
+        /// The other printers'.
+        pub by_printer: By<Kept> = "by_printer" or By::default(),
     }
 }
 
@@ -183,7 +191,7 @@ impl Library {
     }
 
     /// From now on the file has this, even while it's empty. What comes first stays first.
-    fn has_now(&mut self, field: &str, empty: Value) {
+    pub(crate) fn has_now(&mut self, field: &str, empty: Value) {
         self.source.entry(field).or_insert(empty);
     }
 

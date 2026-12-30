@@ -59,7 +59,7 @@ printer, Bambu or GitHub. A case that differs is run once more, and only counts 
 | Random ids and tokens | matched by where they first appear, and then the same everywhere |
 | Times | within 2 seconds |
 | Numbers | equal, however written |
-| The order of fields | doesn't matter in answers. It does in files |
+| The order of fields | doesn't matter in answers. It does in files, apart from what a part only has once it means something, such as `fits`: today it goes last as it comes up |
 | Everything else | exactly equal, or on the list below |
 
 `compare/accepted.json` lists accepted differences: the case, the place, both values, why, and the date the owner approved it. An entry
@@ -67,7 +67,7 @@ that no longer matches anything fails too.
 
 ### Differences found so far
 
-They're in `compare/accepted.json`, each with its reason. The owner approved them on 2026-12-30, except for the last two here. The very last
+They're in `compare/accepted.json`, each with its reason. The owner approved them on 2026-12-30, except for the last three here. The very last
 can't be made to happen from outside and so isn't in that file. In short:
 
 | What | Today's server | The new one |
@@ -77,6 +77,7 @@ can't be made to happen from outside and so isn't in that file. In short:
 | `Transfer-Encoding`, two lengths or two hosts | taken as a request without a body, or the first one counts | refused, since they can mean two things |
 | Saving settings with fields it doesn't know | they're lost | they're kept (FR-006) |
 | A data file with fields of the wrong kind | goes on with them, and writes them as it read them | they stay as they were, after a copy went to `backups/odd-…` |
+| The library's backup of the day it was installed | setup can save twice in one change, so the copy is from halfway through | the copy is from before the second change |
 | Starting with a damaged library | it stops, but may have added `printer.json` by then | it stops and leaves the folder as it was |
 | A mistake while answering | the connection ends without an answer | 500 "Something went wrong" |
 

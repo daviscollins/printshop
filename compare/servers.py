@@ -158,7 +158,7 @@ class Server:
         for ip, printer in about.items():
             if printer.get("off"):
                 continue
-            made = Printer(ip, port, certificates[ip], printer["code"], printer.get("status"))
+            made = Printer(ip, port, certificates[ip], printer.get("code", "11111111"), printer.get("status"))
             made.pin = pin_of(certificates[ip])
             self.printers[ip], port = made, made.port
         for entry in entries:

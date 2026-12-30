@@ -13,6 +13,9 @@ RANDOM = re.compile(
     re.ASCII,
 )
 STAMP = re.compile(r"(?<![0-9A-Za-z])(\d{8}-\d{6}|\d{13})(?![0-9A-Za-z])")  # as in care.unreadable-20261230-120000.json, or milliseconds
+# A part has these only once they mean something. Today's server puts each last as it comes up, so their order says
+# nothing, and the new one always uses the same
+AS_NEEDED = {"fits", "bed", "on_at", "position", "for_thick", "for_models", "in_use", "sn", "hours", "was_on", "was_with"}
 COLORS = ("hex", "color", "hexes", "tray_color")  # these look like ids, and never are
 
 
@@ -52,7 +55,8 @@ class Comparison:
             else:
                 found += self.differences(today[key], new[other], where, ordered, key)
         found += [(f"{place}.{key}" if place else key, "nothing", new[key]) for key in left]
-        if ordered and not found and [other for _, other in pairs] != list(new):
+        in_order = [[key for key in keys if key not in AS_NEEDED] for keys in ([other for _, other in pairs], new)]
+        if ordered and not found and in_order[0] != in_order[1]:
             found.append((place, f"order: {', '.join(today)}", f"order: {', '.join(new)}"))
         return found
 

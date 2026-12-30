@@ -6,13 +6,15 @@
 
 use crate::access::{self, Member, Owner, Visitor};
 use crate::app::App;
+use crate::clock::with_moment;
 use crate::web::Method::{Get, Post};
 use crate::web::{JSON, Method, Refuse, Reply, Request};
-use crate::{page, sign_in};
+use crate::{page, setup, sign_in};
 use Path::{Exact, Page, Under};
 use rules::catalog;
 use rules::json::Object;
 use rules::loose::text;
+use rules::parts::edit::PartChange;
 use rules::shop::{Event, SpoolChange};
 use rules::sign_ins::SignIn;
 use rules::view::guest::GuestState;
@@ -120,7 +122,7 @@ pub static ROUTES: &[Route] = &[
     guests(Get, Under("/thumb/"), |_, _, _| not_built()),
     guests(Get, Under("/photo/"), |_, _, _| not_built()),
     route(Get, Exact("/api/guests"), |app, _, _| Ok(Reply::json(&app.shared.read(|shop| shop.sign_ins.view_guests())))),
-    route(Get, Exact("/api/setup"), |_, _, _| not_built()),
+    route(Get, Exact("/api/setup"), setup::view),
     route(Get, Exact("/api/updates"), |_, _, _| not_built()),
     // Signing in. Only at the public address, which `change` checks
     anyone(Post, Exact("/api/auth/start"), sign_in::start),
@@ -139,21 +141,21 @@ pub static ROUTES: &[Route] = &[
     change("/api/restore", |body| Event::SpoolChanged { change: SpoolChange::Restore, body }),
     change("/api/low", |body| Event::SpoolChanged { change: SpoolChange::SetLow, body }),
     // Equipment
-    route(Post, Exact("/api/part"), |_, _, _| not_built()),
-    route(Post, Exact("/api/part/use"), |_, _, _| not_built()),
-    route(Post, Exact("/api/part/delete"), |_, _, _| not_built()),
-    route(Post, Exact("/api/part/arrived"), |_, _, _| not_built()),
-    route(Post, Exact("/api/part/kit"), |_, _, _| not_built()),
-    route(Post, Exact("/api/care"), |_, _, _| not_built()),
+    change("/api/part", |body| Event::PartChanged { change: PartChange::Edit, body }),
+    change("/api/part/use", |body| Event::PartChanged { change: PartChange::Use, body }),
+    change("/api/part/delete", |body| Event::PartChanged { change: PartChange::Delete, body }),
+    change("/api/part/arrived", |body| Event::PartChanged { change: PartChange::Arrived, body }),
+    change("/api/part/kit", |body| Event::PartChanged { change: PartChange::StarterKit, body }),
+    change("/api/care", |body| Event::CareDone { body }),
     // Orders
     route(Post, Exact("/api/order/read"), |_, _, _| not_built()),
     route(Post, Exact("/api/order/add"), |_, _, _| not_built()),
     route(Post, Exact("/api/order/arrived"), |_, _, _| not_built()),
     // Setting up
-    route(Post, Exact("/api/setup/printer"), |_, _, _| not_built()),
-    route(Post, Exact("/api/setup/printer/name"), |_, _, _| not_built()),
-    route(Post, Exact("/api/setup/printer/hours"), |_, _, _| not_built()),
-    route(Post, Exact("/api/setup/printer/remove"), |_, _, _| not_built()),
+    route(Post, Exact("/api/setup/printer"), setup::set_printer),
+    change("/api/setup/printer/name", |body| Event::RenamePrinter { body }),
+    change("/api/setup/printer/hours", |body| Event::HoursEntered { body }),
+    change("/api/setup/printer/remove", |body| Event::RemovePrinter { body }),
     route(Post, Exact("/api/setup/bambu/code"), |_, _, _| not_built()),
     route(Post, Exact("/api/setup/bambu/login"), |_, _, _| not_built()),
     route(Post, Exact("/api/sync"), |_, _, _| not_built()),
@@ -183,7 +185,7 @@ pub static ROUTES: &[Route] = &[
 fn state(app: &App, _: &mut Request, member: &Member) -> Result<Reply, Refuse> {
     let site =
         Site { host: app.config.public_host.as_deref().unwrap_or_default(), has_local_https: app.config.local_https };
-    let state = app.shared.read(|shop| shop.state(site));
+    let state = with_moment(|moment| app.shared.read(|shop| shop.state(site, moment)));
     Ok(match member {
         Member::Owner(_) => Reply::json(&state),
         // T057 knows which prints they may see

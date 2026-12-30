@@ -22,6 +22,12 @@ macro_rules! ids {
             }
         }
 
+        impl From<&str> for $name {
+            fn from(id: &str) -> Self {
+                Self::new(id)
+            }
+        }
+
         impl fmt::Display for $name {
             fn fmt(&self, to: &mut fmt::Formatter) -> fmt::Result {
                 to.write_str(&self.0)

@@ -1,12 +1,17 @@
 //! What /api/state sends the owner: the whole page except the projects. web/src/types.ts describes it.
 
+use crate::care::jobs;
+use crate::care::totals::Whose;
 use crate::ids::{PrinterId, SpoolId};
 use crate::json::Object;
 use crate::models::Model;
-use crate::printers::Saved;
-use crate::printers::following::{Following, Shown, latest_places};
+use crate::parts::Part;
+use crate::printers::following::{Following, Shown, Status, latest_places};
+use crate::printers::{Saved, maker};
+use crate::prints::{Ending, Print};
 use crate::shop::Shop;
 use crate::spools::Spool;
+use crate::time::Moment;
 use crate::view::printer::InSlot;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -32,8 +37,7 @@ pub struct State {
     pub settings: Value,
     pub spools: Vec<SpoolShown>,
     pub looks: Object,
-    /// T063 fills these in.
-    pub parts: Vec<Value>,
+    pub parts: Vec<Object>,
     pub printers: Vec<Desk>,
     /// T078 follows the account.
     pub cloud: Cloud,
@@ -65,10 +69,9 @@ pub struct Desk {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub found: Option<&'static str>,
     pub printer: Shown,
-    /// T069 says how its last print went.
-    pub last: Option<Value>,
-    /// T063 fills in its upkeep.
-    pub care: Option<Value>,
+    /// How its last print went.
+    pub last: Option<Ending>,
+    pub care: jobs::Shown,
 }
 
 /// The sync with the Bambu account.
@@ -96,7 +99,7 @@ pub struct Loaded {
 }
 
 impl Shop {
-    pub fn state(&self, site: Site) -> State {
+    pub fn state(&self, site: Site, moment: &Moment) -> State {
         let off = Following::default();
         let listed: Vec<(Saved, &Following)> = self
             .printers
@@ -109,14 +112,16 @@ impl Shop {
             .collect();
         let mut views: Vec<Shown> = listed.iter().map(|(_, following)| following.view()).collect();
         let spools = self.view_spools(&listed, &mut views);
-        let desk = |((saved, _), printer): ((Saved, &Following), Shown)| Desk {
+        let saved: Vec<Saved> = listed.iter().map(|(saved, _)| saved.clone()).collect();
+        let mut upkeep = self.upkeep(&saved, moment).into_iter();
+        let mut desk = |((saved, _), printer): ((Saved, &Following), Shown)| Desk {
             model: saved.model().map_or("", Model::name),
             found: saved.found().map(Model::name),
+            last: self.prints.last(&saved.id),
             id: saved.id,
             name: saved.name,
             printer,
-            last: None,
-            care: None,
+            care: upkeep.next().expect("there's one for each"),
         };
         State {
             rev: self.rev,
@@ -124,20 +129,65 @@ impl Shop {
             settings: self.settings.view(),
             spools,
             looks: self.library.looks.clone(),
-            parts: vec![],
-            printers: listed.into_iter().zip(views).map(desk).collect(),
+            parts: self.library.parts.iter().map(view_part).collect(),
+            printers: listed.into_iter().zip(views).map(&mut desk).collect(),
             cloud: Cloud::off(),
             site: site.host.to_owned(),
             local_https: site.has_local_https,
         }
     }
 
+    /// The upkeep of these printers, which are all there are. No print counts twice.
+    fn upkeep(&self, saved: &[Saved], moment: &Moment) -> Vec<jobs::Shown> {
+        let off = Following::default();
+        let serial = |saved: &Saved| if saved.serial.is_empty() { &saved.known } else { &saved.serial }.clone();
+        // Also those that were removed, so their prints aren't another's
+        let mut serials: BTreeMap<PrinterId, String> =
+            self.printers.removed().into_iter().map(|gone| (gone.id, gone.serial)).collect();
+        serials.extend(saved.iter().map(|saved| (saved.id.clone(), serial(saved))));
+        let mut seen: Vec<Option<Model>> = Vec::new();
+        let mut shown = Vec::new();
+        for printer in saved {
+            let model = printer.model();
+            // Those that can't be told are the first's
+            let mut strays: Vec<Option<Model>> = if seen.contains(&model) { vec![] } else { vec![model] };
+            if seen.is_empty() {
+                strays.push(None);
+            }
+            seen.push(model);
+            let log: Vec<&Print> = self.prints.0.iter().filter(|print| *maker(saved, print) == printer.id).collect();
+            let own = &serials[&printer.id];
+            let others = serials.iter().filter(|(other, serial)| **other != printer.id && *serial != own);
+            let others: Vec<String> = others.map(|(_, serial)| serial.clone()).collect();
+            let following = self.followed.get(&printer.id).unwrap_or(&off);
+            let is_online = following.status == Status::Online;
+            let about = jobs::About {
+                printer: &printer.id,
+                log: &log,
+                whose: Whose { serial: &printer.serial, model, others: &others, strays: &strays },
+                known: &printer.known,
+                codes: &if is_online { following.known.health_codes() } else { vec![] },
+                parts: &self.library.parts,
+                jobs: model.map_or(&[], |model| model.about().jobs),
+            };
+            shown.push(self.care.view(&self.history, about, moment));
+        }
+        shown
+    }
+
+    pub(crate) fn upkeep_of(&self, printer: &PrinterId, moment: &Moment) -> Option<jobs::Shown> {
+        let saved = self.printers.all();
+        let at = saved.iter().position(|saved| saved.id == *printer)?;
+        self.upkeep(&saved, moment).into_iter().nth(at)
+    }
+
     /// Also fills in each slot of `views`, which are the printers' own, in the order of `listed`.
     fn view_spools(&self, listed: &[(Saved, &Following)], views: &mut [Shown]) -> Vec<SpoolShown> {
         let loaded = self.fill_slots(listed, views);
         let mut in_print: BTreeSet<&SpoolId> = BTreeSet::new();
-        for said in views.iter().filter_map(|view| view.said.as_ref()).filter(|said| said.view.job.is_some()) {
-            // T069 adds those that the print used before
+        for ((saved, _), view) in listed.iter().zip(&*views) {
+            let Some(said) = view.said.as_ref().filter(|said| said.view.job.is_some()) else { continue };
+            in_print.extend(self.prints.in_print(&saved.id));
             let slots = said.view.units.iter().flat_map(|unit| &unit.slots).filter(|slot| slot.feeding);
             in_print.extend(slots.filter_map(|slot| slot.spool.as_ref()?.spool.as_ref()));
         }
@@ -177,6 +227,13 @@ impl Shop {
         }
         loaded
     }
+}
+
+/// All but what identifies it.
+fn view_part(part: &Part) -> Object {
+    let mut shown = part.write();
+    shown.shift_remove("sn");
+    shown
 }
 
 pub fn view_spool(spool: &Spool, loaded: Option<&Loaded>, in_print: bool, look: Option<&Value>) -> SpoolShown {

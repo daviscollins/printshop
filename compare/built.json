@@ -8,7 +8,10 @@
   "data/auth.json",
   "data/invite.json",
   "data/settings.unreadable-*",
-  "data/auth.unreadable-*"
+  "data/auth.unreadable-*",
+  "data/care.json",
+  "data/history.json",
+  "data/prints.json"
  ],
  "talks to": [
   "printer"
@@ -22,17 +25,10 @@
  "without": {
   "GET /api/state": [
    "update",
-   "cloud",
-   "parts",
-   "printers[].care",
-   "printers[].last",
-   "spools[].in_print"
+   "cloud"
   ],
   "GET /api/state as a guest": [
    "printers[].printer.job.name"
-  ],
-  "data/library.json": [
-   "parts"
   ]
  }
 }

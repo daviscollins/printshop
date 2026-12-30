@@ -288,6 +288,9 @@ static P3C: About = About {
     jobs: jobs::P3C,
 };
 
+/// Spares that aren't the same on every printer.
+pub const SPECIFIC_SPARES: [&str; 4] = ["Silicone sock", "Filament cutter", "Nozzle wiping pad", "Purge wiper"];
+
 /// What a serial number says about a printer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Serial {
@@ -338,6 +341,11 @@ impl Model {
 
     pub fn nozzles(self) -> Nozzles {
         self.about().nozzles
+    }
+
+    /// The names of its two nozzles, by id. None for one with one, or with a rack.
+    pub fn two_nozzles(self) -> &'static [&'static str] {
+        if let Nozzles::Two(names) = &self.about().nozzles { names } else { &[] }
     }
 
     /// How many positions its rack of tools has, or 0 without one.

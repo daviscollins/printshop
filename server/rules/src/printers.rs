@@ -10,6 +10,7 @@ use crate::ids::PrinterId;
 use crate::json::Object;
 use crate::loose::{objects, text};
 use crate::models::{Ams, Model, Serial};
+use crate::prints::Print;
 use crate::values::is_something;
 use serde::Serialize;
 use serde_json::Value;
@@ -76,6 +77,17 @@ struct Connection {
     ip: String,
     serial: String,
     has_code: bool,
+}
+
+/// The one of `printers` that made a print. A print is only ever its own model's: if the printer it was logged for is
+/// another now, or it was logged before there could be several, it's the first one of that model. One that a removed
+/// printer made is no other's.
+pub fn maker<'a>(printers: &'a [Saved], print: &'a Print) -> &'a PrinterId {
+    let is_its = |saved: &&Saved| saved.model == print.model;
+    match printers.iter().find(|saved| saved.id == print.printer) {
+        Some(saved) if !is_its(&saved) => printers.iter().find(is_its).map_or(&print.printer, |saved| &saved.id),
+        _ => &print.printer,
+    }
 }
 
 /// Which printer a request is about.

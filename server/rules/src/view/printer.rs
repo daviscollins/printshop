@@ -220,12 +220,18 @@ impl Known {
         trays
     }
 
+    /// The AMS units that are connected, apart from one that's part of the printer.
+    pub fn connected_units(&self, model: Model, picked: Option<Ams>) -> Vec<Ams> {
+        let picked = lite_if_picked(model, picked);
+        let kinds = self.units().filter_map(|(id, unit)| ams_of(id, unit).or(picked));
+        kinds.filter(|ams| !ams.is_built_in()).collect()
+    }
+
     /// Every unit with its slots, the one that's part of the printer first.
     fn view_units(&self, model: Model, picked: Option<Ams>, is_online: bool) -> Vec<Unit> {
         let feeding = if is_online { self.feeding(model) } else { BTreeSet::new() };
         let felt = self.slot_bits();
-        // A lite that doesn't say what it is goes by what was picked in setup
-        let picked = picked.filter(|ams| *ams == Ams::Lite && model.about().ams.contains(&Ams::Lite));
+        let picked = lite_if_picked(model, picked);
         let mut found: Vec<(&String, &Object)> = self.units().collect();
         found.sort_by_key(|(id, unit)| (!ams_of(id, unit).is_some_and(Ams::is_built_in), order(id)));
         let kinds: Vec<Option<Ams>> = found.iter().map(|(id, unit)| ams_of(id, unit).or(picked)).collect();
@@ -360,6 +366,11 @@ fn slots(id: &str, unit: &Object, felt: Option<u64>, kind: Option<Ams>, feeding:
         }
     };
     trays.into_iter().map(show).collect()
+}
+
+/// A lite that doesn't say what it is goes by what was picked in setup.
+fn lite_if_picked(model: Model, picked: Option<Ams>) -> Option<Ams> {
+    picked.filter(|ams| *ams == Ams::Lite && model.about().ams.contains(&Ams::Lite))
 }
 
 /// What each AMS is called: by what it is, numbered only to tell two of a kind apart.

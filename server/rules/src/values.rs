@@ -46,6 +46,11 @@ pub fn text(value: Option<&Value>, most: usize) -> String {
     trim(&written).chars().take(most).collect()
 }
 
+/// So much of a text as there's room for, as it was written, or "" for anything else.
+pub fn cut(value: Option<&Value>, most: usize) -> String {
+    value.and_then(Value::as_str).unwrap_or_default().chars().take(most).collect()
+}
+
 /// Whether the value is `true`, and not only something like it.
 pub fn is_true(value: Option<&Value>) -> bool {
     value == Some(&Value::Bool(true))

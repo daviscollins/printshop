@@ -156,13 +156,13 @@ changed.
 
 ### Equipment and setup
 
-- [ ] T057 [US1] Record parts, tools as parts, upkeep and setup, from `tests/test_library.py`, `test_tool_items.py`, `test_maintenance.py`, `test_printers.py` and `test_setup.py`
-- [ ] T058 [US1] Parts in `rules/parts/`, carrying over `app/printshop/accessories.py` and `in_use.py`
-- [ ] T059 [US1] Tools as parts in `rules/parts/tools.rs`, carrying over `app/printshop/tool_items.py`
-- [ ] T060 [P] [US1] Upkeep, counters and hours in `rules/care/`, carrying over `app/printshop/maintenance.py`: `care.json`, `history.json`, and hours read from a printer's screen
-- [ ] T061 [US1] Setup in `rules/setup.rs` and `printshop/setup.rs`, carrying over `app/printshop/setup_wizard.py`: only addresses at home, the fingerprint saved at the first connection, several printers
-- [ ] T062 [US1] Fill in every printer event of data-model.md "Events" in `rules/shop.rs`: connected, changed, corrected, AMS picked, removed, came back, reported. One test for each, against what `app/server.py` connects by hand
-- [ ] T063 [US1] Routes for parts, upkeep and printers, with their part of `/api/state` for the owner and guests, and cases in `compare/cases/equipment/`
+- [X] T057 [US1] Record parts, tools as parts, upkeep and setup, from `tests/test_library.py`, `test_tool_items.py`, `test_maintenance.py`, `test_printers.py` and `test_setup.py`
+- [X] T058 [US1] Parts in `rules/parts/`, carrying over `app/printshop/accessories.py` and `in_use.py`
+- [X] T059 [US1] Tools as parts in `rules/parts/tools.rs`, carrying over `app/printshop/tool_items.py`
+- [X] T060 [P] [US1] Upkeep, counters and hours in `rules/care/`, carrying over `app/printshop/maintenance.py`: `care.json`, `history.json`, and hours read from a printer's screen
+- [X] T061 [US1] Setup in `rules/setup.rs` and `printshop/setup.rs`, carrying over `app/printshop/setup_wizard.py`: only addresses at home, the fingerprint saved at the first connection, several printers
+- [X] T062 [US1] Fill in every printer event of data-model.md "Events" in `rules/shop.rs`: connected, changed, corrected, AMS picked, removed, came back, reported. One test for each, against what `app/server.py` connects by hand
+- [X] T063 [US1] Routes for parts, upkeep and printers, with their part of `/api/state` for the owner and guests, and cases in `compare/cases/equipment/`
 
 ### Projects
 

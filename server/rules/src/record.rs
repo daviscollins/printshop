@@ -160,6 +160,204 @@ impl Field for Mark {
     }
 }
 
+/// Text that's left out when there's nothing to say.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Note(pub String);
+
+impl std::ops::Deref for Note {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<&str> for Note {
+    fn from(text: &str) -> Self {
+        Self(text.to_owned())
+    }
+}
+
+impl Field for Note {
+    const KIND: &'static str = "text";
+
+    fn read(value: &Value) -> Option<Self> {
+        value.as_str().map(Self::from)
+    }
+
+    fn write(&self) -> Value {
+        Value::String(self.0.clone())
+    }
+
+    fn is_left_out(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// Something that's left out while there's none, where None in an `Option` is written as `null`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Maybe<T>(pub Option<T>);
+
+impl<T> Default for Maybe<T> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+impl<T: Field> Field for Maybe<T> {
+    const KIND: &'static str = T::KIND;
+
+    fn read(value: &Value) -> Option<Self> {
+        Option::read(value).map(Self)
+    }
+
+    fn write(&self) -> Value {
+        self.0.write()
+    }
+
+    fn is_left_out(&self) -> bool {
+        self.0.is_none()
+    }
+
+    fn read_noting(value: &Value, at: &str, wrong: &mut Vec<String>) -> Option<Self> {
+        Option::read_noting(value, at, wrong).map(Self)
+    }
+}
+
+/// Something that's left out while there's nothing in it, such as an empty list.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Filled<T>(pub T);
+
+impl<T> std::ops::Deref for Filled<T> {
+    type Target = T;
+
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
+impl<T> std::ops::DerefMut for Filled<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.0
+    }
+}
+
+impl<T: Field + Default> Field for Filled<T> {
+    const KIND: &'static str = T::KIND;
+
+    fn read(value: &Value) -> Option<Self> {
+        T::read(value).map(Self)
+    }
+
+    fn write(&self) -> Value {
+        self.0.write()
+    }
+
+    fn is_left_out(&self) -> bool {
+        self.0 == T::default()
+    }
+
+    fn read_noting(value: &Value, at: &str, wrong: &mut Vec<String>) -> Option<Self> {
+        T::read_noting(value, at, wrong).map(Self)
+    }
+}
+
+/// Things that go by a name or an id, where that's data too, such as {printer: how many}. They stay in their order,
+/// which makes no difference to whether two are the same.
+#[derive(Clone, Debug)]
+pub struct By<T>(Vec<(String, T)>);
+
+impl<T> Default for By<T> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
+
+impl<T> By<T> {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &T)> {
+        self.0.iter().map(|(name, value)| (name.as_str(), value))
+    }
+
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&str, &mut T)> {
+        self.0.iter_mut().map(|(name, value)| (name.as_str(), value))
+    }
+
+    pub fn get(&self, name: &str) -> Option<&T> {
+        self.0.iter().find(|(other, _)| other == name).map(|(_, value)| value)
+    }
+
+    pub fn get_mut(&mut self, name: &str) -> Option<&mut T> {
+        self.0.iter_mut().find(|(other, _)| other == name).map(|(_, value)| value)
+    }
+
+    /// One that's there keeps its place.
+    pub fn set(&mut self, name: &str, value: T) {
+        match self.get_mut(name) {
+            Some(there) => *there = value,
+            None => self.0.push((name.to_owned(), value)),
+        }
+    }
+
+    pub fn remove(&mut self, name: &str) -> Option<T> {
+        let at = self.0.iter().position(|(other, _)| other == name)?;
+        Some(self.0.remove(at).1)
+    }
+
+    pub fn retain(&mut self, keep: impl Fn(&str, &T) -> bool) {
+        self.0.retain(|(name, value)| keep(name, value));
+    }
+}
+
+impl<T: Default> By<T> {
+    /// The one with this name, which is added if there's none.
+    pub fn of(&mut self, name: &str) -> &mut T {
+        let at = self.0.iter().position(|(other, _)| other == name).unwrap_or_else(|| {
+            self.0.push((name.to_owned(), T::default()));
+            self.0.len() - 1
+        });
+        &mut self.0[at].1
+    }
+}
+
+impl<T> FromIterator<(String, T)> for By<T> {
+    fn from_iter<I: IntoIterator<Item = (String, T)>>(items: I) -> Self {
+        Self(items.into_iter().collect())
+    }
+}
+
+impl<T: PartialEq> PartialEq for By<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.len() == other.0.len() && self.iter().all(|(name, value)| other.get(name) == Some(value))
+    }
+}
+
+impl<T: Field> Field for By<T> {
+    const KIND: &'static str = "an object";
+
+    fn read(value: &Value) -> Option<Self> {
+        Self::read_noting(value, "", &mut Vec::new())
+    }
+
+    fn write(&self) -> Value {
+        self.iter().map(|(name, value)| (name.to_owned(), value.write())).collect::<Object>().into()
+    }
+
+    fn read_noting(value: &Value, at: &str, wrong: &mut Vec<String>) -> Option<Self> {
+        let Some(object) = value.as_object() else {
+            wrong.push(format!("{at} should be {}", Self::KIND));
+            return None;
+        };
+        let read = |(name, value): (&String, &Value)| {
+            Some((name.clone(), T::read_noting(value, &format!("{at}.{name}"), wrong)?))
+        };
+        Some(object.iter().filter_map(read).collect())
+    }
+}
+
 /// Whatever is there. For what's only passed on.
 impl Field for Value {
     const KIND: &'static str = "anything";

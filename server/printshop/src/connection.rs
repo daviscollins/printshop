@@ -25,6 +25,8 @@ pub enum Problem {
     WrongCode,
     /// It accepted the code and then said nothing that makes sense.
     OddReply,
+    /// It accepted the code and then didn't report anything.
+    NothingSaid,
     /// It said something that isn't MQTT.
     BadData,
     Closed,
@@ -52,6 +54,9 @@ impl Problem {
                  screen; enter the new one in Settings: press Change beside the printer."
                 .to_owned(),
             Self::OddReply => "Unexpected reply from the printer".to_owned(),
+            Self::NothingSaid => {
+                "The printer accepted the code but sent nothing back. Check the serial number.".to_owned()
+            }
             Self::BadData => "Bad data from the printer".to_owned(),
             Self::Closed => "The printer closed the connection".to_owned(),
             Self::Silent => "The printer stopped responding".to_owned(),

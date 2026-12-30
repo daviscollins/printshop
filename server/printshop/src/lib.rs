@@ -13,6 +13,7 @@ pub mod mqtt;
 pub mod page;
 pub mod routes;
 pub mod secrets;
+pub mod setup;
 pub mod shared;
 pub mod sign_in;
 pub mod web;

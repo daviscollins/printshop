@@ -3,12 +3,21 @@
 //! Whatever happens is an `Event`. `Shop::apply` has one place for each kind, which lists all that follows from it.
 //! It can't save a file or call a printer itself, so it says what's to be done, in `Effects`.
 
+mod report;
+
+use crate::care::{Care, History, has_seen, parse_hours};
 use crate::ids::PrinterId;
 use crate::json::Object;
-use crate::models::Serial;
+use crate::loose;
+use crate::models::{Ams, Model, Serial};
+use crate::parts::edit::PartChange;
+use crate::parts::{Equipment, ToolHours};
 use crate::printers::Printers;
 use crate::printers::following::{Following, Status};
+use crate::prints::Prints;
+use crate::record::{By, Field};
 use crate::settings::Settings;
+use crate::setup::Tried;
 use crate::sign_ins::{Invite, SignIn, SignIns};
 use crate::spools::{Library, SpoolState};
 use crate::time::Moment;
@@ -186,19 +195,20 @@ pub enum Event {
     /// The owner picked another model, for another printer in the same place.
     ModelChanged {
         printer: PrinterId,
-        model: String,
-        before: String,
+        model: Model,
+        /// None if it's new.
+        before: Option<Model>,
     },
     /// The model was wrong all along.
     ModelCorrected {
         printer: PrinterId,
-        model: String,
-        before: String,
+        model: Model,
+        before: Model,
     },
     AmsPicked {
         printer: PrinterId,
-        ams: String,
-        before: String,
+        ams: Ams,
+        before: Option<Ams>,
     },
     PrinterRemoved {
         printer: PrinterId,
@@ -212,6 +222,29 @@ pub enum Event {
     },
     AccountRead,
     FolderRead,
+    /// The owner set up a printer, and this came of trying its address, if there was one to try.
+    PrinterSetUp {
+        body: Object,
+        tried: Option<Tried>,
+    },
+    RemovePrinter {
+        body: Object,
+    },
+    RenamePrinter {
+        body: Object,
+    },
+    /// The owner typed in the hours on a printer's screen.
+    HoursEntered {
+        body: Object,
+    },
+    /// A job on the upkeep list was done, or not after all.
+    CareDone {
+        body: Object,
+    },
+    PartChanged {
+        change: PartChange,
+        body: Object,
+    },
     /// The owner changed something in the Settings dialog.
     SettingsChosen {
         body: Object,
@@ -251,17 +284,26 @@ impl Effects {
         Self { save: files.into_iter().collect(), ..Self::default() }
     }
 
-    fn next(next: impl IntoIterator<Item = Next>) -> Self {
-        Self { next: next.into_iter().collect(), ..Self::default() }
+    fn save_if(&mut self, is_so: bool, file: File) {
+        if is_so {
+            self.save.insert(file);
+        }
     }
 
-    fn replying(self, reply: Value) -> Self {
+    /// What follows from something else that happened with it.
+    pub(crate) fn add(&mut self, others: Self) {
+        self.save.extend(others.save);
+        self.next.extend(others.next);
+        self.reply = others.reply.or(self.reply.take());
+    }
+
+    pub(crate) fn replying(self, reply: Value) -> Self {
         Self { reply: Some(reply), ..self }
     }
 }
 
 /// Everything that's shared. There's one, and the program keeps it behind the only lock.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Shop {
     /// It goes up with every change to the library, so the page knows there's something new.
     pub rev: u64,
@@ -271,6 +313,12 @@ pub struct Shop {
     pub settings: Settings,
     pub sign_ins: SignIns,
     pub invite: Option<Invite>,
+    pub care: Care,
+    pub history: History,
+    pub prints: Prints,
+    pub tool_hours: ToolHours,
+    /// What's needed to ask the Bambu account, if somebody signed in to it.
+    pub account: Option<Object>,
 }
 
 impl Shop {
@@ -288,7 +336,14 @@ impl Shop {
             File::Settings => self.settings = Settings::read(read, "", wrong),
             File::SignIns => self.sign_ins = SignIns::from_file(read, wrong),
             File::Invite => self.invite = object().map(|read| Invite::read(read, "", wrong)),
-            _ => {}
+            File::Account => self.account = object(),
+            File::Care => self.care = Care::from_file(read, wrong),
+            File::History => self.history = By::read_noting(&read.into(), "", wrong).unwrap_or_default(),
+            File::Prints => {
+                let prints = contents.and_then(|list| Vec::read_noting(&list, "", wrong));
+                self.prints = Prints(prints.unwrap_or_default());
+            }
+            File::Saves | File::Models | File::Ideas | File::Favorites | File::Updates => {}
         }
     }
 
@@ -307,13 +362,17 @@ impl Shop {
             File::SignIns => Some(Value::Object(self.sign_ins.write_all())),
             File::Invite => Some(self.invite.as_ref().map_or(Value::Null, |invite| Value::Object(invite.write_all()))),
             File::Settings => Some(Value::Object(self.settings.write_all())),
-            _ => None,
+            File::Account => Some(self.account.clone().map_or(Value::Null, Value::Object)),
+            File::Care => Some(Value::Object(self.care.write())),
+            File::History => Some(self.history.write()),
+            File::Prints => Some(self.prints.write()),
+            File::Saves | File::Models | File::Ideas | File::Favorites | File::Updates => None,
         }
     }
 
     /// Changes what has to change after something happened. An error is for whoever caused it, and then nothing changed.
     ///
-    /// Each kind has one place here that lists everything that follows. T062 fills in what's in brackets.
+    /// Each kind has one place here that lists everything that follows.
     pub fn apply(&mut self, event: Event, moment: &mut Moment) -> Result<Effects, String> {
         let effects = self.follow_up(event, moment)?;
         if effects.save.contains(&File::Library) {
@@ -322,11 +381,17 @@ impl Shop {
         Ok(effects)
     }
 
-    fn follow_up(&mut self, event: Event, moment: &mut Moment) -> Result<Effects, String> {
+    pub(crate) fn follow_up(&mut self, event: Event, moment: &mut Moment) -> Result<Effects, String> {
         Ok(match event {
             Event::Started { was_in_use } => {
                 self.rev = (moment.now.0 * 1000.0) as u64;
-                if self.printers.migrate(was_in_use) { Effects::save([File::Printers]) } else { Effects::default() }
+                let mut effects = Effects::default();
+                effects.save_if(self.printers.migrate(was_in_use), File::Printers);
+                self.care.begin(moment.now);
+                for (printer, model) in self.models() {
+                    effects.save_if(self.care.use_model(model, &printer, moment.now), File::Care);
+                }
+                effects
             }
             Event::PrinterConnection { printer, connection } => self.connection(&printer, connection),
             Event::PrinterAsked { printer } => {
@@ -335,27 +400,71 @@ impl Shop {
                 }
                 Effects::default()
             }
-            // [hours that were entered are claimed for its serial number]
-            Event::PrinterSaved { printer } => Effects::next([Next::Follow(printer)]),
-            // [upkeep for the new model; the parts that were fitted are swapped]
-            Event::ModelChanged { .. } => Effects::default(),
-            // [past prints and upkeep move to the right model]
-            Event::ModelCorrected { .. } => Effects::default(),
-            // [the AMS is listed as equipment, in place of the one before]
-            Event::AmsPicked { .. } => Effects::default(),
-            // [its parts are put away; the print it was making is given up]
+            // Hours that were entered are its own from now on, and it's followed from the start
+            Event::PrinterSaved { printer } => {
+                let saved = self.printers.get(&printer).unwrap_or_default();
+                let mut effects = Effects::save([File::Printers]);
+                effects.save_if(self.care.claim_reading(&printer, &saved.serial, saved.model()), File::Care);
+                effects.next.push(Next::Follow(printer));
+                effects
+            }
+            // Its upkeep, and the things that are on it
+            Event::ModelChanged { printer, model, before } => {
+                let mut effects = Effects::save([File::Library]);
+                effects.save_if(self.care.use_model(model, &printer, moment.now), File::Care);
+                let models = self.models();
+                self.equipment(&models).swap_printer(model, before, &printer, moment);
+                effects
+            }
+            // Past prints, unless there really was one of the other model, whose prints they may be
+            Event::ModelCorrected { printer, model, before } => {
+                if has_seen(&self.history, before) {
+                    return Ok(Effects::default());
+                }
+                self.prints.change_model(model, before, &printer);
+                Effects::save([File::Prints])
+            }
+            // It's listed as equipment, in place of the one before
+            Event::AmsPicked { printer, ams, before } => {
+                let models = self.models();
+                self.equipment(&models).pick_ams(ams, before, &printer, moment);
+                Effects::save([File::Library])
+            }
+            // It isn't followed any more, its things are put away, and the print it was making is given up
             Event::PrinterRemoved { printer } => {
                 self.followed.remove(&printer);
-                Effects::next([Next::StopFollowing(printer)])
+                let models = self.models();
+                self.equipment(&models).put_away(&printer);
+                let mut effects = Effects::save([File::Printers, File::Library]);
+                effects.save_if(self.prints.give_up(&printer, moment.now), File::Prints);
+                effects.next.push(Next::StopFollowing(printer));
+                effects
             }
-            // [its parts are taken out again]
-            Event::PrinterCameBack { printer } => Effects::next([Next::Follow(printer)]),
-            // Spools. [Counters, AMS units, tools, the print log, spools that ran out]
+            // Its things are taken out again
+            Event::PrinterCameBack { printer } => {
+                let models = self.models();
+                self.equipment(&models).take_back(&printer);
+                Effects::save([File::Printers, File::Library])
+            }
             Event::PrinterReported { printer, report } => self.reported(&printer, &report, moment),
             // [spools, then past prints, then ideas; one that fails leaves the others]
             Event::AccountRead => Effects::default(),
             // [files, saved copies, notes carried along with renamed files]
             Event::FolderRead => Effects::default(),
+            Event::PrinterSetUp { body, tried } => self.set_up(&body, tried, moment)?,
+            Event::RemovePrinter { body } => self.remove_printer(&body, moment)?,
+            Event::RenamePrinter { body } => {
+                self.rename_printer(&body)?;
+                Effects::save([File::Printers])
+            }
+            Event::HoursEntered { body } => self.hours_entered(&body, moment)?,
+            Event::CareDone { body } => {
+                let printer = self.printers.which(&body)?;
+                let jobs = self.model_of(&printer).map_or(&[][..], |model| model.about().jobs);
+                self.care.mark(&body, jobs, &printer, moment)?;
+                Effects::save([File::Care])
+            }
+            Event::PartChanged { change, body } => self.part_changed(change, &body, moment)?,
             Event::SettingsChosen { body } => {
                 self.settings.edit(&body)?;
                 Effects::save([File::Settings]).replying(self.settings.view())
@@ -401,16 +510,48 @@ impl Shop {
         Effects::default()
     }
 
-    fn reported(&mut self, printer: &PrinterId, report: &Object, moment: &mut Moment) -> Effects {
-        // One that was removed uses nothing any more
-        let Some(following) = self.followed.get_mut(printer) else { return Effects::default() };
-        following.report(report, moment.now);
-        if !report.contains_key("ams") {
-            return Effects::default();
+    pub fn model_of(&self, printer: &PrinterId) -> Option<Model> {
+        self.printers.get(printer).and_then(|saved| saved.model())
+    }
+
+    /// The model of every printer that's listed.
+    fn models(&self) -> BTreeMap<PrinterId, Model> {
+        self.printers.all().into_iter().filter_map(|saved| Some((saved.id.clone(), saved.model()?))).collect()
+    }
+
+    fn equipment<'a>(&'a mut self, models: &'a BTreeMap<PrinterId, Model>) -> Equipment<'a> {
+        Equipment { library: &mut self.library, tool_hours: &mut self.tool_hours, models }
+    }
+
+    fn part_changed(&mut self, change: PartChange, body: &Object, moment: &mut Moment) -> Result<Effects, String> {
+        let printer = match change {
+            PartChange::Edit | PartChange::Use | PartChange::StarterKit => self.printers.which(body)?,
+            PartChange::Delete | PartChange::Arrived => PrinterId::first(), // it makes no difference
+        };
+        let models = self.models();
+        if change == PartChange::StarterKit && !models.contains_key(&printer) {
+            return Err("Set up your printer first, so printshop knows what came with it".to_owned());
         }
-        let trays = following.known.trays();
-        following.note_appearances(&trays, moment.now);
-        if self.library.follow(&trays, printer, moment) { Effects::save([File::Library]) } else { Effects::default() }
+        let reply = self.equipment(&models).change(change, body, &printer, moment)?;
+        Ok(Effects::save([File::Library]).replying(reply))
+    }
+
+    /// Fewer than printshop knows of may be a slip, so for those the owner has to be sure.
+    fn hours_entered(&mut self, body: &Object, moment: &Moment) -> Result<Effects, String> {
+        let printer = self.printers.which(body)?;
+        let saved = self.printers.get(&printer).ok_or("Set up your printer first")?;
+        let hours = parse_hours(&loose::id(body.get("hours").ok_or("Enter the hours")?))?;
+        if let Some(hours) = hours
+            && body.get("sure") != Some(&Value::Bool(true))
+        {
+            let known = self.upkeep_of(&printer, moment).map_or(0.0, |care| care.totals.known);
+            if hours < known {
+                return Ok(Effects::default().replying(json!({"saved": false, "known": known})));
+            }
+        }
+        let serial = if saved.serial.is_empty() { &saved.known } else { &saved.serial };
+        self.care.set_reading(&printer, serial, saved.model(), hours, moment.now);
+        Ok(Effects::save([File::Care]).replying(json!({"saved": true})))
     }
 
     fn spool_changed(&mut self, change: SpoolChange, body: &Object, moment: &mut Moment) -> Result<Effects, String> {

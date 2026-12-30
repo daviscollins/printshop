@@ -174,9 +174,10 @@ def write_down(value):
 
 
 def models_of(accessories):
-    """{printer: its model}, for the ones its things are on."""
+    """{printer: its model}, for the ones its things are on, and the one that a call is about."""
     data = accessories.library.data
     printers = {"first", *data.get("by_printer", {}), *(p for part in data.get("parts", []) for p in part.get("printers") or {})}
+    printers |= getattr(clock, "asked", set())
     found = {}
     for printer in sorted(printers):
         try:
@@ -221,6 +222,16 @@ def text_of(file):
     return file.read_text() if file.exists() else None
 
 
+REAL_JOBS = []
+
+
+def made_up_jobs():
+    """The jobs that a test gave the P2S in place of its own, or None."""
+    jobs = sys.modules["printshop.models"].MODELS["P2S"].tasks
+    REAL_JOBS.append(jobs)  # the first time is before any test
+    return jobs if jobs is not REAL_JOBS[0] else None
+
+
 class Recorder:
     def __init__(self):
         self.cases = {kind: [] for kind in WATCHED}
@@ -255,6 +266,9 @@ class Recorder:
             if is_outer:
                 clock.at = time.time()
             case, before = {"call": name, "now": clock.at}, None
+            if is_outer:
+                texts = [value for value in (*given, *named.values()) if isinstance(value, str)]
+                clock.asked = {text for text in texts if re.fullmatch(r"[a-z][a-z0-9]?|[0-9a-f]{6}", text)}
             try:
                 try:
                     before = write_down([list(given), named])
@@ -295,6 +309,8 @@ class Recorder:
             case["given_after"] = given_after
         if named_after != named:
             case["named_after"] = named_after
+        if name in ("maintenance.view", "maintenance.mark") and (jobs := made_up_jobs()) is not None:
+            case["jobs"] = write_down(jobs)
         self.cases[kind].append(case)
         self.note(name)
 
@@ -318,6 +334,7 @@ class Recorder:
     def patch(self):
         import printshop  # noqa: F401
 
+        made_up_jobs()
         modules = {name.removeprefix("printshop."): m for name, m in sys.modules.items() if name.startswith("printshop.")}
         for kind, places in WATCHED.items():
             for place, names in places.items():

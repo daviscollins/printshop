@@ -4,7 +4,7 @@
 
 mod recordings;
 
-use recordings::{Answer, Case, check, printer, spools};
+use recordings::{Answer, Case, care, check, parts, printer, spools};
 use rules::settings::Settings;
 use serde_json::{Value, json};
 
@@ -22,15 +22,15 @@ kinds! {
     models: "models.json" => printer::models,
     names: "names.json" => printer::colors,
     orders: "orders.json" => |_| None,
-    parts: "parts.json" => printer::serials,
+    parts: "parts.json" => parts::parts,
     printer: "printer.json" => printer::printer,
-    prints: "prints.json" => |_| None,
+    prints: "prints.json" => care::prints,
     projects: "projects.json" => |_| None,
     settings: "settings.json" => settings_of,
     setup: "setup.json" => spools::setup,
     spool: "spools.json" => spools::spools,
-    tools: "tools.json" => printer::rack,
-    upkeep: "upkeep.json" => printer::readings,
+    tools: "tools.json" => |case| parts::parts(case).or_else(|| printer::rack(case)),
+    upkeep: "upkeep.json" => care::upkeep,
     usage: "usage.json" => |_| None,
 }
 

@@ -413,7 +413,10 @@ def run_all(cases, today, new, built):
         case, role = chosen
         for last in (False, True):
             try:
+                begun = time.time()
                 result = Run(copy.deepcopy(case), role, today, new, built, certificates).go()
+                if "--times" in sys.argv:
+                    print(f"{time.time() - begun:5.1f} s  {case['name']}, as {role}")
             except Exception:
                 result = Result(case, role)
                 result.differences = [("it couldn't be run", "", traceback.format_exc(limit=-3))]

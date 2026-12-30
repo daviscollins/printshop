@@ -10,18 +10,20 @@ use rules::shop::Event;
 use rules::sign_ins::Session;
 use serde_json::json;
 use std::io::ErrorKind;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 pub struct App {
     pub config: Config,
     pub shared: Arc<Shared>,
     pub sign_in: SignInDesk,
+    /// Held while a printer is being set up.
+    pub setting_up: Mutex<()>,
 }
 
 impl App {
     pub fn new(config: Config, shared: Arc<Shared>) -> Self {
         let sign_in = SignInDesk::new(config.public_host.as_deref().unwrap_or_default());
-        Self { config, shared, sign_in }
+        Self { config, shared, sign_in, setting_up: Mutex::new(()) }
     }
 
     /// Whose session it is, going by the fingerprint of its cookie.

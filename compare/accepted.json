@@ -6,5 +6,6 @@
  {"case": "*: fields nobody knows*", "place": "files: data/settings.json.contents.from_the_future", "today": "nothing", "why": "Fields from a newer version are kept, so going back and forth loses nothing. Today they're lost", "approved": "2026-12-30"},
  {"case": "settings: fields of the wrong kind", "place": "files: data/backups*", "today": "nothing", "why": "Before it writes over a file with something odd in it, it keeps a copy", "approved": "2026-12-30"},
  {"case": "settings: fields of the wrong kind", "place": "files: data/settings.json.contents.edge_g", "today": 45.0, "new": "45", "why": "What was odd in the file stays as it was until it's changed. Both servers read it as the same number", "approved": "2026-12-30"},
- {"case": "data: a damaged library stops it from starting", "place": "files: data/printer.json", "new": "nothing", "why": "When it can't start, it leaves the folder as it was. Today it has added a file with the first printer's model by then"}
+ {"case": "data: a damaged library stops it from starting", "place": "files: data/printer.json", "new": "nothing", "why": "When it can't start, it leaves the folder as it was. Today it has added a file with the first printer's model by then"},
+ {"case": "setup: *", "place": "files: data/backups*", "why": "On an installation's first day, the copy of the library is from before its second change. Today setup saves twice in one change, so the copy is from halfway through it"}
 ]

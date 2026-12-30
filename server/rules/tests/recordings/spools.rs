@@ -244,7 +244,7 @@ pub fn setup(case: &Case) -> Option<Answer> {
     })
 }
 
-/// The whole desk, as far as it's built. What isn't is left out of the comparison.
+/// The whole desk, apart from what isn't built yet.
 pub fn desk(recorded: &str) {
     let recorded: Value = serde_json::from_str(recorded).unwrap();
     let mut wrong = Vec::new();
@@ -261,68 +261,75 @@ pub fn desk(recorded: &str) {
     assert!(wrong.is_empty(), "{} different:\n{}", wrong.len(), wrong.join("\n"));
 }
 
+/// The files that a recording was made with.
+fn shop(of: &Value) -> Shop {
+    let file = |name: &str| of[name].as_str().and_then(|text| serde_json::from_str::<Value>(text).ok());
+    let mut shop = Shop::default();
+    for (which, contents) in [
+        (File::Library, Some(of["library"].clone())),
+        (File::Settings, file("settings.json")),
+        (File::Printers, file("printer.json")),
+        (File::Care, Some(of["care"].clone())),
+        (File::History, Some(of["history"].clone())),
+        (File::Prints, Some(of["prints"].clone())),
+    ] {
+        shop.put(which, contents, &mut Vec::new());
+    }
+    shop
+}
+
 /// A report arrives.
 fn receive(case: &Case) -> Result<(), String> {
     let id = printer(&case.of()["id"]);
-    let mut shop = Shop { library: library(&case.of()["library"]), ..Shop::default() };
+    let mut shop = shop(case.of());
+    // The recording has only the models of the printers
+    let models = object(&case.of()["models"]);
+    for (printer, model) in &models {
+        shop.printers.change(&PrinterId::new(printer.as_str()), |saved| {
+            saved.insert("model".to_owned(), model.clone());
+        });
+    }
     shop.followed.insert(id.clone(), says(&case.of()["says"]));
+    let before = shop.clone();
     let report = object(case.given(0));
     let effects = case.at_its_time(|moment| shop.apply(Event::PrinterReported { printer: id.clone(), report }, moment));
-    let was_saved = effects.unwrap().save.contains(&File::Library);
-    let before = library(&case.of()["library"]);
-    assert_eq!(was_saved, before != shop.library);
+    let has_changed = [
+        (File::Library, before.library != shop.library),
+        (File::Care, before.care.write() != shop.care.write()),
+        (File::Prints, before.prints != shop.prints),
+    ];
+    let has_changed = has_changed.into_iter().filter(|(_, is_so)| *is_so).map(|(file, _)| file);
+    assert_eq!(effects.unwrap().save, has_changed.collect());
     let following = &shop.followed[&id];
     let ours = json!({
         "library": shop.library.write(),
+        "care": shop.care.write(),
+        "prints": shop.prints.write(),
         "says": {
             "status": following.status, "error": following.problem, "last_report": following.last_report.0,
             "state": following.known.as_json(),
             "appeared": following.appeared.iter().map(|(slot, (tag, at))| (slot.clone(), json!([tag, at.0]))).collect::<Object>(),
         },
     });
-    // Parts and AMS units come with the equipment, and what's edged out with the print log
-    same_fields(
-        &case.0["left"],
-        &ours,
-        &[
-            "library.spools",
-            "library.slots",
-            "says.status",
-            "says.error",
-            "says.last_report",
-            "says.state",
-            "says.appeared",
-        ],
-        &["empty"],
-    )
+    let says = ["says.status", "says.error", "says.last_report", "says.state", "says.appeared"];
+    same_fields(&case.0["left"], &ours, &[&["library", "care", "prints"][..], &says].concat(), &[])
 }
 
 /// The page asks for everything.
 fn state(case: &Case, is_guest: bool) -> Result<(), String> {
-    let mut shop = Shop::default();
-    let of = case.of();
-    let file = |name: &str| of[name].as_str().and_then(|text| serde_json::from_str::<Value>(text).ok());
-    shop.put(File::Library, Some(of["library"].clone()), &mut Vec::new());
-    shop.put(File::Settings, file("settings.json"), &mut Vec::new());
-    shop.put(File::Printers, file("printer.json"), &mut Vec::new());
-    for (id, said) in of["printers"].as_object().unwrap() {
+    let mut shop = shop(case.of());
+    for (id, said) in case.of()["printers"].as_object().unwrap() {
         shop.followed.insert(PrinterId::new(id.as_str()), says(said));
     }
-    let state = shop.state(Site { host: "shop.example.test", has_local_https: false });
-    let fields = ["low", "settings", "spools", "printers", "site", "local_https"];
-    // T063 and T069 fill these in. `in_print` is also about what a print used before
-    let later = ["last", "care", "in_print"];
+    let site = Site { host: "shop.example.test", has_local_https: false };
+    let state = case.at_its_time(|moment| shop.state(site, moment));
+    let fields = ["low", "settings", "spools", "parts", "printers", "site", "local_https"];
     if is_guest {
         // The names of prints that guests may know come with the projects
         let ours = json!(GuestState::new(state, |_| false));
-        same_fields(
-            &case.0["gives"],
-            &ours,
-            &[&fields[..], &["guest", "cloud"]].concat(),
-            &[&later[..], &["name"]].concat(),
-        )
+        same_fields(&case.0["gives"], &ours, &[&fields[..], &["guest", "cloud"]].concat(), &["name"])
     } else {
-        same_fields(&case.0["gives"], &json!(state), &[&fields[..], &["looks"]].concat(), &later)
+        same_fields(&case.0["gives"], &json!(state), &[&fields[..], &["looks"]].concat(), &[])
     }
 }
 

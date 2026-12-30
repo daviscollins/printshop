@@ -1,5 +1,7 @@
 //! Reading the recordings that compare/record.py made of today's server, and comparing with them.
 
+pub mod care;
+pub mod parts;
 pub mod printer;
 pub mod spools;
 
@@ -132,10 +134,13 @@ pub fn same_fields(theirs: &Value, ours: &Value, fields: &[&str], later: &[&str]
 fn same(place: &str, theirs: &Value, ours: &Value, ids: &mut Ids) -> Result<(), String> {
     match (theirs, ours) {
         (Value::Object(theirs), Value::Object(ours)) => {
-            for (key, value) in theirs {
+            // A new id can be the name of a field too, once it's known what it stands for
+            let name = |key: &String| ids.0.get(key).unwrap_or(key).clone();
+            let named: Vec<(String, &Value)> = theirs.iter().map(|(key, value)| (name(key), value)).collect();
+            for (key, value) in &named {
                 same(&format!("{place}.{key}"), value, ours.get(key).ok_or(format!("{place}.{key} is missing"))?, ids)?;
             }
-            match ours.keys().find(|key| !theirs.contains_key(*key)) {
+            match ours.keys().find(|key| !named.iter().any(|(name, _)| name == *key)) {
                 Some(key) => Err(format!("{place}.{key} shouldn't be there")),
                 None => Ok(()),
             }
