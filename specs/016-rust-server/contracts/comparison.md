@@ -51,6 +51,7 @@ printer, Bambu or GitHub. A case that differs is run once more, and only counts 
   files, and one with unknown fields.
 - Each case is run as the owner, a guest and a stranger where that makes a difference.
 - **Going back**: the new server makes the changes, then today's starts on the result and is compared with one that made them itself.
+  One case does something of every kind for a week, and has today's server go on from there.
 
 ## What counts as the same
 

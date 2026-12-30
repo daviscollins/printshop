@@ -183,11 +183,16 @@ nothing, using the kind of cache that releases have today.
 
 - **Each kind of processor is built on its own kind.** Compiling for one on the other gives steps that differ, so owners'
   computers wouldn't recognize the ready-made ones and would compile. GitHub has machines of both kinds.
-- **File permissions count.** With a `umask` that lets a group write, a computer compiles instead. It still works.
+- **File permissions count.** With a `umask` that lets a group write, as many Linux computers have, a computer compiles instead.
+  1.6.2's helper unpacks files that way, so the build sets them itself before anything else looks at the files.
 - **Without the download** it compiled in 18 seconds, before our own code, plus fetching a Rust container of 1.1 GB unpacked. It
   used up to 1.8 GB of memory, files included. SC-009 allows 15 minutes and the helper 30, so there's room, but a small computer
   such as a Raspberry Pi hasn't been tried.
 - The published container named `latest` is what computers look at. A test release MUST NOT move it.
+
+**Measured** with `compare/update.sh`, on a Mac mini with 10 cores: from nothing it takes 60 seconds with compiling, and 12 with the
+ready-made containers from a registry beside it (SC-009 allows 15 minutes). An update from the page to it takes 20 seconds, and one from
+1.6.1 to 1.6.2 takes 22. There's less to download than for 1.6.2: 84 MB instead of 101 (SC-008).
 
 **Not tested**: the whole path through GitHub with both kinds of processors. The test release does that.
 

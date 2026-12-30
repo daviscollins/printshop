@@ -147,5 +147,9 @@ class Printer:
                     pass  # it had just gone itself
 
     def close(self):
+        try:
+            self.server.shutdown(socket.SHUT_RDWR)  # or it would still take one more connection
+        except OSError:
+            pass
         self.server.close()
         self.hang_up()

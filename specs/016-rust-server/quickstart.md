@@ -59,8 +59,14 @@ Then open https://printshop-rust.local beside https://printshop-dev.local. Each 
 tests/update_helper.sh
 ```
 
-Then with real containers and made-up data, for each of 1.0.0, 1.3.0 and 1.6.1: install it, add something of every kind, update, look for it
-all, go back, and look again. Releases before 1.6.0 have no "Install" in the page, so those update with `git pull && ./setup.sh`.
+```bash
+compare/update.sh
+```
+
+Installs 1.0.0, 1.3.0 and 1.6.2 with real containers and made-up data, each on a throwaway computer: a container with a Docker of its own.
+It adds something of every kind, updates, looks for it all, goes back to 1.6.2, and looks again. Releases before 1.6.0 have no
+"Install" in the page, so those update with `git pull && ./setup.sh`. It also tries a server that doesn't start, and a test release. It
+ends with `All of them work`, after about 4 minutes.
 
 ## On the P2S, only when the owner has said so
 

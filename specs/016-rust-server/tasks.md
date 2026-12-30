@@ -221,12 +221,12 @@ changed.
 **All of it runs in copies**, with containers and a project name of their own. `setup.sh` and `update.sh` are never run in the owner's
 folder.
 
-- [ ] T090 [US4] Point `compose.yaml` at `server/`, with the new command and health check and every restriction as it was (FR-012), and change `setup.sh`, `passkey.sh` and `preview.sh` as in [packaging.md](./contracts/packaging.md). Bring `tests/update_helper.sh` in line
-- [ ] T091 [US4] Going back in `compare/run.py`: the new server makes a week of made-up changes, then 1.6.1 starts on the result and is compared with one that made them itself (FR-007, SC-004)
-- [ ] T092 [US4] Write `compare/update.sh`: install 1.0.0, 1.3.0 and 1.6.1, add something of every kind, update as each release does it, look for it all, go back and look again (SC-003). For 1.6.1 also through its own helper, with a new server that doesn't start, which the helper has to undo (US4 scenarios 1 and 2)
-- [ ] T093 [US4] Publish the containers in `.github/workflows/images.yml` on a machine of each kind and join them. `latest` moves only for tags such as `v1.7.0`
-- [ ] T094 [US4] Add `--test` to `release.sh`, as in packaging.md: a tag such as `v1.7.0-test.1` and a pre-release, with `main` left alone. Try it in a throwaway clone, and check that 1.6.1 doesn't offer it (US4 scenario 3)
-- [ ] T095 [US4] Measure installing without the ready-made container on the owner's Mac, from nothing (FR-026, SC-009: 15 minutes), and with it (SC-008)
+- [X] T090 [US4] Point `compose.yaml` at `server/`, with the new command and health check and every restriction as it was (FR-012), and change `setup.sh`, `passkey.sh` and `preview.sh` as in [packaging.md](./contracts/packaging.md). Bring `tests/update_helper.sh` in line
+- [X] T091 [US4] Going back in `compare/run.py`: the new server makes a week of made-up changes, then the last version of the earlier server starts on the result and is compared with one that made them itself (FR-007, SC-004)
+- [X] T092 [US4] Write `compare/update.sh`: install 1.0.0, 1.3.0 and 1.6.2, add something of every kind, update as each release does it, look for it all, go back and look again (SC-003). For 1.6.2 also through its own helper, with a new server that doesn't start, which the helper has to undo (US4 scenarios 1 and 2)
+- [X] T093 [US4] Publish the containers in `.github/workflows/images.yml` on a machine of each kind and join them. `latest` moves only for tags such as `v1.7.0`
+- [X] T094 [US4] Add `--test` to `release.sh`, as in packaging.md: a tag such as `v1.7.0-test.1` and a pre-release, with `main` left alone. Try it in a throwaway clone, and check that 1.6.2 doesn't offer it (US4 scenario 3)
+- [X] T095 [US4] Measure installing without the ready-made container on the owner's Mac, from nothing (FR-026, SC-009: 15 minutes), and with it (SC-008)
 
 ---
 

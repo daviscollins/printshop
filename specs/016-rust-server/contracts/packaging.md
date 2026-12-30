@@ -21,7 +21,8 @@ What helpers and scripts of earlier releases rely on, and what changes behind it
 | Stopping | takes Docker 10 seconds | at once (`STOPSIGNAL SIGKILL`), since every save replaces its file in one step |
 | `passkey.sh` runs | `server.py passkey` | `printshop passkey` |
 | `setup.sh` counts projects with | a line of Python | `printshop projects` |
-| Published for | both processors on one machine | each on a machine of its kind, then joined |
+| Published for | both processors on one machine | each on a machine of its kind, then joined (`.github/publish.sh`) |
+| File permissions | a difference makes a computer build it all | the build sets them first, so that they don't matter |
 | Named `latest` | every tag | releases for everyone only |
 
 ## Commands of the program
@@ -35,8 +36,8 @@ What helpers and scripts of earlier releases rely on, and what changes behind it
 
 ## Test releases
 
-`release.sh --test 1.7.0-test.1`, run on `rust`, makes a commit with the finished page and the tag `v1.7.0-test.1`. It doesn't touch `main`.
-On GitHub it's a pre-release. Its notes say how to install it, how to go back and what to report:
+`release.sh --test 1.7.0-test.1`, run on `rust`, makes a commit with the finished page and the tag `v1.7.0-test.1`. It doesn't touch `main`,
+and its `compose.yaml` takes the ready-made containers with its own tag. On GitHub it's a pre-release. Its notes say how to install it, how to go back and what to report:
 
 ```bash
 git fetch origin tag v1.7.0-test.1 && git checkout v1.7.0-test.1 && ./setup.sh

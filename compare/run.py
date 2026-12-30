@@ -260,7 +260,12 @@ class Run:
         return answer
 
     def compare_what_was_asked(self):
-        today, new = (server.notes() for server in self.both)
+        end = time.time() + 3
+        while True:  # a stand-in can notice a moment later that a connection ended
+            today, new = (server.notes() for server in self.both)
+            if all(len(today[name]) == len(new[name]) for name in today) or time.time() > end:
+                break
+            time.sleep(0.05)
         for name, asked in today.items():
             kind = "printer" if name.startswith("the printer") else name
             if kind not in self.built["talks to"]:
@@ -293,13 +298,16 @@ class Run:
         return [name] if any(fnmatchcase(name, pattern) for pattern in self.built["files"]) else []
 
     def go_back(self):
-        """Today's server, started on what each of them left, says the same."""
+        """Today's server, started on what each of them left, says the same. A case can go on from there with `afterwards`."""
         answers = []
         for server in self.both:
             server.program = self.todays_way[0]
-            for printer in server.printers.values():
+            goes_on = "afterwards" in self.case
+            for printer in server.printers.values() if not goes_on else ():
                 printer.close()
             server.start()
+            if goes_on:
+                server.settle()
             seen = {}
             for path in LOOKED_AT:
                 seen[path] = server.request("GET", path, {"Host": "localhost"})["body"]
@@ -309,6 +317,12 @@ class Run:
                 seen["/api/state"].pop("cloud", None)
             answers.append(seen)
         self.result.differ("going back", self.comparison.differences(*answers))
+        for number, step in enumerate(self.case.get("afterwards", []), 1):
+            self.step(f"{number} after going back", step)
+        if "afterwards" in self.case:
+            for server in self.both:
+                server.stop()
+            self.compare_files()
 
 
 # ── what there is to cover ──

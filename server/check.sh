@@ -8,7 +8,7 @@ CACHE=printshop-rust-cargo # a Docker volume with downloads and builds. It's saf
 # Each copy of this folder builds in its own place: Cargo goes by dates, and would take one for the other
 BUILDS="/cache/builds/$(cksum <<< "$PWD" | cut -d' ' -f1)"
 
-RUST="$(awk '$1 == "FROM" {print $2; exit}' Dockerfile)"
+RUST="$(awk '$1 == "FROM" && $2 ~ /^rust:/ {print $2; exit}' Dockerfile)"
 docker build -q --build-arg "RUST=$RUST" -t "$IMAGE" - < checks.Dockerfile >/dev/null
 # The list of what the server answers is beside this folder, and a test reads it from there
 LISTS=specs/016-rust-server/contracts
