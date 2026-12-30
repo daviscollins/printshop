@@ -217,6 +217,7 @@
 "test_printer.FeedingTest.test_the_slot_the_printer_says_is_in_use": ["recorded: models.nozzles_of", "recorded: models.tools_of", "recorded: printer reports", "recorded: printer.feeding", "recorded: printer.slot_bits"],
 "test_printer.FeedingTest.test_two_nozzles_are_read_from_the_extruders": ["recorded: models.nozzles_of", "recorded: models.tools_of", "recorded: printer reports", "recorded: printer.feeding", "recorded: printer.slot_bits"],
 "test_printer.OneNozzleTest.test_one_nozzle_is_a_list_of_one_with_no_name": ["recorded: maintenance.live_readings", "recorded: maintenance.within", "recorded: models.nozzles_of", "recorded: printer.nozzle", "recorded: printer.view_nozzles"],
+"test_printer.OneNozzleTest.test_what_a_nozzle_is_made_of_can_be_a_code": ["recorded: models.nozzles_of", "recorded: printer.nozzle", "recorded: printer.view_nozzles"],
 "test_printer.PacketTest.test_a_packet_is_taken_once_it_is_whole": ["recorded: mqtt.packet_length", "recorded: mqtt.take_packet", "rust: mqtt::a_packet_is_taken_once_its_whole"],
 "test_printer.PacketTest.test_nonsense_is_an_error": ["recorded: mqtt.take_packet", "rust: mqtt::nonsense_is_an_error"],
 "test_printer.PartialReportTest.test_a_slot_the_ams_no_longer_feels_is_emptied": ["recorded: printer reports", "recorded: printer.is_occupied", "recorded: printer.model_of", "recorded: printer.parse_tray", "recorded: printer.slot_bits"],
