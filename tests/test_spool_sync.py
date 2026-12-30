@@ -159,9 +159,72 @@ class SpoolSyncTest(support.TestInFolder):
 
     def test_a_spool_weighed_by_hand_keeps_its_weight(self):
         spool = self.add(rfid="AA", left=640, weighed="2026-01-01", seen={"printer": 700})
-        for reported, left in ((650, 590), (650, 590), (900, 900)):  # used 50; nothing new; refilled
-            spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=reported)})
-            self.assertEqual(spool["left"], left)
+        for reported, left in ((650, 590), (650, 590), (900, 590), (880, 570)):  # used 50, 0, 0 and 20
+            self.report(reported)
+            self.assertEqual((spool["left"], spool["weighed"]), (left, "2026-01-01"))
+
+    def report(self, left):
+        spool_sync.from_printer(self.library, {"0-0": tray(rfid="AA", left=left)})
+
+    def test_an_old_estimate_that_comes_back_is_not_believed(self):
+        for what, reports in {
+            "used from then on": ((1000, 930), (990, 920), (950, 880), (950, 880)),
+            "corrected at once": ((1000, 930), (930, 930), (900, 900)),
+            "corrected after some use": ((1000, 930), (980, 910), (910, 910), (890, 890)),
+            "corrected, and some was used": ((1000, 930), (900, 900), (890, 890)),
+            "back twice": ((1000, 930), (960, 890), (1000, 890), (970, 860), (860, 860)),
+            "wobbles meanwhile": ((1000, 930), (980, 910), (990, 910), (980, 910), (970, 900)),
+        }.items():
+            with self.subTest(what):
+                self.library.data["spools"].clear()
+                spool = self.add(rfid="AA", left=930, seen={"printer": 930})
+                for reported, left in reports:
+                    self.report(reported)
+                    self.assertEqual(spool["left"], left)
+
+    def test_a_correction_leaves_a_weighed_spool_alone(self):
+        spool = self.add(rfid="AA", left=640, weighed="2026-01-01", seen={"printer": 700})
+        for reported, left in ((800, 640), (700, 640), (690, 630)):
+            self.report(reported)
+            self.assertEqual((spool["left"], spool["weighed"]), (left, "2026-01-01"))
+
+    def test_an_old_estimate_can_come_back_through_bambus_account(self):
+        spool = self.add(rfid="AA", cloud_id=1, left=580, seen={"printer": 580, "cloud": 650})
+        self.report(760)
+        for weight in (760, 740):
+            spool_sync.from_cloud(self.library, [entry(RFID="AA", netWeight=weight)])
+            self.assertEqual(spool["left"], 580)
+
+    def test_what_a_print_used_leaves_out_an_old_estimate(self):
+        spool = self.add(rfid="AA", left=930, seen={"printer": 930})
+        follower = printer.Printer(self.folder, self.library, None, None, None, None)
+        for reported, counted in ((930, 930), (1000, 930), (980, 910), (900, 900)):
+            self.report(reported)
+            self.assertEqual(follower.weights({"0-0": tray(rfid="AA", left=reported)}), {spool["id"]: counted})
+
+    def test_a_weight_corrected_in_bambus_app_counts(self):
+        spool = self.add(rfid="AA", cloud_id=1, left=580, seen={"printer": 580, "cloud": 580})
+        spool_sync.from_cloud(self.library, [entry(RFID="AA", netWeight=700)])
+        self.assertEqual(spool["left"], 700)
+
+    def test_a_used_up_spool_that_is_put_back_has_what_the_printer_says(self):
+        for finish in (lambda spool: self.library.finish({"id": spool["id"]}), self.run_out):
+            with self.subTest(finish):
+                self.library.data["spools"].clear()
+                spool = self.add(rfid="AA", left=40, seen={"printer": 40})
+                finish(spool)
+                spool_sync.from_printer(self.library, {"0-0": {"loaded": False}})
+                self.report(900)
+                self.assertEqual((spool["state"], spool["left"]), ("open", 900))
+
+    def run_out(self, spool):
+        spool_sync.ran_out(self.library, [spool["id"]])
+
+    def test_a_zero_before_it_has_been_read_does_not_stay(self):
+        spool = self.add(rfid="AA", left=40, seen={"printer": 40})
+        for reported in (0, 40):
+            self.report(reported)
+        self.assertEqual(spool["left"], 40)
 
     def test_a_wobbling_estimate_leaves_a_weighed_spool_alone(self):
         spool = self.add(rfid="AA", left=640, weighed="2026-01-01", seen={"printer": 700})

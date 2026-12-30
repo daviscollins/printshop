@@ -13,7 +13,7 @@ from .common import log, number, today
 from .library import mark_open, new_spool, same_filament, slot_key, tray_key
 from .printers import FIRST_ID
 
-WOBBLE = 10  # grams; the printer's estimate can go up by this much without the spool being refilled
+WOBBLE = 10  # grams; the printer's estimate can go up by this much and still be right
 BAMBU_NAMES = ("bambu", "bambulab", "bambu lab")
 
 
@@ -56,14 +56,20 @@ def merge_spools(library, keep, extra):
     library.spools.remove(extra)
 
 
-def take_reading(spool, source, grams):
+def take_reading(spool, source, grams, reloaded=False):
     """
     A new weight from the "printer" or the "cloud". If the spool was weighed by hand, that weight stays and
-    only what has been used since is subtracted. Returns whether anything changed.
+    only what has been used since is subtracted. `reloaded` is for a spool that was used up and is in a slot again.
+    Returns whether anything changed.
     """
     last = spool["seen"].get(source)
     if grams is None or grams == last:
         return False
+    if source == "printer":
+        # 0 can be what it says before the spool has been read
+        if last and not reloaded and ("expected" in spool["seen"] or grams > last + WOBBLE):
+            return doubt_reading(spool, last, grams)
+        spool["seen"].pop("expected", None)
     if spool["weighed"] and last is not None and last < grams <= last + WOBBLE:
         return False  # and the lower reading stays the one to subtract from, or the same grams would come off twice
     spool["seen"][source] = grams
@@ -79,9 +85,30 @@ def take_reading(spool, source, grams):
             spool["left"] = max(0, round(spool["left"] - (last - grams), 1))
             return True
         spool["weighed"] = ""  # refilled, or corrected in Bambu
-    if printer_reports_it and grams >= spool["left"] and not went_up:
+    is_doubted = "expected" in spool["seen"]  # and Bambu's cloud may have the same estimate from the printer
+    if printer_reports_it and grams >= spool["left"] and (is_doubted or not went_up):
         return True  # the printer's own number is newer than the copy in Bambu's cloud
     spool["left"] = min(grams, spool["total"])
+    return True
+
+
+def doubt_reading(spool, last, grams):
+    """
+    A roll with a tag never gains filament, but turning a printer off and on can bring back an estimate from days ago.
+    So when the estimate goes up, only what's used from then on is subtracted. `expected` is what the printer would say
+    if it hadn't gone up: once it says about that, it has corrected itself. Returns whether anything changed.
+    """
+    seen = spool["seen"]
+    expected = seen.pop("expected", last)
+    used = max(0, last - grams)
+    if grams <= expected + WOBBLE:
+        used = max(0, expected - grams)
+    else:
+        seen["expected"] = max(0, expected - used)
+        if last < grams <= last + WOBBLE:
+            return False  # and the lower reading stays the one to subtract from
+    seen["printer"] = grams
+    spool["left"] = max(0, round(spool["left"] - used, 1))
     return True
 
 
@@ -114,7 +141,7 @@ def update_slot(library, slot, tray, printer=FIRST_ID):
 
 
 def update_tagged_spool(library, tray, printer=FIRST_ID):
-    changed = False
+    changed = reloaded = False
     spool = library.find_by("rfid", tray["rfid"])
     moved = bool(spool) and last_seen_in(spool) != printer
     if not spool:
@@ -129,7 +156,7 @@ def update_tagged_spool(library, tray, printer=FIRST_ID):
         # It stays finished unless it was taken out and put back with filament on it. In another printer, it was.
         if not ((spool.get("gone") or moved) and tray["left"]):
             return changed
-        changed = True
+        changed = reloaded = True
         mark_open(spool)
     elif spool["state"] in ("sealed", "ordered"):
         changed = True
@@ -137,11 +164,12 @@ def update_tagged_spool(library, tray, printer=FIRST_ID):
     if last_seen_in(spool) != printer:
         changed, spool["seen_in"] = True, printer
     if spool.get("empty"):  # there's filament in the slot again
-        changed, spool["empty"] = True, ""
+        changed = reloaded = True
+        spool["empty"] = ""
     # A spool that was just put in can briefly report 0 before it has been read
     if tray["left"] == 0 and spool["left"] > 50:
         return changed
-    return take_reading(spool, "printer", tray["left"]) or changed
+    return take_reading(spool, "printer", tray["left"], reloaded) or changed
 
 
 def add_from_tray(library, tray):
