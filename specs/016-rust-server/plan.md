@@ -159,7 +159,7 @@ start and not a result.
 | Risk | What's done about it |
 |---|---|
 | A quirk of a printer is lost | recordings for all models, then testers |
-| A real printer has a certificate that `rustls` refuses | our own check for version 1, and a look at the P2S's certificate early, if the owner agrees |
+| A real printer has a certificate that `rustls` refuses | our own check for version 1, and a look at the P2S's certificate early |
 | The P2S doesn't take a second connection | tried first in step 10, and the owner decides again |
 | Our web server mishandles a broken request | little is accepted, broken requests are tests, and Caddy is in front |
 | Fixes on `dev` pile up | each is merged when it's made, and the comparison fails until Rust has it |
@@ -169,8 +169,9 @@ start and not a result.
 ## Decisions for the Owner
 
 1. The amendment above: approved on 2026-12-30.
-2. Reading the P2S's certificate once: a handshake, with nothing sent. It's useful in step 2 and can wait until step 10.
-3. A damaged `settings.json` or `auth.json` is written over by today's server at the next change. The plan assumes that's fixed on `dev`.
+2. Reading the P2S's certificate once, a handshake without logging in: approved on 2026-12-30. It's done in step 2.
+3. A damaged `settings.json` or `auth.json` is written over by today's server at the next change. Fixing that on
+   `dev`, so that it's set aside, was approved on 2026-12-30. The new server does the same.
 
 ## Complexity Tracking
 

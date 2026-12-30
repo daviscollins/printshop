@@ -35,8 +35,8 @@ version 1, our own code takes the public key out of it and checks the signature 
 Today's server accepts a version 1 certificate, so without the extra step a printer that has one would stop working. The last two
 rows are what current OpenSSL refuses by default as well, so they're no loss, but that has to be confirmed by the comparison.
 
-**Not known**: which certificate a real printer has. Reading the one of the owner's P2S takes one handshake, with nothing sent. It's
-a task that waits for the owner's approval. The connection problem has to say which of these it was in the log, so a tester can
+**Not known**: which certificate a real printer has. Reading the one of the owner's P2S takes one handshake, with nothing sent. The
+owner approved that once, on 2026-12-30. The connection problem has to say which of these it was in the log, so a tester can
 report it.
 
 **Rejected**: OpenSSL through a package. It accepts everything today's server does, but is a large C library with its own updates.
@@ -131,8 +131,8 @@ messages does the same as this with more code.
   and orders with letters from other languages for that.
 
 - **Found in today's server**: a damaged `settings.json` counts as if nothing was chosen, and a damaged `auth.json` as if nobody had
-  signed in. The next change then writes over the damaged file, where the constitution wants it kept aside. That's for the owner to
-  decide (FR-004): fix it on `dev`, or accept it as a difference of the new server. The plan assumes a fix on `dev`.
+  signed in. The next change then writes over the damaged file, where the constitution wants it kept aside. The owner approved fixing
+  that on `dev` on 2026-12-30 (FR-004), and the new server does the same.
 
 **Rejected**: a new format or version number. It would break going back.
 
