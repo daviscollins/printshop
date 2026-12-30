@@ -16,12 +16,6 @@ const OLD: [(&str, &str); 7] =
 /// What browsers make of the numbers from 128 to 159, which old Windows programs wrote.
 const WINDOWS: &str = "€\u{81}‚ƒ„…†‡ˆ‰Š‹Œ\u{8d}Ž\u{8f}\u{90}‘’“”•–—˜™š›œ\u{9d}žŸ";
 
-/// The character that a byte is in old Windows programs. Only 128 to 159 differ from Unicode's.
-pub fn in_windows(byte: u8) -> char {
-    let place = usize::from(byte).checked_sub(0x80);
-    place.and_then(|place| WINDOWS.chars().nth(place)).unwrap_or(char::from(byte))
-}
-
 /// Turns `&amp;` and the like back. What isn't one of them stays as it is.
 pub fn unescape(text: &str) -> String {
     let mut plain = String::with_capacity(text.len());

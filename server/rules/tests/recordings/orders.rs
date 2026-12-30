@@ -2,9 +2,11 @@
 
 use super::parts::{Owns, model, object, text};
 use super::{Answer, Case, gives};
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use rules::models::Model;
 use rules::orders::accessories::{clean, find_parts, find_product, listed_printers, row_quantity};
-use rules::orders::email::{self, from_base64};
+use rules::orders::email;
 use rules::orders::import::{annotate, fit_to, order_note};
 use rules::orders::lines::{bare_quantity, has_price, is_bare_quantity, line_in, normalize, quantity_in};
 use rules::orders::{Item, Order, combine, is_picture, merge, parse, read_email, read_picture, read_text};
@@ -38,7 +40,7 @@ fn like(theirs: &Value, ours: Value) -> Value {
 pub fn orders(case: &Case) -> Option<Answer> {
     let first = case.given(0);
     let rows = || read::<Vec<String>>(first);
-    let raw = || from_base64(text(&first["base64"]).as_bytes());
+    let raw = || BASE64_STANDARD.decode(text(&first["base64"])).unwrap();
     let ours = match case.call() {
         "order_import.fit_to" => return Some(fitted(case)),
         "orderimport.add" | "orderimport.annotate" => return added(case),

@@ -14,7 +14,6 @@ base64.workspace = true
 httparse.workspace = true
 # The time zone comes from TZ, and Debian's tzdata
 jiff = { workspace = true, features = ["tz-system", "tzdb-zoneinfo"] }
-mail-parser.workspace = true
 md5.workspace = true
 quick-xml.workspace = true
 rustls.workspace = true

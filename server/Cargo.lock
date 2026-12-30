@@ -428,7 +428,6 @@ dependencies = [
  "base64",
  "httparse",
  "jiff",
- "mail-parser",
  "md5",
  "quick-xml",
  "rules",
@@ -507,8 +506,10 @@ dependencies = [
 name = "rules"
 version = "0.0.0"
 dependencies = [
+ "base64",
  "fancy-regex",
  "jiff",
+ "mail-parser",
  "md5",
  "quick-xml",
  "serde",

@@ -11,7 +11,7 @@ first.
 | `fancy-regex` | rules | the patterns that read orders and names | some look ahead or behind, which the usual `regex` can't |
 | `httparse` | printshop | the first lines of a request | it reads what strangers send |
 | `jiff` | both | dates, time zones and daylight saving | easy to get wrong |
-| `mail-parser` | printshop | orders sent as email | many encodings, and parts within parts |
+| `mail-parser` | rules | orders sent as email | many encodings, and parts within parts |
 | `md5` | both | names of pictures and copies that exist already | small, and brings nothing along. Not used for security |
 | `quick-xml` | both | what's inside 3MF files, and characters such as `&eacute;` | it reads files we don't trust |
 | `rustls` | printshop | TLS to printers, Bambu and GitHub | cryptography is never ours |
