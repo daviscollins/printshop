@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vitest/config";
 
@@ -60,7 +61,19 @@ const versionFile = {
   },
 };
 
+/** What the demo says it is. The live one is built from main, where the finished page tells, with or without the tags. */
+function demoVersion() {
+  try {
+    const page = JSON.parse(readFileSync(new URL("../app/dist/version.json", import.meta.url), "utf8"));
+    if (page.release) return page.version as string;
+  } catch {
+    // dev doesn't have the finished page
+  }
+  return releaseBefore() || "1.0.0";
+}
+
 export default defineConfig(({ mode }) => ({
+  define: { DEMO_VERSION: JSON.stringify(demoVersion()) },
   plugins: [svelte(), mode === "demo" ? demoEntry : versionFile],
   publicDir: mode === "demo" ? "demo/public" : false,
   server: {

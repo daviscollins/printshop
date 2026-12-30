@@ -15,8 +15,8 @@ test("only a check that worked makes it up to date", () => {
 test("a newer release, and copies that aren't on one", () => {
   const checked = { tried: NOW, worked: NOW };
   expect(standing({ ...update, newest: "1.6.0" }, checked)).toBe("1.6.0 is available.");
-  expect(standing({ ...update, release: false }, checked)).toMatch(/^Made after that release\. /);
-  expect(standing({ ...update, version: "", release: false }, checked)).toMatch(/^Not made from a release\. /);
+  expect(standing({ ...update, release: false }, checked)).toMatch(/^Has unreleased changes\. Checked /);
+  expect(standing({ ...update, version: "", release: false }, checked)).toMatch(/^Version unknown\. Checked /);
   expect([nameOf(update), nameOf({ ...update, version: "" })]).toEqual(["printshop 1.5.0", "printshop"]);
 });
 

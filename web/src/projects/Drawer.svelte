@@ -23,11 +23,6 @@
   let button: HTMLElement;
   /** The picture behind the front, once it has loaded. */
   let model = $state.raw<HTMLImageElement | null>(null);
-  let loads = $state(0);
-  const loaded = (e: Event) => {
-    model = e.currentTarget as HTMLImageElement;
-    loads++;
-  };
   const behind = $derived(p.cover ? thumbUrl(p.cover) : p.picture && !p.photo ? fileUrl(p.picture) : null);
 
   function open() {
@@ -48,10 +43,13 @@
   {@attach drop}
 >
   <span class="in">
-    {#if behind}<img src={behind} alt="" onload={loaded} />{/if}
+    <!-- Another picture is another element, since glass.ts keeps a copy of each -->
+    {#key behind}
+      {#if behind}<img src={behind} alt="" onload={e => (model = e.currentTarget as HTMLImageElement)} />{/if}
+    {/key}
   </span>
   <span class="ft">
-    {#if near}{#key loads}<Glass model={behind ? model : null} photo={!!p.photo} />{/key}{/if}
+    {#if near}<Glass model={behind ? model : null} photo={!!p.photo} />{/if}
     {#if p.photo}<span class="pol"><img src={shotUrl(p.photo)} alt="" decoding="async" /></span>{/if}
     <span class="card">
       <b>
