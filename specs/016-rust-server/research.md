@@ -123,7 +123,8 @@ messages does the same as this with more code.
 
 - **Layout**: today's files have an indent of one space and unescaped letters. `serde_json` can write the same, in the same order,
   so a file changes only where its contents did.
-- **Numbers** keep the way they were written, so 18 stays 18 and 18.0 stays 18.0.
+- **Numbers** keep the way they were written, so 18 stays 18 and 18.0 stays 18.0. `serde_json` needs its `float_roundtrip`
+  feature for that: without it, some numbers are read a little wrong, which recordings of today's server showed.
 - **A field of the wrong kind**, such as a weight typed as text by hand, mustn't stop a server that starts today. It's read as
   today's server would, or as if missing, and logged. Before the first save the file is copied beside the daily backups.
 - **Rounding**: Python rounds halves to the even number. `round_ties_even` does the same.

@@ -16,7 +16,7 @@ first.
 | `quick-xml` | both | what's inside 3MF files, and characters such as `&eacute;` | it reads files we don't trust |
 | `rustls` | printshop | TLS to printers, Bambu and GitHub | cryptography is never ours |
 | `serde` | both | giving JSON types that are checked when it's built | the usual way, and a lot of code |
-| `serde_json` | both | reading and writing JSON | the same |
+| `serde_json` | both | reading and writing JSON, in its exact mode: the usual one reads some numbers a little wrong | the same |
 | `unicode-normalization` | rules | names with accents, which a Mac writes differently | large tables |
 | `ureq` | printshop | asking Bambu, MakerWorld and GitHub | redirects, compression and timeouts, with servers that aren't ours |
 | `zip` | printshop | opening 3MF files | compression, in files we don't trust |

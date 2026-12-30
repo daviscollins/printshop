@@ -18,6 +18,7 @@ What helpers and scripts of earlier releases rely on, and what changes behind it
 | Built from | `docker/` | `server/` |
 | Command | `python -B /app/server.py` | `printshop serve` |
 | Health check | a line of Python | `printshop ping` |
+| Stopping | takes Docker 10 seconds | at once (`STOPSIGNAL SIGKILL`), since every save replaces its file in one step |
 | `passkey.sh` runs | `server.py passkey` | `printshop passkey` |
 | `setup.sh` counts projects with | a line of Python | `printshop projects` |
 | Published for | both processors on one machine | each on a machine of its kind, then joined |

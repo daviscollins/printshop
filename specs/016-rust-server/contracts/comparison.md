@@ -54,6 +54,22 @@ end, every file.
 `compare/accepted.json` lists accepted differences: the case, the place, both values, why, and the date the owner approved it. An entry
 that no longer matches anything fails too.
 
+### Differences found so far
+
+Phase 2 was compared by hand: 339 requests to both servers, as the owner, a stranger and another website. These differ, and wait for the
+owner's approval:
+
+| What | Today's server | The new one |
+|---|---|---|
+| A change whose body isn't JSON | 400 with Python's own words, such as "Expecting value" | 400 "Bad request" |
+| Methods such as `PUT` | 501 with a page in Python's words | 501 "Unsupported method", as JSON |
+| `Transfer-Encoding`, two lengths or two hosts | taken as a request without a body, or the first one counts | refused, since they can mean two things |
+| Saving settings with fields it doesn't know | they're lost | they're kept (FR-006) |
+| A data file with fields of the wrong kind | goes on with them | a copy goes to `backups/odd-…` before it's written |
+| A mistake while answering | the connection ends without an answer | 500 "Something went wrong" |
+
+The page causes none of the first three.
+
 ## What it reports
 
 ```text

@@ -1,0 +1,43 @@
+{
+ "zeta": 1,
+ "alpha": {
+  "deep": [
+   [],
+   {},
+   [
+    1,
+    2.0,
+    -0.5,
+    1e-07,
+    1e+22,
+    123456789012345678
+   ]
+  ],
+  "none": null,
+  "yes": true
+ },
+ "texts": [
+  "",
+  "plain",
+  "Grün 緑 🧵",
+  "a\"b\\c/d",
+  "tab\tnew\nline\r\u0001 ",
+  "é and é"
+ ],
+ "spools": [
+  {
+   "id": "ab12cd34",
+   "left": 18,
+   "price": 18.0,
+   "hex": [
+    "#FFFFFF"
+   ],
+   "from a later version": {
+    "x": [
+     null
+    ]
+   }
+  }
+ ],
+ "omega": ""
+}

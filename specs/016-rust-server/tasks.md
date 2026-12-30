@@ -33,7 +33,7 @@ changed.
 - [X] T003 Forbid files, network, clock, threads and printing in `rules` with `server/rules/clippy.toml`, and check that each is noticed (FR-014)
 - [X] T004 Write `server/check.sh`: in the Rust container, with downloads and builds kept in a Docker volume, run formatting, `clippy` with warnings as errors, all tests, `rules` for `wasm32-unknown-unknown`, `cargo audit`, and a check that `PACKAGES.md` and `Cargo.toml` list the same packages. Independent parts run at the same time. It ends with `all good`
 - [X] T005 [P] Write `server/Dockerfile` as in [packaging.md](./contracts/packaging.md) and research.md section 9: compile in the official container, then Debian with Tesseract, `pdftotext`, `ca-certificates` and `tzdata`. Dependencies are a layer of their own, so changing our code doesn't compile them again
-- [ ] T006 [P] Run `server/check.sh` on GitHub for each push to `rust`, in `.github/workflows/server.yml`, on Intel's and Apple's kind of processor
+- [X] T006 [P] Run `server/check.sh` on GitHub for each push to `rust`, in `.github/workflows/server.yml`, on Intel's and Apple's kind of processor
 
 **Done when**: an empty program builds for both kinds of processors, and `server/check.sh` says `all good`.
 
@@ -41,17 +41,17 @@ changed.
 
 **Goal**: what everything else stands on. Every story needs it.
 
-- [ ] T007 [P] Reading JSON as today's server does, in `rules/json.rs`: known fields with types, unknown ones kept in their place, numbers as they were written, and a field of the wrong kind read as today and reported instead of refused (data-model.md, "For every file")
-- [ ] T008 [P] Ids, times and dates in `rules/ids.rs` and `rules/time.rs`: `PrinterId`, `SpoolId`, `PartId`, `SlotId` and `Time` as in data-model.md "Main types", with the small helpers of `app/printshop/common.py`, rounding halves to even
-- [ ] T009 Saving files in `printshop/files.rs`: the layout of today's, replaced in one step after it's safely on the disk (FR-005, FR-006), mode 0600 where data-model.md says so, damaged ones set aside under its name. Tests in `server/printshop/tests/files.rs` stop it at each point of a save, and compare what it writes with files that today's server wrote, byte for byte
-- [ ] T010 `Shop`, `Event` and `Effects` in `rules/shop.rs`, as in data-model.md "Events" and "What follows a change": one place for each event that lists all that follows, with the parts filled in by later tasks (FR-015)
-- [ ] T011 The one lock around `Shop` in `printshop/shared.rs`: the only way to the data, files saved before it's let go, and nothing slow while it's held (FR-016)
-- [ ] T012 [P] Settings from the environment in `printshop/config.rs`, with the names of `app/printshop/config.py` and its reading of values
-- [ ] T013 The web server in `printshop/web/`: a thread for each connection, limits on headers, body, time and connections, `HEAD`, `Range`, files and uploads without holding them in memory, and the headers of every answer from [http-routes.md](./contracts/http-routes.md)
-- [ ] T014 [P] Tests that send broken requests, in `server/printshop/tests/broken_requests.rs`: two lengths, a length with letters, `Transfer-Encoding`, two hosts, endless headers, a body that stops, silence, and too many connections. None is answered as if it were fine, and the server goes on
-- [ ] T015 `Visitor` in `printshop/access.rs`, as in data-model.md "Who is asking": host names, `Origin` and the `X-Printshop` header as in `app/printshop/web.py`, and an `Owner` value that only this check can make
-- [ ] T016 The table of routes in `printshop/routes.rs`: path, handler, who may ask. The owner only, if it doesn't say. Every path of http-routes.md is in it from the start, and one that isn't built answers 501 with "This part isn't built yet." (FR-009, US2 scenario 5)
-- [ ] T017 The program in `printshop/main.rs`: `serve`, `ping`, the page with its addresses, icons and files, and stopping when Docker asks. `passkey` and `projects` say that they aren't built
+- [X] T007 [P] Reading JSON as today's server does, in `rules/json.rs`: known fields with types, unknown ones kept in their place, numbers as they were written, and a field of the wrong kind read as today and reported instead of refused (data-model.md, "For every file")
+- [X] T008 [P] Ids, times and dates in `rules/ids.rs` and `rules/time.rs`: `PrinterId`, `SpoolId`, `PartId`, `SlotId` and `Time` as in data-model.md "Main types", with the small helpers of `app/printshop/common.py`, rounding halves to even
+- [X] T009 Saving files in `printshop/files.rs`: the layout of today's, replaced in one step after it's safely on the disk (FR-005, FR-006), mode 0600 where data-model.md says so, damaged ones set aside under its name. Tests in `server/printshop/tests/files.rs` stop it at each point of a save, and compare what it writes with files that today's server wrote, byte for byte
+- [X] T010 `Shop`, `Event` and `Effects` in `rules/shop.rs`, as in data-model.md "Events" and "What follows a change": one place for each event that lists all that follows, with the parts filled in by later tasks (FR-015)
+- [X] T011 The one lock around `Shop` in `printshop/shared.rs`: the only way to the data, files saved before it's let go, and nothing slow while it's held (FR-016)
+- [X] T012 [P] Settings from the environment in `printshop/config.rs`, with the names of `app/printshop/config.py` and its reading of values
+- [X] T013 The web server in `printshop/web/`: a thread for each connection, limits on headers, body, time and connections, `HEAD`, `Range`, files and uploads without holding them in memory, and the headers of every answer from [http-routes.md](./contracts/http-routes.md)
+- [X] T014 [P] Tests that send broken requests, in `server/printshop/tests/broken_requests.rs`: two lengths, a length with letters, `Transfer-Encoding`, two hosts, endless headers, a body that stops, silence, and too many connections. None is answered as if it were fine, and the server goes on
+- [X] T015 `Visitor` in `printshop/access.rs`, as in data-model.md "Who is asking": host names, `Origin` and the `X-Printshop` header as in `app/printshop/web.py`, and an `Owner` value that only this check can make
+- [X] T016 The table of routes in `printshop/routes.rs`: path, handler, who may ask. The owner only, if it doesn't say. Every path of http-routes.md is in it from the start, and one that isn't built answers 501 with "This part isn't built yet." (FR-009, US2 scenario 5)
+- [X] T017 The program in `printshop/main.rs`: `serve`, `ping`, the page with its addresses, icons and files, and stopping when Docker asks. `passkey` and `projects` say that they aren't built
 
 **Done when**: the container starts, `printshop ping` is happy, and the page's files load.
 
@@ -70,7 +70,7 @@ changed.
 - [ ] T022 [P] [US2] A made-up printer in `compare/stand_ins/printer.py`: MQTT over TLS with a given certificate, sending given reports, and noting everything it's sent
 - [ ] T023 [P] [US2] A made-up Bambu account, GitHub and update helper in `compare/stand_ins/`, noting each request and when it came
 - [ ] T024 [US2] Write `compare/run.py`: start both servers on copies of the same data, give both the same steps as the owner, a guest and a stranger, and compare answers with their wording, headers, files and what the stand-ins noted (FR-003, FR-018, SC-001). Ids, times and numbers count as the same as in comparison.md
-- [ ] T025 [US2] Accepted differences in `compare/accepted.json`, with the reason and the date of the owner's approval. One that matches nothing any more fails too
+- [ ] T025 [US2] Accepted differences in `compare/accepted.json`, with the reason and the date of the owner's approval. One that matches nothing any more fails too. Start with those that comparison.md lists as found so far, and ask the owner about them
 - [ ] T026 [US2] List all of today's 497 tests in `compare/tests.json`, each with the recording, case or Rust test that takes its place, or `missing`. A test that's new on `dev` and not in the list fails (SC-002)
 - [ ] T027 [US2] The summary of tests, routes and files covered, and `--so-far` (FR-019)
 - [ ] T028 [US2] Check the comparison itself, in `compare/test_compare.py`: both sides being today's server gives no differences, and a changed number, wording, header, file and order of requests are each found
@@ -103,7 +103,7 @@ changed.
 - [ ] T039 [US1] Spools and slots in `rules/spools/`, with `SpoolState` from data-model.md, carrying over `app/printshop/library.py`: `library.json` with its daily backups, and no start with a damaged one
 - [ ] T040 [US1] Matching with the printer in `rules/spools/sync.rs`, carrying over `from_printer` and what it uses in `app/printshop/spool_sync.py`. Weights entered by hand survive
 - [ ] T041 [US1] Connections in `rules/printers.rs`: `printer.json` as in data-model.md, with the first printer at the top, `more` and `removed`, carrying over `PrinterFile` in `app/printshop/printers.py` and `migrate` in `app/printshop/setup_wizard.py`
-- [ ] T042 [P] [US1] Settings in `rules/settings.rs`, carrying over `app/printshop/settings.py`, with `settings.json` as in data-model.md, and recordings from `tests/test_settings.py`
+- [ ] T042 [P] [US1] Settings in `rules/settings.rs`, which phase 2 built as the first real part. What's left is their recordings: carrying over `app/printshop/settings.py`, with `settings.json` as in data-model.md, and recordings from `tests/test_settings.py`
 
 ### Answers
 

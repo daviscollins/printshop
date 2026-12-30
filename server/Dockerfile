@@ -23,4 +23,6 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates poppler-utils tesseract-ocr tzdata \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /server/target/release/printshop /usr/local/bin/printshop
+# Every save replaces its file in one step, so it can stop at any moment, and doesn't have to be asked first
+STOPSIGNAL SIGKILL
 CMD ["printshop", "serve"]
