@@ -72,7 +72,7 @@ connection that stays open, and a thread can do that.
 
 ## 4. The other packages
 
-**Decision**: the 14 below. With what they bring, 67 are built into the server. **Tested**: all of them build together in 18
+**Decision**: the 14 below. With what they bring, 66 are built into the server. **Tested**: all of them build together in 18
 seconds, which is most of what a build costs.
 
 | Package | For | Why not ours |
@@ -93,7 +93,7 @@ seconds, which is most of what a build costs.
 - **Ours**: MQTT, routes and access, saving files, reading web pages as text, the updates protocol, and all rules.
 - **Trusted authorities** for Bambu and GitHub come from Debian's `ca-certificates`, so there's no package for them.
 - **Kept safe**: `Cargo.lock` fixes every version with a checksum. `cargo audit` runs before each release and in GitHub's checks.
-- `jiff` is used in its 1.x version. The test used 0.2, so its build is to be confirmed.
+- `jiff` is used in its 1.x version, and `base64` in the version that others bring, so there's one copy of it.
 
 ## 5. Rules apart from the rest
 

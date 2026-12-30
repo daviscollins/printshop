@@ -28,11 +28,11 @@ changed.
 
 ## Phase 1: Setup
 
-- [ ] T001 Move the draft in `server/src/` out of the way, to be used from T031 on, and make `server/` a workspace of two packages: `server/Cargo.toml`, `server/rules/`, `server/printshop/`, `server/rustfmt.toml`, `server/.gitignore` (for `target/`). Edition 2024, unsafe code forbidden, a fixed Rust version, and the 14 packages of [research.md](./research.md#4-the-other-packages) with their versions, `jiff` in its 1.x. Commit `server/Cargo.lock`
-- [ ] T002 [P] Write `server/PACKAGES.md`: each package, what it's for, why it isn't written here, and which of ours uses it (FR-017)
-- [ ] T003 Forbid files, network, clock, threads and printing in `rules` with `server/rules/clippy.toml`, and check that each is noticed (FR-014)
-- [ ] T004 Write `server/check.sh`: in the Rust container, with downloads and builds kept in a Docker volume, run formatting, `clippy` with warnings as errors, all tests, `rules` for `wasm32-unknown-unknown`, `cargo audit`, and a check that `PACKAGES.md` and `Cargo.toml` list the same packages. Independent parts run at the same time. It ends with `all good`
-- [ ] T005 [P] Write `server/Dockerfile` as in [packaging.md](./contracts/packaging.md) and research.md section 9: compile in the official container, then Debian with Tesseract, `pdftotext`, `ca-certificates` and `tzdata`. Dependencies are a layer of their own, so changing our code doesn't compile them again
+- [X] T001 Move the draft in `server/src/` out of the way, to `server/draft/`, which git ignores, to be used from T029 on, and make `server/` a workspace of two packages: `server/Cargo.toml`, `server/rules/`, `server/printshop/`, `server/rustfmt.toml`, `server/.gitignore` (for `target/`). Edition 2024, unsafe code forbidden, a fixed Rust version, and the 14 packages of [research.md](./research.md#4-the-other-packages) with their versions, `jiff` in its 1.x. Commit `server/Cargo.lock`
+- [X] T002 [P] Write `server/PACKAGES.md`: each package, what it's for, why it isn't written here, and which of ours uses it (FR-017)
+- [X] T003 Forbid files, network, clock, threads and printing in `rules` with `server/rules/clippy.toml`, and check that each is noticed (FR-014)
+- [X] T004 Write `server/check.sh`: in the Rust container, with downloads and builds kept in a Docker volume, run formatting, `clippy` with warnings as errors, all tests, `rules` for `wasm32-unknown-unknown`, `cargo audit`, and a check that `PACKAGES.md` and `Cargo.toml` list the same packages. Independent parts run at the same time. It ends with `all good`
+- [X] T005 [P] Write `server/Dockerfile` as in [packaging.md](./contracts/packaging.md) and research.md section 9: compile in the official container, then Debian with Tesseract, `pdftotext`, `ca-certificates` and `tzdata`. Dependencies are a layer of their own, so changing our code doesn't compile them again
 - [ ] T006 [P] Run `server/check.sh` on GitHub for each push to `rust`, in `.github/workflows/server.yml`, on Intel's and Apple's kind of processor
 
 **Done when**: an empty program builds for both kinds of processors, and `server/check.sh` says `all good`.
@@ -88,7 +88,7 @@ changed.
 ### Following a printer
 
 - [ ] T029 [P] [US1] Printer models in `rules/models.rs`: `Model`, `Nozzles` and `Ams` from data-model.md "Main types", carrying over `app/printshop/models.py`, checked against `web/src/lib/models.ts`
-- [ ] T030 [P] [US1] Bambu's colors in `rules/catalog.rs`, carrying over `app/printshop/catalog.py`. It reads `app/printshop/catalog.json` where it is until T100
+- [ ] T030 [P] [US1] Bambu's colors in `rules/catalog.rs`, carrying over `app/printshop/catalog.py`. Its `catalog.json` is a copy in `server/rules/src/`, since the container is only built from `server/`. Until T100 `server/check.sh` compares it with `app/printshop/catalog.json`
 - [ ] T031 [US1] Merging reports into `Known` in `rules/printer/report.rs`, carrying over `merge_report` and what it uses in `app/printshop/printer.py`, with `within` leaving out both ends as it does today
 - [ ] T032 [US1] Tools on a rack in `rules/tools.rs`, carrying over `app/printshop/tools.py`
 - [ ] T033 [US1] What the desk shows of a printer in `rules/view/printer.rs`, with `Tray` from data-model.md: job, trays, AMS units, dryer, nozzles, tools and problems, carrying over the `view_…` functions of `app/printshop/printer.py`. T019's recordings pass for all models
@@ -236,7 +236,7 @@ folder.
 - [ ] T097 **Ask first**: run the trial on the owner's P2S for three days with at least one whole print (SC-006). First see whether it takes a second connection without dropping the first. If not, stop, and the owner decides again
 - [ ] T098 Write the notes for testers in `specs/016-rust-server/test-release-notes.md`: how to install, how to go back, what to report, what a small computer needs to compile it, and which models nobody has tried
 - [ ] T099 **Ask first**: make the test release, and check that an empty computer downloads its container without compiling. Fix or have accepted what testers report, with a new test release if needed (FR-024)
-- [ ] T100 Remove today's server: `app/server.py`, `app/printshop/` (after moving `catalog.json` to `server/rules/`), `tests/*.py`, `docker/`, `compare/`, `rust-site.sh` and `trial.sh`. The recordings, and the requests and answers of the comparison, stay as tests in `server/`. `printshop-rust.local` is taken down, and `HOMESERVER.md` updated
+- [ ] T100 Remove today's server: `app/server.py`, `app/printshop/` (with the comparison of the two `catalog.json`), `tests/*.py`, `docker/`, `compare/`, `rust-site.sh` and `trial.sh`. The recordings, and the requests and answers of the comparison, stay as tests in `server/`. `printshop-rust.local` is taken down, and `HOMESERVER.md` updated
 - [ ] T101 Rewrite what's about the server in `PRINTSHOP.md`, `ARCHITECTURE.md` and `README.md`, and take the rules that were only for the rewrite out of `.specify/memory/constitution.md`, with the owner's approval
 - [ ] T102 Run all checks and [quickstart.md](./quickstart.md) once more on the finished state, with T092's updates from the three earlier releases
 - [ ] T103 **Ask first**: merge `rust` into `dev`, and release it to everyone as the next 1.x, with notes on GitHub (FR-023, FR-025)

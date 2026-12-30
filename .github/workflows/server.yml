@@ -1,0 +1,20 @@
+# Checks the Rust server, and builds its container, on both kinds of processors that releases are for.
+name: server
+on:
+  push:
+    branches: [rust]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-latest, ubuntu-24.04-arm]   # Intel's kind and Apple's kind
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: server/check.sh
+      - run: docker build server

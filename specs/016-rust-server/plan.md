@@ -13,7 +13,7 @@ addresses, scripts and the page stay as they are. Testers get it first, then eve
 
 **Language/Version**: Rust, edition 2024, in a fixed version of the official container. Nothing is installed on the Mac.
 
-**Primary Dependencies**: 14 packages, 67 with what they bring. Each has its reason in [research.md](./research.md#4-the-other-packages).
+**Primary Dependencies**: 14 packages, 66 with what they bring. Each has its reason in [research.md](./research.md#4-the-other-packages).
 
 **Storage**: the JSON files in `data/`, and `project.json` in projects, unchanged. See [data-model.md](./data-model.md).
 
@@ -108,7 +108,7 @@ specs/016-rust-server/
 ```text
 server/                  # new
 ├── Cargo.toml, Cargo.lock, Dockerfile, PACKAGES.md
-├── check.sh             # all checks, in the container
+├── check.sh             # all checks, in the container of checks.Dockerfile
 ├── rules/               # what printshop decides
 │   ├── src/             # json, time, models, catalog, printer/, tools, spools/, parts/, care/, orders/, projects/, usage, view/, shop
 │   └── tests/           # recorded/ and what reads it
@@ -129,7 +129,8 @@ web/                                        # only fixes that come from dev, and
 ```
 
 **Structure Decision**: `server/` beside `app/`, so both servers are there for as long as they're compared, and `dev` merges into `rust` without
-conflicts. Color data moves from `app/printshop/catalog.json` to `server/rules/` when today's server goes.
+conflicts. Color data is copied from `app/printshop/catalog.json` to `server/rules/`, and a check keeps the two alike
+until today's server goes.
 
 ## Order of Work
 
@@ -177,6 +178,6 @@ start and not a result.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
-| Rust and 14 packages, 67 in all, in place of Python's standard library and one package | The owner chose Rust. Its standard library has no JSON, TLS, HTTP, dates, compression or patterns | Writing these ourselves is far more code, and dangerous for TLS and compressed files. Python with declared types would fix part of the design, but keeps the demo's second copy of the rules |
+| Rust and 14 packages, 66 in all, in place of Python's standard library and one package | The owner chose Rust. Its standard library has no JSON, TLS, HTTP, dates, compression or patterns | Writing these ourselves is far more code, and dangerous for TLS and compressed files. Python with declared types would fix part of the design, but keeps the demo's second copy of the rules |
 | Two servers and `compare/` in one branch for a while | Comparing them is how nothing is lost | Porting from reading alone would miss quirks that only today's code knows |
 | Two packages of our own | The compiler keeps rules apart from files and network, and the demo needs them alone | One package relies on care, as today |
