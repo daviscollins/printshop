@@ -101,13 +101,14 @@ spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 
 ## How filament looks
 
-- A look (colors, gradient or color shift, finish, glitter, specks, shimmer, see-through, fiber) belongs to a filament,
+- A look (colors, gradient or dual color, finish, glitter, specks, shimmer, see-through, fiber) belongs to a filament,
   not to a spool: `looks` in `library.json`, keyed by brand, material and color name (or the given colors when unnamed).
   It's only there once the owner changed something on a card.
 - A spool's `hex` and `clear` stay what the printer, Bambu or the order gave, and recognition goes by them. The page lays
   the look over them in one place (`filament/looks.ts`), and project cards match on the look's first color. and draw that spool.
-  A color shift is only drawn split in swatches, bars and on boxes. On a spool or roll it's the first color with the
-  others where the light falls (`shifting`, `turning` in `filament/paint.ts`). A gradient runs straight down a spool.
+  Dual color is exactly two colors (more are drawn as a gradient), split in swatches, bars and on boxes. On a spool seen
+  face on it's the first color with the second where the light falls, and on a roll in the AMS both are on every
+  winding (`filament/paint.ts`, `filament/RollFill.svelte`). A gradient runs straight down a spool.
 - What Bambu's list doesn't say is in the page: glitter and speck colors in `filament/shipped.ts`, side by side from a
   color code starting with T, finish and fiber from the material's name. Glow spools glow, more with the lamp off.
 - On a card, a listed Bambu filament only offers what the product has (shades and order, plus glitter or specks on those

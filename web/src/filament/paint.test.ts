@@ -1,5 +1,5 @@
 import { test, describe, expect, it } from "vitest";
-import { disc, fill, paint, stops, swatch, turning } from "./paint";
+import { disc, fill, paint, strand, swatch } from "./paint";
 
 const two = ["#418FDE", "#70C884"];
 
@@ -11,13 +11,16 @@ describe("colors", () => {
   it("splits side by side colors into equal hard-edged parts, in order", () => {
     expect(disc(two, true)).toBe("conic-gradient(from 180deg,#418FDE 0% 50%,#70C884 50% 100%)");
     expect(fill(two, true)).toBe("linear-gradient(180deg,#418FDE 0% 50%,#70C884 50% 100%)");
-    // a roll seen from the side shows a color shift instead, see below
-    expect(stops(two, true).map(s => s.at)).toEqual([0, 0.24, 0.34, 0.4, 0.56, 1]);
     expect(paint({ hex: two, line: "PLA Silk", split: true }).side).toBe(fill(two, true));
   });
   it("knows a split from Bambu's color code", () => {
     expect(swatch({ hex: two, code: "T4" })).toBe(disc(two, true));
     expect(swatch({ hex: two, code: "M8" })).toBe(fill(two));
+  });
+  it("lays only two colors side by side, and blends more", () => {
+    const three = [...two, "#FFFFFF"];
+    expect(disc(three, true)).toBe(fill(three));
+    expect(paint({ hex: three, line: "PLA Silk", split: true })).toEqual(paint({ hex: three, line: "PLA Silk" }));
   });
   it("leaves one color as it was", () => {
     expect(paint({ hex: ["#418FDE"], line: "PLA Basic", split: true }).css).toBe("linear-gradient(#418FDE,#418FDE)");
@@ -50,23 +53,23 @@ it("makes Glow filament glow in its own color, and any other that's set to", () 
   expect(paint({ hex: ["#FF0000"], line: "PLA Basic" }).glow).toBeUndefined();
 });
 
-test("a color shift on a roll is one color, with the other where the light falls", () => {
-  const { wound, side } = paint({ hex: ["#418FDE", "#70C884"], split: true, line: "PLA Silk" });
-  expect(wound).toBe("linear-gradient(180deg,#418FDE 0%,#418FDE 16%,#70C884 34%,#70C884 48%,#418FDE 76%,#418FDE 100%)");
+test("dual color on a roll in the AMS is both colors on every winding", () => {
+  const { wound, side } = paint({ hex: two, split: true, line: "PLA Silk" });
+  expect(wound).toBe("repeating-linear-gradient(90deg,#418FDE 0 2.5px,#70C884 0 5px)");
   expect(wound).not.toBe(side);
-  const gradient = paint({ hex: ["#418FDE", "#70C884"], line: "PLA Silk" });
+  expect(strand(two)).toBe("linear-gradient(90deg,#418FDE 50%,#70C884 0)");
+  const gradient = paint({ hex: two, line: "PLA Silk" });
   expect(gradient.wound).toBe(gradient.side);
 });
 
-test("on a spool the other color is only where the light falls, and swatches stay split", () => {
-  const shift = paint({ hex: ["#418FDE", "#70C884"], split: true, line: "PLA Silk" });
-  expect(shift.face).toBe("linear-gradient(#418FDE,#418FDE)");
-  expect(shift.turn).toBe(
+test("on a spool seen face on, the other color is where the light falls, and swatches stay split", () => {
+  const spool = paint({ hex: two, split: true, line: "PLA Silk" });
+  expect(spool.face).toBe("linear-gradient(#418FDE,#418FDE)");
+  expect(spool.turn).toBe(
     "conic-gradient(from calc(var(--sheen) - 90deg),#70C88400 10%,#70C884 20%,#70C884 30%,#70C88400 40%," +
       "#70C88400 60%,#70C884 70%,#70C884 80%,#70C88400 90%)",
   );
-  expect(shift.css).toBe(disc(["#418FDE", "#70C884"], true));
-  expect(turning(["#111111", "#222222", "#333333"])).toContain("#222222 20%,#333333 30%");
-  const gradient = paint({ hex: ["#418FDE", "#70C884"], line: "PLA Silk" });
+  expect(spool.css).toBe(disc(two, true));
+  const gradient = paint({ hex: two, line: "PLA Silk" });
   expect([gradient.face, gradient.turn]).toEqual(["linear-gradient(180deg,#418FDE 12%,#70C884 88%)", undefined]);
 });
