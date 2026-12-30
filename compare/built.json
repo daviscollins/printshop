@@ -1,10 +1,36 @@
 {
  "files": [
-  "data/settings.json"
+  "data/settings.json",
+  "data/library.json",
+  "data/backups",
+  "data/backups/library-*.json",
+  "data/printer.json",
+  "data/auth.json",
+  "data/invite.json"
  ],
- "talks to": [],
+ "talks to": [
+  "printer"
+ ],
  "visitors": [
   "owner",
+  "owner away",
+  "guest",
   "stranger"
- ]
+ ],
+ "without": {
+  "GET /api/state": [
+   "update",
+   "cloud",
+   "parts",
+   "printers[].care",
+   "printers[].last",
+   "spools[].in_print"
+  ],
+  "GET /api/state as a guest": [
+   "printers[].printer.job.name"
+  ],
+  "data/library.json": [
+   "parts"
+  ]
+ }
 }

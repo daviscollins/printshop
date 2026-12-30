@@ -4,8 +4,8 @@
 //! network are the owner's, and ones from the public address need a session.
 
 use crate::config::{Config, MOVED_HOST};
-use crate::sign_in::Session;
 use crate::web::{Refuse, Request};
+use rules::sign_ins::Session;
 
 /// Proof that it's the owner who asks. Nothing outside this file can make one, so what needs it can't be reached by
 /// anyone else.

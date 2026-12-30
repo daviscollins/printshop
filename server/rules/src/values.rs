@@ -51,6 +51,18 @@ pub fn is_true(value: Option<&Value>) -> bool {
     value == Some(&Value::Bool(true))
 }
 
+/// Whether there's something in it. Nothing, zero, "" and what's empty don't count.
+pub fn is_something(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(yes)) => *yes,
+        Some(Value::Number(number)) => number.as_f64() != Some(0.0),
+        Some(Value::String(text)) => !text.is_empty(),
+        Some(Value::Array(list)) => !list.is_empty(),
+        Some(Value::Object(object)) => !object.is_empty(),
+    }
+}
+
 /// What Python counts as space, which is a little more than Rust does.
 pub fn is_space(character: char) -> bool {
     character.is_whitespace() || ('\x1c'..='\x1f').contains(&character)

@@ -30,6 +30,7 @@ HISTORY_THEN_IDEAS = """\
 CHANGES = {
     "a number": ("settings.py", "EDGE = 30", "EDGE = 31", "data: a new installation", r"/api/state: body\.settings\.edge_g$"),
     "wording": ("settings.py", "The price needs to be", "The price has to be", "settings: read and changed", r"step 4.*body\.error$"),
+    "a spool's weight": ("library.py", 'spool["left"] - grams, 1', 'spool["left"] - grams, 0', "spools: used, finished and opened again", r"body\.spools\[\d+\]\.left$"),
     "a header": ("web.py", '"X-Frame-Options", "DENY"', '"X-Frame-Options", "SAMEORIGIN"', "visitors: refusals", r"headers\.x-frame-options"),
     "a status": ("web.py", 'super().__init__(404, "Not found")', 'super().__init__(410, "Not found")', "visitors: the page and its files", r"status$"),
     "who may see a file": ("auth.py", "write_json(self.file, data, 0o600)", "write_json(self.file, data, 0o644)", "visitors: a guest is invited and leaves", r"files: data/auth\.json\.mode$"),

@@ -35,8 +35,9 @@ version 1, our own code takes the public key out of it and checks the signature 
 Today's server accepts a version 1 certificate, so without the extra step a printer that has one would stop working. The last two
 rows are what current OpenSSL refuses by default as well, so they're no loss, but that has to be confirmed by the comparison.
 
-**Not known**: which certificate a real printer has. Reading the one of the owner's P2S takes one handshake, with nothing sent. The
-owner approved that once, on 2026-12-30. The connection problem has to say which of these it was in the log, so a tester can
+**A real one**: a P2S has a version 3 certificate, with an RSA key of 4096 bits, signed with RSA and SHA-256. It connects over TLS
+1.3. This was read in one handshake on 2026-12-30, without logging in, as the owner had approved. What other models have isn't known,
+so version 1 stays covered. The connection problem has to say which of these it was in the log, so a tester can
 report it.
 
 **Rejected**: OpenSSL through a package. It accepts everything today's server does, but is a large C library with its own updates.

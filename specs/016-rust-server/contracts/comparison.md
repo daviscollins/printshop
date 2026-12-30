@@ -36,7 +36,8 @@ end, every file.
 ```
 
 A case can also have `files` to start with, `printers`, and what `bambu` and `github` reply. Other steps are `head`, `put`, `write`,
-`restart`, `wait`, `helper` and `hangs_up`. The programs run in a container without a network, so nothing in it can reach a real
+`restart`, `wait`, `helper`, `hangs_up`, `falls_silent`, `sends` (bytes that make no sense, from a printer), `at_once` (several
+devices ask at the same moment) and a `post` with `passkey`, which signs like Face ID would. The programs run in a container without a network, so nothing in it can reach a real
 printer, Bambu or GitHub. A case that differs is run once more, and only counts if it does so again.
 
 | Stand-in | How the servers are pointed at it |
@@ -66,7 +67,7 @@ that no longer matches anything fails too.
 
 ### Differences found so far
 
-They're in `compare/accepted.json`, each with its reason. The owner approved them on 2026-12-30, except for the last one here, which
+They're in `compare/accepted.json`, each with its reason. The owner approved them on 2026-12-30, except for the last two here. The very last
 can't be made to happen from outside and so isn't in that file. In short:
 
 | What | Today's server | The new one |
@@ -76,6 +77,7 @@ can't be made to happen from outside and so isn't in that file. In short:
 | `Transfer-Encoding`, two lengths or two hosts | taken as a request without a body, or the first one counts | refused, since they can mean two things |
 | Saving settings with fields it doesn't know | they're lost | they're kept (FR-006) |
 | A data file with fields of the wrong kind | goes on with them, and writes them as it read them | they stay as they were, after a copy went to `backups/odd-…` |
+| Starting with a damaged library | it stops, but may have added `printer.json` by then | it stops and leaves the folder as it was |
 | A mistake while answering | the connection ends without an answer | 500 "Something went wrong" |
 
 The page causes none of the first three.
@@ -102,7 +104,7 @@ approved. `--so-far` allows what's missing and what isn't approved, for use whil
   `rust: <file>::<test>`. With none, it has nothing planned. `compare/record.py` keeps the recorded ones up to date, and only counts a
   test if everything it asks of the server is recorded. A test that's new, gone or names something that doesn't exist is an error.
 - `compare/built.json` says which files, stand-ins and visitors the new server takes care of so far. The rest counts as missing, not as
-  different. A route that isn't built says so itself, with a 501.
+  different. Its `without` lists the fields that parts which aren't built yet would add to an answer or a file. A route that isn't built says so itself, with a 501.
 - `compare/test_compare.py` checks the comparison: today's server beside itself has no differences, and one thing changed is found.
 
 ## Afterwards

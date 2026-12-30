@@ -44,6 +44,7 @@ class Printer:
         self.code, self.status, self.notes = code, status, Notes()
         self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self.context.load_cert_chain(certificate)
+        self.is_silent = False  # as when it's switched off, and nobody told the server
         self.lock, self.listening = threading.Lock(), {}  # {connection: the topic it wants}
         self.server = socket.create_server((address, port), reuse_port=False)
         self.port = self.server.getsockname()[1]
@@ -107,8 +108,15 @@ class Printer:
             self.notes.add({"kind": kind, "body": body.hex()})
 
     def send(self, connection, kind, body):
+        if not self.is_silent:
+            with self.lock:
+                connection.sendall(packet(kind, body))
+
+    def send_raw(self, raw):
+        """Exactly these bytes, to everyone who listens."""
         with self.lock:
-            connection.sendall(packet(kind, body))
+            for connection in self.listening:
+                connection.sendall(raw)
 
     def say(self, report):
         """Tells everyone who listens."""

@@ -5,7 +5,7 @@ mod support;
 use printshop::files::{Folder, Save, write};
 use printshop::shared::{NotChanged, Shared};
 use rules::json::to_file;
-use rules::shop::{Event, File};
+use rules::shop::{Event, File, SpoolChange};
 use serde_json::{Value, json};
 use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
@@ -138,7 +138,7 @@ fn a_part_that_isnt_built_leaves_its_file_alone() {
     let folder = TestFolder::new();
     folder.write("care.json", "{");
     settings(&open(&folder), json!({"cost": true})).unwrap();
-    assert_eq!(folder.names(""), ["care.json", "settings.json"]);
+    assert_eq!(folder.read("care.json"), "{");
 }
 
 #[test]
@@ -180,4 +180,36 @@ fn changes_at_the_same_moment_all_count() {
     let saved: Value = serde_json::from_str(&folder.read("settings.json")).unwrap();
     assert_eq!(saved, shared.read(|shop| shop.settings.view()));
     assert_eq!(folder.names(""), ["settings.json"]);
+}
+
+#[test]
+fn the_library_is_kept_as_it_was_before_the_first_change_of_a_day() {
+    let folder = TestFolder::new();
+    let before = json!({"version": 2, "low": 200, "slots": {}, "spools": []}).to_string();
+    folder.write("library.json", &before);
+    for day in 0..31 {
+        folder.write(&format!("backups/library-2026-01-{day:02}.json"), "{}");
+    }
+    folder.write("backups/notes.txt", "mine");
+    let shared = open(&folder);
+    let set_low = |low: u32| {
+        let body = json!({"low": low}).as_object().unwrap().clone();
+        shared.change(Event::SpoolChanged { change: SpoolChange::SetLow, body }).unwrap();
+    };
+    set_low(100);
+    set_low(150);
+    let names = folder.names("backups");
+    assert_eq!((names.len(), names[0].as_str()), (31, "library-2026-01-02.json"), "30 days, and what isn't ours");
+    assert_eq!(folder.read(&format!("backups/{}", names[29])), before);
+    assert!(folder.read("library.json").contains("150"));
+}
+
+#[test]
+fn an_installation_from_before_there_was_a_setup_gets_its_printer() {
+    let folder = TestFolder::new();
+    open(&folder);
+    assert_eq!(folder.names(""), [""; 0], "a new one has none");
+    folder.write("care.json", "{}");
+    open(&folder);
+    assert!(folder.names("").contains(&"printer.json".to_owned()));
 }

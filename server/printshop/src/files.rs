@@ -1,6 +1,6 @@
 //! The data folder. A file is replaced in one step, and one that can't be read is never written over.
 
-use crate::clock::{log, new_id, stamp};
+use crate::clock::{log, new_id, stamp, with_moment};
 use rules::json::to_file;
 use rules::shop::{Damaged, File};
 use serde_json::Value;
@@ -9,6 +9,9 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+
+/// How many days of the library are kept.
+const BACKUPS: usize = 30;
 
 /// Which version of a file it is, going by when it was written, its size and its place on the disk.
 type Version = Option<(i64, i64, u64, u64)>;
@@ -84,6 +87,11 @@ impl Folder {
         self.known.get(&file).is_some_and(|known| known.version != version(&self.path(file)))
     }
 
+    pub fn exists(&self, file: File) -> bool {
+        self.path(file).exists()
+    }
+
+    /// Replaces a file, or removes it if there's `null` to save.
     pub fn save(&mut self, file: File, value: &Value) -> io::Result<()> {
         let path = self.path(file);
         let known = self.known.entry(file).or_default();
@@ -101,7 +109,17 @@ impl Folder {
             copy_odd(&path)?;
             known.is_odd = false;
         }
-        write(&path, value, file.is_private())?;
+        if file == File::Library && path.exists() {
+            back_up(&path)?;
+        }
+        if value.is_null() {
+            match fs::remove_file(&path) {
+                Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
+                _ => {}
+            }
+        } else {
+            write(&path, value, file.is_private())?;
+        }
         known.version = version(&path);
         Ok(())
     }
@@ -130,10 +148,33 @@ fn copy_odd(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Keeps the library as it was before the first change of a day.
+fn back_up(library: &Path) -> io::Result<()> {
+    let backups = library.with_file_name("backups");
+    fs::create_dir_all(&backups)?;
+    let backup = backups.join(format!("library-{}.json", with_moment(|moment| moment.today())));
+    if backup.exists() {
+        return Ok(());
+    }
+    replace(&backup, &fs::read(library)?, false)?;
+    let is_daily = |name: &str| name.starts_with("library-") && name.ends_with(".json");
+    let names = fs::read_dir(&backups)?.filter_map(|entry| entry.ok()?.file_name().into_string().ok());
+    let mut daily: Vec<String> = names.filter(|name| is_daily(name)).collect();
+    daily.sort();
+    for old in daily.iter().rev().skip(BACKUPS) {
+        fs::remove_file(backups.join(old))?;
+    }
+    Ok(())
+}
+
 /// Replaces a file in one step, so a crash or power cut never leaves half of one.
 pub fn write(path: &Path, value: &Value, is_private: bool) -> io::Result<()> {
+    replace(path, &to_file(value), is_private)
+}
+
+fn replace(path: &Path, contents: &[u8], is_private: bool) -> io::Result<()> {
     let mut save = Save::begin(path, is_private)?;
-    save.fill(&to_file(value))?;
+    save.fill(contents)?;
     save.settle()?;
     save.replace()
 }

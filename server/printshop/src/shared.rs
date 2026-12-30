@@ -6,6 +6,7 @@
 use crate::clock::{log, with_moment};
 use crate::files::Folder;
 use rules::shop::{Event, File, Next, Shop};
+use rules::values::is_something;
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::fs;
@@ -44,7 +45,16 @@ impl Shared {
                 held.load(file)?;
             }
         }
-        Ok(Self { held: Mutex::new(held), next: Box::new(next) })
+        // Before there was a setup, there was no file with printers, though printshop was in use
+        let library = held.shop.library.write();
+        let has = |what: &str| is_something(library.get(what));
+        let was_in_use =
+            !held.folder.exists(File::Printers) && (held.folder.exists(File::Care) || has("spools") || has("parts"));
+        let shared = Self { held: Mutex::new(held), next: Box::new(next) };
+        match shared.change(Event::Started { was_in_use }) {
+            Err(NotChanged::NotSaved(error)) => Err(error),
+            _ => Ok(shared),
+        }
     }
 
     /// Looks at what's shared. Take out what's needed, and do anything slow with it afterwards.

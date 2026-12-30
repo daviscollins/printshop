@@ -1,13 +1,15 @@
 //! What things go by. Each kind of id is a type of its own, so one can't be given where another belongs.
 
 use crate::record::Field;
+use serde::Serialize;
 use serde_json::Value;
 use std::fmt;
 
 macro_rules! ids {
     ($($(#[$about:meta])* $name:ident)*) => {$(
         $(#[$about])*
-        #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+        #[serde(transparent)]
         pub struct $name(String);
 
         impl $name {

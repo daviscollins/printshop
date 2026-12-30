@@ -1,25 +1,36 @@
 //! What every answer can use: the configuration and what's shared.
 
 use crate::access::{self, Visitor};
-use crate::clock::log;
+use crate::clock::{log, now};
 use crate::config::Config;
 use crate::shared::{NotChanged, Shared};
-use crate::sign_in::Session;
+use crate::sign_in::{self, SignInDesk};
 use crate::web::{Refuse, Reply, Request, said};
 use rules::shop::Event;
+use rules::sign_ins::Session;
 use serde_json::json;
 use std::io::ErrorKind;
+use std::sync::Arc;
 
 pub struct App {
     pub config: Config,
-    pub shared: Shared,
-    /// Whose session it is, going by the cookies that were sent.
-    pub session: fn(&str) -> Option<Session>,
+    pub shared: Arc<Shared>,
+    pub sign_in: SignInDesk,
 }
 
 impl App {
+    pub fn new(config: Config, shared: Arc<Shared>) -> Self {
+        let sign_in = SignInDesk::new(config.public_host.as_deref().unwrap_or_default());
+        Self { config, shared, sign_in }
+    }
+
+    /// Whose session it is, going by the fingerprint of its cookie.
+    fn whose(&self, session: &str) -> Option<Session> {
+        self.shared.read(|shop| shop.sign_ins.whose(session, now()))
+    }
+
     pub fn visitor(&self, request: &Request) -> Visitor {
-        access::visitor(request, &self.config, self.session)
+        access::visitor(request, &self.config, |cookies| self.whose(&sign_in::session_in(cookies)))
     }
 
     /// Lets something happen, and answers with what came of it.

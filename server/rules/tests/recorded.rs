@@ -4,7 +4,7 @@
 
 mod recordings;
 
-use recordings::{Answer, Case, check};
+use recordings::{Answer, Case, check, printer, spools};
 use rules::settings::Settings;
 use serde_json::{Value, json};
 
@@ -19,19 +19,29 @@ macro_rules! kinds {
 }
 
 kinds! {
-    models: "models.json" => |_| None,
-    names: "names.json" => |_| None,
+    models: "models.json" => printer::models,
+    names: "names.json" => printer::colors,
     orders: "orders.json" => |_| None,
-    parts: "parts.json" => |_| None,
-    printer: "printer.json" => |_| None,
-    printer_reports: "printer-reports.json" => |_| None,
+    parts: "parts.json" => printer::serials,
+    printer: "printer.json" => printer::printer,
     prints: "prints.json" => |_| None,
     projects: "projects.json" => |_| None,
     settings: "settings.json" => settings_of,
-    spools: "spools.json" => |_| None,
-    tools: "tools.json" => |_| None,
-    upkeep: "upkeep.json" => |_| None,
+    setup: "setup.json" => spools::setup,
+    spool: "spools.json" => spools::spools,
+    tools: "tools.json" => printer::rack,
+    upkeep: "upkeep.json" => printer::readings,
     usage: "usage.json" => |_| None,
+}
+
+#[test]
+fn printer_reports() {
+    printer::reports(include_str!("recorded/printer-reports.json"));
+}
+
+#[test]
+fn desk() {
+    spools::desk(include_str!("recorded/desk.json"));
 }
 
 fn settings_of(case: &Case) -> Option<Answer> {

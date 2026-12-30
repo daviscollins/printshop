@@ -4,6 +4,7 @@ import base64
 import fcntl
 import hashlib
 import http.client
+import itertools
 import json
 import os
 import shutil
@@ -23,6 +24,7 @@ from stand_ins.web import Website
 DATA = ROOT / "compare/data"
 PUBLIC = "shop.example.test"
 LONG_AGO = 1_750_000_000
+PORTS = itertools.count(20000)  # below the ones that the system gives to connections, which could be taken by then
 PATIENCE = 8  # seconds to wait for something that should happen soon
 NOT_BUILT = "This part isn't built yet."
 UNCOMPARED = ("date", "server", "connection", "content-length")  # the body itself is compared
@@ -78,9 +80,7 @@ class Server:
         self.lay_out(certificates)
         self.bambu, self.github = Website(case.get("bambu")), Website(case.get("github"))
         self.helper = Helper(updates)
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", 0))
-            self.port = s.getsockname()[1]
+        self.port = next(PORTS)
         self.environment = {
             "PATH": os.environ["PATH"],
             "TZ": os.environ["TZ"],
@@ -226,9 +226,13 @@ class Server:
                 body = (ROOT / "compare/files" / step["file"]).read_bytes()
             elif "text" in step:
                 body = step["text"].encode()
+            elif "passkey" in step:
+                import passkeys  # what it needs is only in the container
+
+                body = json.dumps(passkeys.answer(PUBLIC, **self.fill_in(step["passkey"]))).encode()
             else:
                 body = json.dumps(self.fill_in(step.get("body", {})), ensure_ascii=False).encode()
-        headers |= step.get("headers", {})
+        headers |= self.fill_in(step.get("headers", {}))
         return self.request(method, path, {name: value for name, value in headers.items() if value is not None}, body)
 
     def fill_in(self, value):

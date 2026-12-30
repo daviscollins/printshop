@@ -3,7 +3,7 @@
 use super::{Method, Refuse, Request};
 use crate::clock::now;
 use jiff::tz::TimeZone;
-use serde_json::Value;
+use serde::Serialize;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::net::TcpStream;
@@ -42,8 +42,8 @@ enum Body {
 }
 
 impl Reply {
-    pub fn json(value: &Value) -> Self {
-        Self::new(value.to_string(), JSON)
+    pub fn json(value: &impl Serialize) -> Self {
+        Self::new(serde_json::to_vec(value).expect("it's plain data"), JSON)
     }
 
     pub fn new(body: impl Into<Vec<u8>>, kind: &str) -> Self {

@@ -10,6 +10,7 @@
 use printshop::app::App;
 use printshop::clock::log;
 use printshop::config::Config;
+use printshop::follow;
 use printshop::routes;
 use printshop::shared::Shared;
 use printshop::sign_in;
@@ -17,7 +18,7 @@ use printshop::web::{self, Limits};
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::process::ExitCode;
-use std::sync::Arc;
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 fn main() -> ExitCode {
@@ -25,7 +26,8 @@ fn main() -> ExitCode {
     let done = Config::from_environment().and_then(|config| match command.as_str() {
         "serve" => serve(config),
         "ping" => ping(&config),
-        "passkey" | "projects" => Err("This part isn't built yet.".to_owned()),
+        "passkey" => sign_in::run_command(&config, std::env::args().nth(2).as_deref() == Some("reset")),
+        "projects" => Err("This part isn't built yet.".to_owned()),
         _ => Err("Usage: printshop serve | passkey [reset] | ping | projects".to_owned()),
     });
     match done {
@@ -38,12 +40,14 @@ fn main() -> ExitCode {
 }
 
 fn serve(config: Config) -> Result<(), String> {
-    // T036 follows printers with what's next, and T078 asks Bambu
-    let shared = Shared::open(&config.data, |_| {}).map_err(|error| error.to_string())?;
+    let (tell, next) = mpsc::channel();
+    let shared = Shared::open(&config.data, move |what| drop(tell.send(what))).map_err(|error| error.to_string())?;
+    let shared = Arc::new(shared);
+    follow::start(shared.clone(), config.printer_port, next);
     let port = config.port;
     let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).map_err(|error| format!("port {port}: {error}"))?;
     log(format!("printshop on :{port}"));
-    let app = App { config, shared, session: sign_in::session };
+    let app = App::new(config, shared);
     web::serve(&listener, Limits::default(), Arc::new(move |request| routes::answer(&app, request)))
 }
 

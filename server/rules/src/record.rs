@@ -18,6 +18,11 @@ pub trait Field: Sized + PartialEq {
 
     fn write(&self) -> Value;
 
+    /// Whether the field is taken out rather than written.
+    fn is_left_out(&self) -> bool {
+        false
+    }
+
     /// Reads it, and notes what's wrong inside it.
     fn read_noting(value: &Value, at: &str, wrong: &mut Vec<String>) -> Option<Self> {
         let read = Self::read(value);
@@ -122,6 +127,39 @@ impl<T: Field> Field for Vec<T> {
     }
 }
 
+/// Names with something for each, where the names are data too, such as slots.
+impl Field for Object {
+    const KIND: &'static str = "an object";
+
+    fn read(value: &Value) -> Option<Self> {
+        value.as_object().cloned()
+    }
+
+    fn write(&self) -> Value {
+        Value::Object(self.clone())
+    }
+}
+
+/// Something that's only noted when it's so.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Mark(pub bool);
+
+impl Field for Mark {
+    const KIND: &'static str = "true or false";
+
+    fn read(value: &Value) -> Option<Self> {
+        value.as_bool().map(Mark)
+    }
+
+    fn write(&self) -> Value {
+        Value::Bool(self.0)
+    }
+
+    fn is_left_out(&self) -> bool {
+        !self.0
+    }
+}
+
 /// Whatever is there. For what's only passed on.
 impl Field for Value {
     const KIND: &'static str = "anything";
@@ -145,7 +183,12 @@ pub fn read_field<T: Field>(from: &Object, name: &str, missing: T, at: &str, wro
 /// Writes one field over what it was read from, unless it still says the same.
 pub fn write_field<T: Field>(to: &mut Object, name: &str, value: &T, missing: T) {
     let before = read_field(to, name, missing, "", &mut Vec::new());
-    if before != *value {
+    if before == *value {
+        return;
+    }
+    if value.is_left_out() {
+        to.shift_remove(name);
+    } else {
         to.insert(name.to_owned(), value.write()); // one that's there keeps its place
     }
 }
@@ -193,10 +236,11 @@ macro_rules! record {
             #[allow(dead_code)]
             pub fn write_all(&self) -> $crate::json::Object {
                 let mut to = self.write();
-                $(if <$type as $crate::record::Field>::read(to.get($name).unwrap_or(&serde_json::Value::Null)).as_ref()
-                    != Some(&self.$field) || !to.contains_key($name)
-                {
-                    to.insert($name.to_owned(), $crate::record::Field::write(&self.$field));
+                $({
+                    let written = to.get($name).and_then(<$type as $crate::record::Field>::read);
+                    if written.as_ref() != Some(&self.$field) && !$crate::record::Field::is_left_out(&self.$field) {
+                        to.insert($name.to_owned(), $crate::record::Field::write(&self.$field));
+                    }
                 })*
                 to
             }

@@ -6,8 +6,8 @@ use printshop::access::Member;
 use printshop::app::App;
 use printshop::config::Config;
 use printshop::routes::{self, Path, ROUTES, Route, Who, anyone, guests, route};
+use printshop::secrets::fingerprint;
 use printshop::shared::Shared;
-use printshop::sign_in::Session;
 use printshop::web::{Limits, Method, Reply};
 use serde_json::json;
 use std::net::SocketAddr;
@@ -16,15 +16,18 @@ use support::{TestFolder, body, header, send, start, status};
 
 const PUBLIC: &str = "shop.example.test";
 const ORIGIN: &str = "Origin: https://shop.example.test";
-const OWNER: &str = "Cookie: owner";
-const GUEST: &str = "Cookie: guest";
+const OWNER: &str = "Cookie: __Host-printshop=owner";
+const GUEST: &str = "Cookie: __Host-printshop=guest";
 
-fn session(cookies: &str) -> Option<Session> {
-    match cookies {
-        "owner" => Some(Session::Owner),
-        "guest" => Some(Session::Guest),
-        _ => None,
-    }
+/// An owner and a guest are signed in already.
+fn let_in(folder: &TestFolder) {
+    let until = printshop::clock::now().0 + 3600.0;
+    let sessions = json!({
+        fingerprint("owner"): {"until": until, "key": "k"},
+        fingerprint("guest"): {"until": until, "guest": "g"},
+    });
+    let guests = json!([{"id": "g", "name": "Sam", "hash": "", "made": 1, "seen": null}]);
+    folder.write("data/auth.json", json!({"keys": [], "sessions": sessions, "guests": guests}).to_string());
 }
 
 fn server(folder: &TestFolder, routes: &'static [Route], settings: &[(&str, &str)]) -> SocketAddr {
@@ -35,6 +38,7 @@ fn server(folder: &TestFolder, routes: &'static [Route], settings: &[(&str, &str
     folder.write("app/static/login.html", "SIGN IN <!-- demo -->");
     folder.write("app/static/https.html", "HOW TO");
     folder.write("app/static/icon-180.png", "PNG");
+    let_in(folder);
     let path = |name: &str| folder.path().join(name).to_str().unwrap().to_owned();
     let config = Config::read(|name| match name {
         "APP_DIR" => Some(path("app")),
@@ -43,7 +47,7 @@ fn server(folder: &TestFolder, routes: &'static [Route], settings: &[(&str, &str
     });
     let config = config.unwrap();
     let shared = Shared::open(&config.data, |_| {}).unwrap();
-    let app = App { config, shared, session };
+    let app = App::new(config, Arc::new(shared));
     start(Limits::default(), Arc::new(move |request| routes::answer_from(routes, &app, request)))
 }
 
@@ -57,6 +61,7 @@ fn every_route_says_who_may_ask() {
     let folder = TestFolder::new();
     let server = server(&folder, ROUTES, &[("PUBLIC_HOST", PUBLIC)]);
     for route in ROUTES {
+        let_in(&folder); // one of them signs out
         let path = match route.path {
             Path::Exact(path) => path.to_owned(),
             Path::Under(start) => format!("{start}x"),

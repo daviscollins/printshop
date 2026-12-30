@@ -3,10 +3,19 @@
 //! Nothing here reads files, asks the network, looks at a clock or starts a thread. `clippy.toml` forbids it, and
 //! `check.sh` also builds this for the browser. What's needed from outside is given to it, the time included.
 
+pub mod catalog;
 pub mod ids;
 pub mod json;
+pub mod loose;
+pub mod models;
+pub mod printer;
+pub mod printers;
 pub mod record;
 pub mod settings;
 pub mod shop;
+pub mod sign_ins;
+pub mod spools;
 pub mod time;
+pub mod tools;
 pub mod values;
+pub mod view;

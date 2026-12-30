@@ -74,6 +74,10 @@ Each is one case of `Event`. `Shop::apply` has one place for each, listing all t
 | The Bambu account was read | spools, then past prints, then ideas; a failure in one leaves the others |
 | The projects folder was read | files, saved copies, notes carried along with renamed files |
 | The owner changed something | the change, or a message and no change |
+| The server started | an installation from before there was a setup gets its printer; followers start |
+| A printer connected or dropped off | what the desk says about it; its fingerprint saved the first time |
+| A printer was asked for everything | the time, since a P1S is asked at most once in five minutes |
+| A passkey was used or added, or a guest came, came back or left | sign-ins, which are saved before the answer |
 
 ## What follows a change
 

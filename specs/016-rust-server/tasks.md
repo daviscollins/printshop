@@ -87,31 +87,31 @@ changed.
 
 ### Following a printer
 
-- [ ] T029 [P] [US1] Printer models in `rules/models.rs`: `Model`, `Nozzles` and `Ams` from data-model.md "Main types", carrying over `app/printshop/models.py`, checked against `web/src/lib/models.ts`
-- [ ] T030 [P] [US1] Bambu's colors in `rules/catalog.rs`, carrying over `app/printshop/catalog.py`. Its `catalog.json` is a copy in `server/rules/src/`, since the container is only built from `server/`. Until T100 `server/check.sh` compares it with `app/printshop/catalog.json`
-- [ ] T031 [US1] Merging reports into `Known` in `rules/printer/report.rs`, carrying over `merge_report` and what it uses in `app/printshop/printer.py`, with `within` leaving out both ends as it does today
-- [ ] T032 [US1] Tools on a rack in `rules/tools.rs`, carrying over `app/printshop/tools.py`
-- [ ] T033 [US1] What the desk shows of a printer in `rules/view/printer.rs`, with `Tray` from data-model.md: job, trays, AMS units, dryer, nozzles, tools and problems, carrying over the `view_…` functions of `app/printshop/printer.py`. T019's recordings pass for all models
-- [ ] T034 [P] [US1] MQTT in `printshop/mqtt.rs`, carrying over `app/printshop/mqtt.py`. What can be sent is a closed list: log in, subscribe, ask for the status, ping (FR-010). Tests feed it packets in pieces, too long and nonsense
-- [ ] T035 [US1] The certificate check in `printshop/certificate.rs`, as in research.md section 1: the saved fingerprint compared in the handshake, before the access code is sent (FR-011), our own signature check for version 1, and the reason for a refusal in the log. `server/printshop/tests/certificates.rs` tries every row of the table there
-- [ ] T036 [US1] Following in `printshop/follow.rs`: a thread for each printer, with the waits, reconnecting and problem texts of `Printer` in `app/printshop/printer.py` and of `app/printshop/printers.py`. Cases with T022's printer: a wrong code, another certificate, a dropped connection, silence, nonsense
-- [ ] T037 [US1] Read the certificate of the owner's P2S, which the owner approved on 2026-12-30 for one time: a handshake, without logging in or sending anything. Write down only its version, kind of key and signature in research.md
+- [X] T029 [P] [US1] Printer models in `rules/models.rs`: `Model`, `Nozzles` and `Ams` from data-model.md "Main types", carrying over `app/printshop/models.py`, checked against `web/src/lib/models.ts`
+- [X] T030 [P] [US1] Bambu's colors in `rules/catalog.rs`, carrying over `app/printshop/catalog.py`. Its `catalog.json` is a copy in `server/rules/src/`, since the container is only built from `server/`. Until T100 `server/check.sh` compares it with `app/printshop/catalog.json`
+- [X] T031 [US1] Merging reports into `Known` in `rules/printer/report.rs`, carrying over `merge_report` and what it uses in `app/printshop/printer.py`, with `within` leaving out both ends as it does today
+- [X] T032 [US1] Tools on a rack in `rules/tools.rs`, carrying over `app/printshop/tools.py`
+- [X] T033 [US1] What the desk shows of a printer in `rules/view/printer.rs`, with `Tray` from data-model.md: job, trays, AMS units, dryer, nozzles, tools and problems, carrying over the `view_…` functions of `app/printshop/printer.py`. T019's recordings pass for all models
+- [X] T034 [P] [US1] MQTT in `printshop/mqtt.rs`, carrying over `app/printshop/mqtt.py`. What can be sent is a closed list: log in, subscribe, ask for the status, ping (FR-010). Tests feed it packets in pieces, too long and nonsense
+- [X] T035 [US1] The certificate check in `printshop/certificate.rs`, as in research.md section 1: the saved fingerprint compared in the handshake, before the access code is sent (FR-011), our own signature check for version 1, and the reason for a refusal in the log. `server/printshop/tests/certificates.rs` tries every row of the table there
+- [X] T036 [US1] Following in `printshop/follow.rs`: a thread for each printer, with the waits, reconnecting and problem texts of `Printer` in `app/printshop/printer.py` and of `app/printshop/printers.py`. Cases with T022's printer: a wrong code, another certificate, a dropped connection, silence, nonsense
+- [X] T037 [US1] Read the certificate of the owner's P2S, which the owner approved on 2026-12-30 for one time: a handshake, without logging in or sending anything. Write down only its version, kind of key and signature in research.md
 
 ### Spools and slots
 
-- [ ] T038 [US1] Record spools, slots and matching with printer and cloud, from `tests/test_library.py` and `tests/test_spool_sync.py`
-- [ ] T039 [US1] Spools and slots in `rules/spools/`, with `SpoolState` from data-model.md, carrying over `app/printshop/library.py`: `library.json` with its daily backups, and no start with a damaged one
-- [ ] T040 [US1] Matching with the printer in `rules/spools/sync.rs`, carrying over `from_printer` and what it uses in `app/printshop/spool_sync.py`. Weights entered by hand survive
-- [ ] T041 [US1] Connections in `rules/printers.rs`: `printer.json` as in data-model.md, with the first printer at the top, `more` and `removed`, carrying over `PrinterFile` in `app/printshop/printers.py` and `migrate` in `app/printshop/setup_wizard.py`
-- [ ] T042 [P] [US1] Settings in `rules/settings.rs`, which phase 2 built as the first real part. What's left is their recordings: carrying over `app/printshop/settings.py`, with `settings.json` as in data-model.md, and recordings from `tests/test_settings.py`
+- [X] T038 [US1] Record spools, slots and matching with printer and cloud, from `tests/test_library.py` and `tests/test_spool_sync.py`
+- [X] T039 [US1] Spools and slots in `rules/spools/`, with `SpoolState` from data-model.md, carrying over `app/printshop/library.py`: `library.json` with its daily backups, and no start with a damaged one
+- [X] T040 [US1] Matching with the printer in `rules/spools/sync.rs`, carrying over `from_printer` and what it uses in `app/printshop/spool_sync.py`. Weights entered by hand survive
+- [X] T041 [US1] Connections in `rules/printers.rs`: `printer.json` as in data-model.md, with the first printer at the top, `more` and `removed`, carrying over `PrinterFile` in `app/printshop/printers.py` and `migrate` in `app/printshop/setup_wizard.py`
+- [X] T042 [P] [US1] Settings in `rules/settings.rs`, which phase 2 built as the first real part. What's left is their recordings: carrying over `app/printshop/settings.py`, with `settings.json` as in data-model.md, and recordings from `tests/test_settings.py`
 
 ### Answers
 
-- [ ] T043 [US1] `/api/state` for the owner in `rules/view/state.rs`, carrying over `app/printshop/state.py`, with parts that aren't built left empty, and `/api/catalog`
-- [ ] T044 [US1] The guests' `/api/state` as a type of its own, made from the owner's in `rules/view/guest.rs`, so that a new field is missing from it until someone adds it
-- [ ] T045 [US1] Passkeys, sessions and guest links in `printshop/sign_in.rs`, carrying over `app/printshop/auth.py`: `auth.json` read each time, `invite.json`, the same cookie, P-256, Ed25519 and RSA, and `printshop passkey [reset]` (FR-008). Recordings from `tests/test_auth.py`, and tests in `server/printshop/tests/sign_in.rs` use keys that today's server saved
-- [ ] T046 [US1] The desk's `POST` routes: `/api/spool`, `spool/finish`, `spool/reopen`, `use`, `delete`, `slot`, `restore`, `low` and `settings`, and those for signing in and guests
-- [ ] T047 [US1] Cases for all of it in `compare/cases/desk/`, with what `tests/test_web.py` asks: every route here, as each visitor, with every refusal, and two devices changing the same spool at once
+- [X] T043 [US1] `/api/state` for the owner in `rules/view/state.rs`, carrying over `app/printshop/state.py`, with parts that aren't built left empty, and `/api/catalog`
+- [X] T044 [US1] The guests' `/api/state` as a type of its own, made from the owner's in `rules/view/guest.rs`, so that a new field is missing from it until someone adds it
+- [X] T045 [US1] Passkeys, sessions and guest links in `printshop/sign_in.rs`, carrying over `app/printshop/auth.py`: `auth.json` read each time, `invite.json`, the same cookie, P-256, Ed25519 and RSA, and `printshop passkey [reset]` (FR-008). Recordings from `tests/test_auth.py`, and tests in `server/printshop/tests/sign_in.rs` use keys that today's server saved
+- [X] T046 [US1] The desk's `POST` routes: `/api/spool`, `spool/finish`, `spool/reopen`, `use`, `delete`, `slot`, `restore`, `low` and `settings`, and those for signing in and guests
+- [X] T047 [US1] Cases for all of it in `compare/cases/desk/`, with what `tests/test_web.py` asks: every route here, as each visitor, with every refusal, and two devices changing the same spool at once
 
 **Done when**: the desk's cases agree, and the recordings of printers and spools pass.
 

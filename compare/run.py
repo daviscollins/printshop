@@ -27,9 +27,9 @@ from servers import NOT_BUILT, PATIENCE, Broken, Server, add_addresses, make_cer
 HERE = ROOT / "compare"
 ROUTES = ROOT / "specs/016-rust-server/contracts/http-routes.md"
 RECORDINGS = ROOT / "server/rules/tests/recorded/built.json"
-AT_ONCE = 4  # cases
+AT_ONCE = 8  # cases. Most of the time they wait
 METHODS = ("get", "head", "post", "put")
-USES = {"says": "printer", "hangs_up": "printer", "helper": "helper"}  # steps that need a stand-in the server talks to
+USES = {"says": "printer", "hangs_up": "printer", "sends": "printer", "falls_silent": "printer", "helper": "helper"}  # steps that need a stand-in the server talks to
 LOOKED_AT = ("/api/state", "/api/projects", "/api/usage", "/api/setup", "/api/guests", "/api/settings")
 
 
@@ -38,6 +38,7 @@ class Result:
         self.name, self.role = case["name"], role
         self.differences = []  # [(place, today's, the new one's)]
         self.missing = []  # what isn't built
+        self.missing_parts = set()  # the same, of answers and files that are there
         self.routes, self.files = set(), set()
 
     def differ(self, place, found):
@@ -56,6 +57,18 @@ def texts_in(value):
     elif isinstance(value, str):
         yield value
         yield from re.findall(r"[0-9a-f]{6,64}", value)
+
+
+def leave_out(value, place):
+    """Takes "printers[].care" out of an answer or a file, wherever it's in there. Returns whether it was."""
+    first, _, rest = place.partition(".")
+    name, holds = first.removesuffix("[]"), first.endswith("[]")
+    if not isinstance(value, dict) or name not in value:
+        return False
+    if not rest:
+        del value[name]
+        return True
+    return any([leave_out(item, rest) for item in (value[name] if holds else [value[name]])])
 
 
 def find(value, place):
@@ -84,6 +97,10 @@ class Run:
         try:
             if self.case.get("refuses"):
                 return self.compare_refusals()
+            for site in ("bambu", "github"):
+                if self.case.get(site) and site not in self.built["talks to"]:
+                    self.result.missing.append(f"talking to {site}")
+                    return self.result
             for server in self.both:
                 server.start()
             self.settle()
@@ -95,7 +112,7 @@ class Run:
             for server in self.both:
                 server.stop()
             self.compare_files()
-            if not (self.result.differences or self.result.missing):
+            if not (self.result.differences or self.result.missing or self.result.missing_parts):
                 self.go_back()
             return self.result
         finally:
@@ -139,6 +156,12 @@ class Run:
                 server.say(step["printer"], step["says"])
             elif "hangs_up" in step:
                 server.printers[step["hangs_up"]].hang_up()
+            elif "sends" in step:
+                server.printers[step["printer"]].send_raw(bytes.fromhex(step["sends"]))
+            elif "falls_silent" in step:
+                server.printers[step["falls_silent"]].is_silent = True
+            elif "at_once" in step:
+                self.at_once(number, server, step["at_once"])
             elif "bambu" in step:
                 server.bambu.replies |= step["bambu"]
             elif "github" in step:
@@ -146,18 +169,38 @@ class Run:
             elif "helper" in step:
                 server.helper.say(**server.fill_in(step["helper"]))
             elif "write" in step:
-                contents = step["contents"]
+                contents = step.get("contents")
+                if "changes" in step:  # the rest stays, such as the fingerprints of this run's printers
+                    contents = json.loads((server.folder / step["write"]).read_text()) | step["changes"]
                 (server.folder / step["write"]).write_text(contents if isinstance(contents, str) else json.dumps(contents))
             elif "restart" in step:
                 server.stop()
                 server.start()
             elif "wait" in step:
-                time.sleep(step["wait"])
+                time.sleep(step["wait"] if server is self.both[0] else 0)  # both are running meanwhile
             else:
                 raise ValueError(f"{self.case['name']}: there's no step like {step}")
         if "restart" in step:
             self.settle()
         return True
+
+    def at_once(self, number, server, steps):
+        """Several devices ask for something at the same moment. What comes of it is up to the steps after this one."""
+
+        def ask(step):
+            method = next(method for method in METHODS if method in step)
+            return server.ask(method.upper(), step, step.get("as", self.role))["status"]
+
+        with ThreadPoolExecutor(len(steps)) as pool:
+            if set(pool.map(ask, steps)) != {200}:
+                self.result.differ(f"step {number}", [("", "each is answered", f"not by {server.program[0]}")])
+
+    def without_unbuilt(self, value, name):
+        """An answer or a file without the parts of it that the new server doesn't have yet, which it's noted for."""
+        for place in self.built.get("without", {}).get(name, []):
+            if leave_out(value, place):
+                self.result.missing_parts.add(f"{place} in {name.removeprefix('GET ')}")
+        return value
 
     def ask(self, number, step, method):
         role, path = step.get("as", self.role), step[method.lower()]
@@ -165,6 +208,7 @@ class Run:
             self.result.missing.append(f"knowing the {role}")
             return False
         until, end = step.get("until"), time.time() + PATIENCE
+        route = route_of(method, path)
         while True:
             answers = [server.ask(method, step, role) for server in self.both]
             body = answers[1]["body"]
@@ -180,16 +224,22 @@ class Run:
                 self.result.differ(f"step {number}", [("until", *came_to)])
                 break
             time.sleep(0.1)
-        found = self.comparison.differences(*(self.without_ignored(answer, step) for answer in answers))
+        found = self.comparison.differences(*(self.without_ignored(self.trimmed(answer, route, role), step) for answer in answers))
         self.result.differ(f"step {number}, {method} {path}", found)
         for server, answer in zip(self.both, answers):
             for name, place in step.get("keep", {}).items():
-                server.kept[name] = find(answer["body"], place)
-        if not found and answers[0]["status"] < 400 and (route := route_of(method, path)):
+                server.kept[name] = find(answer if place.startswith("headers.") else answer["body"], place)
+        if not found and answers[0]["status"] < 400 and route:
             self.result.routes.add(route)
         if method == "POST":
             self.settle()
         return True
+
+    def trimmed(self, answer, route, role):
+        self.without_unbuilt(answer["body"], route)
+        if role == "guest":
+            self.without_unbuilt(answer["body"], f"{route} as a guest")
+        return answer
 
     @staticmethod
     def without_ignored(answer, step):
@@ -220,6 +270,9 @@ class Run:
                 self.result.missing.append(f"saving {name}")
             today.pop(name)
             new.pop(name, None)
+        for files in (today, new):
+            for name, file in files.items():
+                self.without_unbuilt(file.get("contents"), name)
         found = self.comparison.differences(today, new, ordered=True)
         self.result.differ("files", found)
         if not found:
@@ -367,8 +420,11 @@ def run_all(cases, today, new, built):
             # Two servers can be a moment apart, as when an hour is just over. What's really different is so again
             if last or not result.differences:
                 return result
+            if "--why" in sys.argv:
+                print(f"again: {case['name']}, as {role}: {[(place, short(a), short(b)) for place, a, b in result.differences[:3]]}")
 
     chosen = [(case, role) for case in cases for role in as_list(case.get("as", "owner"))]
+    chosen.sort(key=lambda chosen: -sum(step.get("wait", 0) for step in chosen[0]["steps"]))  # nobody waits for the slow ones
     with ThreadPoolExecutor(AT_ONCE) as pool:
         return list(pool.map(run, chosen))
 
@@ -398,9 +454,9 @@ def report(results, accepted, cases, so_far, is_part, took):
     different = [(result, difference) for result in results for difference in result.differences]
     missing = {}
     for result in results:
-        for what in result.missing:
+        for what in {*result.missing, *result.missing_parts}:
             missing.setdefault(what, set()).add(result.name)
-    passed = {case["name"] for case in cases} - {r.name for r in results if r.differences or r.missing}
+    passed = {case["name"] for case in cases} - {r.name for r in results if r.differences or r.missing or r.missing_parts}
     names = {case["name"] for case in cases}
 
     print(f"cases      {len(passed):3} of {len(cases):3}   {took:.0f} s")
@@ -422,7 +478,7 @@ def report(results, accepted, cases, so_far, is_part, took):
         print(f"  {result.name}, as {result.role}, {place}\n    today  {short(today)}\n    new    {short(new)}")
     print(f"missing    {len(missing):3}")
     for what, where in sorted(missing.items(), key=lambda item: (-len(item[1]), item[0])):
-        print(f"  {what:44} {len(where)} {'case' if len(where) == 1 else 'cases'}")
+        print(f"  {what:52} {len(where)} {'case' if len(where) == 1 else 'cases'}")
     waiting = [entry for entry, _ in accepted if not entry.get("approved")]
     if waiting:
         print(f"accepted   {len(waiting):3} wait for the owner's approval")

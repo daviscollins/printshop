@@ -12,7 +12,7 @@ RANDOM = re.compile(
     r"|(?<![\w-])(?:[\w-]{86}|[\w-]{43}|[\w-]{32})(?![\w-])",
     re.ASCII,
 )
-STAMP = re.compile(r"(?<!\d)(\d{8}-\d{6}|\d{13})(?!\d)")  # as in care.unreadable-20261230-120000.json, or milliseconds
+STAMP = re.compile(r"(?<![0-9A-Za-z])(\d{8}-\d{6}|\d{13})(?![0-9A-Za-z])")  # as in care.unreadable-20261230-120000.json, or milliseconds
 COLORS = ("hex", "color", "hexes", "tray_color")  # these look like ids, and never are
 
 

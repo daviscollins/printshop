@@ -1,5 +1,10 @@
 //! Reading the recordings that compare/record.py made of today's server, and comparing with them.
 
+pub mod printer;
+pub mod spools;
+
+use jiff::tz::TimeZone;
+use rules::time::{Moment, Time};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -9,6 +14,11 @@ pub struct Answer {
     pub gives: Result<Value, String>,
     /// What's left of the data afterwards, if that was recorded.
     pub left: Option<Value>,
+}
+
+/// An answer that changes nothing.
+pub fn gives(value: Value) -> Option<Answer> {
+    Some(Answer { gives: Ok(value), left: None })
 }
 
 /// One call of a function of today's server.
@@ -28,6 +38,32 @@ impl<'a> Case<'a> {
         &self.0["given"][at]
     }
 
+    /// Everything it was given, in order.
+    pub fn all_given(&self) -> Vec<Value> {
+        self.0["given"].as_array().cloned().unwrap_or_default()
+    }
+
+    /// What it was given by name.
+    pub fn named(&self, name: &str) -> &'a Value {
+        &self.0["named"][name]
+    }
+
+    /// Runs a rule as if it were when this was recorded, where that was.
+    pub fn at_its_time<T>(&self, run: impl FnOnce(&mut Moment) -> T) -> T {
+        let zone = TimeZone::posix("EST5EDT,M3.2.0,M11.1.0").unwrap();
+        let mut made = 0;
+        let mut random = |bytes: &mut [u8]| {
+            made += 1;
+            bytes.fill(made);
+        };
+        run(&mut Moment { now: Time(self.0["now"].as_f64().unwrap()), zone: &zone, random: &mut random })
+    }
+
+    /// For what changes the things it's given. `left` is what they are now.
+    pub fn gives_and_leaves(&self, gives: Value, left: Vec<Value>) -> Answer {
+        Answer { gives: Ok(gives), left: Some(Value::Array(left)) }
+    }
+
     /// Where the answer differs from what was recorded: the place, what was recorded, and what came now.
     pub fn compare(&self, answer: &Answer) -> Result<(), String> {
         let mut ids = Ids::default();
@@ -38,7 +74,11 @@ impl<'a> Case<'a> {
             (Err(ours), None) => return Err(format!("it should give {}, and refused with {ours:?}", self.0["gives"])),
         }
         if let Some(ours) = &answer.left {
-            same("left", self.0.get("left").unwrap_or(self.of()), ours, &mut ids)?;
+            let theirs = match self.0.get("of") {
+                Some(before) => self.0.get("left").unwrap_or(before),
+                None => self.0.get("given_after").unwrap_or(&self.0["given"]),
+            };
+            same("left", theirs, ours, &mut ids)?;
         }
         Ok(())
     }
@@ -59,6 +99,33 @@ impl Ids {
             && self.0.entry(theirs.to_owned()).or_insert_with(|| ours.to_owned()) == ours
             && self.0.values().filter(|known| *known == ours).count() == 1
     }
+}
+
+/// As it is for one call, without a place for new ids.
+pub fn compare_json(place: &str, theirs: &Value, ours: &Value) -> Result<(), String> {
+    same(place, theirs, ours, &mut Ids::default())
+}
+
+/// Compares some of the fields, each given as a path, and leaves out some that aren't built, wherever they are.
+pub fn same_fields(theirs: &Value, ours: &Value, fields: &[&str], later: &[&str]) -> Result<(), String> {
+    fn without(value: &Value, later: &[&str]) -> Value {
+        match value {
+            Value::Object(object) => {
+                let kept = object.iter().filter(|(key, _)| !later.contains(&key.as_str()));
+                kept.map(|(key, value)| (key.clone(), without(value, later))).collect::<serde_json::Map<_, _>>().into()
+            }
+            Value::Array(list) => list.iter().map(|value| without(value, later)).collect(),
+            value => value.clone(),
+        }
+    }
+    let mut ids = Ids::default();
+    fields.iter().try_for_each(|field| {
+        let at = |value: &Value| {
+            let found = field.split('.').fold(value, |value, step| &value[step]);
+            without(found, later)
+        };
+        same(field, &at(theirs), &at(ours), &mut ids)
+    })
 }
 
 /// Numbers count as the same however they're written. The order of fields doesn't matter here.
@@ -95,6 +162,8 @@ pub fn check(recorded: &str, built: &str, answer: impl Fn(&Case) -> Option<Answe
         let case = Case(case);
         let is_listed = built.iter().any(|name| name == case.call());
         match answer(&case) {
+            // The program does these, and its own tests go through their recordings
+            None if case.call().starts_with("mqtt.") => {}
             None if is_listed => wrong.push(format!("{} is in built.json, and isn't built", case.call())),
             Some(_) if !is_listed => wrong.push(format!("{} is built, and isn't in built.json", case.call())),
             None => {}

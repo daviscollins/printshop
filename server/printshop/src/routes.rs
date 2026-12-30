@@ -6,14 +6,20 @@
 
 use crate::access::{self, Member, Owner, Visitor};
 use crate::app::App;
-use crate::page;
 use crate::web::Method::{Get, Post};
-use crate::web::{Method, Refuse, Reply, Request};
+use crate::web::{JSON, Method, Refuse, Reply, Request};
+use crate::{page, sign_in};
 use Path::{Exact, Page, Under};
-use rules::shop::Event;
+use rules::catalog;
+use rules::json::Object;
+use rules::loose::text;
+use rules::shop::{Event, SpoolChange};
+use rules::sign_ins::SignIn;
+use rules::view::guest::GuestState;
+use rules::view::state::Site;
 use serde_json::json;
 
-const LARGEST_BODY: u64 = 100_000;
+pub const LARGEST_BODY: u64 = 100_000;
 const LOOK_ONLY: &str = "Guests can look, not change things";
 
 pub struct Route {
@@ -34,9 +40,12 @@ pub enum Path {
 pub type ToOwner = fn(&App, &mut Request, &Owner) -> Result<Reply, Refuse>;
 pub type ToMember = fn(&App, &mut Request, &Member) -> Result<Reply, Refuse>;
 pub type ToAnyone = fn(&App, &mut Request) -> Result<Reply, Refuse>;
+/// What happens when the page sends this.
+pub type ToEvent = fn(Object) -> Event;
 
 enum Answer {
     Owner(ToOwner),
+    Change(ToEvent),
     Guests(ToMember),
     Anyone(ToAnyone),
 }
@@ -52,7 +61,7 @@ pub enum Who {
 impl Route {
     pub fn who(&self) -> Who {
         match self.answer {
-            Answer::Owner(_) => Who::Owner,
+            Answer::Owner(_) | Answer::Change(_) => Who::Owner,
             Answer::Guests(_) => Who::Guests,
             Answer::Anyone(_) => Who::Anyone,
         }
@@ -71,6 +80,11 @@ impl Route {
 /// A route for the owner only, which is what it is unless it says otherwise.
 pub const fn route(method: Method, path: Path, answer: ToOwner) -> Route {
     Route { method, path, answer: Answer::Owner(answer) }
+}
+
+/// A route by which the owner changes something, with nothing else to it.
+pub const fn change(path: &'static str, event: ToEvent) -> Route {
+    Route { method: Post, path: Exact(path), answer: Answer::Change(event) }
 }
 
 /// A route for guests too. What they get is up to what answers.
@@ -97,33 +111,33 @@ pub static ROUTES: &[Route] = &[
     anyone(Get, Exact("/printshop-local.crt"), page::certificate),
     anyone(Get, Under("/get/"), |_, _| not_built()),
     guests(Get, Under("/assets/"), page::asset),
-    guests(Get, Exact("/api/state"), |_, _, _| not_built()),
+    guests(Get, Exact("/api/state"), state),
     guests(Get, Exact("/api/projects"), |_, _, _| not_built()),
     guests(Get, Exact("/api/usage"), |_, _, _| not_built()),
-    guests(Get, Exact("/api/catalog"), |_, _, _| not_built()),
+    guests(Get, Exact("/api/catalog"), |_, _, _| Ok(Reply::new(catalog::JSON, JSON))),
     guests(Get, Under("/file/"), |_, _, _| not_built()),
     guests(Get, Under("/save/"), |_, _, _| not_built()),
     guests(Get, Under("/thumb/"), |_, _, _| not_built()),
     guests(Get, Under("/photo/"), |_, _, _| not_built()),
-    route(Get, Exact("/api/guests"), |_, _, _| not_built()),
+    route(Get, Exact("/api/guests"), |app, _, _| Ok(Reply::json(&app.shared.read(|shop| shop.sign_ins.view_guests())))),
     route(Get, Exact("/api/setup"), |_, _, _| not_built()),
     route(Get, Exact("/api/updates"), |_, _, _| not_built()),
     // Signing in. Only at the public address, which `change` checks
-    anyone(Post, Exact("/api/auth/start"), |_, _| not_built()),
-    anyone(Post, Exact("/api/auth/add-start"), |_, _| not_built()),
-    anyone(Post, Exact("/api/auth/login"), |_, _| not_built()),
-    anyone(Post, Exact("/api/auth/add"), |_, _| not_built()),
-    anyone(Post, Exact("/api/auth/guest"), |_, _| not_built()),
-    anyone(Post, Exact("/api/auth/out"), |_, _| not_built()),
+    anyone(Post, Exact("/api/auth/start"), sign_in::start),
+    anyone(Post, Exact("/api/auth/add-start"), sign_in::start_adding),
+    anyone(Post, Exact("/api/auth/login"), sign_in::by_key),
+    anyone(Post, Exact("/api/auth/add"), sign_in::add_key),
+    anyone(Post, Exact("/api/auth/guest"), sign_in::by_guest_link),
+    anyone(Post, Exact("/api/auth/out"), sign_in::out),
     // Spools
-    route(Post, Exact("/api/spool"), |_, _, _| not_built()),
-    route(Post, Exact("/api/spool/finish"), |_, _, _| not_built()),
-    route(Post, Exact("/api/spool/reopen"), |_, _, _| not_built()),
-    route(Post, Exact("/api/use"), |_, _, _| not_built()),
-    route(Post, Exact("/api/delete"), |_, _, _| not_built()),
-    route(Post, Exact("/api/slot"), |_, _, _| not_built()),
-    route(Post, Exact("/api/restore"), |_, _, _| not_built()),
-    route(Post, Exact("/api/low"), |_, _, _| not_built()),
+    change("/api/spool", |body| Event::SpoolChanged { change: SpoolChange::Edit, body }),
+    change("/api/spool/finish", |body| Event::SpoolChanged { change: SpoolChange::Finish, body }),
+    change("/api/spool/reopen", |body| Event::SpoolChanged { change: SpoolChange::Reopen, body }),
+    change("/api/use", |body| Event::SpoolChanged { change: SpoolChange::TakeOff, body }),
+    change("/api/delete", |body| Event::SpoolChanged { change: SpoolChange::Delete, body }),
+    change("/api/slot", |body| Event::SpoolChanged { change: SpoolChange::Assign, body }),
+    change("/api/restore", |body| Event::SpoolChanged { change: SpoolChange::Restore, body }),
+    change("/api/low", |body| Event::SpoolChanged { change: SpoolChange::SetLow, body }),
     // Equipment
     route(Post, Exact("/api/part"), |_, _, _| not_built()),
     route(Post, Exact("/api/part/use"), |_, _, _| not_built()),
@@ -143,15 +157,12 @@ pub static ROUTES: &[Route] = &[
     route(Post, Exact("/api/setup/bambu/code"), |_, _, _| not_built()),
     route(Post, Exact("/api/setup/bambu/login"), |_, _, _| not_built()),
     route(Post, Exact("/api/sync"), |_, _, _| not_built()),
-    route(Post, Exact("/api/settings"), |app, request, _| {
-        let body = request.json(LARGEST_BODY)?;
-        app.change(Event::SettingsChosen { body })
-    }),
+    change("/api/settings", |body| Event::SettingsChosen { body }),
     route(Post, Exact("/api/updates/check"), |_, _, _| not_built()),
     route(Post, Exact("/api/updates/seen"), |_, _, _| not_built()),
     route(Post, Exact("/api/updates/install"), |_, _, _| not_built()),
-    route(Post, Exact("/api/guest/new"), |_, _, _| not_built()),
-    route(Post, Exact("/api/guest/remove"), |_, _, _| not_built()),
+    route(Post, Exact("/api/guest/new"), sign_in::new_guest),
+    change("/api/guest/remove", |body| Event::SignIn(SignIn::GuestRemoved { id: text(body.get("id")) })),
     // Projects
     route(Post, Exact("/api/project/upload"), |_, _, _| not_built()),
     route(Post, Exact("/api/project/new"), |_, _, _| not_built()),
@@ -168,6 +179,17 @@ pub static ROUTES: &[Route] = &[
     route(Post, Exact("/api/project/print"), |_, _, _| not_built()),
     route(Post, Exact("/api/project/link"), |_, _, _| not_built()),
 ];
+
+fn state(app: &App, _: &mut Request, member: &Member) -> Result<Reply, Refuse> {
+    let site =
+        Site { host: app.config.public_host.as_deref().unwrap_or_default(), has_local_https: app.config.local_https };
+    let state = app.shared.read(|shop| shop.state(site));
+    Ok(match member {
+        Member::Owner(_) => Reply::json(&state),
+        // T057 knows which prints they may see
+        Member::Guest => Reply::json(&GuestState::new(state, |_| false)),
+    })
+}
 
 /// Also answered under a name that printshop doesn't know, for Docker and setup.sh.
 const PING: &str = "/api/ping";
@@ -213,7 +235,8 @@ pub fn answer_from(routes: &[Route], app: &App, request: &mut Request) -> Result
         (_, Visitor::Stranger) => Err(Refuse::new(401, "Sign in first")),
         (Answer::Guests(answer), Visitor::Member(member)) => answer(app, request, member),
         (Answer::Owner(answer), Visitor::Member(Member::Owner(owner))) => answer(app, request, owner),
-        (Answer::Owner(_), Visitor::Member(Member::Guest)) => Err(Refuse::new(403, LOOK_ONLY)),
+        (Answer::Change(event), Visitor::Member(Member::Owner(_))) => app.change(event(request.json(LARGEST_BODY)?)),
+        (Answer::Owner(_) | Answer::Change(_), Visitor::Member(Member::Guest)) => Err(Refuse::new(403, LOOK_ONLY)),
     }
 }
 

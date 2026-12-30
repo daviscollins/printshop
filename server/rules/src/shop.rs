@@ -5,10 +5,15 @@
 
 use crate::ids::PrinterId;
 use crate::json::Object;
+use crate::models::Serial;
+use crate::printers::Printers;
+use crate::printers::following::{Following, Status};
 use crate::settings::Settings;
+use crate::sign_ins::{Invite, SignIn, SignIns};
+use crate::spools::{Library, SpoolState};
 use crate::time::Moment;
-use serde_json::Value;
-use std::collections::BTreeSet;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The files in the data folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -122,9 +127,58 @@ impl File {
     }
 }
 
+/// What the owner does with a spool. Each comes with what the page sent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpoolChange {
+    /// Adds one, or changes one.
+    Edit,
+    /// Takes off what a print used.
+    TakeOff,
+    Finish,
+    Reopen,
+    Delete,
+    /// Says which one is in a slot.
+    Assign,
+    /// Brings back one that was deleted, but is loaded.
+    Restore,
+    /// Says below which weight they count as running low.
+    SetLow,
+}
+
+/// How a try to connect to a printer went.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Connection {
+    Starting,
+    /// It let us in. `pin` is the fingerprint of its certificate.
+    Made {
+        serial: String,
+        pin: String,
+    },
+    /// It ended, or never came about. What to tell the owner, and whether that may pass by itself.
+    Failed {
+        problem: String,
+        may_pass: bool,
+    },
+    /// There's no address any more.
+    Off,
+}
+
 /// Something that happened.
 #[derive(Clone, Debug)]
 pub enum Event {
+    /// The files were read, and nothing else happened yet. `was_in_use` says whether there's no printer file, though
+    /// there are other signs of use.
+    Started {
+        was_in_use: bool,
+    },
+    PrinterConnection {
+        printer: PrinterId,
+        connection: Connection,
+    },
+    /// It was asked for everything it knows.
+    PrinterAsked {
+        printer: PrinterId,
+    },
     /// How to reach a printer was saved, for the first time or again.
     PrinterSaved {
         printer: PrinterId,
@@ -162,6 +216,12 @@ pub enum Event {
     SettingsChosen {
         body: Object,
     },
+    SpoolChanged {
+        change: SpoolChange,
+        body: Object,
+    },
+    /// Somebody signed in or out, or the owner changed who can.
+    SignIn(SignIn),
 }
 
 /// Something for the program to do once the lock is let go.
@@ -203,22 +263,49 @@ impl Effects {
 /// Everything that's shared. There's one, and the program keeps it behind the only lock.
 #[derive(Debug, Default)]
 pub struct Shop {
+    /// It goes up with every change to the library, so the page knows there's something new.
+    pub rev: u64,
+    pub library: Library,
+    pub printers: Printers,
+    pub followed: BTreeMap<PrinterId, Following>,
     pub settings: Settings,
+    pub sign_ins: SignIns,
+    pub invite: Option<Invite>,
 }
 
 impl Shop {
     /// Takes over what a file has in it, or None if there isn't one. What isn't as it should be is added to `wrong`.
     pub fn put(&mut self, file: File, contents: Option<Value>, wrong: &mut Vec<String>) {
-        let object = || contents.as_ref().and_then(Value::as_object).cloned().unwrap_or_default();
+        let object = || contents.as_ref().and_then(Value::as_object).cloned();
+        let read = object().unwrap_or_default();
         // Of what isn't built yet, nothing is read, so nothing can be saved over it either
-        if file == File::Settings {
-            self.settings = Settings::read(object(), "", wrong);
+        match file {
+            File::Library => self.library = object().map_or_else(Library::new, |read| Library::read(read, "", wrong)),
+            File::Printers => {
+                self.printers = read.into();
+                self.forget_gone();
+            }
+            File::Settings => self.settings = Settings::read(read, "", wrong),
+            File::SignIns => self.sign_ins = SignIns::from_file(read, wrong),
+            File::Invite => self.invite = object().map(|read| Invite::read(read, "", wrong)),
+            _ => {}
         }
     }
 
-    /// What belongs in a file now. None if that part isn't built, so that it's never written.
+    /// What's known of a printer that isn't listed any more is of no use.
+    fn forget_gone(&mut self) {
+        let listed: BTreeSet<PrinterId> = self.printers.all().into_iter().map(|saved| saved.id).collect();
+        self.followed.retain(|printer, _| listed.contains(printer));
+    }
+
+    /// What belongs in a file now, or `null` if there shouldn't be one. None if that part isn't built, so that it's
+    /// never written.
     pub fn contents(&self, file: File) -> Option<Value> {
         match file {
+            File::Library => Some(Value::Object(self.library.write())),
+            File::Printers => Some(Value::Object(self.printers.as_json().clone())),
+            File::SignIns => Some(Value::Object(self.sign_ins.write_all())),
+            File::Invite => Some(self.invite.as_ref().map_or(Value::Null, |invite| Value::Object(invite.write_all()))),
             File::Settings => Some(Value::Object(self.settings.write_all())),
             _ => None,
         }
@@ -227,8 +314,27 @@ impl Shop {
     /// Changes what has to change after something happened. An error is for whoever caused it, and then nothing changed.
     ///
     /// Each kind has one place here that lists everything that follows. T062 fills in what's in brackets.
-    pub fn apply(&mut self, event: Event, _moment: &mut Moment) -> Result<Effects, String> {
+    pub fn apply(&mut self, event: Event, moment: &mut Moment) -> Result<Effects, String> {
+        let effects = self.follow_up(event, moment)?;
+        if effects.save.contains(&File::Library) {
+            self.rev += 1;
+        }
+        Ok(effects)
+    }
+
+    fn follow_up(&mut self, event: Event, moment: &mut Moment) -> Result<Effects, String> {
         Ok(match event {
+            Event::Started { was_in_use } => {
+                self.rev = (moment.now.0 * 1000.0) as u64;
+                if self.printers.migrate(was_in_use) { Effects::save([File::Printers]) } else { Effects::default() }
+            }
+            Event::PrinterConnection { printer, connection } => self.connection(&printer, connection),
+            Event::PrinterAsked { printer } => {
+                if let Some(following) = self.followed.get_mut(&printer) {
+                    following.asked = moment.now;
+                }
+                Effects::default()
+            }
             // [hours that were entered are claimed for its serial number]
             Event::PrinterSaved { printer } => Effects::next([Next::Follow(printer)]),
             // [upkeep for the new model; the parts that were fitted are swapped]
@@ -238,11 +344,14 @@ impl Shop {
             // [the AMS is listed as equipment, in place of the one before]
             Event::AmsPicked { .. } => Effects::default(),
             // [its parts are put away; the print it was making is given up]
-            Event::PrinterRemoved { printer } => Effects::next([Next::StopFollowing(printer)]),
+            Event::PrinterRemoved { printer } => {
+                self.followed.remove(&printer);
+                Effects::next([Next::StopFollowing(printer)])
+            }
             // [its parts are taken out again]
             Event::PrinterCameBack { printer } => Effects::next([Next::Follow(printer)]),
-            // [counters, spools, AMS units, tools, the print log, spools that ran out]
-            Event::PrinterReported { .. } => Effects::default(),
+            // Spools. [Counters, AMS units, tools, the print log, spools that ran out]
+            Event::PrinterReported { printer, report } => self.reported(&printer, &report, moment),
             // [spools, then past prints, then ideas; one that fails leaves the others]
             Event::AccountRead => Effects::default(),
             // [files, saved copies, notes carried along with renamed files]
@@ -251,7 +360,92 @@ impl Shop {
                 self.settings.edit(&body)?;
                 Effects::save([File::Settings]).replying(self.settings.view())
             }
+            Event::SpoolChanged { change, body } => self.spool_changed(change, &body, moment)?,
+            Event::SignIn(what) => {
+                let is_invited = matches!(what, SignIn::KeyAdded { .. });
+                let has_changed = self.sign_ins.apply(what, &mut self.invite, moment)?;
+                let files = [(has_changed, File::SignIns), (is_invited, File::Invite)];
+                Effects::save(files.into_iter().filter(|(is_so, _)| *is_so).map(|(_, file)| file))
+            }
         })
+    }
+
+    fn connection(&mut self, printer: &PrinterId, connection: Connection) -> Effects {
+        // It may have been removed in the meantime
+        let Some(saved) = self.printers.get(printer) else { return Effects::default() };
+        let following = self.followed.entry(printer.clone()).or_default();
+        match connection {
+            Connection::Off => following.status = Status::Off,
+            Connection::Starting => {
+                if following.status != Status::Online {
+                    following.status = Status::Connecting;
+                }
+                following.model = saved.model();
+            }
+            Connection::Made { serial, pin } => {
+                let model = saved.model().or(Serial::read(&serial).model());
+                following.connected(model.unwrap_or(following.model()), saved.picked_ams(), &serial);
+                // The first certificate it shows is the one it has to have from then on
+                if saved.pin.is_empty() && saved.serial == serial {
+                    self.printers.change(printer, |entry| {
+                        entry.insert("pin".to_owned(), pin.into());
+                    });
+                    return Effects::save([File::Printers]);
+                }
+            }
+            Connection::Failed { problem, may_pass } => {
+                following.status = if may_pass { Status::Offline } else { Status::Error };
+                following.problem = problem;
+            }
+        }
+        Effects::default()
+    }
+
+    fn reported(&mut self, printer: &PrinterId, report: &Object, moment: &mut Moment) -> Effects {
+        // One that was removed uses nothing any more
+        let Some(following) = self.followed.get_mut(printer) else { return Effects::default() };
+        following.report(report, moment.now);
+        if !report.contains_key("ams") {
+            return Effects::default();
+        }
+        let trays = following.known.trays();
+        following.note_appearances(&trays, moment.now);
+        if self.library.follow(&trays, printer, moment) { Effects::save([File::Library]) } else { Effects::default() }
+    }
+
+    fn spool_changed(&mut self, change: SpoolChange, body: &Object, moment: &mut Moment) -> Result<Effects, String> {
+        let library = &mut self.library;
+        let asked = body.get("id").and_then(Value::as_str).and_then(|id| library.find(id)).map(|spool| spool.state);
+        let is_so_already = match change {
+            SpoolChange::Finish => asked == Some(SpoolState::Finished),
+            SpoolChange::Reopen => asked != Some(SpoolState::Finished),
+            SpoolChange::Delete => asked.is_none(),
+            _ => false,
+        };
+        let trays_of = |printer| self.followed.get(printer).map(|followed| followed.known.trays()).unwrap_or_default();
+        let reply = match change {
+            SpoolChange::Edit => Some(json!({"id": library.edit(body, moment)?})),
+            SpoolChange::TakeOff => library.take_off(body, moment).map(|()| None)?,
+            SpoolChange::Finish => Some(library.finish(body, moment)?),
+            SpoolChange::Reopen => library.reopen(body, moment).map(|()| None)?,
+            SpoolChange::Delete => {
+                library.delete(body);
+                None
+            }
+            SpoolChange::Assign => {
+                let printer = self.printers.which(body)?;
+                library.assign(body, &trays_of(&printer), &printer, moment).map(|()| None)?
+            }
+            SpoolChange::Restore => {
+                let printer = self.printers.which(body)?;
+                let slot = body.get("slot").and_then(Value::as_str).unwrap_or_default();
+                library.restore(slot, &trays_of(&printer), &printer, moment);
+                None
+            }
+            SpoolChange::SetLow => library.set_low(body).map(|()| None)?,
+        };
+        let effects = if is_so_already { Effects::default() } else { Effects::save([File::Library]) };
+        Ok(Effects { reply, ..effects })
     }
 }
 
