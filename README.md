@@ -4,12 +4,43 @@
 
 <p align="center"><b><a href="https://printshop.daviscollins.com">Try the live demo</a></b>, with made-up data. The 3D view needs a browser with WebGPU.<br>Setting up your own? Here's <a href="#what-you-need-to-set-it-up">what you need</a>.</p>
 
-Self-hosted filament, project and print tracker for Bambu Lab printers. It shows what's on the shelf, what's in the printer, and every project with its pieces and prints.
+Self-hosted filament, project and print tracker for Bambu Lab printers.
 
-- **Filament.** Every spool and how much is left, kept up to date by the printer and Bambu's Filament Manager. Orders are imported from a screenshot, PDF or email. A counter opens to what was used each month and on which projects, and a roll that's nearly gone gets nervous.
+## Keep printing the way you do now
+
+Scan a spool, load the AMS, start a print, save a file. printshop picks it up from there, and the desk comes alive.
+
+| What you already do | What printshop does with it |
+| --- | --- |
+| **Order from Bambu**, and get a receipt | Drop in a screenshot of it, the email or a PDF. After a quick check, the filament and accessories in it are on the way. |
+| **Scan a new spool** in Bambu Handy | It appears on the shelf with its color, material and weight. If it was on order, it's marked as arrived. |
+| **Load it** into the AMS | It shows in its slot on the desk. A sealed spool is marked open. |
+| **Print**, from Bambu Studio, Handy or the printer | The print shows live on the desk. The spools it uses go down, it joins the history, and its hours count toward maintenance. |
+| **Use up a roll** | Once the print is over, it asks if the roll is finished, then says how many more like it you have or have coming. |
+| **Save a file** in your prints folder | It shows up in its project, in 3D if it's a `.3mf` or `.stl`. Every new folder is a project, and earlier saves are kept. |
+| **Print one of those files** | The print is listed under the file, and a project that was only an idea moves to in progress. |
+| **Save a model** to a MakerWorld collection named `Ideas` | It becomes a project, with its picture and link. |
+
+First you connect your printer and Bambu account and choose the folder. After that, a few things still take a hand:
+
+- **Receipts** are yours to add, since Bambu has no way for printshop to look orders up. They have to be from Bambu's own store.
+- **A scanned spool** can take 15 minutes to appear, which is how often Bambu's account is read. "Sync now" does it at once.
+- **Spools without Bambu's tag** may need to be picked for their slot, and their weight only follows along if they're in Bambu's Filament Manager.
+- **Most accessories** on the way take a click when they arrive.
+- **Prints are matched to files by name.** One that can't be matched is assigned by hand.
+
+### Next to other trackers
+
+Many ask for more by hand. [Spoolman](https://github.com/Donkie/Spoolman), one of the most popular, has you add each spool yourself, with a database of filaments to pick from, and needs an add-on to count what a Bambu printer uses.
+
+Some are largely automatic too: [Bambuddy](https://github.com/maziggy/bambuddy) and [SimplyPrint](https://simplyprint.io) can add a Bambu spool when the AMS reads its tag, and count down what each print uses. printshop starts earlier, with the receipt and the scan in Bambu Handy, so a roll is on your shelf before it's ever loaded.
+
+## What's in it
+
+- **Filament.** Every spool and how much is left. A counter opens to what was used each month and on which projects, and a roll that's nearly gone gets nervous.
 - **Equipment.** Build plates, hotends and spares, plus maintenance that comes due by printing hours.
 - **Several printers.** Each gets a desk of its own, with its AMS, print, equipment and upkeep. They share your filament and projects, and an accessory shows at every printer it fits.
-- **Projects.** A folder of `.3mf` and `.stl` files, sorted into the pieces each project is made of, with what differs between files of the same piece. Every save is kept, and models open in 3D, layer by layer.
+- **Projects.** A folder of `.3mf` and `.stl` files, sorted into the pieces each project is made of, with what differs between files of the same piece. Models open in 3D, layer by layer.
 - **Sign-in.** Passkeys for the owner, and named links for guests, who can look but not change anything.
 
 | | |
