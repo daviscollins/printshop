@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Lets knock out the A1 mini"
+**Summary**: Support for the A1 mini.
 
 ## User Scenarios & Testing *(mandatory)*
 

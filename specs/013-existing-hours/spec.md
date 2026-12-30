@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "There's an feature request in an issue created by julz24 to allow for initial configuration of a printer's print history. It's a good idea, especially for those setting up a printer that's been used for a while. Expand on his spec by seeing if any of this can be automated away."
+**Summary**: A printer that was in use before printshop starts with the hours it already has.
 
 **From**: [issue 2](https://github.com/daviscollins/printshop/issues/2), which asks for an optional "Hours already on the
 printer" field in setup, editable later in Settings.

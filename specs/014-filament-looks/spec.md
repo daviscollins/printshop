@@ -6,13 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "One thing that's always bothered me is the fact that the color picker is shown for spools
-things like Dawn Radience even though it has an extreme gradient. I suppose we should allow the user to config those
-manually. So that gradient would have like several colors selected I suppose like orange, teal, purple, maroon or
-whatever the actual gradient of that filament is. Also things like galaxy PLA which have a base filament color and then
-a glitter color. Nebulae is purple base with green/teal glitter shift or something like that. The way the spools are
-displayed now is actually pretty great and spot on, but there's just a bit of a disjoint between what is displayed and
-the config menu when you open a spool"
+**Summary**: A spool's card shows and changes all of a filament's colors, its glitter and its finish.
 
 ## Background
 

@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Lets do X2D support, shouldn't be too bad it's really just another nozzle right?"
+**Summary**: Support for the X2D and its second nozzle.
 
 ## Clarifications
 

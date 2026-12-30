@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "$ARGUMENTS"
+**Summary**: [One neutral sentence on what this adds or changes. The repository is public: never quote the owner's prompt]
 
 ## User Scenarios & Testing *(mandatory)*
 

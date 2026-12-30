@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Printshop should be able to check for updates and install an update from within the app"
+**Summary**: Checking for updates and installing them from the page.
 
 ## Clarifications
 

@@ -6,9 +6,7 @@
 
 **Status**: Done, untried on a real H3C or P3C
 
-**Input**: User description: "Just found out there's a user that installed printshop expecting to use it with their H3C and P3C. That's now our next priority. Should be kind of complex though since these are tool changers and have upwards of 7 tools I believe. I don't plan on finishing this tonight but lets get the spec started for those printers"
-
-**Added while drafting**: "These have built in AMS systems so they won't require and external one"
+**Summary**: Support for the H3C and P3C, which change tools and have an AMS built in.
 
 **Added 2026-12-28**: a minimal desk, the default for these two printers and there for everyone.
 
