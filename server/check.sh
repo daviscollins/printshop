@@ -5,6 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 IMAGE=printshop-checks:local
 CACHE=printshop-rust-cargo # a Docker volume with downloads and builds. It's safe to delete
+# Each copy of this folder builds in its own place: Cargo goes by dates, and would take one for the other
+BUILDS="/cache/builds/$(cksum <<< "$PWD" | cut -d' ' -f1)"
 
 RUST="$(awk '$1 == "FROM" {print $2; exit}' Dockerfile)"
 docker build -q --build-arg "RUST=$RUST" -t "$IMAGE" - < checks.Dockerfile >/dev/null
@@ -24,7 +26,7 @@ check() { # check <name> <command...>
   { "$@" > "$RESULTS/$name.log" 2>&1 && touch "$RESULTS/$name.ok"; } &
 }
 mistakes() {
-  inside cargo clippy --locked --offline --workspace --all-targets --target-dir /cache/mistakes -- -D warnings || return 1
+  inside cargo clippy --locked --offline --workspace --all-targets --target-dir "$BUILDS/mistakes" -- -D warnings || return 1
   # A forbidden name that doesn't exist is only a warning to it
   ! grep -q "does not refer to" "$RESULTS/mistakes.log"
 }
@@ -33,8 +35,8 @@ listed() { diff <(sed -n '/^\[workspace.dependencies\]/,/^\[workspace.lints/s/^\
 inside cargo fetch -q --locked >/dev/null
 check formatting inside cargo fmt --all --check
 check mistakes mistakes
-check tests inside cargo test --locked --offline --workspace --target-dir /cache/tests
-check browser inside cargo check --locked --offline -p rules --target wasm32-unknown-unknown --target-dir /cache/browser
+check tests inside cargo test --locked --offline --workspace --target-dir "$BUILDS/tests"
+check browser inside cargo check --locked --offline -p rules --target wasm32-unknown-unknown --target-dir "$BUILDS/browser"
 check problems inside cargo audit --deny warnings
 check packages listed # PACKAGES.md and Cargo.toml have the same ones
 wait
