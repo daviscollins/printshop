@@ -66,7 +66,8 @@ that no longer matches anything fails too.
 
 ### Differences found so far
 
-They're in `compare/accepted.json`, each with its reason. None is approved yet. In short:
+They're in `compare/accepted.json`, each with its reason. The owner approved them on 2026-12-30, except for the last one here, which
+can't be made to happen from outside and so isn't in that file. In short:
 
 | What | Today's server | The new one |
 |---|---|---|
@@ -77,7 +78,7 @@ They're in `compare/accepted.json`, each with its reason. None is approved yet. 
 | A data file with fields of the wrong kind | goes on with them, and writes them as it read them | they stay as they were, after a copy went to `backups/odd-…` |
 | A mistake while answering | the connection ends without an answer | 500 "Something went wrong" |
 
-The page causes none of the first three. The last one can't be made to happen from outside, so it's only listed here.
+The page causes none of the first three.
 
 ## What it reports
 
