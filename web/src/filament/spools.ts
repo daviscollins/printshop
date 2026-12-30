@@ -11,6 +11,13 @@ export const STATES: Record<SpoolState, string> = {
 export const SORTS = { color: "Sort by color", left: "Least left first", dried: "Longest since dried" };
 export type Sort = keyof typeof SORTS;
 
+/** Why a spool that hasn't been opened has a full weight, or nothing for one whose weight can be set. */
+export function whyFull(state: SpoolState) {
+  if (state !== "sealed" && state !== "ordered") return "";
+  const spool = state === "sealed" ? "A sealed spool" : "A spool on the way";
+  return `${spool} is full. Change its status to Open to set what’s left.`;
+}
+
 export const spoolName = (s: Spool) => s.color || s.line || s.type || "Unnamed";
 export const fullness = (s: Spool) => s.left / (s.total || 1000);
 export const onHand = (s: Spool) => s.state !== "finished" && s.state !== "ordered";

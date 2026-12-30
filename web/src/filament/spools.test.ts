@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Spool } from "../types";
-import { filtersFor, hueOf, matches, shelvesOf, stockOf, toggleFilter } from "./spools";
+import { filtersFor, hueOf, matches, shelvesOf, stockOf, toggleFilter, whyFull } from "./spools";
 
 const spool = (s: Partial<Spool>) =>
   ({
@@ -78,4 +78,13 @@ test("each material gets a shelf", () => {
     ["PLA Basic", 400],
   ]);
   expect(shelves[1].spools.map(s => s.left)).toEqual([100, 300]);
+});
+
+test("only a spool that hasn't been opened is locked to a full weight", () => {
+  expect((["sealed", "ordered", "open", "finished"] as const).map(state => !!whyFull(state))).toEqual([
+    true,
+    true,
+    false,
+    false,
+  ]);
 });
