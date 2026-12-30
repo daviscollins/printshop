@@ -25,6 +25,19 @@ class SettingsTest(support.TestInFolder):
             (self.folder / "settings.json").write_text(broken)
             self.assertFalse(self.settings.view()["cost"])
 
+    def test_damaged_settings_are_set_aside_by_the_next_change(self):
+        file = self.folder / "settings.json"
+        for broken in ('{"cost": true', "[]"):
+            file.write_text(broken)
+            self.settings.view()
+            self.assertEqual(file.read_text(), broken)  # looking changes nothing
+            self.settings.edit({"edge_g": 50})
+            self.settings.edit({"edge_g": 60})
+            self.assertEqual(self.settings.view()["edge_g"], 60)
+            (aside,) = self.folder.glob("settings.unreadable-*.json")
+            self.assertEqual(aside.read_text(), broken)
+            aside.unlink()
+
     def test_a_price_has_to_make_sense(self):
         for price in ("cheap", -1):
             with self.assertRaises(ValueError):
