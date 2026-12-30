@@ -9,8 +9,9 @@ use rules::printers::{Asked, Printers, Saved};
 use rules::record::Field;
 use rules::shop::{Event, File, Shop};
 use rules::spools::sync::{Sighting, Source};
-use rules::spools::{Library, Spool, look, slot_key, tray_key};
+use rules::spools::{Library, Spool, clean_tag, cloud, look, slot_key, tray_key};
 use rules::time::{Moment, Time};
+use rules::updates::Here;
 use rules::view::guest::GuestState;
 use rules::view::printer::{Filament, Tray};
 use rules::view::projects::GuestFiles;
@@ -112,6 +113,19 @@ fn of_given(case: &Case, moment: &mut Moment) -> Option<Answer> {
             library.restore(text(case.given(1)), &trays(case.given(2)), &printer(case.given(3)), moment);
             Value::Null
         }
+        "spool_sync.from_cloud" => {
+            let entries: Vec<Object> = case.given(1).as_array()?.iter().map(object).collect();
+            library.follow_account(&entries, &saved(case.given(2)), moment);
+            Value::Null
+        }
+        "spool_sync.merge_spools" => {
+            let at = |of: &Value| library.spools.iter().position(|spool| spool.id.as_str() == text(&of["id"])).unwrap();
+            let (keep, extra) = (at(case.given(1)), at(case.given(2)));
+            let kept = library.merge(keep, extra);
+            let left = vec![library.spools[kept].write().into(), case.given(2).clone()];
+            let library = vec![json!({"library": library.write()})];
+            return Some(case.gives_and_leaves(Value::Null, [library, left].concat()));
+        }
         "spool_sync.find_twin" => {
             let source = if case.named("from_cloud") == true { Source::Cloud } else { Source::Printer };
             let (line, color, hex) = (text(case.given(1)), text(case.given(2)), texts(case.given(3)));
@@ -123,6 +137,11 @@ fn of_given(case: &Case, moment: &mut Moment) -> Option<Answer> {
     let mut left = case.all_given();
     left[0] = json!({"library": library.write()});
     Some(case.gives_and_leaves(gives, left))
+}
+
+/// The printers that are set up, in the way today's server lists them.
+fn saved(printers: &Value) -> Vec<Saved> {
+    printers.as_array().into_iter().flatten().map(|printer| <Saved as Field>::read(printer).unwrap()).collect()
 }
 
 /// What a function that's given a spool changes in it.
@@ -167,6 +186,13 @@ pub fn spools(case: &Case) -> Option<Answer> {
         "library.same_filament" => spool(given(0)).is_bambus(text(given(1)), text(given(2)), &texts(given(3))).into(),
         "library.slot_key" => slot_key(&printer(given(0)), text(given(1))).into(),
         "library.tray_key" => tray_key(tray(given(0)).filament()).into(),
+        "spool_sync.clean_tag" => clean_tag(Some(given(0))).into(),
+        "spool_sync.is_see_through" => cloud::is_see_through(&object(given(0))).into(),
+        "spool_sync.slot_of" => cloud::slot_of(&object(given(0)), &saved(given(1))).into(),
+        "spool_sync.describe_entry" => {
+            let cloud::Described { brand, line, kind, hex, known } = cloud::describe(&object(given(0)));
+            json!([{"brand": brand, "line": line, "type": kind, "hex": hex}, known])
+        }
         "spool_sync.last_seen_in" => json!(spool(given(0)).seen_in),
         "state.find_loaded" => {
             let Tray::Loaded(mut filament) = tray(given(0)) else { panic!("it's only asked of what's loaded") };
@@ -322,7 +348,7 @@ fn state(case: &Case, is_guest: bool) -> Result<(), String> {
     for (id, said) in case.of()["printers"].as_object().unwrap() {
         shop.followed.insert(PrinterId::new(id.as_str()), says(said));
     }
-    let site = Site { host: "shop.example.test", has_local_https: false };
+    let site = Site { host: "shop.example.test", has_local_https: false, here: &Here::default() };
     let state = case.at_its_time(|moment| shop.state(site, moment));
     let fields = ["low", "settings", "spools", "parts", "printers", "site", "local_https"];
     if is_guest {

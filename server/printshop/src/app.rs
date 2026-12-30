@@ -6,9 +6,11 @@ use crate::config::Config;
 use crate::projects::ProjectDesk;
 use crate::shared::{NotChanged, Shared};
 use crate::sign_in::{self, SignInDesk};
+use crate::updates::UpdateDesk;
 use crate::web::{Refuse, Reply, Request, said};
 use rules::shop::Event;
 use rules::sign_ins::Session;
+use rules::time::Time;
 use serde_json::json;
 use std::io::ErrorKind;
 use std::sync::{Arc, Mutex};
@@ -18,15 +20,19 @@ pub struct App {
     pub shared: Arc<Shared>,
     pub sign_in: SignInDesk,
     pub projects: Arc<ProjectDesk>,
+    pub updates: Arc<UpdateDesk>,
     /// Held while a printer is being set up.
     pub setting_up: Mutex<()>,
+    /// When Bambu was last asked to email a code.
+    pub code_sent: Mutex<Option<Time>>,
 }
 
 impl App {
     pub fn new(config: Config, shared: Arc<Shared>) -> Self {
         let sign_in = SignInDesk::new(config.public_host.as_deref().unwrap_or_default());
         let projects = Arc::new(ProjectDesk::new(&config, shared.clone()));
-        Self { config, shared, sign_in, projects, setting_up: Mutex::new(()) }
+        let updates = Arc::new(UpdateDesk::new(&config, shared.clone()));
+        Self { config, shared, sign_in, projects, updates, setting_up: Mutex::new(()), code_sent: Mutex::new(None) }
     }
 
     /// Whose session it is, going by the fingerprint of its cookie.

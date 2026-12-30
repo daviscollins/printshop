@@ -8,6 +8,7 @@
 //! It reads from the printer, over the home network, and from the Bambu account, and never writes to either.
 
 use printshop::app::App;
+use printshop::bambu;
 use printshop::clock::log;
 use printshop::config::Config;
 use printshop::follow;
@@ -42,9 +43,10 @@ fn main() -> ExitCode {
 }
 
 fn serve(config: Config) -> Result<(), String> {
-    let ((tell, next), (look, looks)) = (mpsc::channel(), mpsc::channel());
+    let ((tell, next), (look, looks), (ask, asked)) = (mpsc::channel(), mpsc::channel(), mpsc::channel());
     let pass_on = move |what| match what {
         Next::ReadFolder => drop(look.send(())),
+        Next::AskBambu => drop(ask.send(())),
         what => drop(tell.send(what)),
     };
     let shared = Shared::open(&config.data, pass_on).map_err(|error| error.to_string())?;
@@ -55,6 +57,8 @@ fn serve(config: Config) -> Result<(), String> {
     log(format!("printshop on :{port}"));
     let app = App::new(config, shared);
     app.projects.clone().watch(looks);
+    bambu::start(&app, asked);
+    app.updates.clone().watch();
     web::serve(&listener, Limits::default(), Arc::new(move |request| routes::answer(&app, request)))
 }
 

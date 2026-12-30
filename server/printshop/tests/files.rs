@@ -134,7 +134,7 @@ fn a_change_by_hand_counts_at_once() {
 }
 
 #[test]
-fn a_part_that_isnt_built_leaves_its_file_alone() {
+fn a_damaged_list_of_ideas_is_left_alone() {
     let folder = TestFolder::new();
     folder.write("ideas.json", "{");
     settings(&open(&folder), json!({"cost": true})).unwrap();

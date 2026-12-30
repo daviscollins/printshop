@@ -1,5 +1,6 @@
 //! Past prints, as the Bambu account lists them.
 
+use crate::care::History;
 use crate::catalog::hex_colors;
 use crate::json::Object;
 use crate::loose::{id, objects};
@@ -9,7 +10,9 @@ use crate::time::{DAY, Time};
 use crate::values::{cut, is_something, number, round_to};
 use jiff::tz::TimeZone;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 
+const MOST_PAGES: usize = 60;
 const LONGEST: f64 = 30.0 * DAY;
 const HEAVIEST: f64 = 20_000.0; // grams
 
@@ -63,6 +66,43 @@ pub fn tasks_in(reply: &Value) -> Vec<(String, &Object)> {
     let list = ["hits", "tasks"].into_iter().map(|name| &reply[name]).find(|list| is_something(Some(list)));
     let with_number = objects(list).filter_map(|task| Some((id(task.get("id")?), task)));
     with_number.filter(|(number, _)| TASK.is_in(number)).collect()
+}
+
+/// Reads the past prints that are new. They come newest first, a page at a time, so it's done at the first page with
+/// nothing new.
+#[derive(Debug, Default)]
+pub struct NewPrints {
+    pub found: History,
+    seen: BTreeSet<String>,
+    /// The last one of the page before.
+    after: String,
+    pages: usize,
+}
+
+impl NewPrints {
+    /// What to ask Bambu for next.
+    pub fn path(&self) -> String {
+        let after = if self.after.is_empty() { String::new() } else { format!("&after={}", self.after) };
+        format!("/v1/user-service/my/tasks?limit=50{after}")
+    }
+
+    /// Takes in a page. Returns whether to ask for another.
+    pub fn take(&mut self, reply: &Value, known: &History, zone: &TimeZone) -> bool {
+        let tasks = tasks_in(reply);
+        let mut has_new = false;
+        for (number, task) in tasks.iter().filter(|(number, _)| !self.seen.contains(number)) {
+            if let Some(past) = parse_task(task, zone).filter(|past| known.get(number) != Some(past)) {
+                self.found.set(number, past);
+                has_new = true;
+            }
+        }
+        self.pages += 1;
+        let last = tasks.last().map(|(number, _)| number.clone()).unwrap_or_default();
+        let goes_on = has_new && last != self.after && self.pages < MOST_PAGES;
+        self.seen.extend(tasks.into_iter().map(|(number, _)| number));
+        self.after = last;
+        goes_on
+    }
 }
 
 /// What's kept of a print from the account, or None if it hasn't ended or makes no sense.

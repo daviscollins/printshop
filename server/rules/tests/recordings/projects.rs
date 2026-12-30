@@ -2,6 +2,7 @@
 
 use super::parts::{object, text};
 use super::{Answer, Case, gives};
+use rules::ideas;
 use rules::json::Object;
 use rules::prints::{Model3d, Print, match_file};
 use rules::projects::inside::{Filament, Inside, changes, in_words_of, read_filaments};
@@ -9,6 +10,7 @@ use rules::projects::names::{ending, file_labels, group, nfc, simplify, words};
 use rules::projects::notes::{about, check_name, named, write_about};
 use rules::projects::{is_video, split_path};
 use rules::record::{By, Field};
+use rules::updates;
 use rules::usage::{Costs, Joined, build, join};
 use rules::view::projects::{File, Piece, Spool, choose_cover, choose_front, color_distance, find_stock, for_guests};
 use rules::view::projects::{sort_files, web_link};
@@ -32,6 +34,17 @@ pub fn names(case: &Case) -> Option<Answer> {
     let given = |at| case.given(at);
     let name = || text(given(0));
     gives(match case.call() {
+        "ideas.file_name" => ideas::file_name(Some(given(0)), text(given(1))).into(),
+        "ideas.find_collection" => {
+            ideas::find_collection(given(0)).map_or(Value::Null, |id| json!(id.parse::<i64>().unwrap()))
+        }
+        "ideas.link_to" => ideas::link_to(&object(given(0))).into(),
+        "ideas.project_name" => ideas::project_name(&object(given(0))).into(),
+        "updates.number" => json!(updates::number(given(0).as_str().unwrap_or_default())),
+        "updates.is_big" => json!(updates::is_big(name(), text(given(1)))),
+        "updates.published" => {
+            updates::published(given(0))?.iter().map(|release| Value::from(release.write_all())).collect()
+        }
         "model_names.file_labels" => {
             let paths = texts(given(0));
             let labels = file_labels(&paths, text(given(1)));

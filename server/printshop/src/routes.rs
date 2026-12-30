@@ -6,10 +6,10 @@
 
 use crate::access::{self, Member, Owner, Visitor};
 use crate::app::App;
-use crate::clock::with_moment;
+use crate::clock::{now, with_moment};
 use crate::web::Method::{Get, Post};
 use crate::web::{JSON, Method, Refuse, Reply, Request};
-use crate::{files_out, order_text, page, setup, sign_in};
+use crate::{bambu, files_out, order_text, page, setup, sign_in, updates};
 use Path::{Exact, Page, Under};
 use rules::catalog;
 use rules::json::Object;
@@ -125,7 +125,7 @@ pub static ROUTES: &[Route] = &[
     guests(Get, Under("/photo/"), files_out::photo),
     route(Get, Exact("/api/guests"), |app, _, _| Ok(Reply::json(&app.shared.read(|shop| shop.sign_ins.view_guests())))),
     route(Get, Exact("/api/setup"), setup::view),
-    route(Get, Exact("/api/updates"), |_, _, _| not_built()),
+    route(Get, Exact("/api/updates"), updates::view),
     // Signing in. Only at the public address, which `change` checks
     anyone(Post, Exact("/api/auth/start"), sign_in::start),
     anyone(Post, Exact("/api/auth/add-start"), sign_in::start_adding),
@@ -158,13 +158,13 @@ pub static ROUTES: &[Route] = &[
     change("/api/setup/printer/name", |body| Event::RenamePrinter { body }),
     change("/api/setup/printer/hours", |body| Event::HoursEntered { body }),
     change("/api/setup/printer/remove", |body| Event::RemovePrinter { body }),
-    route(Post, Exact("/api/setup/bambu/code"), |_, _, _| not_built()),
-    route(Post, Exact("/api/setup/bambu/login"), |_, _, _| not_built()),
-    route(Post, Exact("/api/sync"), |_, _, _| not_built()),
+    route(Post, Exact("/api/setup/bambu/code"), bambu::send_code),
+    route(Post, Exact("/api/setup/bambu/login"), bambu::sign_in),
+    change("/api/sync", |_| Event::AccountWanted),
     change("/api/settings", |body| Event::SettingsChosen { body }),
-    route(Post, Exact("/api/updates/check"), |_, _, _| not_built()),
-    route(Post, Exact("/api/updates/seen"), |_, _, _| not_built()),
-    route(Post, Exact("/api/updates/install"), |_, _, _| not_built()),
+    route(Post, Exact("/api/updates/check"), updates::check),
+    change("/api/updates/seen", |body| Event::ReleaseSeen { body }),
+    route(Post, Exact("/api/updates/install"), updates::install),
     route(Post, Exact("/api/guest/new"), sign_in::new_guest),
     change("/api/guest/remove", |body| Event::SignIn(SignIn::GuestRemoved { id: text(body.get("id")) })),
     // Projects
@@ -185,8 +185,12 @@ pub static ROUTES: &[Route] = &[
 ];
 
 fn state(app: &App, _: &mut Request, member: &Member) -> Result<Reply, Refuse> {
-    let site =
-        Site { host: app.config.public_host.as_deref().unwrap_or_default(), has_local_https: app.config.local_https };
+    let here = app.updates.here(now());
+    let site = Site {
+        host: app.config.public_host.as_deref().unwrap_or_default(),
+        has_local_https: app.config.local_https,
+        here: &here,
+    };
     app.shared.read(|shop| {
         let state = with_moment(|moment| shop.state(site, moment));
         Ok(match member {
@@ -208,10 +212,6 @@ fn read_order(app: &App, request: &mut Request, _: &Owner) -> Result<Reply, Refu
 
 /// Also answered under a name that printshop doesn't know, for Docker and setup.sh.
 const PING: &str = "/api/ping";
-
-fn not_built() -> Result<Reply, Refuse> {
-    Err(Refuse::new(501, "This part isn't built yet."))
-}
 
 pub fn answer(app: &App, request: &mut Request) -> Result<Reply, Refuse> {
     answer_from(ROUTES, app, request)
@@ -269,7 +269,7 @@ mod tests {
 
     #[test]
     fn a_route_is_the_owners_unless_it_says_otherwise() {
-        assert_eq!(route(Get, Exact("/api/new"), |_, _, _| not_built()).who(), Who::Owner);
+        assert_eq!(route(Get, Exact("/api/new"), updates::view).who(), Who::Owner);
         assert!(ROUTES.iter().filter(|route| route.method == Post).all(|route| match route.path {
             Exact(path) if path.starts_with("/api/auth/") => route.who() == Who::Anyone,
             _ => route.who() == Who::Owner,

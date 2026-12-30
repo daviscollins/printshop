@@ -3,6 +3,7 @@
 //!
 //! They don't get order numbers, notes, prices, addresses, the names of private prints, or what version this is.
 
+use crate::account::Cloud;
 use crate::care::jobs::{self, ShownJob};
 use crate::care::totals::Longest;
 use crate::ids::PrinterId;
@@ -11,7 +12,7 @@ use crate::printers::following::{Said, Shown, Status};
 use crate::prints::Ending;
 use crate::tools::Tool;
 use crate::view::printer::{Job, Nozzle, Unit};
-use crate::view::state::{Cloud, Desk, SpoolShown, State};
+use crate::view::state::{Desk, SpoolShown, State};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -164,7 +165,7 @@ impl GuestState {
             spools: state.spools.into_iter().map(GuestSpool::from).collect(),
             parts: state.parts.into_iter().map(GuestPart::from).collect(),
             printers: state.printers.into_iter().map(|desk| GuestDesk::new(desk, &may_name)).collect(),
-            cloud: Cloud::off(),
+            cloud: Cloud::default(),
             site: state.site,
             local_https: state.local_https,
             guest: true,

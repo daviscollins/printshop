@@ -62,6 +62,11 @@ impl Shared {
         look(&self.lock().shop)
     }
 
+    /// Whether a file is damaged, and is the owner's to put right.
+    pub fn needs_repair(&self, file: File) -> bool {
+        self.lock().folder.is_damaged(file)
+    }
+
     /// Lets something happen, with all that follows from it. Returns what to tell whoever caused it.
     pub fn change(&self, event: Event) -> Result<Option<Value>, NotChanged> {
         let mut held = self.lock();

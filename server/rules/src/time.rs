@@ -4,6 +4,7 @@ use crate::record::Field;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, ZonedDateTime};
+use serde::Serialize;
 use serde_json::Value;
 
 pub const MINUTE: f64 = 60.0;
@@ -11,7 +12,7 @@ pub const HOUR: f64 = 60.0 * MINUTE;
 pub const DAY: f64 = 24.0 * HOUR;
 
 /// Seconds since 1970, as printshop's files have them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd, Serialize)]
 pub struct Time(pub f64);
 
 impl Time {

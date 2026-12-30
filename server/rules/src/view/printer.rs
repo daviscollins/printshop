@@ -6,6 +6,7 @@ use crate::json::Object;
 use crate::loose::{self, bits, has_bit, number, objects, text, whole, with_ids};
 use crate::models::{Ams, Model, Nozzles};
 use crate::printer::report::{Known, Stage, ams_of, is_occupied, order};
+use crate::spools::clean_tag;
 use crate::tools::{self, Tool};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::Value;
@@ -155,8 +156,7 @@ impl Tray {
         if is_felt == Some(false) || kind.is_empty() {
             return if is_felt == Some(true) && tray.len() > 1 { Self::Unnamed } else { Self::Empty };
         }
-        let tag = text(tray.get("tray_uuid")).to_uppercase();
-        let tag = if tag.bytes().all(|digit| digit == b'0') { String::new() } else { tag };
+        let tag = clean_tag(tray.get("tray_uuid"));
         let painted = text(tray.get("tray_color"));
         let hex: Vec<String> = match tray.get("cols").and_then(Value::as_array).filter(|cols| !cols.is_empty()) {
             Some(cols) => hex_colors(cols),

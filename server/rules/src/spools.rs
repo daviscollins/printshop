@@ -1,13 +1,16 @@
 //! Every spool, and which one is in which AMS slot. They're in data/library.json, with the parts and orders.
 
+pub mod cloud;
 pub mod edit;
 pub mod look;
 pub mod sync;
 
 use crate::ids::{PrinterId, SpoolId};
 use crate::json::Object;
+use crate::loose::text;
 use crate::parts::{Kept, Part};
 use crate::record::{By, Field, Mark, Maybe};
+use crate::spools::cloud::Said;
 use crate::time::Moment;
 use crate::values::trim;
 use crate::view::printer::Filament;
@@ -87,6 +90,8 @@ crate::record! {
         pub rfid: String = "rfid" or String::new(),
         /// What it goes by in the Bambu account.
         pub cloud_id: Value = "cloud_id" or Value::Null,
+        /// Whether it's in the account now.
+        pub in_bambu: bool = "in_bambu" or false,
         /// The date its weight was last entered by hand. After that only what's used is taken off.
         pub weighed: String = "weighed" or String::new(),
         pub seen: Seen = "seen" or Seen::default(),
@@ -101,6 +106,7 @@ crate::record! {
         pub seen_in: PrinterId = "seen_in" or PrinterId::first(),
         /// The slot that Bambu's app says it's in.
         pub mount: String = "mount" or String::new(),
+        pub bambu: Maybe<Said> = "bambu" or Maybe(None),
     }
 }
 
@@ -189,6 +195,12 @@ pub fn slot_key(printer: &PrinterId, slot: &str) -> String {
 /// What's set for a slot on the printer. When this changes, a different spool was put in.
 pub fn tray_key(tray: Option<&Filament>) -> String {
     tray.map_or_else(|| "|".to_owned(), |tray| format!("{}|{}", tray.line, tray.hex.join(",")))
+}
+
+/// A tag's number. A printer sends all zeros for a spool without one.
+pub fn clean_tag(value: Option<&Value>) -> String {
+    let tag = text(value).to_uppercase();
+    if tag.trim_matches('0').is_empty() { String::new() } else { tag }
 }
 
 impl Library {

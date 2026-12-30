@@ -66,7 +66,11 @@ impl Folder {
                 ));
             }
             Damaged::SetAside => set_aside(&path)?,
-            Damaged::SetAsideLater | Damaged::Leave => {
+            Damaged::Leave => {
+                known.is_damaged = true;
+                log(format!("{} couldn't be read, and has to be repaired first", file.name()));
+            }
+            Damaged::SetAsideLater => {
                 known.is_damaged = true;
                 log(format!("{} couldn't be read, so printshop goes on as if there were none", file.name()));
             }
@@ -85,6 +89,10 @@ impl Folder {
     /// Whether somebody else wrote it, or removed it, since it was last read or written here.
     pub fn has_changed(&self, file: File) -> bool {
         self.known.get(&file).is_some_and(|known| known.version != version(&self.path(file)))
+    }
+
+    pub fn is_damaged(&self, file: File) -> bool {
+        self.known.get(&file).is_some_and(|known| known.is_damaged)
     }
 
     pub fn exists(&self, file: File) -> bool {

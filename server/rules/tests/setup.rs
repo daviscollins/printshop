@@ -7,6 +7,7 @@ use rules::prints::Loaded;
 use rules::setup::{Address, Tried};
 use rules::shop::{Effects, Event, File, Next, Shop};
 use rules::time::{Moment, Time};
+use rules::updates::Here;
 use rules::view::guest::GuestState;
 use rules::view::state::Site;
 use serde_json::{Value, json};
@@ -113,11 +114,14 @@ fn names(shop: &Shop) -> Vec<String> {
 }
 
 fn state(shop: &Shop) -> Value {
-    json!(at(NOW, |moment| shop.state(Site { host: "", has_local_https: false }, moment)))
+    json!(at(NOW, |moment| shop.state(Site { host: "", has_local_https: false, here: &Here::default() }, moment)))
 }
 
 fn guest_state(shop: &Shop) -> Value {
-    json!(GuestState::new(at(NOW, |moment| shop.state(Site { host: "", has_local_https: false }, moment)), |_| false))
+    json!(GuestState::new(
+        at(NOW, |moment| shop.state(Site { host: "", has_local_https: false, here: &Here::default() }, moment)),
+        |_| false
+    ))
 }
 
 fn hours(shop: &Shop) -> Vec<f64> {

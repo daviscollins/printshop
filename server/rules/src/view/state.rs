@@ -1,5 +1,6 @@
 //! What /api/state sends the owner: the whole page except the projects. web/src/types.ts describes it.
 
+use crate::account::Cloud;
 use crate::care::jobs;
 use crate::care::totals::Whose;
 use crate::ids::{PrinterId, SpoolId};
@@ -12,6 +13,7 @@ use crate::prints::{Ending, Print};
 use crate::shop::Shop;
 use crate::spools::Spool;
 use crate::time::Moment;
+use crate::updates::{Here, Update};
 use crate::view::printer::InSlot;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -27,6 +29,7 @@ pub struct Site<'a> {
     pub host: &'a str,
     /// Whether https://printshop.local is set up.
     pub has_local_https: bool,
+    pub here: &'a Here,
 }
 
 #[derive(Debug, Serialize)]
@@ -39,10 +42,10 @@ pub struct State {
     pub looks: Object,
     pub parts: Vec<Object>,
     pub printers: Vec<Desk>,
-    /// T078 follows the account.
     pub cloud: Cloud,
     pub site: String,
     pub local_https: bool,
+    pub update: Update,
 }
 
 #[derive(Debug, Serialize)]
@@ -72,23 +75,6 @@ pub struct Desk {
     /// How its last print went.
     pub last: Option<Ending>,
     pub care: jobs::Shown,
-}
-
-/// The sync with the Bambu account.
-#[derive(Debug, Serialize)]
-pub struct Cloud {
-    pub status: &'static str,
-    pub error: String,
-    pub last: f64,
-    pub count: Option<usize>,
-    pub reading: bool,
-}
-
-impl Cloud {
-    /// No account, or nothing to tell about it.
-    pub fn off() -> Self {
-        Self { status: "off", error: String::new(), last: 0.0, count: None, reading: false }
-    }
 }
 
 /// Where a spool is.
@@ -140,9 +126,10 @@ impl Shop {
             looks: self.library.looks.clone(),
             parts: self.library.parts.iter().map(view_part).collect(),
             printers: listed.into_iter().zip(views).map(&mut desk).collect(),
-            cloud: Cloud::off(),
+            cloud: self.cloud.clone(),
             site: site.host.to_owned(),
             local_https: site.has_local_https,
+            update: self.updates.state(site.here),
         }
     }
 

@@ -24,10 +24,18 @@
   "data/saves.unreadable-*",
   "data/models.unreadable-*",
   "data/favorites.unreadable-*",
-  "prints/*"
+  "prints/*",
+  "data/bambu.json",
+  "data/ideas.json",
+  "data/updates.json",
+  "data/updates.unreadable-*",
+  "updates/*"
  ],
  "talks to": [
-  "printer"
+  "printer",
+  "bambu",
+  "github",
+  "helper"
  ],
  "visitors": [
   "owner",
@@ -35,10 +43,5 @@
   "guest",
   "stranger"
  ],
- "without": {
-  "GET /api/state": [
-   "update",
-   "cloud"
-  ]
- }
+ "without": {}
 }

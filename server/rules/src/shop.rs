@@ -5,7 +5,9 @@
 
 mod report;
 
+use crate::account::{self, Cloud, News};
 use crate::care::{Care, History, has_seen, parse_hours};
+use crate::ideas::{self, Ideas};
 use crate::ids::PrinterId;
 use crate::json::Object;
 use crate::loose;
@@ -23,7 +25,8 @@ use crate::settings::Settings;
 use crate::setup::Tried;
 use crate::sign_ins::{Invite, SignIn, SignIns};
 use crate::spools::{Library, SpoolState};
-use crate::time::Moment;
+use crate::time::{Moment, Time};
+use crate::updates::{self, Checked, Updates};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -135,7 +138,7 @@ impl File {
 
     /// Whether a change made to it by hand, or by passkey.sh, counts at once and not only after a restart.
     pub fn is_followed(self) -> bool {
-        matches!(self, File::Printers | File::Account | File::SignIns | File::Invite | File::Settings)
+        matches!(self, File::Printers | File::Account | File::SignIns | File::Invite | File::Settings | File::Ideas)
     }
 }
 
@@ -223,7 +226,19 @@ pub enum Event {
         printer: PrinterId,
         report: Object,
     },
-    AccountRead,
+    /// The owner signed in to the Bambu account.
+    AccountSignedIn {
+        token: String,
+    },
+    /// The owner wants to see what's new in the account.
+    AccountWanted,
+    /// Something came of asking Bambu.
+    Account(News),
+    /// Something became of a model in the Ideas collection. `key` is MakerWorld's number for it.
+    Idea {
+        key: String,
+        outcome: ideas::Outcome,
+    },
     /// There's a folder with projects to watch.
     FolderConnected,
     FolderRead(Box<Found>),
@@ -294,6 +309,15 @@ pub enum Event {
         change: SpoolChange,
         body: Object,
     },
+    /// GitHub was asked for new releases, `at` that time.
+    UpdatesChecked {
+        found: Checked,
+        at: Time,
+    },
+    /// The owner looked at what's new in a release.
+    ReleaseSeen {
+        body: Object,
+    },
     /// Somebody signed in or out, or the owner changed who can.
     SignIn(SignIn),
 }
@@ -361,6 +385,10 @@ pub struct Shop {
     pub tool_hours: ToolHours,
     /// What's needed to ask the Bambu account, if somebody signed in to it.
     pub account: Option<Object>,
+    pub ideas: Ideas,
+    pub updates: Updates,
+    /// How reading the account goes.
+    pub cloud: Cloud,
 }
 
 impl Shop {
@@ -390,7 +418,8 @@ impl Shop {
                 self.projects.copies.models = By::read_noting(&read.into(), "", wrong).unwrap_or_default();
             }
             File::Favorites => self.projects.favorites = read,
-            File::Ideas | File::Updates => {}
+            File::Ideas => self.ideas = ideas::read(read, wrong),
+            File::Updates => self.updates = updates::read(read, wrong),
         }
     }
 
@@ -416,7 +445,8 @@ impl Shop {
             File::Saves => Some(Value::Object(self.projects.copies.saves.write_all())),
             File::Models => Some(self.projects.copies.models.write()),
             File::Favorites => Some(Value::Object(self.projects.favorites.clone())),
-            File::Ideas | File::Updates => None,
+            File::Ideas => Some(self.ideas.write()),
+            File::Updates => Some(self.updates.write_all().into()),
         }
     }
 
@@ -503,8 +533,48 @@ impl Shop {
                 Effects::save([File::Printers, File::Library])
             }
             Event::PrinterReported { printer, report } => self.reported(&printer, &report, moment),
-            // [spools, then past prints, then ideas; one that fails leaves the others]
-            Event::AccountRead => Effects::default(),
+            // Only the token is kept, and it's read at once
+            Event::AccountSignedIn { token } => {
+                self.account = Some(account::signed_in(&token, moment));
+                let mut effects = Effects::save([File::Account]);
+                effects.add(self.follow_up(Event::AccountWanted, moment)?);
+                effects
+            }
+            Event::AccountWanted => {
+                self.cloud.ask();
+                Effects { next: vec![Next::AskBambu], ..Effects::default() }
+            }
+            // The spools come first, then past prints, then ideas. One that fails leaves what came before
+            Event::Account(news) => {
+                self.cloud.follow(&news, moment.now);
+                let mut effects = Effects::default();
+                match news {
+                    News::Spools(entries) => {
+                        let has_changed = self.library.follow_account(&entries, &self.printers.all(), moment);
+                        effects.save_if(has_changed, File::Library);
+                    }
+                    News::Prints(found) => {
+                        effects.save_if(!found.is_empty(), File::History);
+                        for (number, past) in found.iter() {
+                            self.history.set(number, past.clone());
+                        }
+                    }
+                    _ => {}
+                }
+                effects
+            }
+            Event::Idea { key, outcome } => {
+                ideas::note(&mut self.ideas, &key, outcome, moment.now);
+                Effects::save([File::Ideas])
+            }
+            Event::UpdatesChecked { found, at } => {
+                self.updates.note(found, at);
+                Effects::save([File::Updates])
+            }
+            Event::ReleaseSeen { body } => {
+                self.updates.see(body.get("version"))?;
+                Effects::save([File::Updates])
+            }
             Event::FolderConnected => {
                 self.projects.is_connected = true;
                 Effects::default()
@@ -708,7 +778,6 @@ impl Shop {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::time::Time;
     use jiff::tz::TimeZone;
     use serde_json::json;
 

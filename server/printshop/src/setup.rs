@@ -8,7 +8,7 @@ use crate::routes::LARGEST_BODY;
 use crate::web::{Refuse, Reply, Request};
 use rules::json::Object;
 use rules::setup::{Address, Tried};
-use rules::shop::Event;
+use rules::shop::{Event, File};
 use serde_json::json;
 use std::io::ErrorKind;
 use std::sync::PoisonError;
@@ -17,9 +17,9 @@ use std::time::{Duration, Instant};
 const FIRST_REPORT_WITHIN: Duration = Duration::from_secs(10);
 
 pub fn view(app: &App, _: &mut Request, _: &Owner) -> Result<Reply, Refuse> {
-    let view =
-        |shop: &rules::shop::Shop| json!({"printers": shop.printers.view(), "signed_in": shop.account.is_some()});
-    Ok(Reply::json(&app.shared.read(view)))
+    let printers = app.shared.read(|shop| shop.printers.view());
+    let is_signed_in = app.config.data.join(File::Account.name()).exists();
+    Ok(Reply::json(&json!({"printers": printers, "signed_in": is_signed_in})))
 }
 
 pub fn set_printer(app: &App, request: &mut Request, _: &Owner) -> Result<Reply, Refuse> {
