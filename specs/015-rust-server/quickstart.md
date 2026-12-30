@@ -1,0 +1,66 @@
+# Quickstart: Checking the New Server
+
+How to see that it works. These commands exist once the step of [the plan](./plan.md#order-of-work) that makes them is done. All run in the
+`rust` worktree, `.claude/worktrees/rust`, and need only Docker. None of them touches the live printshop.
+
+## Every change
+
+```bash
+server/check.sh
+```
+
+Formats, checks, builds and tests both packages, builds `rules` for the browser, and looks for known security problems. Ends with `all good`.
+
+## Compared with today's server
+
+```bash
+compare/run.py --so-far
+```
+
+Says how many tests, routes and files match, and lists each difference. Without `--so-far` anything missing is an error too. See
+[the comparison](./contracts/comparison.md) for what counts as the same.
+
+To see that it notices: change a number in `server/rules/src/`, run it again, and it names the case and the place.
+
+## After a fix on `dev`
+
+```bash
+git merge dev && compare/record.py && server/check.sh
+```
+
+Fails in the test of the fix until the new server has it. If only the page changed, nothing fails.
+
+## By eye
+
+```bash
+./rust-site.sh
+```
+
+Then open https://printshop-rust.local beside https://printshop-dev.local. Each device trusts it once, at `http://printshop-rust.local/ca.crt`.
+
+1. The desk shows the made-up printer, and its progress moves.
+2. Weigh a spool, reload, and the weight is still there.
+3. Open the Projects tab and a 3D view, and play a video.
+4. Read an order from a screenshot.
+5. Make a guest link. Without a public address the page says why it can't, as today.
+
+## Updating and going back
+
+```bash
+tests/update_helper.sh
+```
+
+Then with real containers and made-up data, for each of 1.0.0, 1.3.0 and 1.6.1: install it, add something of every kind, update, look for it
+all, go back, and look again. Releases before 1.6.0 have no "Install" in the page, so those update with `git pull && ./setup.sh`.
+
+## On the P2S, only when the owner has said so
+
+```bash
+./trial.sh start
+```
+
+```bash
+./trial.sh compare
+```
+
+After three days with at least one whole print there are no differences, and `./trial.sh stop` leaves nothing behind.
