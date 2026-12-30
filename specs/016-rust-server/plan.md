@@ -38,7 +38,7 @@ owner's computer (SC-009).
 | Principle | How |
 |---|---|
 | I. Files and history | Same files, unknown fields kept, saved in one step. Going back is compared too. A field of the wrong kind never stops the server or gets lost. |
-| II. Read-only toward the printer | What can be sent is a closed list of four things: log in, subscribe, ask for the status, ping. The Bambu account is asked as often as today, and not at all in the trial. |
+| II. Read-only toward the printer | What can be sent is a closed list of four things: log in, subscribe, ask for the status, ping. The Bambu account is asked as often as today, in the trial too: only the owner's installation has it, not the copy beside it. |
 | III. Closed by default | A route that doesn't say who may use it is the owner's. A guest's answer is a type of its own, so new data isn't in it by itself. Containers keep every restriction. |
 | IV. Small and on the platform | Python's standard library is replaced by Rust and 14 packages, as amended. See Complexity Tracking. No framework, service or database is added, and data stays in files that can be fixed by hand. |
 | V. Checked | Every area is compared with today's server before it counts as done. Tests use made-up data only. |
@@ -116,7 +116,7 @@ server/                  # new
     ├── src/             # main, config, files, web/, routes, sign_in, mqtt, follow, bambu, ideas, folder, threemf, order_text, updates
     └── tests/           # broken requests, a made-up printer over TLS, files and power cuts
 compare/                 # new, until the release for everyone
-├── record.py, run.py, trial.py, accepted.json
+├── record.py, run.py, trial.py, trial/, accepted.json
 ├── cases/, data/
 └── stand_ins/           # printer, Bambu account, GitHub, helper
 rust-site.sh, trial.sh   # new; trial.sh goes away with compare/
@@ -148,7 +148,7 @@ Each step ends with its part of the comparison passing. The step after builds on
 | 7 | Projects, saved copies, 3MF, print log, usage | the Projects tab |
 | 8 | Orders, Bambu account, ideas, updates | nothing is missing from the comparison |
 | 9 | Scripts, going back, updating from 1.0.0, 1.3.0 and 1.6.1 | an update and a way back on made-up installations |
-| 10 | Trial on the P2S, when the owner says so | three days without a difference |
+| 10 | Trial in the owner's installation, when the owner says so | three days without a difference |
 | 11 | Test release, then fixes | testers' reports are dealt with |
 | 12 | Today's server and `compare/` removed, manual and architecture rewritten, release for everyone | the owner approves |
 

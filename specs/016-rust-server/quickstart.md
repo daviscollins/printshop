@@ -68,14 +68,24 @@ It adds something of every kind, updates, looks for it all, goes back to 1.6.2, 
 "Install" in the page, so those update with `git pull && ./setup.sh`. It also tries a server that doesn't start, and a test release. It
 ends with `All of them work`, after about 4 minutes.
 
-## On the P2S, only when the owner has said so
+## The trial, only when the owner has said so
+
+```bash
+compare/trial/test.sh
+```
+
+Tries the trial on throwaway computers: a whole one, one that's undone, a printer that takes only one connection, and a server that
+doesn't start. It ends with `All of them work`.
 
 ```bash
 ./trial.sh start
 ```
 
+The owner's printshop now has the new server, and today's is at `http://printshop-python.local`, on a copy.
+
 ```bash
 ./trial.sh compare
 ```
 
-After three days with at least one whole print there are no differences, and `./trial.sh stop` leaves nothing behind.
+After three days with at least one whole print there's no ✗, and `./trial.sh stop` gives the owner's printshop today's server back.
+The data from before the trial stays in `updates/before-trial` until the owner removes it.

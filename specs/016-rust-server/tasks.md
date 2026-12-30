@@ -232,9 +232,9 @@ folder.
 
 ## Phase 10: Trial, Test Release and Release
 
-- [ ] T096 Write `trial.sh` with `start`, `compare` and `stop`, and `compare/trial.py`, as in packaging.md and FR-020. Try it with T022's printer: the original data and projects can't be written to, and `stop` leaves nothing
-- [ ] T097 **Ask first**: run the trial on the owner's P2S for three days with at least one whole print (SC-006). First see whether it takes a second connection without dropping the first. If not, stop, and the owner decides again
-- [ ] T098 Write the notes for testers in `specs/016-rust-server/test-release-notes.md`: how to install, how to go back, what to report, what a small computer needs to compile it, and which models nobody has tried
+- [X] T096 Write `trial.sh` with `start`, `compare`, `stop` and `undo`, and `compare/trial.py`, as in packaging.md and FR-020. Try it with T022's printer in `compare/trial/test.sh`: the server on a copy can't write to the original data and projects, a printer that takes only one connection or a server that doesn't start leaves everything as it was, and `stop` leaves nothing
+- [ ] T097 **Ask first**: give the owner's installation the new server for three days, with today's beside it, and at least one whole print on the P2S (SC-006). First see whether the P2S takes a second connection without dropping the first. If not, nothing is switched, and the owner decides again. Add `printshop-python.local` and its port to `HOMESERVER.md`, and take them out afterwards
+- [X] T098 Write the notes for testers in `specs/016-rust-server/test-release-notes.md`: how to install, how to go back, what to report, what a small computer needs to compile it, and which models nobody has tried
 - [ ] T099 **Ask first**: make the test release, and check that an empty computer downloads its container without compiling. Fix or have accepted what testers report, with a new test release if needed (FR-024)
 - [ ] T100 Remove today's server: `app/server.py`, `app/printshop/` (with the comparison of the two `catalog.json`), `tests/*.py`, `docker/`, `compare/`, `rust-site.sh` and `trial.sh`. The recordings, and the requests and answers of the comparison, stay as tests in `server/`. `printshop-rust.local` is taken down, and `HOMESERVER.md` updated
 - [ ] T101 Rewrite what's about the server in `PRINTSHOP.md`, `ARCHITECTURE.md` and `README.md`, and take the rules that were only for the rewrite out of `.specify/memory/constitution.md`, with the owner's approval

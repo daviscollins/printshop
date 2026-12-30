@@ -37,3 +37,6 @@ node_modules/
 
 # The made-up household of rust-site.sh
 /rust-site/
+
+# The trial of the new server: a copy of the data, with the printers' access codes in it
+/trial/

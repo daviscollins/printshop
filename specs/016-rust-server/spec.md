@@ -27,7 +27,12 @@
 - Q: Which version number does the first release with the new server get? → A: The next 1.x, so it can be installed from the
   page.
 - Q: How does the new server's trial with the owner's P2S run? → A: Beside today's server, which stays as it is. The new one
-  has a copy of the data and listens to the same printer, and the two are compared.
+  has a copy of the data and listens to the same printer, and the two are compared. (Changed on 2026-12-30, below.)
+
+### Session 2026-12-30
+
+- Q: Which of the two servers does the owner use during the trial? → A: The new one. The owner's installation gets it for three
+  days, with the real data, and today's server runs beside it on a copy, at `printshop-python.local`, to compare with.
 
 ## Words used here
 
@@ -218,14 +223,16 @@ written list of who may.
 - **FR-018**: The comparison MUST cover every printer model, everything the server answers, and every file it saves, and MUST
   use only made-up data.
 - **FR-019**: The comparison MUST say how much of today's server is covered, and what isn't yet.
-- **FR-020**: The trial with the owner's P2S MUST leave the owner's installation as it is. The new server gets a copy of the
-  data, never writes to the original or to the projects folder, and doesn't use the Bambu account. It's removed, with its
-  copy, afterwards.
+- **FR-020**: In the trial, the owner's installation gets the new server, and nothing else about it changes. Today's server runs
+  beside it with a copy of the data. The copy's server MUST NOT write to the original or to the projects folder, or use the
+  Bambu account, and is removed with its copy afterwards. The installation MUST only be switched once the printer has taken
+  a second connection. Its data is copied first, and it MUST be possible to go back at any time, either with what was
+  changed since or with the data from before. If the new server doesn't start, or loses the printer, today's comes back by itself.
 - **FR-021**: `printshop-rust.local` MUST be reachable only from the home network, and MUST NOT use the owner's data, printer
   or Bambu account.
 - **FR-022**: Until the release for everyone, `dev` MUST only get fixes, including what new printer firmware needs, and
-  documents. Fixes MUST be carried over to `rust` regularly. The owner's installation and the dev demo MUST NOT be
-  affected by the rewrite.
+  documents. Fixes MUST be carried over to `rust` regularly. Apart from the trial, the owner's installation and the dev
+  demo MUST NOT be affected by the rewrite.
 - **FR-023**: No release for everyone may contain the new server until it's finished: the comparison
   passes in full, the trial has ended well, testers have had a test release, and the owner has approved it.
 - **FR-024**: A test release MUST be installed only by those who choose to, and come with how to install it, how to go back
@@ -247,7 +254,8 @@ written list of who may.
 - **Comparison case**: made-up data to start from, what is said or asked, by whom, and what today's server made of it.
 - **Accepted difference**: what differs, why, and that the owner approved it.
 - **Answer list**: everything the server answers, and who may ask for each.
-- **Trial**: the new server beside today's on the owner's printer, with its own copy of the data, and what differed.
+- **Trial**: the new server in the owner's installation, today's beside it on the same printer with a copy of the data, and
+  what differed.
 - **Package list**: each package, its purpose, and why it's needed.
 
 ## Success Criteria *(mandatory)*
@@ -261,8 +269,8 @@ written list of who may.
 - **SC-004**: After a week of made-up use of the new server, the release before it starts on the same data with nothing
   missing.
 - **SC-005**: Asked for as a guest and as a stranger, everything the server answers gives exactly what the answer list says.
-- **SC-006**: In three days beside today's server on the owner's P2S, with at least one whole print, the new server shows
-  and records the same, and has no gap that today's doesn't.
+- **SC-006**: In three days in the owner's installation, with at least one whole print on the P2S, the new server shows and
+  records the same as today's server beside it, and has no gap that today's doesn't.
 - **SC-007**: The page shows its first data no later than with today's server, and the server uses no more memory.
 - **SC-008**: An update from the page to the first release with the new server takes no longer than one between two earlier
   releases that downloads its containers.
@@ -277,7 +285,8 @@ written list of who may.
 - Today's server stays on the `rust` branch until the new one is finished, since the comparison needs it. It's removed
   before the release for everyone.
 - Screenshots and PDFs of orders go on being read by the same outside programs, so the container doesn't get much smaller.
-- Following the owner's P2S needs their approval at the time, since it's the live printer. It has to accept a second
+- What comes from the Bambu account can't be compared in the trial, since only one server has it. The owner sees it in use.
+- The trial needs the owner's approval at the time, since it's their installation and printer. The printer has to accept a second
   connection, which hasn't been tried; if it doesn't, the owner decides again how the trial runs. Other models
   rest on made-up reports and the test release. A model that no tester has is named in the release notes as not tried on a
   real printer.

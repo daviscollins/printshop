@@ -59,6 +59,21 @@ household as new, and `rust-site.sh remove` takes all of it away.
 
 ## The trial on the P2S
 
-`trial.sh start` and `trial.sh stop`: a second printshop with a copy of the data, without `bambu.json`, `auth.json` or `invite.json`, and with the projects
-folder connected so that nothing can write to it. It has the access code in its copy of `printer.json`, so the copy is private, kept out
-of git and deleted by `stop`. `trial.sh compare` lists where the two differ. It starts only after the owner says so.
+It starts only after the owner says so.
+
+| `trial.sh` | What it does |
+|---|---|
+| `start` | First starts today's server on a copy, and sees for two minutes whether the printer takes a second connection. Then copies the data to `updates/before-trial`, gives the owner's installation the new server, and sees for two minutes whether both have the printer. If any of that fails, everything is as before |
+| `compare` | Says where the two differ so far, and when either was without the printer |
+| `stop` | Gives the installation today's server back, with what was changed in the meantime, and removes the rest |
+| `undo` | The same with the data from before the trial. What was changed since is set aside in `updates/` |
+
+- **The owner's installation** keeps its folder, address, sign-ins, firewall and restrictions. Only its container, command and health
+  check change, with `compare/trial/instance.yaml` on top of its own `compose.yaml`. `./passkey.sh` there is for today's
+  server; during the trial it's `docker compose exec printshop printshop passkey`. Running `./setup.sh` there ends the trial.
+- **Today's server beside it** is at `http://printshop-python.local`, without a sign-in, for the home network only. It has no `bambu.json`,
+  `auth.json` or `invite.json`, the projects are connected so that it can't write to them, and its firewall only
+  lets it reach the printers. It has their access codes, so its copy is private and kept out of git.
+- **A watcher** looks at both pages every ten seconds, and writes down what stays different.
+
+`compare/trial/test.sh` tries all of it on throwaway computers, with a made-up household and printer.
