@@ -44,10 +44,10 @@ fi
 [ -d web/node_modules ] || (cd web && npm ci --silent)
 (cd web && npx vite build --logLevel warn)
 compose build --quiet
-[ "$MODE" != reset ] || { compose down; rm -rf rust-site/data rust-site/prints; }
+[ "$MODE" != reset ] || compose down
 mkdir -p rust-site
 docker run --rm --network none --user "$PUID:$PGID" -e "TZ=$TZ" -v "$DIR:/src:ro" -v "$DIR/rust-site:/site" \
-  printshop-rust-printers:local python -B /src/compare/site/household.py /site
+  printshop-rust-printers:local python -B /src/compare/site/household.py /site "$MODE"   # it also takes the old one away: seen from here that can lag
 compose up -d --quiet-pull 2>&1 | grep -i error || true
 for _ in $(seq 30); do
   ! curl -sf -m 2 http://127.0.0.1:8094/api/ping >/dev/null || { UP=1; break; }
