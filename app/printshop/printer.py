@@ -403,13 +403,13 @@ class Printer(threading.Thread):
         return [kind for kind in kinds if kind not in BUILT_IN]
 
     def weights(self, trays):
-        """{spool id: grams left} for the tagged spools now loaded."""
+        """{spool id: grams left} for the tagged spools now loaded, leaving out what a doubted estimate went up by."""
         weights = {}
         with self.library.lock:
             for tray in trays.values():
                 spool = self.library.find_by("rfid", tray.get("rfid"))
                 if spool and tray["left"] is not None:
-                    weights[spool["id"]] = tray["left"]
+                    weights[spool["id"]] = spool["seen"].get("expected", tray["left"])
         return weights
 
     # ── what the page shows ──
