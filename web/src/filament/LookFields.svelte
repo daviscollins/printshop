@@ -111,11 +111,11 @@
     offer.count ? 1 : look.hex.length,
     offer.count ? 8 : look.hex.length,
   )}
-  {#if offer.blend && look.hex.length > 1}
+  {#if offer.blend && look.hex.length === 2}
     <div class="lrow">
       <span>Blend</span>
       <div class="seg2" role="radiogroup" aria-label="Blend">
-        {#each [[false, "Gradient"], [true, "Color shift"]] as const as [value, name] (name)}
+        {#each [[false, "Gradient"], [true, "Dual color"]] as const as [value, name] (name)}
           <label>
             <input type="radio" checked={!!look.split === value} onchange={() => set({ split: value })} />{name}
           </label>

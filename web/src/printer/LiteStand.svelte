@@ -67,7 +67,7 @@
             : /^linear-gradient\(([^,]+)/.exec(p.css)?.[1]}
       />
       {#if p.split}
-        <!-- a color shift: the light brings out the other colors, where the shine below is -->
+        <!-- dual color: the light brings out the second color, where the shine below is -->
         {const others = $derived(colors.slice(1))}
         {const wide = $derived(76 / others.length)}
         <g class={{ sheen: !flat }} style:transform-origin="{x}px {y}px">

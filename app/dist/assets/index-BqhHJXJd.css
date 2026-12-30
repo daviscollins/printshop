@@ -1754,7 +1754,7 @@ html:is([data-motion="less"], [data-motion="none"]) .pic.super {
   background: var(--shine);
 }
 
-/* a color shift: the light brings out its other color, which so turns along with the shine */
+/* dual color: the light brings out the second color, which so turns along with the shine */
 .spool.shifts i {
   background: var(--c);
 }

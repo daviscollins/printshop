@@ -8,14 +8,6 @@ When a nozzle or build plate reaches 100% of its maintenance hours and is retire
 outline or a velvet museum pedestal on the shelf, with its lifetime print hours engraved on a small brass plaque:
 "Rest in Print: 1,420 hrs".
 
-## Filament Chicken
-
-The signs on the spool are built, as a wobble and a golden light (`specs/006-filament-usage/`). The badge isn't.
-
-- A spool with less than about 30 g left gets a subtle nervous sweat drop, or a faint trembling aura, on its shelf icon.
-- Starting a print that needs more filament than the spool has left stamps a tiny "GODSPEED" or "FILAMENT CHICKEN" badge
-  on the active job card.
-
 ## Working with other open-source tools
 
 From a comparison of printshop with other tools, added 2026-12-27. What it says about those tools hasn't been checked. The
