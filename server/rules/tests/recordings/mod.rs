@@ -1,0 +1,140 @@
+//! Reading the recordings that compare/record.py made of today's server, and comparing with them.
+
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+/// What the rules make of what was recorded.
+pub struct Answer {
+    /// What it gives, or how it refuses.
+    pub gives: Result<Value, String>,
+    /// What's left of the data afterwards, if that was recorded.
+    pub left: Option<Value>,
+}
+
+/// One call of a function of today's server.
+pub struct Case<'a>(pub &'a Value);
+
+impl<'a> Case<'a> {
+    pub fn call(&self) -> &'a str {
+        self.0["call"].as_str().unwrap_or("printer reports")
+    }
+
+    /// The data it was called with.
+    pub fn of(&self) -> &'a Value {
+        &self.0["of"]
+    }
+
+    pub fn given(&self, at: usize) -> &'a Value {
+        &self.0["given"][at]
+    }
+
+    /// Where the answer differs from what was recorded: the place, what was recorded, and what came now.
+    pub fn compare(&self, answer: &Answer) -> Result<(), String> {
+        let mut ids = Ids::default();
+        match (&answer.gives, self.0.get("refuses")) {
+            (Err(ours), Some(theirs)) if theirs == ours => {}
+            (Ok(ours), None) => same("gives", &self.0["gives"], ours, &mut ids)?,
+            (ours, Some(theirs)) => return Err(format!("it should refuse with {theirs}, and gave {ours:?}")),
+            (Err(ours), None) => return Err(format!("it should give {}, and refused with {ours:?}", self.0["gives"])),
+        }
+        if let Some(ours) = &answer.left {
+            same("left", self.0.get("left").unwrap_or(self.of()), ours, &mut ids)?;
+        }
+        Ok(())
+    }
+}
+
+/// Which new id stands for which. They're random, so only where they appear can be compared.
+#[derive(Default)]
+struct Ids(BTreeMap<String, String>);
+
+impl Ids {
+    fn are_same(&mut self, theirs: &str, ours: &str) -> bool {
+        let is_id = |text: &str| {
+            [6, 8, 32].contains(&text.len()) && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        };
+        is_id(theirs)
+            && is_id(ours)
+            && theirs.len() == ours.len()
+            && self.0.entry(theirs.to_owned()).or_insert_with(|| ours.to_owned()) == ours
+            && self.0.values().filter(|known| *known == ours).count() == 1
+    }
+}
+
+/// Numbers count as the same however they're written. The order of fields doesn't matter here.
+fn same(place: &str, theirs: &Value, ours: &Value, ids: &mut Ids) -> Result<(), String> {
+    match (theirs, ours) {
+        (Value::Object(theirs), Value::Object(ours)) => {
+            for (key, value) in theirs {
+                same(&format!("{place}.{key}"), value, ours.get(key).ok_or(format!("{place}.{key} is missing"))?, ids)?;
+            }
+            match ours.keys().find(|key| !theirs.contains_key(*key)) {
+                Some(key) => Err(format!("{place}.{key} shouldn't be there")),
+                None => Ok(()),
+            }
+        }
+        (Value::Array(theirs), Value::Array(ours)) if theirs.len() == ours.len() => {
+            theirs.iter().zip(ours).enumerate().try_for_each(|(at, (t, o))| same(&format!("{place}[{at}]"), t, o, ids))
+        }
+        (Value::Number(a), Value::Number(b)) if a.as_f64() == b.as_f64() => Ok(()),
+        (Value::String(a), Value::String(b)) if a == b || ids.are_same(a, b) => Ok(()),
+        (Value::String(file), Value::Object(_)) => {
+            same(place, &serde_json::from_str(file).map_err(|error| format!("{place}: {error}"))?, ours, ids)
+        }
+        (theirs, ours) if theirs == ours => Ok(()),
+        _ => Err(format!("{place} was {theirs} and is {ours}")),
+    }
+}
+
+/// Goes through one file of recordings. `answer` gives None for what isn't built yet.
+pub fn check(recorded: &str, built: &str, answer: impl Fn(&Case) -> Option<Answer>) {
+    let recorded: Value = serde_json::from_str(recorded).unwrap();
+    let built: Vec<String> = serde_json::from_str(built).unwrap();
+    let mut wrong = Vec::new();
+    for (at, case) in recorded["cases"].as_array().unwrap().iter().enumerate() {
+        let case = Case(case);
+        let is_listed = built.iter().any(|name| name == case.call());
+        match answer(&case) {
+            None if is_listed => wrong.push(format!("{} is in built.json, and isn't built", case.call())),
+            Some(_) if !is_listed => wrong.push(format!("{} is built, and isn't in built.json", case.call())),
+            None => {}
+            Some(answer) => {
+                if let Err(difference) = case.compare(&answer) {
+                    let given = case.0["given"].to_string();
+                    let given: String = given.chars().take(300).collect();
+                    // Each is on a line of its own in the file, after the first
+                    wrong.push(format!("line {}, {} of {given}: {difference}", at + 2, case.call()));
+                }
+            }
+        }
+    }
+    wrong.dedup();
+    let shown = wrong.iter().take(10).cloned().collect::<Vec<_>>().join("\n");
+    assert!(wrong.is_empty(), "{} different in {}:\n{shown}", wrong.len(), recorded["what"]);
+}
+
+#[test]
+fn every_kind_of_difference_is_found() {
+    use serde_json::json;
+    let recorded = json!({"call": "x", "gives": {"id": "0000000a", "again": "0000000a", "n": 18.0, "list": [1, "a"]}});
+    let differs = |ours: Value| Case(&recorded).compare(&Answer { gives: Ok(ours), left: None }).err();
+    assert_eq!(differs(json!({"list": [1.0, "a"], "n": 18, "id": "ffffffff", "again": "ffffffff"})), None);
+    for (ours, place) in [
+        (json!({"id": "0000000b", "again": "0000000c", "n": 18, "list": [1, "a"]}), "gives.again was"),
+        (json!({"id": "0000000b", "again": "0000000b", "n": 18.001, "list": [1, "a"]}), "gives.n was"),
+        (json!({"id": "0000000b", "again": "0000000b", "n": 18, "list": [1, "b"]}), "gives.list[1] was"),
+        (json!({"id": "0000000b", "again": "0000000b", "n": 18, "list": [1]}), "gives.list was"),
+        (json!({"id": "0000000b", "again": "0000000b", "n": 18}), "gives.list is missing"),
+        (json!({"id": "a", "again": "a", "n": true, "list": 1, "more": 1}), "gives.id was"),
+        (json!({"id": "0000000a", "again": "0000000a", "n": 18, "list": [1, "a"], "more": 1}), "gives.more shouldn't"),
+    ] {
+        let found = differs(ours).unwrap();
+        assert!(found.starts_with(place), "{found}");
+    }
+    let refusal = json!({"call": "x", "refuses": "No"});
+    let differs = |gives| Case(&refusal).compare(&Answer { gives, left: None }).is_err();
+    assert_eq!([differs(Err("No".into())), differs(Err("no".into())), differs(Ok(json!(1)))], [false, true, true]);
+    let changed = json!({"call": "x", "gives": null, "of": {"a": 1}});
+    let differs = |left| Case(&changed).compare(&Answer { gives: Ok(Value::Null), left: Some(left) }).is_err();
+    assert_eq!([differs(json!({"a": 1})), differs(json!({"a": 2}))], [false, true]);
+}

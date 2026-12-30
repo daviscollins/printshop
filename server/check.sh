@@ -35,7 +35,7 @@ listed() { diff <(sed -n '/^\[workspace.dependencies\]/,/^\[workspace.lints/s/^\
 inside cargo fetch -q --locked >/dev/null
 check formatting inside cargo fmt --all --check
 check mistakes mistakes
-check tests inside cargo test --locked --offline --workspace --target-dir "$BUILDS/tests"
+check tests inside cargo test --no-fail-fast --locked --offline --workspace --target-dir "$BUILDS/tests"
 check browser inside cargo check --locked --offline -p rules --target wasm32-unknown-unknown --target-dir "$BUILDS/browser"
 check problems inside cargo audit --deny warnings
 check packages listed # PACKAGES.md and Cargo.toml have the same ones
