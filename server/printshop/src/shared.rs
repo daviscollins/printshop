@@ -40,10 +40,7 @@ impl Shared {
         fs::create_dir_all(folder)?;
         let mut held = Held { shop: Shop::default(), folder: Folder::new(folder), unsaved: BTreeSet::new() };
         for file in File::ALL {
-            // A part that isn't built mustn't touch its file, not even a damaged one
-            if held.shop.contents(file).is_some() {
-                held.load(file)?;
-            }
+            held.load(file)?;
         }
         // Before there was a setup, there was no file with printers, though printshop was in use
         let library = held.shop.library.write();
@@ -110,8 +107,7 @@ impl Held {
     fn save(&mut self) -> io::Result<()> {
         let mut result = Ok(());
         for file in std::mem::take(&mut self.unsaved) {
-            let Some(contents) = self.shop.contents(file) else { continue };
-            if let Err(error) = self.folder.save(file, &contents) {
+            if let Err(error) = self.folder.save(file, &self.shop.contents(file)) {
                 self.unsaved.insert(file);
                 result = result.and(Err(error));
             }

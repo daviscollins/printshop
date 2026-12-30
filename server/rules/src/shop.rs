@@ -396,7 +396,6 @@ impl Shop {
     pub fn put(&mut self, file: File, contents: Option<Value>, wrong: &mut Vec<String>) {
         let object = || contents.as_ref().and_then(Value::as_object).cloned();
         let read = object().unwrap_or_default();
-        // Of what isn't built yet, nothing is read, so nothing can be saved over it either
         match file {
             File::Library => self.library = object().map_or_else(Library::new, |read| Library::read(read, "", wrong)),
             File::Printers => {
@@ -429,24 +428,23 @@ impl Shop {
         self.followed.retain(|printer, _| listed.contains(printer));
     }
 
-    /// What belongs in a file now, or `null` if there shouldn't be one. None if that part isn't built, so that it's
-    /// never written.
-    pub fn contents(&self, file: File) -> Option<Value> {
+    /// What belongs in a file now, or `null` if there shouldn't be one.
+    pub fn contents(&self, file: File) -> Value {
         match file {
-            File::Library => Some(Value::Object(self.library.write())),
-            File::Printers => Some(Value::Object(self.printers.as_json().clone())),
-            File::SignIns => Some(Value::Object(self.sign_ins.write_all())),
-            File::Invite => Some(self.invite.as_ref().map_or(Value::Null, |invite| Value::Object(invite.write_all()))),
-            File::Settings => Some(Value::Object(self.settings.write_all())),
-            File::Account => Some(self.account.clone().map_or(Value::Null, Value::Object)),
-            File::Care => Some(Value::Object(self.care.write())),
-            File::History => Some(self.history.write()),
-            File::Prints => Some(self.prints.write()),
-            File::Saves => Some(Value::Object(self.projects.copies.saves.write_all())),
-            File::Models => Some(self.projects.copies.models.write()),
-            File::Favorites => Some(Value::Object(self.projects.favorites.clone())),
-            File::Ideas => Some(self.ideas.write()),
-            File::Updates => Some(self.updates.write_all().into()),
+            File::Library => Value::Object(self.library.write()),
+            File::Printers => Value::Object(self.printers.as_json().clone()),
+            File::SignIns => Value::Object(self.sign_ins.write_all()),
+            File::Invite => self.invite.as_ref().map_or(Value::Null, |invite| Value::Object(invite.write_all())),
+            File::Settings => Value::Object(self.settings.write_all()),
+            File::Account => self.account.clone().map_or(Value::Null, Value::Object),
+            File::Care => Value::Object(self.care.write()),
+            File::History => self.history.write(),
+            File::Prints => self.prints.write(),
+            File::Saves => Value::Object(self.projects.copies.saves.write_all()),
+            File::Models => self.projects.copies.models.write(),
+            File::Favorites => Value::Object(self.projects.favorites.clone()),
+            File::Ideas => self.ideas.write(),
+            File::Updates => self.updates.write_all().into(),
         }
     }
 

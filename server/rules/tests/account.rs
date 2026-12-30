@@ -89,7 +89,7 @@ fn signing_in_keeps_only_the_token() {
     let mut shop = Shop::default();
     let effects = apply(&mut shop, Event::AccountSignedIn { token });
     assert!(effects.save.contains(&File::Account));
-    let kept = shop.contents(File::Account).unwrap();
+    let kept = shop.contents(File::Account);
     assert_eq!(kept, json!({"token": "secret-token", "saved": Time(NOW).date(&TimeZone::UTC)}));
 }
 

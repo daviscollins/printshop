@@ -244,7 +244,7 @@ fn the_notice_goes_once_its_been_looked_at_and_comes_back_for_the_next() {
     desk.see("1.6.0").unwrap();
     assert_eq!((&desk.state()["notice"], &desk.state()["newest"]), (&json!(false), &json!("1.6.0")));
     let mut restarted = Shop::default();
-    restarted.put(File::Updates, desk.shop.contents(File::Updates), &mut Vec::new());
+    restarted.put(File::Updates, Some(desk.shop.contents(File::Updates)), &mut Vec::new());
     assert_eq!(json!(restarted.updates.state(&desk.here))["notice"], false);
     desk.check(&[release("1.6.0"), release("1.6.1")]);
     assert_eq!(desk.state()["notice"], true);

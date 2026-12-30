@@ -160,7 +160,7 @@ fn same(place: &str, theirs: &Value, ours: &Value, ids: &mut Ids) -> Result<(), 
     }
 }
 
-/// Goes through one file of recordings. `answer` gives None for what isn't built yet.
+/// Goes through one file of recordings. `answer` gives None for what the program does.
 pub fn check(recorded: &str, built: &str, answer: impl Fn(&Case) -> Option<Answer>) {
     let recorded: Value = serde_json::from_str(recorded).unwrap();
     let built: Vec<String> = serde_json::from_str(built).unwrap();

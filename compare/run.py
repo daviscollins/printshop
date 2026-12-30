@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+import types_check
 from container import ROOT, go_inside
 from same import Comparison
 from servers import NOT_BUILT, PATIENCE, Broken, Server, add_addresses, make_certificates, prepare_app
@@ -40,6 +41,7 @@ class Result:
         self.missing = []  # what isn't built
         self.missing_parts = set()  # the same, of answers and files that are there
         self.routes, self.files = set(), set()
+        self.answers = []  # [(route, what the new server said)]
 
     def differ(self, place, found):
         self.differences += [(f"{place}: {where}" if where else place, today, new) for where, today, new in found]
@@ -212,7 +214,7 @@ class Run:
             self.result.missing.append(f"knowing the {role}")
             return False
         until, end = step.get("until"), time.time() + PATIENCE
-        route = route_of(method, path)
+        route = route_of(method, self.both[0].fill_in(path))
         while True:
             answers = [server.ask(method, step, role) for server in self.both]
             body = answers[1]["body"]
@@ -232,9 +234,12 @@ class Run:
         self.result.differ(f"step {number}, {method} {path}", found)
         for server, answer in zip(self.both, answers):
             for name, place in step.get("keep", {}).items():
-                server.kept[name] = find(answer if place.startswith("headers.") else answer["body"], place)
+                place, _, after = place.partition(" after ")  # such as "url after #guest="
+                found_there = find(answer if place.startswith("headers.") else answer["body"], place)
+                server.kept[name] = found_there.partition(after)[2] if after and found_there else found_there
         if not found and answers[0]["status"] < 400 and route:
             self.result.routes.add(route)
+            self.result.answers.append((route, answers[1]["body"]))
         if method == "POST":
             self.settle()
         return True
@@ -280,7 +285,7 @@ class Run:
         found = self.comparison.differences(today, new, ordered=True)
         self.result.differ("files", found)
         if not found:
-            changed = {name for name in today if today[name] != self.before.get(name)}
+            changed = {name for name in today.keys() | self.before.keys() if today.get(name) != self.before.get(name)}
             self.result.files |= {name.removeprefix("data/") for name in changed}
 
     def built_files(self, name):
@@ -357,8 +362,8 @@ def rust_tests():
 
 
 def check_tests(listed, passed, cases):
-    """What takes the place of today's tests. -> (how many are replaced, what's wrong with the list)"""
-    recorded, ours, wrong, done = set(json.loads(RECORDINGS.read_text())), rust_tests(), [], 0
+    """What takes the place of today's tests. -> (those that aren't replaced yet, what's wrong with the list)"""
+    recorded, ours, wrong, unreplaced = set(json.loads(RECORDINGS.read_text())), rust_tests(), [], []
     now = todays_tests()
     wrong += [f"{test} is new, and isn't in tests.json" for test in sorted(now - listed.keys())]
     wrong += [f"{test} is in tests.json, and isn't there any more" for test in sorted(listed.keys() - now)]
@@ -371,8 +376,9 @@ def check_tests(listed, passed, cases):
             if kind == "rust" and name not in ours:
                 wrong.append(f"{test}: the new server has no test {name}")
             ready.append(name in {"recorded": recorded, "case": passed, "rust": ours}.get(kind, ()))
-        done += bool(ready) and all(ready)
-    return done, wrong
+        if not ready or not all(ready):
+            unreplaced.append(test)
+    return unreplaced, wrong
 
 
 # ── accepted differences ──
@@ -473,13 +479,15 @@ def report(results, accepted, cases, so_far, is_part, took):
         files = {file for result in results for file in result.files}
         expected = set(re.findall(r'=> "(\w+\.json)"', (ROOT / "server/rules/src/shop.rs").read_text()))
         listed = json.loads((HERE / "tests.json").read_text())
-        done, problems = check_tests(listed, passed, names)
-        print(f"tests      {done:3} of {len(listed):3}   {sum(not places for places in listed.values())} have nothing planned")
+        not_replaced, problems = check_tests(listed, passed, names)
+        print(f"tests      {len(listed) - len(not_replaced):3} of {len(listed):3}   {sum(not places for places in listed.values())} have nothing planned")
         print(f"routes     {len(routes):3} of {len(ALL_ROUTES):3}")
         print(f"files      {len(files & expected):3} of {len(expected):3}")
-        nothing_left = not so_far and (done < len(listed) or len(routes) < len(ALL_ROUTES) or len(files & expected) < len(expected))
-        if nothing_left:
-            problems.append("not everything is covered")
+        unasked = types_check.write(answer for result in results for answer in result.answers)
+        if not so_far:
+            problems += [f"no case has an answer to {route}, for types.ts" for route in unasked]
+            uncovered = [*not_replaced, *(route for route in ALL_ROUTES if route not in routes), *sorted(expected - files)]
+            problems += [f"nothing covers {what}" for what in uncovered]
     print(f"different  {len(different):3}")
     for result, (place, today, new) in different:
         print(f"  {result.name}, as {result.role}, {place}\n    today  {short(today)}\n    new    {short(new)}")

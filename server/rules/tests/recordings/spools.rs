@@ -271,7 +271,7 @@ pub fn setup(case: &Case) -> Option<Answer> {
     })
 }
 
-/// The whole desk, apart from what isn't built yet.
+/// The whole desk, apart from what the account and updates say. The cases in compare/ go through those.
 pub fn desk(recorded: &str) {
     let recorded: Value = serde_json::from_str(recorded).unwrap();
     let mut wrong = Vec::new();

@@ -106,6 +106,8 @@ approved. `--so-far` allows what's missing and what isn't approved, for use whil
   test if everything it asks of the server is recorded. A test that's new, gone or names something that doesn't exist is an error.
 - `compare/built.json` says which files, stand-ins and visitors the new server takes care of so far. The rest counts as missing, not as
   different. Its `without` lists the fields that parts which aren't built yet would add to an answer or a file. A route that isn't built says so itself, with a 501.
+- A whole run also writes one of each form of answer to `web/src/types.check.ts`, which Git ignores. `npm run check` in `web/` then says
+  where an answer lacks something that `types.ts` promises, or has it as something else. Fields that the page doesn't know are fine.
 - `compare/test_compare.py` checks the comparison: today's server beside itself has no differences, and one thing changed is found.
 
 ## Afterwards
