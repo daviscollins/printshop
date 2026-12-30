@@ -104,6 +104,7 @@ class Projects(threading.Thread):
             self.read_folder()
 
     def read_folder(self):
+        too_deep = self.folder.too_deep
         tree = self.folder.list_files()
         files = {join_path(project, f["name"]): f for project, inside in tree.items() for f in inside}
         moves = {}  # {a path that's gone: where its file is now}, so prints said to be it follow it
@@ -122,7 +123,7 @@ class Projects(threading.Thread):
         with self.lock:
             if moves:
                 self.prints.follow(moves)
-            if copied or tree != self.tree or notes != self.notes:
+            if copied or tree != self.tree or notes != self.notes or too_deep != self.folder.too_deep:
                 self.tree, self.notes = tree, notes
                 self.changed()
             self.start_ideas()

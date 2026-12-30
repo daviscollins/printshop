@@ -43,6 +43,7 @@ class ProjectView:
             "loose": [self.file("", f, {}) for f in self.tree.get("", [])],
             "prints": self.unknown_prints[-LATEST_PRINTS:][::-1],
             "cloud": sum(f["cloud"] for files in self.tree.values() for f in files),
+            "deep": self.projects.folder.too_deep,
         }
 
     def model_info(self, path):
@@ -255,7 +256,7 @@ def for_guests(view):
     if not view["on"]:
         return view
     shown = [p | {"removed": []} for p in view["projects"] if not p["secret"] and not p["bad"]]
-    return view | {"projects": shown, "prints": [], "error": "", "cloud": 0}
+    return view | {"projects": shown, "prints": [], "error": "", "cloud": 0, "deep": []}
 
 
 class GuestFiles:

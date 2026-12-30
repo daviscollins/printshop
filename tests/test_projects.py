@@ -628,6 +628,16 @@ class GroupedProjectsTest(ProjectsTest):
         ids = [p["id"] for p in self.projects.view([])["projects"]]
         self.assertIn("w/x/y/z/p", ids)  # five folders to a project, six to its file
         self.assertNotIn("a/b/c/d/e", ids)  # past that, nothing inside can be opened
+        self.assertEqual(self.projects.view([])["deep"], ["a/b/c/d/e/f"])
+        self.assertEqual(self.projects.guest_view([])["deep"], [])
+
+    def test_folders_too_deep_in_a_project_are_told_about(self):
+        support.write_file(self.root / "Roller/a/b/c/d/lid.stl", b"solid lid")
+        support.write_file(self.root / "Hidden/a/b/c/d/notes.txt", b"no model")
+        rev = self.projects.rev
+        self.projects.scan()
+        self.assertEqual(self.projects.view([])["deep"], ["Roller/a/b/c/d"])
+        self.assertGreater(self.projects.rev, rev)
 
     def test_moving_a_project_keeps_its_notes_history_and_prints(self):
         job = {"gcode_state": "RUNNING", "subtask_name": "hilda_v1", "subtask_id": "9"}

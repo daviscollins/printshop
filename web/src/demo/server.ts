@@ -583,7 +583,7 @@ function projectList(): ProjectList {
     p.printing = files.some(v => running.has(v.path));
     p.printed = Math.max(0, ...files.flatMap(v => v.prints.map(run => run.ended ?? run.started)));
   }
-  return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0 };
+  return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0, deep: [] };
 }
 
 /** What the projects' prints used, and what was printed before them. */

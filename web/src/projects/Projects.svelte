@@ -105,6 +105,15 @@
         </span>
       </div>
     {/if}
+    {#if list.deep.length}
+      <div class="bnr" style="margin-top:18px">
+        <span>
+          {plural(list.deep.length, "folder")}
+          {list.deep.length === 1 ? "is" : "are"} too deep to show. Move {list.deep.length === 1 ? "it" : "them"} up:
+          <b>{list.deep[0]}</b>{#if list.deep.length > 1}{" "}and {list.deep.length - 1} more{/if}.
+        </span>
+      </div>
+    {/if}
     {#if favorites.length}<Favorites {favorites} />{/if}
     {#if found.length}<Cart projects={found} bind:at />
     {:else}<p class="none etch">

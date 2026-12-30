@@ -580,6 +580,8 @@ export interface ProjectList {
   prints: PrintRun[];
   /** How many files are only in iCloud. */
   cloud: number;
+  /** The folders with models that are too deep to show. Guests don't get them. */
+  deep: string[];
 }
 
 export interface Guest {

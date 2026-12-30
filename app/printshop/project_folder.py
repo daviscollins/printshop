@@ -108,6 +108,7 @@ class ProjectFolder:
         self.root = Path(root)
         self.notes = {}  # project.json: ((changed, size), contents)
         self._by_first = {}  # {first name: [project paths]}, from the last scan
+        self.too_deep = []  # folders with models that are too deep to show, from the last scan
 
     # ── finding things ──
 
@@ -211,20 +212,20 @@ class ProjectFolder:
         {project: [files]}, with "" for files that aren't in one. A project may sit in folders of folders, which only
         group what's in them: a file that isn't a model doesn't make one of those a project.
         """
-        tree = {"": []}
+        tree, too_deep = {"": []}, []
         for entry in readable(self.root):
             if entry.is_dir():
-                self.read_into(tree, entry.name)
+                self.read_into(tree, too_deep, entry.name)
             else:
                 tree[""] += describe_all(self.root, [entry.name])
         # Replaced whole, once the scan worked: requests look projects up in it while a scan is going on
         by_first = {}
         for project in filter(None, tree):
             by_first.setdefault(nfc(project).partition("/")[0], []).append(project)
-        self._by_first = by_first
+        self._by_first, self.too_deep = by_first, too_deep
         return tree
 
-    def read_into(self, tree, path, project=""):
+    def read_into(self, tree, too_deep, path, project=""):
         """Puts a folder in the tree, with what's inside. `project` is the one it's part of, if it's in one."""
         inside = readable(self.root / path)
         files = [e.name for e in inside if not e.is_dir()]
@@ -240,7 +241,9 @@ class ProjectFolder:
             child = f"{path}/{name}"
             deep = len(child.split("/"))
             if deep < WHOLE and (not project or deep - len(project.split("/")) <= DEEPEST):
-                self.read_into(tree, child, project)
+                self.read_into(tree, too_deep, child, project)
+            elif has_models(self.root / child):
+                too_deep.append(child)
 
     def has_notes(self, path):
         folder = self.root / path
@@ -251,6 +254,15 @@ def readable(folder):
     """What's in a folder, without what's hidden or a link."""
     entries = sorted(os.scandir(folder), key=lambda e: e.name.lower())
     return [e for e in entries if e.name[0] != "." and not e.is_symlink()]
+
+
+def has_models(folder):
+    """Whether there's a model anywhere inside. It stops at the first."""
+    for _, folders, names in os.walk(folder):
+        folders[:] = [f for f in folders if f[0] != "."]
+        if any(name[0] != "." and ending(name) in MODELS for name in names):
+            return True
+    return False
 
 
 def is_project(files, folders):
