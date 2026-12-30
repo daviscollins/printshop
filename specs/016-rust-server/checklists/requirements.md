@@ -35,4 +35,4 @@
   are named because the owner uses them. Packages, code structure and how the comparison runs are left to the plan.
 - FR-013 to FR-017 are about design. They're here because correcting it is one of the reasons for the rewrite.
 - SC-007 to SC-009 need today's server measured first. The plan should do that.
-- The constitution has to be amended before code is committed. See Dependencies in the spec.
+- The constitution was amended for this on 2026-12-30. See Dependencies in the spec.

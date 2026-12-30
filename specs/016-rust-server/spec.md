@@ -285,6 +285,6 @@ written list of who may.
 
 ## Dependencies
 
-- **The project's constitution** has to be amended, with the owner's approval, before code for this is committed.
-  Principle IV names Python's standard library, and the workflow section doesn't know the `rust` branch.
+- **The project's constitution**, amended for this on 2026-12-30 with the owner's approval: principle IV and the workflow
+  section of version 2.0.0.
 - `PRINTSHOP.md` and `ARCHITECTURE.md` describe today's server, and change together with the first release of the new one.

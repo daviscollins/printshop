@@ -33,21 +33,20 @@ owner's computer (SC-009).
 
 ## Constitution Check
 
-*Checked before research and again after design. One principle is departed from, so **no code is committed until the owner approves the
-amendment below**.*
+*Checked before research and again after design. It passes since the amendment below, which the owner approved on 2026-12-30.*
 
 | Principle | How |
 |---|---|
 | I. Files and history | Same files, unknown fields kept, saved in one step. Going back is compared too. A field of the wrong kind never stops the server or gets lost. |
 | II. Read-only toward the printer | What can be sent is a closed list of four things: log in, subscribe, ask for the status, ping. The Bambu account is asked as often as today, and not at all in the trial. |
 | III. Closed by default | A route that doesn't say who may use it is the owner's. A guest's answer is a type of its own, so new data isn't in it by itself. Containers keep every restriction. |
-| IV. Small and on the platform | **Departs**: Python's standard library is replaced by Rust and 14 packages. See Complexity Tracking. No framework, service or database is added, and data stays in files that can be fixed by hand. |
+| IV. Small and on the platform | Python's standard library is replaced by Rust and 14 packages, as amended. See Complexity Tracking. No framework, service or database is added, and data stays in files that can be fixed by hand. |
 | V. Checked | Every area is compared with today's server before it counts as done. Tests use made-up data only. |
 | VI. Calm and faithful | The page doesn't change. Wording is compared. |
 
-### Amendment to approve
+### The amendment
 
-Version 2.0.0, since it redefines a principle. It's made on `rust`, and reaches `dev` with the finished server.
+Version 2.0.0 of the constitution, since it redefines a principle. It's made on `rust`, and reaches `dev` with the finished server.
 
 > **IV.** The server is written in Rust. Each package it uses MUST be listed in `server/PACKAGES.md` with what it's for and why it isn't
 > written here, have a fixed version, and be checked for known security problems before a release. Cryptography and the parsing of
@@ -91,7 +90,7 @@ The container, commands and scripts are in [contracts/packaging.md](./contracts/
 ### Documentation (this feature)
 
 ```text
-specs/015-rust-server/
+specs/016-rust-server/
 ├── spec.md
 ├── plan.md
 ├── research.md
@@ -138,7 +137,7 @@ Each step ends with its part of the comparison passing. The step after builds on
 
 | # | Step | Shows that it works |
 |---|---|---|
-| 0 | Amendment approved. Checks, container and packages set up | an empty server answers `/api/ping`, for both kinds of processors |
+| 0 | Checks, container and packages set up | an empty server answers `/api/ping`, for both kinds of processors |
 | 1 | Recordings from today's tests | they're made without changing today's server |
 | 2 | **Following a printer**: MQTT, certificates, merging reports, what the desk shows | every recorded sequence, for all seven models |
 | 3 | Files, spools, slots, matching with printer and cloud | recordings, and files written byte for byte alike |
@@ -169,7 +168,7 @@ start and not a result.
 
 ## Decisions for the Owner
 
-1. The amendment above. It's needed before any code is committed.
+1. The amendment above: approved on 2026-12-30.
 2. Reading the P2S's certificate once: a handshake, with nothing sent. It's useful in step 2 and can wait until step 10.
 3. A damaged `settings.json` or `auth.json` is written over by today's server at the next change. The plan assumes that's fixed on `dev`.
 

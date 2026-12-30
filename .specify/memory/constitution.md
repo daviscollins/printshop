@@ -39,8 +39,11 @@ Rationale: it can be reachable from the internet and sits on a home network.
 
 ### IV. Small and Built on the Platform
 
-- The server uses Python's standard library, with `cryptography` for passkeys. The page uses
-  Svelte and TypeScript, and the browser's own features before any package.
+- The server is written in Rust. Each package it uses MUST be listed in `server/PACKAGES.md` with
+  what it's for and why it isn't written here, have a fixed version, and be checked for known
+  security problems before a release. Cryptography and the parsing of compressed files MUST come
+  from packages.
+- The page uses Svelte and TypeScript, and the browser's own features before any package.
 - A new runtime dependency, framework, service or database MUST be justified in the plan by
   what the platform can't do.
 - Data stays in JSON files that the owner can read, back up and fix by hand.
@@ -100,8 +103,12 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 - Unfinished work MUST NOT be made in the live installation's folder. It is made in the `next`
   worktree branch, which is never pushed. There are no pull requests. Published history MUST
   NOT be rewritten without the owner's approval.
+- Until the release for everyone with the Rust server, the server is rebuilt on the `rust` branch,
+  which is pushed and never released to everyone. `dev` gets fixes and documents only, and is
+  merged into `rust` after each. A fix to the server comes with a test that the comparison
+  records. Server changes on `rust` are checked with `server/check.sh`.
 - Page changes: `npm run check` and `npm test` in `web/`.
-- Server changes: the unit tests, run in the `printshop:local` image as the manual shows.
+- Changes to the Python server: the unit tests, run in the `printshop:local` image as the manual shows.
 - `npm run build` deploys the page at once. A change to both page and server MUST be built and
   restarted together.
 - Before a commit, what is staged MUST be checked for anything private.
@@ -117,4 +124,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.7.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-29
+**Version**: 2.0.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-30
