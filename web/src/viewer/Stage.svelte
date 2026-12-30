@@ -13,6 +13,7 @@
   import { cutAt, layersIn, printedLayers } from "./layers";
   import { isDrawable, loadModel, type GpuModel } from "./models";
   import { fileLooks } from "./palette";
+  import { plateOf } from "./plates";
   import { turntable } from "./turntable";
   import { ModelView } from "./view";
 
@@ -42,7 +43,8 @@
     choices[0];
 
   let picked = $state.raw(untrack(suggest)?.file);
-  let plate = $state(0);
+  /** The plate that was picked. Until then it's the one that's printing, or the first. */
+  let plate = $state<number>();
   /** The one that's picked, as it is now. Renaming the project changes its path, and saving it again its fingerprint. */
   const current = $derived<Choice | undefined>(
     choices.find(c => c.file.path === picked?.path) ??
@@ -54,7 +56,7 @@
   export function show(path: string) {
     if (current?.file.path === path) return;
     picked = choices.find(c => c.file.path === path)?.file ?? picked;
-    plate = 0;
+    plate = undefined;
   }
 
   let canvas = $state<HTMLCanvasElement>();
@@ -71,7 +73,9 @@
   const layers = $derived(model ? layersIn(model.size[2], layerHeight) : 1);
   const job = $derived(shop.data?.printer.status === "online" ? shop.data.printer.job : null);
   const progress = $derived(
-    model && job && current && isPrinting(current.file) ? printedLayers(job, model.size[2], layerHeight) : null,
+    model && job && current && isPrinting(current.file) && model.plate === plateOf(job, model.info.plates)
+      ? printedLayers(job, model.size[2], layerHeight)
+      : null,
   );
 
   // ── Loading ──
@@ -101,14 +105,14 @@
     playing = false;
   }
 
-  async function load(target: HTMLCanvasElement, wanted: number, cancelled: () => boolean) {
+  async function load(target: HTMLCanvasElement, wanted: number | undefined, cancelled: () => boolean) {
     if (!current) return;
     const { file } = current;
     stop();
     loading = true;
     if (!model) message = "Reading the model";
     try {
-      const loaded = await loadModel(file, wanted);
+      const loaded = await loadModel(file, wanted ?? (info => (isPrinting(file) ? plateOf(job, info.plates) : 0)));
       if (cancelled()) return;
       const isFirst = !view;
       const showing = view ?? (await ModelView.create(target, { tick, onlost }));
@@ -334,8 +338,8 @@
         </select>
       {/if}
       {#if model && model.info.plates.length > 1}
-        <select aria-label="Plate" bind:value={plate}>
-          {#each model.info.plates as _, i}<option value={i}>Plate {i + 1}</option>{/each}
+        <select aria-label="Plate" bind:value={() => plate ?? model?.plate, picked => (plate = picked)}>
+          {#each model.info.plates as p, i}<option value={i}>Plate {p.number}</option>{/each}
         </select>
       {/if}
     </div>

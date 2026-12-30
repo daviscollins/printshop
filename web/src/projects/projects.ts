@@ -50,11 +50,12 @@ export function printing(): { project: Project; file: ModelFile } | undefined {
   }
 }
 
-/** The same, if it can be shown on the desk in 3D. */
-export function livePrint() {
+/** The file, if it can be shown on the desk in 3D. `key` changes with the file and with the plate that's printing. */
+export function livePrint(): { file: ModelFile; key: string } | undefined {
   const { status, job } = shop.data?.printer ?? {};
   const file = printing()?.file;
-  return status === "online" && job && file && canShow3d() && isDrawable(file) && file.size <= 16e6 ? file : undefined;
+  if (status !== "online" || !job || !file || !canShow3d() || !isDrawable(file) || file.size > 16e6) return;
+  return { file, key: `${file.sha}/${job.plate || job.name}` };
 }
 
 export function describePrint(run: PrintRun) {

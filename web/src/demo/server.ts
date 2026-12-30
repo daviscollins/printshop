@@ -338,13 +338,14 @@ function job({ print, feeding }: Place) {
   const seconds = print.minutes * 60;
   const done = ((data.now() - opened + seconds * print.done) % seconds) / seconds;
   return {
-    name: print.path.split("/")[1].replace(/\.3mf$/, ""),
+    name: print.path.split("/")[1].replace(/\.3mf$/, "") + (print.plate ? `_plate_${print.plate}` : ""),
     pct: Math.floor(done * 100),
     mins: Math.ceil((1 - done) * print.minutes),
     paused: false,
     preparing: false,
     layer: Math.max(1, Math.round(done * print.layers)),
     layers: print.layers,
+    plate: print.plate ?? 0,
     started: data.now() - Math.round(done * seconds),
   };
 }
@@ -1073,6 +1074,7 @@ export function demoFetch(load: typeof fetch): typeof fetch {
         unload(scenic.id);
         first.slots[slotOn(first.model, data.PRINT_SLOT)] = scenic.id;
         first.feeding = playScene(scene, spool, scenic, { its: data.PRINT_SLOT, other: data.NEXT_SLOT });
+        first.print = scene === "plate" ? data.SECOND_PLATE : data.PRINTING;
         updateFails = scene === "updateFails";
         updateFound = scene === "update" || updateFails;
         updateSeen = false;

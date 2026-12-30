@@ -13,6 +13,7 @@ import type {
   SpoolState,
   ModelId,
 } from "../types";
+import type { DemoPrint } from "./places";
 
 const DAY = 86_400;
 export const now = () => Math.floor(Date.now() / 1000);
@@ -724,6 +725,7 @@ export const PROJECTS: DemoProject[] = [
     pieces: [
       ["star cutter", [{ file: "star_cutter.3mf", filaments: [RED], printed: [14] }]],
       ["heart cutter", [{ file: "heart_cutter.3mf", filaments: [PINK], printed: [14.5] }]],
+      ["both cutters", [{ file: "both_cutters.3mf", filaments: [RED, PINK], plates: 2 }]],
     ],
   },
   {
@@ -792,9 +794,17 @@ export const EARLIER: [ago: number, grams: number, line: string, color: string, 
   [133, 90, "PLA Wood", "Classic Birch"],
 ];
 
-export const PRINTING = { path: "ripple vase/ripple_vase.3mf", minutes: 95, layers: 420, done: 0.34 };
+export const PRINTING: DemoPrint = { path: "ripple vase/ripple_vase.3mf", minutes: 95, layers: 420, done: 0.34 };
+/** For the scene where a later plate of a file is printing. */
+export const SECOND_PLATE: DemoPrint = {
+  path: "cookie cutters/both_cutters.3mf",
+  minutes: 40,
+  layers: 70,
+  done: 0.62,
+  plate: 2,
+};
 /** What the printers that are added print, one each. */
-export const MORE_PRINTS: (typeof PRINTING)[] = [
+export const MORE_PRINTS: DemoPrint[] = [
   { path: "chess set/bishop.3mf", minutes: 74, layers: 310, done: 0.71 },
   { path: "lighthouse/lighthouse.3mf", minutes: 160, layers: 640, done: 0.12 },
   { path: "moon lantern/moon.3mf", minutes: 210, layers: 500, done: 0.52 },
