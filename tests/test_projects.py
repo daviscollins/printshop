@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import threading
 import time
@@ -655,6 +656,21 @@ class GroupedProjectsTest(ProjectsTest):
         self.projects.scan()
         guest = self.projects.guest_view([])
         self.assertEqual(sorted(p["id"] for p in guest["projects"]), ["Gifts/For Leo/Hilda", "Gifts/For Mia", "Roller"])
+
+    def test_a_project_is_found_while_a_scan_is_going_on_or_has_failed(self):
+        folder, found = self.projects.folder, []
+        read = os.scandir
+
+        def reading(path):
+            found.append(folder.resolve(HILDA)[0])
+            if str(path).endswith("Roller"):
+                raise PermissionError
+            return read(path)
+
+        with mock.patch("printshop.project_folder.os.scandir", reading), self.assertRaises(PermissionError):
+            self.projects.scan()
+        found.append(folder.resolve(HILDA)[0])
+        self.assertEqual(set(found), {"Gifts/For Leo/Hilda"})
 
     def test_guests_see_no_secret_projects_in_groups(self):
         support.write_file(self.root / "Gifts/For Mia/project.json", b'{"secret": true}')

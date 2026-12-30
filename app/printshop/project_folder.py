@@ -105,7 +105,7 @@ class ProjectFolder:
     def __init__(self, root):
         self.root = Path(root)
         self.notes = {}  # project.json: ((changed, size), contents)
-        self.tree, self._by_first = {}, {}  # the last scan: {project: [files]}, {first name: [project paths]}
+        self._by_first = {}  # {first name: [project paths]}, from the last scan
 
     # ── finding things ──
 
@@ -211,7 +211,6 @@ class ProjectFolder:
         with nothing in it yet.
         """
         tree = {"": []}
-        self._by_first = {}
         for entry in sorted(os.scandir(self.root), key=lambda e: e.name.lower()):
             if entry.name[0] == "." or entry.is_symlink():
                 continue
@@ -219,7 +218,11 @@ class ProjectFolder:
                 self._within(entry, entry.name, 1, tree)
             elif entry.is_file():
                 tree[""] += describe_all(self.root, [entry.name])
-        self.tree = tree
+        # Replaced whole, once the scan worked: requests look projects up in it while a scan is going on
+        by_first = {}
+        for project in filter(None, tree):
+            by_first.setdefault(nfc(project).partition("/")[0], []).append(project)
+        self._by_first = by_first
         return tree
 
     def _within(self, entry, name, depth, tree):
@@ -229,7 +232,6 @@ class ProjectFolder:
             # How deep its files may sit: no path inside 3D Prints has more than WHOLE names
             deepest = min(DEEPEST, WHOLE - depth - 1)
             tree[name] = list(describe_all(entry.path, files_inside(entry.path, deepest)))
-            self._by_first.setdefault(nfc(name).partition("/")[0], []).append(name)
         elif depth < WHOLE - 1:  # room below for a project with a file in it
             for child in inside:
                 self._within(child, f"{name}/{child.name}", depth + 1, tree)
