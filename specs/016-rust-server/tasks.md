@@ -123,9 +123,9 @@ changed.
 
 **Independent test**: `https://printshop-rust.local` shows the desk with a printer that moves, and `https://printshop-dev.local` is as it was.
 
-- [ ] T048 [US2] A made-up household in `compare/site/`: spools, parts, projects, and a day of printing that T022's printer plays over and over
-- [ ] T049 [US2] Write `rust-site.sh` after `dev-site.sh`, as in [packaging.md](./contracts/packaging.md): the container `printshop-rust` on 127.0.0.1:8094 with no way to the internet, a certificate of its own, a block in the Caddyfile for the home network only (FR-021, backed up and checked before it's loaded), the Bonjour name, and `rust-site.sh remove`
-- [ ] T050 [US2] Read `~/Server/homeserver/HOMESERVER.md`, run `./rust-site.sh`, and add the address and port to that guide. Check that `printshop.local` and `printshop-dev.local` still answer
+- [X] T048 [US2] A made-up household in `compare/site/`: spools, parts, projects, and a day of printing that T022's printer plays over and over
+- [X] T049 [US2] Write `rust-site.sh` after `dev-site.sh`, as in [packaging.md](./contracts/packaging.md): the container `printshop-rust` on 127.0.0.1:8094 with no way to the internet, a certificate of its own, a block in the Caddyfile for the home network only (FR-021, backed up and checked before it's loaded), the Bonjour name, and `rust-site.sh remove`
+- [X] T050 [US2] Read `~/Server/homeserver/HOMESERVER.md`, run `./rust-site.sh`, and add the address and port to that guide. Check that `printshop.local` and `printshop-dev.local` still answer
 - [ ] T051 [US2] Go through the desk on both in a browser, on a computer and a phone's size, compare pictures, then show the owner (US2 scenario 4)
 
 **Done when**: the owner has opened it.

@@ -1,0 +1,60 @@
+# printshop-rust.local: the new server with a made-up household. rust-site.sh runs this.
+name: printshop-rust
+services:
+  net:                          # owns the network of the other two, and its firewall
+    build: ../../net
+    image: printshop-rust-net:local
+    container_name: printshop-rust-net
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp", "/run"]
+    ports:
+      - "127.0.0.1:8094:8080"     # only this Mac; Caddy serves it to the home network
+    volumes: ["./rules.sh:/rules.sh:ro"]
+    healthcheck: {test: ["CMD", "test", "-f", "/tmp/ready"], interval: 5s, timeout: 3s, retries: 6}
+    restart: unless-stopped
+  printers:
+    build: ../../docker
+    image: printshop-rust-printers:local
+    container_name: printshop-rust-printers
+    command: ["python", "-B", "/src/compare/site/day.py", "/site"]
+    user: "${PUID}:${PGID}"
+    network_mode: "service:net"
+    depends_on:
+      net: {condition: service_healthy, restart: true}
+    environment: {TZ: "${TZ}", PYTHONUNBUFFERED: "1"}
+    volumes:
+      - ../../app:/src/app:ro
+      - ../../tests:/src/tests:ro
+      - ../../compare:/src/compare:ro
+      - ../../rust-site:/site
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  printshop:
+    build: ../../server
+    image: printshop-rust:local
+    container_name: printshop-rust
+    user: "${PUID}:${PGID}"
+    network_mode: "service:net"
+    depends_on:
+      net: {condition: service_healthy, restart: true}
+    environment:
+      TZ: ${TZ}
+      HOSTS: printshop-rust.local,localhost,127.0.0.1
+      PRINTS_DIR: /prints
+      PRINTS_ON: "1"
+    volumes:
+      - ../../app:/app:ro
+      - ../../rust-site/data:/data
+      - ../../rust-site/prints:/prints
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck: {test: ["CMD", "printshop", "ping"], interval: 60s, timeout: 6s, start_period: 10s}

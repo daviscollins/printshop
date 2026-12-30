@@ -31,3 +31,6 @@ node_modules/
 
 # What compare/ unpacks for a moment
 /compare/*.tmp/
+
+# The made-up household of rust-site.sh
+/rust-site/

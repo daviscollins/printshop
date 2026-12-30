@@ -48,9 +48,13 @@ git checkout main && ./setup.sh
 
 ## `printshop-rust.local`
 
-`rust-site.sh`, in the `rust` worktree: the new server as `printshop-rust`, on port 8094 of this computer only, with made-up data and a
-made-up printer. It has its own certificate, a block in the Caddyfile that only lets the home network in, and a Bonjour name. It can't
-reach the internet, a real printer or `data/`. Removing it is one command.
+`rust-site.sh`, in the `rust` worktree: the new server as `printshop-rust`, on port 8094 of this computer only, with the made-up
+household of `compare/site/`. Its two printers follow the clock through the same day of printing over and over, in `printshop-rust-printers`.
+Both share the network of `printshop-rust-net`, whose firewall lets nothing in there start a connection to the internet, this
+computer or anything at home, so they can't reach a real printer. They never see an installation's `data/`.
+
+It has its own certificate, a block in the Caddyfile that only lets the home network in, and a Bonjour name. `rust-site.sh reset` makes the
+household as new, and `rust-site.sh remove` takes all of it away.
 
 ## The trial on the P2S
 
