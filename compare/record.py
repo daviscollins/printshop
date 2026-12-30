@@ -26,6 +26,7 @@ from container import ROOT, go_inside
 
 RECORDED = ROOT / "server/rules/tests/recorded"
 TESTS = ROOT / "compare/tests.json"
+MADE_FROM = ROOT / "compare/recorded-from.txt"  # the commit of today's server, for behind.sh
 TESTED = str(ROOT / "tests")
 LARGEST = 300_000  # characters in one recording
 AMS_LITE = "AMS lite"
@@ -484,6 +485,7 @@ def main():
         sequences.setdefault(json.dumps([known, reports], sort_keys=True), (known, reports))
     save("printer reports", [{"known": k, "reports": r, "for": replay(recorder.merge, k, r)} for k, r in sequences.values()])
     note_tests(tests, recorder)
+    MADE_FROM.write_text(os.environ["MADE_FROM"] + "\n")
     for name, why in sorted(recorder.left_out.items()):
         print(f"not all calls of {name} could be recorded: {why}")
 

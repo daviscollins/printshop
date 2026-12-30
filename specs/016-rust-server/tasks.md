@@ -138,11 +138,11 @@ changed.
 
 **Independent test**: carry a fix over, and the comparison fails until the new server has it.
 
-- [ ] T052 [US3] Add `compare/behind.sh`: lists commits on `dev` that `rust` doesn't have, and says when recordings are older than today's server on this branch. `server/check.sh` runs it and warns
-- [ ] T053 [US3] Fix on `dev`, in its own worktree: a damaged `settings.json` or `auth.json` is set aside like the other files before it's written again, in `app/printshop/settings.py` and `auth.py`, with tests in `tests/test_settings.py` and `test_auth.py`. The owner approved it on 2026-12-30. It can be done at any time, and goes out with the next release of `dev`
-- [ ] T054 [US3] Carry T053 over as the first real fix: after merging, the comparison fails until it's in Rust (US3 scenario 2). Then rehearse one to the page only, on a throwaway branch, which needs nothing (US3 scenario 3)
-- [ ] T055 [P] [US3] Check in a throwaway clone that `release.sh` makes a release from `dev` with nothing in it from `rust` (FR-022, US3 scenario 1)
-- [ ] T056 [P] [US3] Write down in `PRINTSHOP.md`, on `rust`, how a fix is carried over: merge, record, port, check
+- [X] T052 [US3] Add `compare/behind.sh`: lists commits on `dev` that `rust` doesn't have, and says when recordings are older than today's server on this branch. `server/check.sh` runs it and warns
+- [X] T053 [US3] Fix on `dev`, in its own worktree: a damaged `settings.json` or `auth.json` is set aside like the other files before it's written again, in `app/printshop/settings.py` and `auth.py`, with tests in `tests/test_settings.py` and `test_auth.py`. The owner approved it on 2026-12-30. It can be done at any time, and goes out with the next release of `dev`
+- [X] T054 [US3] Carry T053 over as the first real fix: after merging, the comparison fails until it's in Rust (US3 scenario 2). Then rehearse one to the page only, on a throwaway branch, which needs nothing (US3 scenario 3)
+- [X] T055 [P] [US3] Check in a throwaway clone that `release.sh` makes a release from `dev` with nothing in it from `rust` (FR-022, US3 scenario 1)
+- [X] T056 [P] [US3] Write down in `PRINTSHOP.md`, on `rust`, how a fix is carried over: merge, record, port, check
 
 **Every time after this**: `dev` is merged into `rust` as soon as a fix lands there.
 

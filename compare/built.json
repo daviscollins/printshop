@@ -6,7 +6,9 @@
   "data/backups/library-*.json",
   "data/printer.json",
   "data/auth.json",
-  "data/invite.json"
+  "data/invite.json",
+  "data/settings.unreadable-*",
+  "data/auth.unreadable-*"
  ],
  "talks to": [
   "printer"

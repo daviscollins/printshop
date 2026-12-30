@@ -46,5 +46,6 @@ failed=0
 for name in "${CHECKS[@]}"; do
   if [ -e "$RESULTS/$name.ok" ]; then echo "✓ $name"; else failed=1; echo "✗ $name"; sed 's/^/    /' "$RESULTS/$name.log"; fi
 done
+../compare/behind.sh | sed "s/^/  /" # only a warning
 [ "$failed" = 0 ] || exit 1
 echo "all good"
