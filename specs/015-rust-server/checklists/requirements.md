@@ -34,5 +34,5 @@
 - Rust and Python are named on purpose: the change of language is the feature. The two branches and the two home addresses
   are named because the owner uses them. Packages, code structure and how the comparison runs are left to the plan.
 - FR-013 to FR-017 are about design. They're here because correcting it is one of the reasons for the rewrite.
-- SC-007 and SC-008 need today's server measured first. The plan should do that.
+- SC-007 to SC-009 need today's server measured first. The plan should do that.
 - The constitution has to be amended before code is committed. See Dependencies in the spec.

@@ -18,6 +18,16 @@
   keeps the rules separate, so that it can.
 - Q: Where is the unfinished work kept? → A: On the `rust` branch, which is also pushed to GitHub. Releases don't come
   from it until it's finished.
+- Q: Do testers get the new server before everyone else? → A: Yes, as a test release that they install by hand. Nobody is
+  offered it as an update.
+- Q: What may still change on `dev` during the rewrite? → A: Fixes only, including for new printer firmware. New features
+  wait for the new server.
+- Q: What happens when the ready-made container can't be downloaded? → A: It's built on the owner's computer, as today, even
+  though that takes longer than it used to.
+- Q: Which version number does the first release with the new server get? → A: The next 1.x, so it can be installed from the
+  page.
+- Q: How does the new server's trial with the owner's P2S run? → A: Beside today's server, which stays as it is. The new one
+  has a copy of the data and listens to the same printer, and the two are compared.
 
 ## Words used here
 
@@ -26,6 +36,7 @@
 - **Comparison**: giving both servers the same made-up data, printer reports and requests, and checking that they answer
   and save the same.
 - **Accepted difference**: a place where the new server does something else on purpose. Each is written down with its reason.
+- **Test release**: a finished new server that testers can choose to install before everyone gets it.
 - **Rules**: what printshop decides, such as which of two weights to believe. Reading files and talking to a printer
   aren't rules.
 
@@ -100,7 +111,7 @@ While the rewrite is under way, a tester reports a fault. It's fixed in today's 
 
 **Acceptance Scenarios**:
 
-1. **Given** the rewrite is unfinished, **When** a release is made, **Then** it's made from `dev` and has nothing of the new
+1. **Given** the rewrite is unfinished, **When** a release for everyone is made, **Then** it's made from `dev` and has nothing of the new
    server in it.
 2. **Given** a fix to today's server, **When** it's carried over, **Then** the test that proves it is part of the comparison,
    which fails until the new server has the fix too.
@@ -123,6 +134,9 @@ release before it on the same data.
    starts, and has what was changed in between.
 2. **Given** the new server doesn't start after an update from the page, **When** the helper notices, **Then** it puts the
    version before back by itself, as it does today.
+3. **Given** a test release is out, **When** any installation checks for updates, **Then** it isn't offered.
+4. **Given** a tester on the test release, **When** the release for everyone comes out, **Then** they can move to it, or back
+   to the last release with today's server, and keep their data.
 
 ---
 
@@ -148,8 +162,10 @@ written list of who may.
   have to connect to the new one, without its saved fingerprint changing.
 - The update is started by the helper of an earlier release, which knows nothing of the new server.
 - The computer has another kind of processor than the one it was built on: both Apple's and Intel's kinds have to work.
-- There's no ready-made copy to download for this computer, or the download fails.
+- The ready-made container can't be downloaded. It's built on the owner's computer instead, inside the time the helper of an
+  earlier release allows, 30 minutes. If that fails, the version before stays.
 - The power goes out while a file is being saved.
+- The printer turns away a second connection, or drops the first one when it gets one.
 - Two devices change the same thing at the same moment, or a printer reports while the owner is saving.
 - A printer sends something no version has seen before, or nonsense. The page stays up, as today.
 - Data written by the earliest releases, from before there was more than one printer.
@@ -202,19 +218,27 @@ written list of who may.
 - **FR-018**: The comparison MUST cover every printer model, everything the server answers, and every file it saves, and MUST
   use only made-up data.
 - **FR-019**: The comparison MUST say how much of today's server is covered, and what isn't yet.
-- **FR-020**: `printshop-rust.local` MUST be reachable only from the home network, and MUST NOT use the owner's data, printer
+- **FR-020**: The trial with the owner's P2S MUST leave the owner's installation as it is. The new server gets a copy of the
+  data, never writes to the original or to the projects folder, and doesn't use the Bambu account. It's removed, with its
+  copy, afterwards.
+- **FR-021**: `printshop-rust.local` MUST be reachable only from the home network, and MUST NOT use the owner's data, printer
   or Bambu account.
-- **FR-021**: Fixes on `dev` MUST be carried over to `rust` regularly. The owner's installation and the dev demo MUST NOT be
+- **FR-022**: Until the release for everyone, `dev` MUST only get fixes, including what new printer firmware needs, and
+  documents. Fixes MUST be carried over to `rust` regularly. The owner's installation and the dev demo MUST NOT be
   affected by the rewrite.
-- **FR-022**: No release may contain the new server until it's finished: the comparison passes in full, a real printer has
-  been followed with it, and the owner has approved it.
-- **FR-023**: The first release with it MUST install through the helper and the commands that owners already have.
+- **FR-023**: No release for everyone may contain the new server until it's finished: the comparison
+  passes in full, the trial has ended well, testers have had a test release, and the owner has approved it.
+- **FR-024**: A test release MUST be installed only by those who choose to, and come with how to install it, how to go back
+  and what to report. Faults that testers report MUST be fixed, or accepted by the owner, before the release for everyone.
+- **FR-025**: The first release with it MUST install through the helper and the commands that owners already have.
+- **FR-026**: Without the ready-made container, installing and updating MUST still work by building it on the owner's
+  computer, with nothing to install first beyond what printshop needs today.
 
 ### Not included
 
 - The server pushing changes to the page. A spec of its own follows the rewrite.
 - The demo using the server's rules. A spec of its own follows the rewrite.
-- New features, and changes to how the page looks.
+- New features, and changes to how the page looks, on either branch. They wait for the new server.
 - A different way of storing data.
 - Reading screenshots and PDFs by other means than today's.
 
@@ -223,6 +247,7 @@ written list of who may.
 - **Comparison case**: made-up data to start from, what is said or asked, by whom, and what today's server made of it.
 - **Accepted difference**: what differs, why, and that the owner approved it.
 - **Answer list**: everything the server answers, and who may ask for each.
+- **Trial**: the new server beside today's on the owner's printer, with its own copy of the data, and what differed.
 - **Package list**: each package, its purpose, and why it's needed.
 
 ## Success Criteria *(mandatory)*
@@ -236,22 +261,26 @@ written list of who may.
 - **SC-004**: After a week of made-up use of the new server, the release before it starts on the same data with nothing
   missing.
 - **SC-005**: Asked for as a guest and as a stranger, everything the server answers gives exactly what the answer list says.
-- **SC-006**: The new server follows the owner's P2S for three days without a gap that today's server wouldn't have had.
+- **SC-006**: In three days beside today's server on the owner's P2S, with at least one whole print, the new server shows
+  and records the same, and has no gap that today's doesn't.
 - **SC-007**: The page shows its first data no later than with today's server, and the server uses no more memory.
 - **SC-008**: An update from the page to the first release with the new server takes no longer than one between two earlier
   releases that downloads its containers.
+- **SC-009**: Built on the owner's computer instead, it's ready within 15 minutes on the owner's Mac.
 
 ## Assumptions
 
 - "Same" is about what the page, the printer, the Bambu account and the files see. How the files are laid out inside, such
   as spacing, may differ as long as both servers read them.
 - The owner doesn't have to do anything and the data still works with the version before, so by the project's rules it's a
-  minor release. The owner can still choose a bigger number.
+  minor release: the next 1.x. A bigger number couldn't be installed from the page.
 - Today's server stays on the `rust` branch until the new one is finished, since the comparison needs it. It's removed
-  before the first release with the new one.
+  before the release for everyone.
 - Screenshots and PDFs of orders go on being read by the same outside programs, so the container doesn't get much smaller.
-- Following the owner's P2S needs their approval at the time, since it's the live printer. Other models rest on made-up
-  reports, and on testers.
+- Following the owner's P2S needs their approval at the time, since it's the live printer. It has to accept a second
+  connection, which hasn't been tried; if it doesn't, the owner decides again how the trial runs. Other models
+  rest on made-up reports and the test release. A model that no tester has is named in the release notes as not tried on a
+  real printer.
 - Work can start with following a printer, which has the most quirks and the most made-up reports to compare.
 
 ## Dependencies
