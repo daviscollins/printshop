@@ -1,0 +1,23 @@
+[
+ {"name": "settings: read and changed", "as": ["owner", "owner away", "guest", "stranger"], "steps": [
+  {"post": "/api/settings", "body": {"cost": true, "kg_price": "19.99", "edge_g": "45"}},
+  {"post": "/api/settings", "body": {"hide_usage": true, "check_updates": false}},
+  {"post": "/api/settings", "body": {}},
+  {"post": "/api/settings", "body": {"kg_price": -5}},
+  {"post": "/api/settings", "body": {"edge_g": "a few"}}
+ ]},
+ {"name": "settings: fields nobody knows", "files": {"data/settings.json": {"cost": false, "from_the_future": {"a": [1, 2.5, "é"]}}}, "steps": [
+  {"post": "/api/settings", "body": {"cost": true}}
+ ]},
+ {"name": "settings: fields of the wrong kind", "files": {"data/settings.json": {"cost": "yes", "kg_price": [1], "edge_g": "45"}}, "steps": [
+  {"post": "/api/settings", "body": {"hide_usage": true}}
+ ]},
+ {"name": "requests: that aren't JSON", "steps": [
+  {"post": "/api/settings", "text": "{"},
+  {"post": "/api/settings", "text": "cost=1"}
+ ]},
+ {"name": "requests: that could mean two things", "steps": [
+  {"post": "/api/settings", "text": "2\r\n{}\r\n0\r\n\r\n", "headers": {"Transfer-Encoding": "chunked"}},
+  {"put": "/api/settings"}
+ ]}
+]

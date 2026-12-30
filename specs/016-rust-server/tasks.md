@@ -63,17 +63,17 @@ changed.
 
 **Independent test**: change one rule on purpose, and the comparison names the case and the place.
 
-- [ ] T018 [US2] Write `compare/record.py`: run today's tests, note what goes into and comes out of the functions in a list, and write `server/rules/tests/recorded/` in the form of [comparison.md](./contracts/comparison.md), with the commit and without repeats. Today's tests and server aren't changed for it
-- [ ] T019 [US2] Record the printer's reports from `tests/test_printer.py`, each sequence for all seven models: what's known after each, and what the desk shows
-- [ ] T020 [P] [US2] Read recordings in `server/rules/tests/recorded.rs`: one test for each kind, which names the case, the place and both values. A kind that isn't built is counted as missing
-- [ ] T021 [P] [US2] Made-up data to start from in `compare/data/`: a new installation, one as each of 1.0.0, 1.3.0 and 1.6.1 left it (made by running those releases), several printers, odd and damaged files, unknown fields, and letters from other languages
-- [ ] T022 [P] [US2] A made-up printer in `compare/stand_ins/printer.py`: MQTT over TLS with a given certificate, sending given reports, and noting everything it's sent
-- [ ] T023 [P] [US2] A made-up Bambu account, GitHub and update helper in `compare/stand_ins/`, noting each request and when it came
-- [ ] T024 [US2] Write `compare/run.py`: start both servers on copies of the same data, give both the same steps as the owner, a guest and a stranger, and compare answers with their wording, headers, files and what the stand-ins noted (FR-003, FR-018, SC-001). Ids, times and numbers count as the same as in comparison.md
-- [ ] T025 [US2] Accepted differences in `compare/accepted.json`, with the reason and the date of the owner's approval. One that matches nothing any more fails too. Start with those that comparison.md lists as found so far, and ask the owner about them
-- [ ] T026 [US2] List all of today's 497 tests in `compare/tests.json`, each with the recording, case or Rust test that takes its place, or `missing`. A test that's new on `dev` and not in the list fails (SC-002)
-- [ ] T027 [US2] The summary of tests, routes and files covered, and `--so-far` (FR-019)
-- [ ] T028 [US2] Check the comparison itself, in `compare/test_compare.py`: both sides being today's server gives no differences, and a changed number, wording, header, file and order of requests are each found
+- [X] T018 [US2] Write `compare/record.py`: run today's tests, note what goes into and comes out of the functions in a list, and write `server/rules/tests/recorded/` in the form of [comparison.md](./contracts/comparison.md), with the commit and without repeats. Today's tests and server aren't changed for it
+- [X] T019 [US2] Record the printer's reports from `tests/test_printer.py`, each sequence for all seven models: what's known after each, and what the desk shows
+- [X] T020 [P] [US2] Read recordings in `server/rules/tests/recorded.rs`: one test for each kind, which names the case, the place and both values. A kind that isn't built is counted as missing
+- [X] T021 [P] [US2] Made-up data to start from in `compare/data/`: a new installation, one as each of 1.0.0, 1.3.0 and 1.6.1 left it (made by running those releases), several printers, odd and damaged files, unknown fields, and letters from other languages
+- [X] T022 [P] [US2] A made-up printer in `compare/stand_ins/printer.py`: MQTT over TLS with a given certificate, sending given reports, and noting everything it's sent
+- [X] T023 [P] [US2] A made-up Bambu account, GitHub and update helper in `compare/stand_ins/`, noting each request and when it came
+- [X] T024 [US2] Write `compare/run.py`: start both servers on copies of the same data, give both the same steps as the owner, a guest and a stranger, and compare answers with their wording, headers, files and what the stand-ins noted (FR-003, FR-018, SC-001). Ids, times and numbers count as the same as in comparison.md
+- [X] T025 [US2] Accepted differences in `compare/accepted.json`, with the reason and the date of the owner's approval. One that matches nothing any more fails too. Start with those that comparison.md lists as found so far, and ask the owner about them
+- [X] T026 [US2] List all of today's 497 tests in `compare/tests.json`, each with the recording, case or Rust test that takes its place, or `missing`. A test that's new on `dev` and not in the list fails (SC-002)
+- [X] T027 [US2] The summary of tests, routes and files covered, and `--so-far` (FR-019)
+- [X] T028 [US2] Check the comparison itself, in `compare/test_compare.py`: both sides being today's server gives no differences, and a changed number, wording, header, file and order of requests are each found
 
 **Done when**: `compare/run.py --so-far` runs and says that nearly everything is missing.
 

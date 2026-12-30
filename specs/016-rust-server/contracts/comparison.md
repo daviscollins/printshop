@@ -9,10 +9,12 @@ in it comes from a real installation.
 `server/rules/tests/recorded/`, without repeats.
 
 ```json
-{"what": "printer reports", "from": "2728287", "cases": [
-  {"model": "P1S", "picked": "", "reports": [{"…": "…"}], "then": {"known": {}, "view": {}}}
+{"what": "spools", "from": "2728287", "zone": "America/New_York", "cases": [
+{"call": "library.use", "now": 1798000000, "of": {"…": "…"}, "given": [{"id": "…", "grams": 5}], "gives": null, "left": {"…": "…"}}
 ]}
 ```
+
+`of` and `left` are what the function belongs to, before and after. A refusal has `refuses` with its wording instead of `gives`.
 
 - `from` is the commit on `dev` it was made with. Carrying a fix over means recording again, and Rust's tests then fail until it has
   the fix.
@@ -25,9 +27,17 @@ in it comes from a real installation.
 end, every file.
 
 ```json
-{"name": "weigh a spool", "data": "one-printer", "as": "owner",
- "steps": [{"post": "/api/spool", "body": {"id": "…", "left": 640}}, {"get": "/api/state"}]}
+{"name": "weigh a spool", "data": "1.6.1", "as": ["owner", "guest"], "steps": [
+  {"post": "/api/spool", "body": {"line": "PLA", "left": 640}, "keep": {"spool": "id"}},
+  {"post": "/api/use", "body": {"id": "$spool", "grams": 12}},
+  {"says": {"gcode_state": "RUNNING"}, "printer": "192.168.1.20"},
+  {"get": "/api/state"}
+]}
 ```
+
+A case can also have `files` to start with, `printers`, and what `bambu` and `github` reply. Other steps are `head`, `put`, `write`,
+`restart`, `wait`, `helper` and `hangs_up`. The programs run in a container without a network, so nothing in it can reach a real
+printer, Bambu or GitHub. A case that differs is run once more, and only counts if it does so again.
 
 | Stand-in | How the servers are pointed at it |
 |---|---|
@@ -56,8 +66,7 @@ that no longer matches anything fails too.
 
 ### Differences found so far
 
-Phase 2 was compared by hand: 339 requests to both servers, as the owner, a stranger and another website. These differ, and wait for the
-owner's approval:
+They're in `compare/accepted.json`, each with its reason. None is approved yet. In short:
 
 | What | Today's server | The new one |
 |---|---|---|
@@ -65,23 +74,35 @@ owner's approval:
 | Methods such as `PUT` | 501 with a page in Python's words | 501 "Unsupported method", as JSON |
 | `Transfer-Encoding`, two lengths or two hosts | taken as a request without a body, or the first one counts | refused, since they can mean two things |
 | Saving settings with fields it doesn't know | they're lost | they're kept (FR-006) |
-| A data file with fields of the wrong kind | goes on with them | a copy goes to `backups/odd-…` before it's written |
+| A data file with fields of the wrong kind | goes on with them, and writes them as it read them | they stay as they were, after a copy went to `backups/odd-…` |
 | A mistake while answering | the connection ends without an answer | 500 "Something went wrong" |
 
-The page causes none of the first three.
+The page causes none of the first three. The last one can't be made to happen from outside, so it's only listed here.
 
 ## What it reports
 
 ```text
-rules     412 of 497 tests have a recording that passes
-routes     31 of  68
-files       9 of  14
-different   2   weigh a spool: /api/state spools[0].left 640 / 641
-missing    27   /api/order/read …
+cases       31 of  88   40 s
+tests      412 of 497   20 have nothing planned
+routes      31 of  68
+files        9 of  14
+different    1
+  spools: weighed, as owner, step 2, GET /api/state: body.spools[0].left
+    today  640
+    new    641
+missing      1
+  POST /api/order/read                         3 cases
 ```
 
-The numbers above only show the form. It ends with an error if anything is different or missing. `--so-far` allows missing, for use while
-building.
+The numbers above only show the form. It ends with an error if anything is different or missing, or if an accepted difference isn't
+approved. `--so-far` allows what's missing and what isn't approved, for use while building.
+
+- `compare/tests.json` lists every one of today's tests with what takes its place: `recorded: <function>`, `case: <name>` or
+  `rust: <file>::<test>`. With none, it has nothing planned. `compare/record.py` keeps the recorded ones up to date, and only counts a
+  test if everything it asks of the server is recorded. A test that's new, gone or names something that doesn't exist is an error.
+- `compare/built.json` says which files, stand-ins and visitors the new server takes care of so far. The rest counts as missing, not as
+  different. A route that isn't built says so itself, with a 501.
+- `compare/test_compare.py` checks the comparison: today's server beside itself has no differences, and one thing changed is found.
 
 ## Afterwards
 

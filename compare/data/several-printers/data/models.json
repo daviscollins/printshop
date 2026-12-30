@@ -1,0 +1,21 @@
+{
+ "9b31ced709dedbd7be9c12f2c02f08b6": {
+  "plates": 0,
+  "filaments": [
+   {
+    "line": "PLA Basic",
+    "bambu": true,
+    "hex": "#FF6A13",
+    "clear": false
+   }
+  ],
+  "settings": {},
+  "meta": {
+   "title": "Lamp"
+  },
+  "model": "c0e7d3f86e8f",
+  "objects": 0,
+  "names": []
+ },
+ "310a3ff6bcc85fb3a0234239c87af75a": {}
+}

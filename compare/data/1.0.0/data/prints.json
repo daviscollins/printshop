@@ -1,0 +1,20 @@
+[
+ {
+  "id": "00bd3db7",
+  "name": "Lamp",
+  "job": "1001",
+  "started": 1798609580.1739771,
+  "ended": 1798609581.3645487,
+  "result": "finished",
+  "used": {}
+ },
+ {
+  "id": "2dba01a0",
+  "name": "Shade",
+  "job": "1002",
+  "started": 1798609582.572963,
+  "ended": 1798609583.7758758,
+  "result": "stopped",
+  "used": {}
+ }
+]

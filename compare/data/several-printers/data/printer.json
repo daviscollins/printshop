@@ -1,0 +1,21 @@
+{
+ "model": "P2S",
+ "ip": "192.168.1.20",
+ "serial": "MADEUP0000000P2S",
+ "code": "11111111",
+ "pin": "661cc919ed5389c06931334c4bd1ef3a3a26b4815d1f4f3a34cad1f35b71f29b",
+ "more": [
+  {
+   "id": "d821dc",
+   "model": "H3C",
+   "ip": "192.168.1.21",
+   "serial": "MADEUP0000000H3C",
+   "code": "22222222",
+   "pin": "c6c1ab174ab4ab59f47028cb7854223f5e26ceee68f2e71bf5749e14e2cac100"
+  },
+  {
+   "id": "1d5e23",
+   "model": "A1"
+  }
+ ]
+}
