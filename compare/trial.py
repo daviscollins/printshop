@@ -20,7 +20,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from same import Comparison
+from same import AT_ONCE, Comparison
 
 EVERY = 10  # seconds between two looks
 TRIES = 5  # looks in a row in which something has to be different: one server can hear a report a moment sooner
@@ -194,7 +194,9 @@ def compare_prints(python, rust, since):
     if len(python) != len(rust):
         found.append(("how many", [p["name"] for p in python], [p["name"] for p in rust]))
     for one, other in zip(python, rust, strict=False):
-        found += comparison.differences(one, other, one["name"])
+        # The comparison only lets times be a little apart for a day, and a trial is longer
+        near = [key for key in ("started", "ended") if one[key] and other[key] and abs(one[key] - other[key]) <= AT_ONCE]
+        found += comparison.differences(one, other | {key: one[key] for key in near}, one["name"])
         is_over = one["ended"] and other["ended"] and one["result"] == other["result"] == "finished"
         whole += bool(is_over and one["started"] > since)
     return found, whole
@@ -209,9 +211,11 @@ def compare_spools(python, rust):
         if other is None:
             others.append((name, "there", "not there"))
             continue
+        # Only a finished spool can be gone, and the owner only finishes them in the Rust one
+        recorded = [key for key in RECORDED_FROM_PRINTER if key != "gone" or spool["state"] == other["state"]]
         said, rest = [], []
         for one in (spool, other):
-            said.append({key: one.get(key) for key in RECORDED_FROM_PRINTER} | {"grams": one["seen"].get("printer")})
+            said.append({key: one.get(key) for key in recorded} | {"grams": one["seen"].get("printer")})
             rest.append({key: value for key, value in one.items() if key not in NOT_THE_REST})
         from_printer += comparison.differences(*said, name)
         others += comparison.differences(*rest, name)
