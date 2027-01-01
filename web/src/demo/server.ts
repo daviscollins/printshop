@@ -62,7 +62,14 @@ let parts: Part[];
 let projects: Project[];
 let loose: ProjectFile[];
 let low = 150;
-let settings: Settings = { cost: true, kg_price: 22.99, edge_g: 30, hide_usage: false, check_updates: true };
+let settings: Settings = {
+  cost: true,
+  kg_price: 22.99,
+  edge_g: 30,
+  hide_usage: false,
+  check_updates: true,
+  move_projects: false,
+};
 let rev = 1;
 /** Whether the made-up release has been found, and looked at. */
 let updateFound = false;
@@ -576,8 +583,11 @@ function projectList(): ProjectList {
     p.printing = files.some(v => running.has(v.path));
     p.printed = Math.max(0, ...files.flatMap(v => v.prints.map(run => run.ended ?? run.started)));
   }
-  return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0 };
+  return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0, deep: [] };
 }
+
+/** The project a file is in, going by its path: the demo's have no folders inside. */
+const projectOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
 
 /** What the projects' prints used, and what was printed before them. */
 function usage(): Usage {
@@ -601,6 +611,7 @@ function usage(): Usage {
           print: run.id,
           name: run.name,
           file: file.path,
+          project: projectOf(file.path),
           failed: run.result === "stopped",
         };
         return { ...print, grams, ...about(spool), cost: cost(grams, spool) };
@@ -609,12 +620,13 @@ function usage(): Usage {
   );
   for (const [ago, grams, line, color, file = ""] of data.EARLIER) {
     const spool = spools.find(s => s.line === line && s.color === color);
-    const print = { at: data.daysAgo(ago), print: `e${ago}`, name: "", file, failed: false };
+    const print = { at: data.daysAgo(ago), print: `e${ago}`, name: "", file, project: projectOf(file), failed: false };
     lines.push({ ...print, grams, ...about(spool), cost: cost(grams, spool) });
   }
   for (const { at, grams, id } of byHand) {
     const spool = spools.find(s => s.id === id);
-    lines.push({ at, grams, print: "", name: "", file: "", failed: false, ...about(spool), cost: cost(grams, spool) });
+    const print = { at, print: "", name: "", file: "", project: "", failed: false };
+    lines.push({ ...print, grams, ...about(spool), cost: cost(grams, spool) });
   }
   lines.sort((a, b) => a.at - b.at);
   const wins = [71, 20].map(ago => ({

@@ -260,6 +260,8 @@ export interface Settings {
   hide_usage: boolean;
   /** Look for a new release once a day. Guests aren't told. */
   check_updates?: boolean;
+  /** The page may move a project to another group. */
+  move_projects: boolean;
 }
 
 /** Which version this is. Only the owner is told. See updates.rs. */
@@ -355,6 +357,8 @@ export interface UsageLine {
   name: string;
   /** The file that was printed, or "". */
   file: string;
+  /** The id of the project that file is in, or "". */
+  project: string;
   failed: boolean;
   /** Null without a price. Guests don't get it. */
   cost?: number | null;
@@ -534,8 +538,10 @@ export interface Piece {
 }
 
 export interface Project {
-  /** The folder's name. */
+  /** Its path from 3D Prints, which at the top is the folder's name. */
   id: string;
+  /** What hides it besides its own notes: the project it's in, or "moved". Guests aren't told. */
+  hidden_by?: string;
   status: ProjectStatus;
   notes: string;
   /** Where the model came from, or "". */
@@ -577,6 +583,8 @@ export interface ProjectList {
   prints: PrintRun[];
   /** How many files are only in iCloud. */
   cloud: number;
+  /** Folders with models that are too deep to be read. Guests don't get them. */
+  deep: string[];
 }
 
 export interface Guest {

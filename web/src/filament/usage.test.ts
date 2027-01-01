@@ -14,6 +14,7 @@ const line = (fields: Partial<UsageLine>): UsageLine => ({
   print: "p",
   name: "",
   file: "",
+  project: "",
   failed: false,
   cost: 0.2,
   ...fields,
