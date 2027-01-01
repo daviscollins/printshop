@@ -1,0 +1,8 @@
+# Only what's compiled, so nothing else makes a computer build what it could download
+*
+!Cargo.toml
+!Cargo.lock
+!rules/Cargo.toml
+!rules/src
+!printshop/Cargo.toml
+!printshop/src

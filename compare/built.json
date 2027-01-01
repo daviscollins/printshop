@@ -1,0 +1,47 @@
+{
+ "files": [
+  "data/settings.json",
+  "data/library.json",
+  "data/backups",
+  "data/backups/library-*.json",
+  "data/printer.json",
+  "data/auth.json",
+  "data/invite.json",
+  "data/settings.unreadable-*",
+  "data/auth.unreadable-*",
+  "data/care.json",
+  "data/history.json",
+  "data/prints.json",
+  "data/saves.json",
+  "data/models.json",
+  "data/favorites.json",
+  "data/saves",
+  "data/saves/*",
+  "data/thumbs",
+  "data/thumbs/*",
+  "data/photos",
+  "data/photos/*",
+  "data/saves.unreadable-*",
+  "data/models.unreadable-*",
+  "data/favorites.unreadable-*",
+  "prints/*",
+  "data/bambu.json",
+  "data/ideas.json",
+  "data/updates.json",
+  "data/updates.unreadable-*",
+  "updates/*"
+ ],
+ "talks to": [
+  "printer",
+  "bambu",
+  "github",
+  "helper"
+ ],
+ "visitors": [
+  "owner",
+  "owner away",
+  "guest",
+  "stranger"
+ ],
+ "without": {}
+}

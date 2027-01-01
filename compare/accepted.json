@@ -1,0 +1,11 @@
+[
+ {"case": "requests: that aren't JSON", "place": "step ?, POST /api/settings: body.error", "new": "Bad request", "why": "Today it answers in Python's own words. The page always sends JSON", "approved": "2026-12-30"},
+ {"case": "requests: that could mean two things", "place": "step 1, POST /api/settings: *", "why": "A body without a length is refused, since it can be read in two ways. Today it counts as no body at all. The page always sends the length", "approved": "2026-12-30"},
+ {"case": "requests: that could mean two things", "place": "files: data/settings.json", "new": "nothing", "why": "The refused change isn't saved", "approved": "2026-12-30"},
+ {"case": "requests: that could mean two things", "place": "step 2, PUT /api/settings: *", "why": "A method it doesn't know gets a short answer like all others. Today it's a page in Python's words, without the usual headers. The page only looks and posts", "approved": "2026-12-30"},
+ {"case": "*: fields nobody knows*", "place": "files: data/settings.json.contents.from_the_future", "today": "nothing", "why": "Fields from a newer version are kept, so going back and forth loses nothing. Today they're lost", "approved": "2026-12-30"},
+ {"case": "settings: fields of the wrong kind", "place": "files: data/backups*", "today": "nothing", "why": "Before it writes over a file with something odd in it, it keeps a copy", "approved": "2026-12-30"},
+ {"case": "settings: fields of the wrong kind", "place": "files: data/settings.json.contents.edge_g", "today": 45.0, "new": "45", "why": "What was odd in the file stays as it was until it's changed. Both servers read it as the same number", "approved": "2026-12-30"},
+ {"case": "data: a damaged library stops it from starting", "place": "files: data/printer.json", "new": "nothing", "why": "When it can't start, it leaves the folder as it was. Today it has added a file with the first printer's model by then", "approved": "2026-12-30"},
+ {"case": "setup: *", "place": "files: data/backups*", "why": "On an installation's first day, the copy of the library is from before its second change. Today setup saves twice in one change, so the copy is from halfway through it", "approved": "2026-12-30"}
+]

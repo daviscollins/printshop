@@ -1,0 +1,65 @@
+{
+ "version": 2,
+ "low": 200,
+ "slots": {},
+ "spools": [
+  {
+   "id": "06bba383",
+   "brand": "Bambu Lab",
+   "line": "PLA Basic",
+   "type": "PLA",
+   "color": "Orange",
+   "hex": [
+    "#FF6A13"
+   ],
+   "clear": false,
+   "total": 1000.0,
+   "left": 800,
+   "tare": null,
+   "state": "open",
+   "place": "",
+   "price": null,
+   "link": "",
+   "opened": "2026-12-30",
+   "dried": "",
+   "note": "",
+   "rfid": "00000000000000000000000000000001",
+   "cloud_id": null,
+   "in_bambu": false,
+   "weighed": "",
+   "seen": {
+    "printer": 800
+   },
+   "added": "2026-12-30"
+  },
+  {
+   "id": "406acde1",
+   "brand": "Bambu Lab",
+   "line": "PLA Basic",
+   "type": "PLA",
+   "color": "Jade White",
+   "hex": [
+    "#FFFFFF"
+   ],
+   "clear": false,
+   "total": 1000.0,
+   "left": 350,
+   "tare": null,
+   "state": "open",
+   "place": "",
+   "price": null,
+   "link": "",
+   "opened": "2026-12-30",
+   "dried": "",
+   "note": "",
+   "rfid": "00000000000000000000000000000002",
+   "cloud_id": null,
+   "in_bambu": false,
+   "weighed": "",
+   "seen": {
+    "printer": 350
+   },
+   "added": "2026-12-30"
+  }
+ ]
+}

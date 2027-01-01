@@ -158,19 +158,19 @@ Top: folded like a book, and open. Bottom: folded like a laptop, open upright, a
 | | |
 | --- | --- |
 | [`web/`](web) | The page: Svelte 5 and TypeScript, built with Vite. |
-| [`app/`](app) | The server: Python's standard library, plus `cryptography` to check passkeys. |
-| [`tests/`](tests) | The server's tests. The page's tests are next to the code they test. |
-| [`docker/`](docker), [`compose.yaml`](compose.yaml) | The server's container: read-only, without any privileges. |
+| [`server/`](server) | The server, in Rust. [`PACKAGES.md`](server/PACKAGES.md) says what each package is for. |
+| [`compare/`](compare) | Tests of the whole server, with a made-up printer, Bambu account and projects. |
+| [`compose.yaml`](compose.yaml) | The server's container: read-only, without any privileges. |
 | [`net/`](net) | Its firewall: on the local network it can reach only the printer's port. |
 
 There's no database and no framework on the server. It's made for a single owner, and its data is a few JSON files that are easy to read, back up and fix by hand.
 
-The server watches the printer over the local network (MQTT) and only ever reads from it. The page asks the server for its state every few seconds, and changes go to small JSON endpoints, all listed in `actions_for` in [`web.py`](app/printshop/web.py). What the server sends is described in [`types.ts`](web/src/types.ts).
+The server watches the printer over the local network (MQTT) and only ever reads from it. The page asks the server for its state every few seconds, and changes go to small JSON endpoints, all listed in [`routes.rs`](server/printshop/src/routes.rs). What the server sends is described in [`types.ts`](web/src/types.ts).
 
 A few places to start reading:
 
-- [`app/printshop/spool_sync.py`](app/printshop/spool_sync.py) decides which spool is which when the printer, Bambu and the owner each know something different.
-- [`app/printshop/orders.py`](app/printshop/orders.py) turns the text of an order, often misread from a screenshot, into spools and parts.
+- [`server/rules/src/spools/sync.rs`](server/rules/src/spools/sync.rs) decides which spool is which when the printer, Bambu and the owner each know something different.
+- [`server/rules/src/orders.rs`](server/rules/src/orders.rs) turns the text of an order, often misread from a screenshot, into spools and parts.
 - [`web/src/App.svelte`](web/src/App.svelte) puts the page together.
 - [`web/src/viewer/`](web/src/viewer) reads 3MF files in a worker and draws them.
 
@@ -192,11 +192,11 @@ npm run build    # writes app/dist, which the server serves right away
 
 To try a change to the server or the page without touching a running printshop, `./preview.sh` starts a second one at http://localhost:8097, with a copy of your data.
 
-The server's tests run in its own image, so there's nothing to install:
+The server is checked inside Docker, so there's nothing to install:
 
 ```sh
-docker compose build
-docker run --rm -v "$PWD:/src:ro" -w /src printshop:local python -B -m unittest discover tests
+server/check.sh      # formatting, mistakes, tests and known problems in packages
+compare/run.py       # the whole server, on made-up data, against the earlier one in Python
 ```
 
 ### The demo

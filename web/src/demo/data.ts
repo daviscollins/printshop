@@ -391,7 +391,7 @@ const job = (id: string, name: string, how: string, days: number, must = false):
   unit: "days",
 });
 
-/** As A1_TASKS in app/printshop/models.py. */
+/** As A1 in server/rules/src/models/jobs.rs. */
 const A1_TASKS: Task[] = [
   job("x", "Clean and oil the X rail", "Wipe the rail, oil it and slide the head along. Never grease.", 30, true),
   job("y", "Clean and oil the Y rails", "Wipe both rails, oil them and slide the bed back and forth.", 30, true),
@@ -426,7 +426,7 @@ const A1_TASKS: Task[] = [
   job("lite", "Clean the AMS lite", "Clear dust from the spool holders and filament hub, and tighten the claws.", 90),
 ];
 
-/** As A1_MINI_TASKS in app/printshop/models.py: the A1's, with its own rail, screw, pulley and fans. */
+/** As A1_MINI in server/rules/src/models/jobs.rs: the A1's, with its own rail, screw, pulley and fans. */
 const A1_MINI_TASKS: Task[] = [
   ...A1_TASKS.filter(t => t.id === "x"),
   job("zrail", "Clean and oil the Z rail", "Oil the rail and its slider, then move the Z axis up and down.", 30, true),
@@ -436,7 +436,7 @@ const A1_MINI_TASKS: Task[] = [
   ...A1_TASKS.filter(t => !["x", "y", "z", "idlers"].includes(t.id)),
 ];
 
-/** As X2D_TASKS in app/printshop/models.py. The axes are the P2S's. */
+/** As X2D in server/rules/src/models/jobs.rs. The axes are the P2S's. */
 const X2D_TASKS: Task[] = [
   ...TASKS.filter(t => t.id === "xy" || t.id === "z"),
   job("camera", "Clean the live view camera", "Wipe the lens, sooner if you print ABS.", 180, true),
@@ -462,7 +462,7 @@ const asked = (id: string, name: string, how: string, have: string[] = []): Task
   have,
 });
 
-/** As H3C_TASKS in app/printshop/models.py. */
+/** As H3C in server/rules/src/models/jobs.rs. */
 const H3C_TASKS: Task[] = [
   asked("axes", "Oil the X, Y and Z axes", "Wipe the rails and rods, then oil them. Never grease X or Y.", [
     "Lubricant oil",

@@ -9,8 +9,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; SELF="$HERE/update_helper.sh"; CODE="$(di
 make_source() {
   mkdir -p "$ROOT/source" "$ROOT/bin"; cd "$ROOT/source" || exit 1
   git init -q -b main; git config user.name test; git config user.email test@example.com
-  mkdir -p docker net app/dist/assets; printf '/data/\n/updates/\n.env\n' > .gitignore
-  cp "$CODE/compose.yaml" .; echo FROM scratch > docker/Dockerfile; echo FROM scratch > net/Dockerfile
+  mkdir -p server net app/dist/assets; printf '/data/\n/updates/\n.env\n' > .gitignore
+  cp "$CODE/compose.yaml" .; echo FROM scratch > server/Dockerfile; echo FROM scratch > net/Dockerfile
   for script in setup.sh update.sh; do
     # Only the stand-ins and the system's own tools: never the real docker
     sed -e 's|^export PATH=.*|export PATH="$W/bin:/usr/bin:/bin:/usr/sbin:/sbin"|' -e 's/it_starts 120/it_starts 2/' "$CODE/$script" > "$script"
@@ -162,7 +162,7 @@ case_bad_requests() {
   install; echo mine > "$W/target"
   local bad
   for bad in "3f9a01bc\n1.1.0; rm -rf x\n" "3f9a01bc\n../1.1.0\n" "3f9a01bc\n1.1.0\n1.1.0\n" "3f9a01bc\n1.1.0" "3F9A01BC\n1.1.0\n" \
-    "3f9a01b\n1.1.0\n" "3f9a01bc\nv1.1.0\n" "3f9a01bc\n\$1.1.0\n" "3f9a01bc/1.1.0/" "3f9a01bc\n1.1.0000000\n" "" "$(printf 'x%.0s' $(seq 200))"; do
+    "3f9a01b\n1.1.0\n" "3f9a01bc\nv1.1.0\n" "3f9a01bc\n\$1.1.0\n" "3f9a01bc/1.1.0/" "3f9a01bc\n1.1.0000000\n" "3f9a01bc\n1.1.0-test.1\n" "" "$(printf 'x%.0s' $(seq 200))"; do
     printf "$bad" > updates/ask/request; helper
     [ ! -e updates/status/update.json ] || fail "answered: $bad"; [ ! -e updates/ask/request ] || fail "still there: $bad"
   done

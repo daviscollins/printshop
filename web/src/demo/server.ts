@@ -1,4 +1,4 @@
-// Stands in for app/printshop when there's no server: it answers /api/ from data.ts and remembers changes until
+// Stands in for the server when there's no server: it answers /api/ from data.ts and remembers changes until
 // the page is reloaded.
 import { kindOf } from "../filament/looks";
 import { isHex } from "../lib/color";

@@ -1,0 +1,22 @@
+[
+ {
+  "id": "e5773623",
+  "name": "Lamp",
+  "job": "1001",
+  "model": "P2S",
+  "started": 1798609583.1822908,
+  "ended": 1798609584.3873136,
+  "result": "finished",
+  "used": {}
+ },
+ {
+  "id": "4319b1d2",
+  "name": "Shade",
+  "job": "1002",
+  "model": "P2S",
+  "started": 1798609585.5908551,
+  "ended": 1798609586.8013637,
+  "result": "stopped",
+  "used": {}
+ }
+]

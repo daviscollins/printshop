@@ -1,0 +1,23 @@
+[package]
+name = "rules"
+description = "What printshop decides. No files, network, clock or threads, so it also runs in a browser."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+fancy-regex.workspace = true
+jiff.workspace = true
+mail-parser.workspace = true
+md5.workspace = true
+quick-xml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,12 @@
+{
+ "status": "done",
+ "created": "2026-12-30",
+ "notes": "Two walls",
+ "files": {
+  "lamp.3mf": {
+   "note": "0.2 mm",
+   "result": "good",
+   "favorite": true
+  }
+ }
+}

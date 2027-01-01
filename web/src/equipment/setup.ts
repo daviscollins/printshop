@@ -14,7 +14,7 @@ export interface AmsOnDesk {
   unit: AmsUnit | null;
 }
 
-/** Which AMS it is by its name, or "" if the name doesn't say. Like `ams_model` in accessories.py. */
+/** Which AMS it is by its name, or "" if the name doesn't say. Like `ams_named` in parts/in_use.rs. */
 export function amsKind(name: string): string {
   const specific = /\bAMS\s?(2\s?Pro|HT|lite)\b/i.exec(name)?.[1][0].toLowerCase();
   if (specific) return { 2: "AMS 2 Pro", h: "AMS HT", l: "AMS lite" }[specific] ?? "";

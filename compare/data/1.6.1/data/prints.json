@@ -1,0 +1,48 @@
+[
+ {
+  "id": "42c772bc",
+  "name": "Lamp",
+  "job": "1001",
+  "model": "P2S",
+  "printer": "first",
+  "started": 1798609580.236418,
+  "ended": 1798609581.431329,
+  "result": "finished",
+  "fed": [
+   "f1a56d2f"
+  ],
+  "rolls": {
+   "f1a56d2f": {
+    "line": "PLA Basic",
+    "color": "Orange",
+    "hex": [
+     "#FF6A13"
+    ]
+   }
+  },
+  "used": {}
+ },
+ {
+  "id": "1d03249a",
+  "name": "Shade",
+  "job": "1002",
+  "model": "P2S",
+  "printer": "first",
+  "started": 1798609582.6400907,
+  "ended": 1798609583.8417234,
+  "result": "stopped",
+  "fed": [
+   "f1a56d2f"
+  ],
+  "rolls": {
+   "f1a56d2f": {
+    "line": "PLA Basic",
+    "color": "Orange",
+    "hex": [
+     "#FF6A13"
+    ]
+   }
+  },
+  "used": {}
+ }
+]

@@ -1,6 +1,6 @@
 // The page's addresses: "/" is filament, then "/usage" (its counter's card), "/equipment", "/projects" and
 // "/projects/floppy-eggs".
-// The server sends the page for each of them (PAGES in app/printshop/web.py).
+// The server sends the page for each of them (is_page in server/printshop/src/page.rs).
 import { slug } from "./format";
 
 export const projectUrl = (name: string) => "/projects/" + encodeURIComponent(slug(name));

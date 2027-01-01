@@ -156,7 +156,7 @@ fi
 
 if [ "$ON" = 1 ]; then
   if [ "$MAC" ]; then echo "5. 3D Prints folder"; else echo "2. Projects folder"; fi
-  docker compose exec -T printshop python -c "import os; print('   connected,', sum(1 for e in os.scandir('/prints') if e.is_dir() and e.name[0] != '.'), 'projects')" 2>/dev/null \
+  COUNT="$(docker compose exec -T printshop printshop projects 2>/dev/null)" && echo "   connected, $COUNT projects" \
     || if [ "$MAC" ]; then echo "   macOS is blocking it. In System Settings > Privacy & Security > Files & Folders, turn on iCloud Drive for OrbStack, then run this again."
        else echo "   can't read it. Check that $(id -un) may open $PRINTS, then run this again."; fi
 fi

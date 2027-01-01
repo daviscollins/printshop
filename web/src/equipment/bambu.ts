@@ -1,5 +1,5 @@
 // Bambu's own hardware, by what it fits, so adding some is a matter of picking it.
-// Names are the ones order_parts.py gives them, so what's added by hand and what's imported count as the same thing.
+// Names are the ones orders/accessories.rs gives them, so what's added by hand and what's imported count as the same thing.
 import { FIRST, hotendsOf, modelOf, plateBed } from "../lib/models";
 import type { ModelId, Part, PartKind } from "../types";
 

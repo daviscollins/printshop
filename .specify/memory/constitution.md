@@ -39,8 +39,11 @@ Rationale: it can be reachable from the internet and sits on a home network.
 
 ### IV. Small and Built on the Platform
 
-- The server uses Python's standard library, with `cryptography` for passkeys. The page uses
-  Svelte and TypeScript, and the browser's own features before any package.
+- The server is written in Rust. Each package it uses MUST be listed in `server/PACKAGES.md` with
+  what it's for and why it isn't written here, have a fixed version, and be checked for known
+  security problems before a release. Cryptography and the parsing of compressed files MUST come
+  from packages.
+- The page uses Svelte and TypeScript, and the browser's own features before any package.
 - A new runtime dependency, framework, service or database MUST be justified in the plan by
   what the platform can't do.
 - Data stays in JSON files that the owner can read, back up and fix by hand.
@@ -100,8 +103,9 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 - Unfinished work MUST NOT be made in the live installation's folder. It is made in the `next`
   worktree branch, which is never pushed. There are no pull requests. Published history MUST
   NOT be rewritten without the owner's approval.
+- Server changes: `server/check.sh` and `compare/run.py`. The branch `python` holds the earlier server,
+  for reference and emergencies, and gets no changes.
 - Page changes: `npm run check` and `npm test` in `web/`.
-- Server changes: the unit tests, run in the `printshop:local` image as the manual shows.
 - `npm run build` deploys the page at once. A change to both page and server MUST be built and
   restarted together.
 - Before a commit, what is staged MUST be checked for anything private.
@@ -117,4 +121,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 1.7.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-29
+**Version**: 2.0.1 | **Ratified**: 2026-12-26 | **Last Amended**: 2027-01-01

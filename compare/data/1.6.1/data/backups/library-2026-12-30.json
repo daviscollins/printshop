@@ -1,0 +1,69 @@
+{
+ "version": 2,
+ "low": 200,
+ "slots": {},
+ "spools": [],
+ "parts": [
+  {
+   "id": "2384e735",
+   "kind": "gear",
+   "name": "Bambu Lab P2S",
+   "detail": "",
+   "size": "",
+   "material": "",
+   "surface": "",
+   "finish": "",
+   "qty": 1,
+   "low": null,
+   "state": "here",
+   "on": true,
+   "place": "",
+   "link": "",
+   "price": null,
+   "note": "",
+   "added": "2026-12-30"
+  },
+  {
+   "id": "cd1812f5",
+   "kind": "plate",
+   "name": "Textured PEI plate",
+   "detail": "",
+   "size": "",
+   "material": "",
+   "surface": "textured",
+   "finish": "",
+   "qty": 1,
+   "low": null,
+   "state": "here",
+   "on": true,
+   "place": "",
+   "link": "",
+   "price": null,
+   "note": "Came with the P2S.",
+   "added": "2026-12-30"
+  },
+  {
+   "id": "7f54659b",
+   "kind": "nozzle",
+   "name": "Hotend",
+   "detail": "",
+   "size": "0.4",
+   "material": "Hardened steel",
+   "surface": "",
+   "finish": "",
+   "qty": 1,
+   "low": null,
+   "state": "here",
+   "on": true,
+   "place": "",
+   "link": "",
+   "price": null,
+   "note": "Came with the P2S.",
+   "added": "2026-12-30",
+   "fits": "P2S"
+  }
+ ],
+ "models_used": [
+  "P2S"
+ ]
+}
