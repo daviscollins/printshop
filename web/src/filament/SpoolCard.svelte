@@ -146,6 +146,7 @@
         ...fields,
         brand: draft.brand.trim(),
         line: draft.line.trim(),
+        color: draft.color.trim(),
         // Only a listed color of Bambu's gives the spools theirs back
         ...(resetting && !known
           ? { reset: true }
