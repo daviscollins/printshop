@@ -146,7 +146,7 @@ Project cards draw the .3mf or .stl itself with WebGPU, on the device showing th
 
 **Which plate.** While a file is printing, every 3D view of it starts with the plate that's on the printer (`plateOf` in `viewer/plates.ts`). A P2S names it in the report's `gcode_file` (`/data/Metadata/plate_2.gcode`, checked on a real one), which `plate_of` in `printer.py` reads. Without that the page goes by the print's name, which Bambu Studio ends with the plate's name, or with `_plate_2` if it has none. If neither says, or several plates have that name, it's the first one. The dev demo's scene "Second plate printing" shows it.
 
-The running print on the desk (`LivePrint.svelte`) fades in over 0.3 s as soon as its first picture is drawn (`onshown`), and gets softer while it does. The file is fetched while WebGPU is being set up. Neither starts before a print is known, so a page without one isn't slowed down. The dev demo says how long the part took to show.
+The running print on the desk (`LivePrint.svelte`) fades in over 0.3 s as soon as its first picture is drawn (`onshown`), and gets softer while it does. The file is fetched while WebGPU is being set up. Neither starts before a print is known, so a page without one isn't slowed down. A file over 40 MB, all its plates together, isn't shown there (`MAX_UNASKED` in `viewer/models.ts`, also the limit for the pictures on project cards). The dev demo says how long the part took to show.
 
 ## Guests and secret projects
 
