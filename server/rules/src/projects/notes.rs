@@ -16,11 +16,13 @@ pub struct Notes {
     pub fields: Object,
     /// Why it couldn't be read, or "".
     pub bad: &'static str,
+    /// Whether there is one at all.
+    pub there: bool,
 }
 
 impl Notes {
     pub fn bad(why: &'static str) -> Self {
-        Self { fields: Object::new(), bad: why }
+        Self { fields: Object::new(), bad: why, there: true }
     }
 
     /// A copy to change, unless it couldn't be read.

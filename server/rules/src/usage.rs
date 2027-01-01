@@ -7,6 +7,7 @@ use crate::care::totals::SAME_PRINT;
 use crate::catalog::find_color;
 use crate::ids::PrinterId;
 use crate::prints::{FINISHED, Print, Roll};
+use crate::projects::Names;
 use crate::record::By;
 use crate::shop::Shop;
 use crate::spools::Spool;
@@ -36,6 +37,9 @@ pub struct Line {
     pub name: String,
     /// The model it was, or "".
     pub file: String,
+    /// The project that file is in, or "".
+    #[serde(default)]
+    pub project: String,
     pub failed: bool,
     pub spool: Option<String>,
     pub grams: f64,
@@ -106,6 +110,10 @@ impl Shop {
         let per_kg = self.settings.view()["kg_price"].as_f64().filter(|_| self.settings.cost);
         let library = &self.library;
         let mut usage = build(joined, &self.prints.0, &library.used, &library.spools, &files, Costs { per_kg });
+        let projects = Names::new(&self.projects.tree);
+        for line in &mut usage.lines {
+            line.project = projects.split(&line.file).0.to_owned();
+        }
         if !self.settings.cost {
             usage.lines.iter_mut().for_each(|line| line.cost = None);
         }
@@ -140,6 +148,7 @@ pub fn build(
             print: print.key.clone(),
             name: print.name.clone(),
             file: file.clone(),
+            project: String::new(),
             failed: print.failed,
             spool: share.spool,
             grams: share.grams,
@@ -153,6 +162,7 @@ pub fn build(
             print: String::new(),
             name: String::new(),
             file: String::new(),
+            project: String::new(),
             failed: false,
             spool: entry.get("spool").and_then(Value::as_str).map(str::to_owned),
             grams: entry.get("grams").and_then(Value::as_f64).unwrap_or_default(),
@@ -341,6 +351,7 @@ struct GuestLine {
     print: String,
     name: String,
     file: String,
+    project: String,
     failed: bool,
     spool: Option<String>,
     grams: f64,
@@ -356,9 +367,10 @@ impl GuestUsage {
             if is_shown { (name, file) } else { (String::new(), String::new()) }
         };
         let lines = usage.lines.into_iter().map(|line| {
-            let Line { at, print, name, file, failed, spool, grams, filament, cost: _ } = line;
+            let Line { at, print, name, file, project, failed, spool, grams, filament, cost: _ } = line;
             let (name, file) = shown(name, file);
-            GuestLine { at, print, name, file, failed, spool, grams, filament }
+            let project = if file.is_empty() { String::new() } else { project };
+            GuestLine { at, print, name, file, project, failed, spool, grams, filament }
         });
         let lines = lines.collect();
         let wins = usage.wins.into_iter().map(|win| {

@@ -18,6 +18,8 @@ crate::record! {
         pub hide_usage: bool = "hide_usage" or false,
         /// Look for a new release once a day.
         pub check_updates: bool = "check_updates" or true,
+        /// The page may move a project's folder to another group.
+        pub move_projects: bool = "move_projects" or false,
     }
 }
 
@@ -30,6 +32,7 @@ impl Settings {
             "edge_g": self.edge(),
             "hide_usage": self.hide_usage,
             "check_updates": self.check_updates,
+            "move_projects": self.move_projects,
         })
     }
 
@@ -56,6 +59,9 @@ impl Settings {
         }
         if let Some(check) = body.get("check_updates") {
             new.check_updates = is_true(Some(check));
+        }
+        if let Some(on) = body.get("move_projects") {
+            new.move_projects = is_true(Some(on));
         }
         if let Some(edge) = body.get("edge_g") {
             new.edge_g =
@@ -84,8 +90,10 @@ mod tests {
 
     #[test]
     fn whats_missing_or_edited_by_hand() {
-        let usual =
-            json!({"cost": false, "kg_price": null, "edge_g": 30.0, "hide_usage": false, "check_updates": true});
+        let usual = json!({
+            "cost": false, "kg_price": null, "edge_g": 30.0, "hide_usage": false, "check_updates": true,
+            "move_projects": false,
+        });
         assert_eq!(from(json!({})).view(), usual);
         let odd = json!({"cost": 1, "kg_price": "x", "edge_g": 1e9, "hide_usage": "yes", "check_updates": 0});
         assert_eq!(from(odd).view(), usual);
@@ -107,7 +115,10 @@ mod tests {
             assert!(settings.cost);
         }
         edit(&mut settings, json!({"kg_price": "", "check_updates": false})).unwrap();
-        let saved = json!({"cost": true, "later": 1, "kg_price": null, "edge_g": 45.0, "hide_usage": false, "check_updates": false});
+        let saved = json!({
+            "cost": true, "later": 1, "kg_price": null, "edge_g": 45.0, "hide_usage": false, "check_updates": false,
+            "move_projects": false,
+        });
         assert_eq!(Value::Object(settings.write_all()), saved);
     }
 }

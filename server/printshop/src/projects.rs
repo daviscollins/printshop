@@ -5,7 +5,7 @@
 
 use crate::clock::{log, now, with_moment};
 use crate::config::Config;
-use crate::folder::{ProjectFolder, changed, free_name_in, name_of, put_in};
+use crate::folder::{Listing, ProjectFolder, changed, free_name_in, name_of, put_in, reach};
 use crate::pictures::SmallPictures;
 use crate::saves::{Store, Temporary};
 use crate::secrets::new_code;
@@ -18,7 +18,7 @@ use rules::projects::edit::{
 };
 use rules::projects::names::{base, nfc, split_ending};
 use rules::projects::notes::{check_name, mark, write_about};
-use rules::projects::{Copies, Found, InFolder, Kind, Tree, is_video, join_path, paths, small_key, split_path};
+use rules::projects::{Copies, Found, InFolder, Kind, Tree, is_video, join_path, paths, small_key};
 use rules::shop::Event;
 use rules::time::Time;
 use rules::values::is_something;
@@ -129,13 +129,42 @@ impl ProjectDesk {
     }
 
     fn scan(&self, folder: &ProjectFolder) -> io::Result<()> {
-        let mut tree = folder.list()?;
-        let copies = self.copy_new_ones(folder, &mut tree)?;
+        let Listing { mut tree, too_deep, unreadable } = folder.list()?;
+        let mut copies = self.copy_new_ones(folder, &mut tree)?;
         let mut notes = BTreeMap::new();
         for (project, _) in tree.iter().filter(|(project, _)| !project.is_empty()) {
             notes.insert(project.to_owned(), folder.read_notes(&folder.root.join(project))?);
         }
-        let mut found = Found { tree, notes, copies, small: self.pictures.keys()?, started: 0 };
+
+        let followed = self.shared.read(|shop| {
+            shop.follow(&tree, &notes, copies.as_ref().unwrap_or(&shop.projects.copies), &unreadable, now())
+        });
+        if !followed.moves.is_empty() {
+            let moved = copies.get_or_insert_with(|| self.shared.read(|shop| shop.projects.copies.clone()));
+            moved.follow(&followed.moves);
+        }
+        for (before, after) in &followed.moves {
+            let (project, _) = folder.split(after);
+            let stays_secret = followed.places.projects.get(project).is_some_and(|theirs| theirs.secret)
+                && notes.get(project).is_some_and(|notes| !notes.there);
+            self.carry_notes(folder, before, after, stays_secret).unwrap_or_else(|problem| {
+                log(format!("projects: a moved file's notes couldn't come along: {}", problem.message));
+            });
+            if let Some(written) = notes.get_mut(project) {
+                *written = folder.read_notes(&folder.root.join(project))?;
+            }
+        }
+
+        let mut found = Found {
+            tree,
+            notes,
+            copies,
+            small: self.pictures.keys()?,
+            deep: too_deep,
+            places: followed.places,
+            moves: followed.moves,
+            started: 0,
+        };
         for idea in self.shared.read(|shop| shop.printed_ideas(&found)) {
             self.start(folder, &idea, &mut found);
         }
@@ -160,9 +189,9 @@ impl ProjectDesk {
     /// Copies what's new or changed. Returns what's known of the copies then, or None if there was nothing.
     fn copy_new_ones(&self, folder: &ProjectFolder, tree: &mut Tree) -> io::Result<Option<Copies>> {
         let now = now();
-        let new: Vec<String> = self.shared.read(|shop| {
+        let (new, is_first): (Vec<String>, bool) = self.shared.read(|shop| {
             let needs = |(path, file): &(String, &InFolder)| shop.projects.copies.needs(path, file, now);
-            paths(tree).filter(needs).map(|(path, _)| path).collect()
+            (paths(tree).filter(needs).map(|(path, _)| path).collect(), shop.projects.places.is_none())
         });
         if new.is_empty() {
             return Ok(None);
@@ -171,7 +200,7 @@ impl ProjectDesk {
         let mut copies = self.shared.read(|shop| shop.projects.copies.clone());
         let mut has_new = false;
         for path in new {
-            let (project, name) = split_path(&path);
+            let (project, name) = folder.split(&path);
             let Some(file) = tree.get_mut(project).and_then(|files| files.iter_mut().find(|file| file.name == name))
             else {
                 continue;
@@ -185,8 +214,10 @@ impl ProjectDesk {
                 }
             };
             has_new = true;
-            if let Some(before) = copies.record(&path, &sha, file, |other| there.contains(other), now) {
-                self.carry_notes(folder, &before, &path).unwrap_or_else(|problem| {
+            // Only the first time, before anything is remembered, is a renamed file told by its copy alone
+            let is_there = |other: &str| !is_first || there.contains(other);
+            if let Some(before) = copies.record(&path, &sha, file, is_there, now) {
+                self.carry_notes(folder, &before, &path, false).unwrap_or_else(|problem| {
                     log(format!("projects: a renamed file's notes couldn't come along: {}", problem.message));
                 });
             }
@@ -194,9 +225,10 @@ impl ProjectDesk {
         Ok(has_new.then_some(copies))
     }
 
-    /// A renamed or moved file keeps what's written about it.
-    fn carry_notes(&self, folder: &ProjectFolder, before: &str, after: &str) -> Result<(), Refuse> {
-        let ((old_project, old_name), (new_project, new_name)) = (split_path(before), split_path(after));
+    /// A renamed or moved file keeps what's written about it. `stays_secret` if writing it down would otherwise show
+    /// what was hidden.
+    fn carry_notes(&self, folder: &ProjectFolder, before: &str, after: &str, stays_secret: bool) -> Result<(), Refuse> {
+        let ((old_project, old_name), (new_project, new_name)) = (folder.split(before), folder.split(after));
         let (from, to) = (folder.root.join(old_project), folder.root.join(new_project));
         if old_project.is_empty() || new_project.is_empty() || !from.is_dir() {
             return Ok(());
@@ -208,10 +240,31 @@ impl ProjectDesk {
         }
         match carried(&theirs.fields, old_name, &there.fields, new_name, is_same) {
             None => Ok(()),
-            Some(kept) => {
-                folder.edit_notes(&to, |notes| carry(notes, new_name, kept, is_same.then_some(old_name)).map(|()| true))
-            }
+            Some(kept) => folder.edit_notes(&to, |notes| {
+                if stays_secret {
+                    mark(notes, "secret", true);
+                }
+                carry(notes, new_name, kept, is_same.then_some(old_name)).map(|()| true)
+            }),
         }
+    }
+
+    /// Changes a project's project.json. One that's hidden because of where its files were stays hidden when that
+    /// writes the first one, unless the change says otherwise.
+    fn edit_notes(
+        &self,
+        folder: &ProjectFolder,
+        project: &Path,
+        change: impl FnOnce(&mut Object) -> Result<bool, String>,
+    ) -> Result<(), Refuse> {
+        let id = folder.id_of(project);
+        let is_hidden = self.shared.read(|shop| shop.projects.is_hidden_by_move(&id));
+        folder.edit_notes(project, |notes| {
+            if is_hidden {
+                mark(notes, "secret", true);
+            }
+            change(notes)
+        })
     }
 
     /// An idea that was printed is in progress.
@@ -243,8 +296,8 @@ impl ProjectDesk {
         Ok(done)
     }
 
-    fn files_in(&self, project: &Path) -> Vec<InFolder> {
-        let project = nfc(&name_of(project));
+    fn files_in(&self, folder: &ProjectFolder, project: &Path) -> Vec<InFolder> {
+        let project = nfc(&folder.id_of(project));
         self.shared.read(|shop| {
             let mut projects = shop.projects.tree.iter().filter(|(name, _)| !name.is_empty());
             projects.find(|(name, _)| nfc(name) == project).map(|(_, files)| files.clone()).unwrap_or_default()
@@ -254,9 +307,9 @@ impl ProjectDesk {
     pub fn create(&self, body: &Object) -> Result<Value, Refuse> {
         self.then_look(|folder| {
             let name = check_name(body.get("name"))?;
-            folder.check_unused(&name, None)?;
-            begin(folder, &name, None)?;
-            Ok(json!({"id": name}))
+            let place = Place::of(folder, &text(body, "group"), body, &name, 1)?;
+            let project = begin(folder, &place.make()?, &name, None)?;
+            Ok(json!({"id": folder.id_of(&project)}))
         })
     }
 
@@ -264,7 +317,7 @@ impl ProjectDesk {
     pub fn add_idea(&self, name: &str, link: &str, picture: Option<(&[u8], &str)>) -> Result<String, Refuse> {
         self.then_look(|folder| {
             let name = free_name_in(&folder.root, &check_name(Some(&name.into()))?)?;
-            let project = begin(folder, &name, Some(link))?;
+            let project = begin(folder, &folder.root, &name, Some(link))?;
             if let Some((contents, ending)) = picture {
                 let mut file = Temporary::begin(&project)?;
                 file.file.write_all(contents)?;
@@ -274,24 +327,50 @@ impl ProjectDesk {
         })
     }
 
-    /// Changes a project's status, notes or secrecy, and its name last, since that changes where it is.
+    /// Changes a project's status, notes or secrecy, and where it is last: its name, and the group it's in.
     pub fn edit(&self, body: &Object) -> Result<Value, Refuse> {
         self.then_look(|folder| {
             let project = folder.project(&text(body, "project"))?;
+            let moves = body.contains_key("group") || body.contains_key("new_group");
+            if moves && !self.shared.read(|shop| shop.settings.move_projects) {
+                return Err(Refuse::new(400, "Moving projects is turned off in Settings"));
+            }
             if is_about_notes(body) {
-                folder.edit_notes(&project, |notes| {
+                self.edit_notes(folder, &project, |notes| {
                     with_moment(|moment| edit_project(notes, body, moment));
                     Ok(true)
                 })?;
             }
-            let old = name_of(&project);
-            let new = text(body, "name");
-            if new.is_empty() || nfc(&new).trim() == nfc(&old) {
+            let (old, its_name) = (folder.id_of(&project), name_of(&project));
+            let parent = project.parent().unwrap_or(&folder.root).to_owned();
+            let mut name = text(body, "name");
+            let is_renamed = !name.is_empty() && nfc(&name).trim() != nfc(&its_name);
+            name = if is_renamed { check_name(body.get("name"))? } else { its_name };
+            let group = match body.get("group") {
+                Some(_) => text(body, "group"),
+                None => folder.id_of(&parent),
+            };
+            let is_elsewhere = group != folder.id_of(&parent) || !text(body, "new_group").is_empty();
+            if !is_renamed && !is_elsewhere {
                 return Ok(json!({"id": old}));
             }
-            let new = check_name(body.get("name"))?;
-            folder.check_unused(&new, Some(&project))?;
-            fs::rename(&project, folder.root.join(&new))?;
+            if is_elsewhere && (group == old || group.starts_with(&format!("{old}/"))) {
+                return Err(Refuse::new(400, "A project can't go inside itself"));
+            }
+            let place = if is_elsewhere {
+                Place::of(folder, &group, body, &name, reach(&project))?
+            } else {
+                folder.check_place(&parent, &name, old.split('/').count(), 0)?;
+                folder.check_unused(&parent, &name, Some(&project))?;
+                Place { parent, new_group: None }
+            };
+            let into = place.make()?;
+            let new = into.join(&name);
+            if let Err(error) = fs::rename(&project, &new) {
+                place.unmake();
+                return Err(error.into());
+            }
+            let new = folder.id_of(&new);
             self.change(Event::ProjectRenamed { old, new: new.clone() })?;
             Ok(json!({"id": new}))
         })
@@ -303,14 +382,14 @@ impl ProjectDesk {
             let project = folder.project(&text(body, "project"))?;
             let name = nfc(&text(body, "file"));
             if !name.is_empty() {
-                let path = join_path(&name_of(&project), &name);
+                let path = join_path(&folder.id_of(&project), &name);
                 folder.file(
                     &path,
                     |name| Kind::of(name) == Kind::Picture,
                     "Choose a picture that's in this project",
                 )?;
             }
-            folder.edit_notes(&project, |notes| {
+            self.edit_notes(folder, &project, |notes| {
                 choose_photo(notes, &name);
                 Ok(true)
             })
@@ -322,16 +401,16 @@ impl ProjectDesk {
         let (on, path) = (is_something(body.get("on")), text(body, "path"));
         self.then_look(|folder| {
             if path.is_empty() {
-                folder.edit_notes(&folder.project(&text(body, "project"))?, |notes| {
+                self.edit_notes(folder, &folder.project(&text(body, "project"))?, |notes| {
                     mark(notes, "favorite", on);
                     Ok(true)
                 })?;
             } else {
                 folder.loose_or_not(&path)?;
-                let (project, name) = split_path(&path);
+                let (project, name) = folder.split(&path);
                 if !project.is_empty() {
                     let write = |notes: &mut Object| write_about(notes, name, [("favorite", on.into())]).map(|()| true);
-                    folder.edit_notes(&folder.project(project)?, write)?;
+                    self.edit_notes(folder, &folder.project(project)?, write)?;
                 }
             }
             self.change(Event::Favored { path, on })
@@ -344,9 +423,9 @@ impl ProjectDesk {
     pub fn edit_file(&self, body: &Object) -> Result<(), Refuse> {
         self.then_look(|folder| {
             let file = folder.any_file(&text(body, "path"))?;
-            let files = self.files_in(&file.folder);
+            let files = self.files_in(folder, &file.folder);
             let write = |notes: &mut Object| edit_file(notes, &file.name, body, &Models::new(&files)).map(|()| true);
-            folder.edit_notes(&file.folder, write)
+            self.edit_notes(folder, &file.folder, write)
         })
     }
 
@@ -366,9 +445,9 @@ impl ProjectDesk {
                 let is_same = other.folder == file.folder;
                 if is_same { Ok(other.name) } else { Err("Those files aren't in the same project".to_owned()) }
             })?;
-            let files = self.files_in(&file.folder);
+            let files = self.files_in(folder, &file.folder);
             let sort = |notes: &mut Object| sort_file(notes, &file.name, &sorting, &Models::new(&files));
-            folder.edit_notes(&file.folder, sort)
+            self.edit_notes(folder, &file.folder, sort)
         })
     }
 
@@ -378,7 +457,7 @@ impl ProjectDesk {
             let is_model = |name: &str| Kind::of(name) == Kind::Model;
             let file = folder.file(&text(body, "path"), is_model, NOT_A_MODEL)?;
             let on = body.get("on").is_none_or(|on| is_something(Some(on)));
-            folder.edit_notes(&file.folder, |notes| choose_for_drawer(notes, &file.name, on).map(|()| true))
+            self.edit_notes(folder, &file.folder, |notes| choose_for_drawer(notes, &file.name, on).map(|()| true))
         })
     }
 
@@ -396,10 +475,10 @@ impl ProjectDesk {
             let is_marked = is_loose && self.shared.read(|shop| shop.projects.favorites.contains_key(&nfc(&old)));
             if is_marked && folder.read_notes(&project)?.bad.is_empty() {
                 let write = |notes: &mut Object| write_about(notes, &name, [("favorite", true.into())]).map(|()| true);
-                folder.edit_notes(&project, write)?;
+                self.edit_notes(folder, &project, write)?;
                 self.change(Event::LooseFileMoved { name: old })?;
             }
-            Ok(json!({"id": name_of(&project)}))
+            Ok(json!({"id": folder.id_of(&project)}))
         })
     }
 
@@ -414,7 +493,7 @@ impl ProjectDesk {
     /// Puts a saved copy back: under its old name if that file is gone, or else as a new file beside it.
     pub fn restore(&self, body: &Object) -> Result<Value, Refuse> {
         let (sha, path) = (text(body, "sha"), text(body, "path"));
-        let (project, name) = split_path(&path);
+        let (project, name) = self.folder()?.split(&path);
         let saved = self.shared.read(|shop| {
             let copies = shop.projects.copies.of(&path);
             copies.iter().find(|copy| copy.sha == sha).map(|copy| copy.mtime)
@@ -485,9 +564,50 @@ impl ProjectDesk {
     }
 }
 
+/// Where a new or moved project goes: a folder that's there, and perhaps a new group to make in it.
+struct Place {
+    parent: PathBuf,
+    new_group: Option<String>,
+}
+
+impl Place {
+    /// `group` is where the page says, with `new_group` in the body for one to make there. The project's files reach
+    /// `below` names further than its own.
+    fn of(folder: &ProjectFolder, group: &str, body: &Object, name: &str, below: usize) -> Result<Self, Refuse> {
+        let parent = folder.group(group)?;
+        let depth = if group.is_empty() { 1 } else { group.split('/').count() + 1 };
+        if text(body, "new_group").is_empty() {
+            folder.check_place(&parent, name, depth, below)?;
+            folder.check_unused(&parent, name, None)?;
+            return Ok(Self { parent, new_group: None });
+        }
+        let new_group = check_name(body.get("new_group"))?;
+        folder.check_place(&parent, &new_group, depth, 0)?;
+        // The group is a folder in `parent`, so the project is one name further down
+        folder.check_place(&parent.join(&new_group), name, depth + 1, below)?;
+        folder.check_unused(&parent, &new_group, None)?;
+        Ok(Self { parent, new_group: Some(new_group) })
+    }
+
+    /// The folder the project goes in, which is made now if it's new.
+    fn make(&self) -> io::Result<PathBuf> {
+        let Some(new_group) = &self.new_group else { return Ok(self.parent.clone()) };
+        let group = self.parent.join(new_group);
+        fs::create_dir(&group)?;
+        Ok(group)
+    }
+
+    /// Takes the new group away again if nothing got into it. It's only one that `make` just made.
+    fn unmake(&self) {
+        if let Some(new_group) = &self.new_group {
+            let _ = fs::remove_dir(self.parent.join(new_group));
+        }
+    }
+}
+
 /// Makes a new project, which is an idea at first.
-fn begin(folder: &ProjectFolder, name: &str, link: Option<&str>) -> io::Result<PathBuf> {
-    let project = folder.root.join(name);
+fn begin(folder: &ProjectFolder, parent: &Path, name: &str, link: Option<&str>) -> io::Result<PathBuf> {
+    let project = parent.join(name);
     fs::create_dir(&project)?;
     let mut notes = Object::new();
     notes.insert("status".to_owned(), "idea".into());

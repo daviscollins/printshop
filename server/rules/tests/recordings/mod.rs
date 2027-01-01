@@ -132,6 +132,9 @@ pub fn same_fields(theirs: &Value, ours: &Value, fields: &[&str], later: &[&str]
     })
 }
 
+/// Fields that came after the recordings were made. They may be in our answers without having been recorded.
+const SINCE: [&str; 4] = ["move_projects", "hidden_by", "deep", "project"];
+
 /// Numbers count as the same however they're written. The order of fields doesn't matter here.
 fn same(place: &str, theirs: &Value, ours: &Value, ids: &mut Ids) -> Result<(), String> {
     match (theirs, ours) {
@@ -142,7 +145,9 @@ fn same(place: &str, theirs: &Value, ours: &Value, ids: &mut Ids) -> Result<(), 
             for (key, value) in &named {
                 same(&format!("{place}.{key}"), value, ours.get(key).ok_or(format!("{place}.{key} is missing"))?, ids)?;
             }
-            match ours.keys().find(|key| !named.iter().any(|(name, _)| name == *key)) {
+            let is_extra =
+                |key: &&String| !SINCE.contains(&key.as_str()) && !named.iter().any(|(name, _)| name == *key);
+            match ours.keys().find(is_extra) {
                 Some(key) => Err(format!("{place}.{key} shouldn't be there")),
                 None => Ok(()),
             }

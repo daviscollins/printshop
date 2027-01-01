@@ -1,4 +1,5 @@
-//! The "3D Prints" folder. Each folder in it is a project.
+//! The "3D Prints" folder. A folder in it with a model or a project.json is a project, and a folder of other folders
+//! groups them, at any depth.
 //!
 //! What people write is in a project.json inside each project's folder, so it travels with it. printshop never deletes
 //! anything here, and never writes over a file that's there, except project.json.
@@ -9,7 +10,7 @@ use crate::web::Refuse;
 use rules::json::Object;
 use rules::projects::names::{base, ending, nfc};
 use rules::projects::notes::{IN_ICLOUD, MISTYPED, NOTES, Notes, free_name};
-use rules::projects::{InFolder, Kind, Tree, split_path};
+use rules::projects::{InFolder, Kind, Names, Tree, split_path};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::fs::{self, File, Metadata, OpenOptions};
@@ -22,6 +23,8 @@ const IGNORED: [&str; 2] = [NOTES, "Icon\r"];
 const UNFINISHED: [&str; 4] = [".tmp", ".part", ".download", ".crdownload"];
 const DEEPEST: usize = 3; // folders inside a project's folder
 const LONGEST_PATH: usize = 6; // names
+/// Folders that hold what a project is made of, as model sites pack their downloads. What's around one is the project.
+const PARTS: [&str; 9] = ["3mf", "files", "images", "photos", "pictures", "renders", "step", "stl", "stls"];
 
 const NOT_THERE: &str = "That file no longer exists";
 
@@ -31,6 +34,18 @@ pub struct ProjectFolder {
     pub root: PathBuf,
     /// Every project.json that was read, so that it's only read again when it's another.
     notes: Mutex<HashMap<PathBuf, (Version, Notes)>>,
+    /// The projects as they were last listed.
+    names: Mutex<Names>,
+}
+
+/// What's in the folder.
+#[derive(Debug, Default)]
+pub struct Listing {
+    pub tree: Tree,
+    /// Folders with models that are too deep to be read.
+    pub too_deep: Vec<String>,
+    /// Folders that couldn't be opened, so what's in them is unknown.
+    pub unreadable: Vec<String>,
 }
 
 /// A file in a project.
@@ -44,7 +59,7 @@ pub struct Found {
 
 impl ProjectFolder {
     pub fn new(root: &Path) -> Self {
-        Self { root: root.to_owned(), notes: Mutex::default() }
+        Self { root: root.to_owned(), notes: Mutex::default(), names: Mutex::default() }
     }
 
     // ── finding things ──
@@ -66,18 +81,59 @@ impl ProjectFolder {
         Ok(found)
     }
 
+    /// A project's folder. It may be in folders of folders, but a group isn't one.
     pub fn project(&self, name: &str) -> Result<PathBuf, Refuse> {
-        if name.contains('/') {
-            return Err(Refuse::new(400, "Unknown project"));
+        let gone = || Refuse::new(400, "That project folder no longer exists");
+        let names = self.names.lock().unwrap_or_else(PoisonError::into_inner);
+        // One at the top that was made since the last look counts too
+        let is_new = !name.contains('/') && !names.has_inside(name);
+        if !is_new && !names.has(name) {
+            return Err(if name.contains('/') { Refuse::new(400, "Unknown project") } else { gone() });
         }
+        drop(names);
         let folder = self.find(name)?;
-        if folder.is_dir() { Ok(folder) } else { Err(Refuse::new(400, "That project folder no longer exists")) }
+        if folder.is_dir() { Ok(folder) } else { Err(gone()) }
+    }
+
+    /// A group's folder, which has projects in it and isn't one or part of one. "" is the top.
+    pub fn group(&self, name: &str) -> Result<PathBuf, Refuse> {
+        if name.is_empty() {
+            return Ok(self.root.clone());
+        }
+        let names = self.names.lock().unwrap_or_else(PoisonError::into_inner);
+        let ends = name.match_indices('/').map(|(at, _)| at).chain([name.len()]);
+        let is_group = names.has_inside(name) && !ends.into_iter().any(|end| names.has(&name[..end]));
+        drop(names);
+        let folder = is_group.then(|| self.find(name).ok()).flatten().filter(|folder| folder.is_dir());
+        folder.ok_or_else(|| Refuse::new(400, "That group no longer exists"))
+    }
+
+    /// Whether a project may go into `parent` under `name`, as `depth` names from the top. Its files reach `below` names
+    /// further.
+    pub fn check_place(&self, parent: &Path, name: &str, depth: usize, below: usize) -> Result<(), Refuse> {
+        // A folder with one of these in it is a project, which would swallow what's beside it
+        if parent != self.root && PARTS.contains(&&*name.to_lowercase()) {
+            return Err(Refuse::new(400, "That name is for a folder inside a project"));
+        }
+        if depth >= LONGEST_PATH || depth + below > LONGEST_PATH {
+            return Err(Refuse::new(400, "That's too many folders deep for printshop to read"));
+        }
+        Ok(())
+    }
+
+    /// The project a path is in, or "", and the file's name inside it.
+    pub fn split<'a>(&self, path: &'a str) -> (&'a str, &'a str) {
+        let names = self.names.lock().unwrap_or_else(PoisonError::into_inner);
+        match names.split(path) {
+            ("", _) if !names.has_inside(split_path(path).0) => split_path(path),
+            found => found,
+        }
     }
 
     /// A file in a project, of the right kind. `why_not` is what to say if it isn't.
     pub fn file(&self, path: &str, is_right: impl Fn(&str) -> bool, why_not: &str) -> Result<Found, Refuse> {
         let found = self.find(path)?;
-        let (project, name) = split_path(path);
+        let (project, name) = self.split(path);
         if project.is_empty() || !found.is_file() || !is_right(&name_of(&found)) {
             return Err(Refuse::new(400, why_not));
         }
@@ -94,9 +150,15 @@ impl ProjectFolder {
         if found.is_file() { Ok(found) } else { Err(Refuse::new(400, NOT_THERE)) }
     }
 
-    /// `besides` may have the name already, since it's the one that gets it.
-    pub fn check_unused(&self, name: &str, besides: Option<&Path>) -> Result<(), Refuse> {
-        for entry in fs::read_dir(&self.root)? {
+    /// A folder's path from the top, as the page knows it.
+    pub fn id_of(&self, folder: &Path) -> String {
+        let inside = folder.strip_prefix(&self.root).unwrap_or(folder);
+        inside.iter().map(|name| name.to_string_lossy().into_owned()).collect::<Vec<_>>().join("/")
+    }
+
+    /// Whether nothing else in `within` has this name. `besides` may have it already, since it's the one that gets it.
+    pub fn check_unused(&self, within: &Path, name: &str, besides: Option<&Path>) -> Result<(), Refuse> {
+        for entry in fs::read_dir(within)? {
             let path = entry?.path();
             if nfc(&name_of(&path)).to_lowercase() == name.to_lowercase() && Some(path.as_path()) != besides {
                 return Err(Refuse::new(400, "There's already a project with that name"));
@@ -125,7 +187,7 @@ impl ProjectFolder {
         }
         let Ok(contents) = fs::read(&path) else { return Ok(Notes::bad(IN_ICLOUD)) };
         let notes = match serde_json::from_slice(&contents) {
-            Ok(Value::Object(fields)) => Notes { fields, bad: "" },
+            Ok(Value::Object(fields)) => Notes { fields, bad: "", there: true },
             _ => Notes::bad(MISTYPED),
         };
         known.insert(path, (version, notes.clone()));
@@ -165,29 +227,107 @@ impl ProjectFolder {
     // ── listing ──
 
     /// Every file, except those that other programs are still writing or that aren't meant to be seen.
-    pub fn list(&self) -> io::Result<Tree> {
+    pub fn list(&self) -> io::Result<Listing> {
         let mut entries: Vec<(String, fs::DirEntry)> = Vec::new();
         for entry in fs::read_dir(&self.root)? {
             let entry = entry?;
             entries.extend(entry.file_name().into_string().ok().map(|name| (name, entry)));
         }
         entries.sort_by_cached_key(|(name, _)| (name.to_lowercase(), name.clone()));
-        let mut tree = Tree::default();
+        let mut listing = Listing::default();
         let mut loose = Vec::new();
-        tree.set("", Vec::new());
+        listing.tree.set("", Vec::new());
         for (name, entry) in entries.into_iter().filter(|(name, _)| !name.starts_with('.')) {
             let kind = entry.file_type()?;
             if kind.is_dir() {
-                let mut files = Vec::new();
-                list_inside(&entry.path(), "", 0, &mut files)?;
-                tree.set(&name, files);
+                self.read_into(&mut listing, &name, None)?;
             } else if kind.is_file() {
                 loose.extend(describe(&entry.path(), &name)?);
             }
         }
-        tree.set("", loose);
-        Ok(tree)
+        listing.tree.set("", loose);
+        *self.names.lock().unwrap_or_else(PoisonError::into_inner) = Names::new(&listing.tree);
+        Ok(listing)
     }
+
+    /// Puts a folder in the listing, with what's inside. `project` is the one it's part of, if it's in one.
+    fn read_into(&self, listing: &mut Listing, path: &str, project: Option<&str>) -> io::Result<()> {
+        let folder = self.root.join(path);
+        let (files, folders) = match inside(&folder)? {
+            Some(found) => found,
+            None => {
+                listing.unreadable.push(path.to_owned());
+                Default::default() // it counts as empty, so the others still show
+            }
+        };
+        // One with a project.json stays a project wherever it is, so what it says always counts, and it stays secret
+        let has_notes = folder.join(NOTES).exists() || folder.join(format!(".{NOTES}.icloud")).exists();
+        let is_new = has_notes || project.is_none() && is_project(&files, &folders);
+        let project = if is_new { Some(path) } else { project };
+        if is_new {
+            listing.tree.set(path, Vec::new());
+        }
+        if let Some(project) = project {
+            let start = path[project.len()..].trim_start_matches('/');
+            let mut found = Vec::new();
+            for name in &files {
+                let inside = if start.is_empty() { name.clone() } else { format!("{start}/{name}") };
+                found.extend(describe(&folder.join(name), &inside)?);
+            }
+            listing.tree.get_mut(project).expect("it was put there").extend(found);
+        }
+        for name in folders {
+            let child = format!("{path}/{name}");
+            let depth = child.split('/').count();
+            // A file in it has one name more, and none may have more than a path can
+            let is_near =
+                depth < LONGEST_PATH && project.is_none_or(|project| depth - project.split('/').count() <= DEEPEST);
+            if is_near {
+                self.read_into(listing, &child, project)?;
+            } else if has_models(&self.root.join(&child)) {
+                listing.too_deep.push(child);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The files and the folders in a folder, each by name, without what's hidden or a link. None if it can't be opened.
+fn inside(folder: &Path) -> io::Result<Option<(Vec<String>, Vec<String>)>> {
+    let Ok(entries) = fs::read_dir(folder) else { return Ok(None) };
+    let (mut files, mut folders) = (Vec::new(), Vec::new());
+    for entry in entries.filter_map(Result::ok) {
+        let Some(name) = entry.file_name().into_string().ok().filter(|name| !name.starts_with('.')) else { continue };
+        let kind = entry.file_type()?;
+        if kind.is_file() {
+            files.push(name);
+        } else if kind.is_dir() {
+            folders.push(name);
+        }
+    }
+    files.sort();
+    folders.sort();
+    Ok(Some((files, folders)))
+}
+
+/// How many names the longest path to a file in a folder has.
+pub fn reach(folder: &Path) -> usize {
+    let Ok(Some((files, folders))) = inside(folder) else { return 0 };
+    let below = folders.iter().map(|name| reach(&folder.join(name))).filter(|below| *below > 0);
+    below.map(|below| below + 1).chain((!files.is_empty()).then_some(1)).max().unwrap_or(0)
+}
+
+/// Whether a folder without a project.json is a project, by the names of what's in it.
+fn is_project(files: &[String], folders: &[String]) -> bool {
+    folders.is_empty()
+        || files.iter().any(|name| Kind::of(name) == Kind::Model)
+        || folders.iter().any(|name| PARTS.contains(&&*name.to_lowercase()))
+}
+
+/// Whether there's a model anywhere inside. It stops at the first.
+fn has_models(folder: &Path) -> bool {
+    let Ok(Some((files, folders))) = inside(folder) else { return false };
+    files.iter().any(|name| Kind::of(name) == Kind::Model) || folders.iter().any(|name| has_models(&folder.join(name)))
 }
 
 /// Removes a file that didn't get where it should.
@@ -245,30 +385,6 @@ pub fn put_in(file: &Path, folder: &Path, name: &str) -> io::Result<String> {
         }
         return Ok(free);
     }
-}
-
-/// The files in a folder, then those in the folders in it.
-fn list_inside(folder: &Path, start: &str, depth: usize, files: &mut Vec<InFolder>) -> io::Result<()> {
-    let (mut here, mut folders) = (Vec::new(), Vec::new());
-    // One that can't be opened counts as empty, so the others still show
-    for entry in fs::read_dir(folder).into_iter().flatten().filter_map(Result::ok) {
-        let Some(name) = entry.file_name().into_string().ok().filter(|name| !name.starts_with('.')) else { continue };
-        let kind = entry.file_type()?;
-        if kind.is_file() {
-            here.push(name);
-        } else if kind.is_dir() && depth < DEEPEST {
-            folders.push(name);
-        }
-    }
-    here.sort();
-    folders.sort();
-    for name in here {
-        files.extend(describe(&folder.join(&name), &format!("{start}{name}"))?);
-    }
-    for name in folders {
-        list_inside(&folder.join(&name), &format!("{start}{name}/"), depth + 1, files)?;
-    }
-    Ok(())
 }
 
 /// None for one that isn't shown, or was taken away just now.

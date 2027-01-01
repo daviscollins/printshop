@@ -3,6 +3,7 @@
 
 pub mod edit;
 pub mod inside;
+pub mod moves;
 pub mod names;
 pub mod notes;
 
@@ -77,6 +78,34 @@ pub type Tree = By<Vec<InFolder>>;
 /// The project a path is in, or "", and the file's name inside it.
 pub fn split_path(path: &str) -> (&str, &str) {
     path.split_once('/').unwrap_or(("", path))
+}
+
+/// The names of the projects, for finding the one that a path is in. A project may sit in folders of folders, and one
+/// may sit inside another.
+#[derive(Clone, Debug, Default)]
+pub struct Names(BTreeSet<String>);
+
+impl Names {
+    pub fn new(tree: &Tree) -> Self {
+        Self(tree.iter().filter(|(project, _)| !project.is_empty()).map(|(project, _)| nfc(project)).collect())
+    }
+
+    /// The project a path is in, or "", and the file's name inside it.
+    pub fn split<'a>(&self, path: &'a str) -> (&'a str, &'a str) {
+        let deepest = path.rmatch_indices('/').find(|(at, _)| self.0.contains(&nfc(&path[..*at])));
+        deepest.map_or(("", path), |(at, _)| (&path[..at], &path[at + 1..]))
+    }
+
+    /// Whether this is a project's name.
+    pub fn has(&self, name: &str) -> bool {
+        self.0.contains(&nfc(name))
+    }
+
+    /// Whether there are projects inside this folder.
+    pub fn has_inside(&self, folder: &str) -> bool {
+        let start = nfc(folder) + "/";
+        self.0.range(start.clone()..).next().is_some_and(|project| project.starts_with(&start))
+    }
 }
 
 pub fn join_path(project: &str, name: &str) -> String {
@@ -180,6 +209,23 @@ impl Copies {
         before
     }
 
+    /// Takes the copies of what moved along to where it is now. Where that has some already, they're joined, the
+    /// oldest first, each once.
+    pub fn follow(&mut self, moves: &[(String, String)]) {
+        // All are taken off before any is put down, so that one can go where another was
+        let taken: Vec<(&str, Vec<Copy>)> =
+            moves.iter().filter_map(|(from, to)| Some((to.as_str(), self.saves.files.remove(from)?))).collect();
+        for (to, mut copies) in taken {
+            for mut copy in self.saves.files.remove(to).unwrap_or_default() {
+                if let Some(at) = copies.iter().position(|before| before.sha == copy.sha) {
+                    copy.at = copies.remove(at).at;
+                }
+                copies.push(copy);
+            }
+            self.saves.files.set(to, copies);
+        }
+    }
+
     pub fn rename_project(&mut self, old: &str, new: &str) {
         let renamed = |(path, copies): (&str, &Vec<Copy>)| {
             let rest = path.strip_prefix(old).filter(|rest| rest.starts_with('/'));
@@ -253,6 +299,12 @@ pub struct Found {
     pub copies: Option<Copies>,
     /// The small copies of pictures that there are.
     pub small: BTreeSet<String>,
+    /// Folders with models that are too deep to be read.
+    pub deep: Vec<String>,
+    /// What to remember, for following what moves.
+    pub places: moves::Places,
+    /// (where something was, where it is now)
+    pub moves: Vec<(String, String)>,
     /// How many ideas were found to be in progress, since they were printed.
     pub started: u64,
 }
@@ -273,22 +325,35 @@ pub struct Projects {
     /// Favorites outside any project, as {name: its copy}. The others are in project.json.
     pub favorites: Object,
     pub small: BTreeSet<String>,
+    /// Folders with models that are too deep to be read.
+    pub deep: Vec<String>,
+    /// None until the folder was looked through once, ever.
+    pub places: Option<moves::Places>,
 }
 
 impl Projects {
     /// Takes over what was found. Returns whether there are new copies.
     pub fn found(&mut self, found: Found) -> bool {
         let has_copies = found.copies.is_some();
-        if has_copies || found.tree != self.tree || found.notes != self.notes {
+        let hidden_by = |places: &moves::Places| places.projects.clone();
+        let is_other = self.places.as_ref().map(hidden_by) != Some(hidden_by(&found.places));
+        if has_copies || is_other || found.tree != self.tree || found.notes != self.notes || found.deep != self.deep {
             self.rev += 1;
         }
         self.rev += found.started;
         (self.tree, self.notes, self.small) = (found.tree, found.notes, found.small);
+        (self.deep, self.places) = (found.deep, Some(found.places));
         if let Some(copies) = found.copies {
             self.copies = copies;
         }
         (self.is_ready, self.error) = (true, String::new());
         has_copies
+    }
+
+    /// Whether a project is hidden only because of where its files were, and has no project.json to say so.
+    pub fn is_hidden_by_move(&self, project: &str) -> bool {
+        let there = self.notes.get(project).is_some_and(|notes| notes.there);
+        !there && self.places.as_ref().is_some_and(|places| places.projects.get(project).is_some_and(|f| f.secret))
     }
 
     /// Marks a file as a favorite, or takes the mark off, where it isn't project.json that has it. Returns whether that
@@ -303,5 +368,28 @@ impl Projects {
             self.favorites.insert(name, sha);
         }
         self.favorites != before
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_path_is_split_by_the_project_its_in() {
+        let mut tree = Tree::default();
+        for project in ["", "Lamp", "Gifts/For Leo/Hilda", "Gifts/For Leo/Hilda/Hat", "Caf\u{e9}"] {
+            tree.set(project, Vec::new());
+        }
+        let names = Names::new(&tree);
+        assert_eq!(names.split("Lamp/shade.3mf"), ("Lamp", "shade.3mf"));
+        assert_eq!(names.split("Lamp/stl/shade.stl"), ("Lamp", "stl/shade.stl"));
+        assert_eq!(names.split("Gifts/For Leo/Hilda/a.3mf"), ("Gifts/For Leo/Hilda", "a.3mf"));
+        assert_eq!(names.split("Gifts/For Leo/Hilda/Hat/a.3mf"), ("Gifts/For Leo/Hilda/Hat", "a.3mf"));
+        assert_eq!(names.split("Gifts/stray.3mf"), ("", "Gifts/stray.3mf"));
+        assert_eq!(names.split("loose.3mf"), ("", "loose.3mf"));
+        assert_eq!(names.split("Cafe\u{301}/a.3mf"), ("Cafe\u{301}", "a.3mf"));
+        assert!(names.has_inside("Gifts") && names.has_inside("Gifts/For Leo"));
+        assert!(!names.has_inside("Lamp") && !names.has_inside("Gift"));
     }
 }

@@ -258,6 +258,22 @@ impl Prints {
         self.running_mut(printer).map(|print| print.end(UNKNOWN, now)).is_some()
     }
 
+    /// Prints that were said to be of a file that moved go along.
+    pub fn follow(&mut self, moves: &[(String, String)]) {
+        let to: std::collections::BTreeMap<&str, &str> =
+            moves.iter().map(|(from, to)| (from.as_str(), to.as_str())).collect();
+        for file in self.0.iter_mut().filter_map(|print| print.file.0.as_mut()) {
+            if let Some(new) = to.get(file.as_str()) {
+                *file = (*new).to_owned();
+            }
+        }
+    }
+
+    /// The paths that prints were said to be.
+    pub fn files(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().filter_map(|print| print.file.0.as_deref()).filter(|file| !file.is_empty())
+    }
+
     pub fn rename_project(&mut self, old: &str, new: &str) {
         for file in self.0.iter_mut().filter_map(|print| print.file.0.as_mut()) {
             if let Some(rest) = file.strip_prefix(old).filter(|rest| rest.starts_with('/')) {

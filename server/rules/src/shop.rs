@@ -18,8 +18,10 @@ use crate::parts::{Equipment, ToolHours};
 use crate::printers::following::{Following, Status};
 use crate::printers::{Printers, Saved};
 use crate::prints::Prints;
+use crate::projects::moves::{self, Followed, Now, Places};
 use crate::projects::names::nfc;
-use crate::projects::{Found, Projects, Saves};
+use crate::projects::notes::Notes;
+use crate::projects::{Copies, Found, Projects, Saves, Tree};
 use crate::record::{By, Field, Mark};
 use crate::settings::Settings;
 use crate::setup::Tried;
@@ -51,6 +53,8 @@ pub enum File {
     Prints,
     /// Copies of models.
     Saves,
+    /// Where model files and projects were last seen.
+    Places,
     /// What was read from each model.
     Models,
     /// Which of Bambu's Ideas were already added.
@@ -75,7 +79,7 @@ pub enum Damaged {
 }
 
 impl File {
-    pub const ALL: [File; 14] = [
+    pub const ALL: [File; 15] = [
         File::Library,
         File::Printers,
         File::Account,
@@ -85,6 +89,7 @@ impl File {
         File::History,
         File::Prints,
         File::Saves,
+        File::Places,
         File::Models,
         File::Ideas,
         File::Favorites,
@@ -103,6 +108,7 @@ impl File {
             File::History => "history.json",
             File::Prints => "prints.json",
             File::Saves => "saves.json",
+            File::Places => "places.json",
             File::Models => "models.json",
             File::Ideas => "ideas.json",
             File::Favorites => "favorites.json",
@@ -130,6 +136,7 @@ impl File {
             | File::History
             | File::Prints
             | File::Saves
+            | File::Places
             | File::Models
             | File::Favorites
             | File::Updates => Damaged::SetAside,
@@ -413,6 +420,7 @@ impl Shop {
                 self.prints = Prints(prints.unwrap_or_default());
             }
             File::Saves => self.projects.copies.saves = Saves::read(read, "", wrong),
+            File::Places => self.projects.places = object().map(|read| Places::read(read, "", wrong)),
             File::Models => {
                 self.projects.copies.models = By::read_noting(&read.into(), "", wrong).unwrap_or_default();
             }
@@ -428,6 +436,21 @@ impl Shop {
         self.followed.retain(|printer, _| listed.contains(printer));
     }
 
+    /// What moved since the folder was last looked through, going by what's in it now and the copies there are.
+    pub fn follow(
+        &self,
+        tree: &Tree,
+        notes: &BTreeMap<String, Notes>,
+        copies: &Copies,
+        unreadable: &[String],
+        now: Time,
+    ) -> Followed {
+        let saved = copies.saves.files.iter().filter(|(_, copies)| !copies.is_empty()).map(|(path, _)| path);
+        let named: BTreeSet<String> = saved.chain(self.prints.files()).map(str::to_owned).collect();
+        let now = Now { tree, notes, copies, named: &named, unreadable, time: now };
+        moves::follow(self.projects.places.as_ref(), &now)
+    }
+
     /// What belongs in a file now, or `null` if there shouldn't be one.
     pub fn contents(&self, file: File) -> Value {
         match file {
@@ -441,6 +464,9 @@ impl Shop {
             File::History => self.history.write(),
             File::Prints => self.prints.write(),
             File::Saves => Value::Object(self.projects.copies.saves.write_all()),
+            File::Places => {
+                self.projects.places.as_ref().map_or(Value::Null, |places| Value::Object(places.write_all()))
+            }
             File::Models => self.projects.copies.models.write(),
             File::Favorites => Value::Object(self.projects.favorites.clone()),
             File::Ideas => self.ideas.write(),
@@ -579,8 +605,15 @@ impl Shop {
             }
             // The program made the copies, and carried notes along with renamed files
             Event::FolderRead(found) => {
+                let has_moved = !found.moves.is_empty();
+                self.prints.follow(&found.moves);
+                let is_remembered = self.projects.places.as_ref() == Some(&found.places);
                 let has_copies = self.projects.found(*found);
-                if has_copies { Effects::save([File::Saves, File::Models]) } else { Effects::default() }
+                let mut effects =
+                    if has_copies { Effects::save([File::Saves, File::Models]) } else { Effects::default() };
+                effects.save_if(!is_remembered, File::Places);
+                effects.save_if(has_moved, File::Prints);
+                effects
             }
             Event::FolderFailed { problem } => {
                 (self.projects.is_ready, self.projects.error) = (true, problem);
@@ -590,7 +623,10 @@ impl Shop {
             Event::ProjectRenamed { old, new } => {
                 self.projects.copies.rename_project(&old, &new);
                 self.prints.rename_project(&old, &new);
-                Effects::save([File::Saves, File::Models, File::Prints])
+                if let Some(places) = &mut self.projects.places {
+                    places.rename_project(&old, &new);
+                }
+                Effects::save([File::Saves, File::Places, File::Models, File::Prints])
             }
             Event::Favored { path, on } => {
                 self.projects.rev += 1;

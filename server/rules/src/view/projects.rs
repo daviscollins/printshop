@@ -6,9 +6,10 @@ use crate::json::Object;
 use crate::pattern::Look;
 use crate::prints::{FINISHED, Model3d, Print, match_file};
 use crate::projects::inside::{self, Inside};
+use crate::projects::moves;
 use crate::projects::names::{file_labels, group, nfc};
 use crate::projects::notes::{Notes, about};
-use crate::projects::{Found, InFolder, Kind, Projects, RESULTS, is_video, join_path, small_key, split_path};
+use crate::projects::{Found, InFolder, Kind, Names, Projects, RESULTS, is_video, join_path, small_key};
 use crate::record::{By, Field};
 use crate::shop::Shop;
 use crate::spools::SpoolState;
@@ -42,6 +43,8 @@ pub struct View {
     pub prints: Vec<Printed>,
     /// How many files are only in iCloud.
     pub cloud: usize,
+    /// Folders with models that are too deep to be read.
+    pub deep: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -54,6 +57,8 @@ pub struct Project {
     pub bad: Cow<'static, str>,
     /// Guests don't see it.
     pub secret: bool,
+    /// Why, if it isn't its own project.json: the project it's inside, or "moved". Guests don't get it.
+    pub hidden_by: String,
     pub favorite: bool,
     pub pieces: Vec<Piece>,
     /// Those that aren't models.
@@ -255,10 +260,11 @@ impl Shop {
         }
         let copies = copies.as_ref().unwrap_or(&self.projects.copies).clone();
         let projects = Projects { tree: tree.clone(), copies, ..Projects::default() };
+        let names = Names::new(tree);
         let viewer = Viewer::new(&projects, &self.prints.0, &[]);
         let mut latest: BTreeMap<&str, f64> = BTreeMap::new();
         for (path, prints) in viewer.prints_of.iter() {
-            let project = split_path(path).0;
+            let project = names.split(path).0;
             for print in prints.iter().filter(|_| is_idea(project)) {
                 let last = latest.entry(project).or_default();
                 *last = last.max(print.started);
@@ -333,6 +339,7 @@ impl<'a> Viewer<'a> {
     fn view(mut self) -> View {
         let mut removed = self.removed();
         let tree = &self.projects.tree;
+        let hidden = moves::hidden(&self.projects.notes, |project| self.projects.is_hidden_by_move(project));
         let latest = self.unknown.len().saturating_sub(LATEST_PRINTS);
         let prints = self.unknown.split_off(latest).into_iter().rev().collect();
         View {
@@ -343,11 +350,15 @@ impl<'a> Viewer<'a> {
             projects: tree
                 .iter()
                 .filter(|(project, _)| !project.is_empty())
-                .map(|(project, files)| self.project(project, files, removed.remove(project).unwrap_or_default()))
+                .map(|(project, files)| {
+                    let removed = removed.remove(project).unwrap_or_default();
+                    self.project(project, files, removed, hidden.get(project).map_or("", String::as_str))
+                })
                 .collect(),
             loose: tree.get("").into_iter().flatten().map(|file| self.file("", file, None)).collect(),
             prints,
             cloud: crate::projects::paths(tree).filter(|(_, file)| file.cloud).count(),
+            deep: self.projects.deep.clone(),
         }
     }
 
@@ -355,8 +366,9 @@ impl<'a> Viewer<'a> {
     fn removed(&self) -> HashMap<&'a str, Vec<Removed>> {
         let there: BTreeSet<String> = crate::projects::paths(&self.projects.tree).map(|(path, _)| path).collect();
         let mut removed: HashMap<&str, Vec<Removed>> = HashMap::new();
+        let names = Names::new(&self.projects.tree);
         for (path, copies) in self.projects.copies.saves.files.iter() {
-            let (project, name) = split_path(path);
+            let (project, name) = names.split(path);
             if let Some(latest) = copies.last()
                 && !project.is_empty()
                 && !name.is_empty()
@@ -423,7 +435,8 @@ impl<'a> Viewer<'a> {
         }
     }
 
-    fn project(&self, id: &str, files: &[InFolder], removed: Vec<Removed>) -> Project {
+    /// `hidden_by` is what else than its own project.json hides it, or "".
+    fn project(&self, id: &str, files: &[InFolder], removed: Vec<Removed>, hidden_by: &str) -> Project {
         let nothing = Notes::default();
         let notes = self.projects.notes.get(id).unwrap_or(&nothing);
         let mut files: Vec<File> = files.iter().map(|file| self.file(id, file, Some(&notes.fields))).collect();
@@ -458,7 +471,8 @@ impl<'a> Viewer<'a> {
             notes: text("notes").to_owned(),
             link: web_link(notes.fields.get("link")).to_owned(),
             bad: notes.bad.into(),
-            secret: notes.is_on("secret"),
+            secret: notes.is_on("secret") || !hidden_by.is_empty(),
+            hidden_by: hidden_by.to_owned(),
             favorite: notes.is_on("favorite"),
             photo: pictures.iter().find(|file| nfc(&file.there.name) == chosen).and_then(|file| file.shot.clone()),
             picture: pictures.first().filter(|_| cover.is_none()).map(|file| file.path.clone()),
@@ -672,7 +686,7 @@ pub fn for_guests(view: &Value) -> Value {
     let shown = projects.filter(|project| project["secret"] == false && project["bad"] == "").map(project);
     json!({
         "on": true, "ready": view["ready"], "rev": view["rev"], "error": "", "projects": shown.collect::<Value>(),
-        "loose": list(view, "loose", &file), "prints": [], "cloud": 0,
+        "loose": list(view, "loose", &file), "prints": [], "cloud": 0, "deep": [],
     })
 }
 

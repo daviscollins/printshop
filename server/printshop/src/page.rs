@@ -13,9 +13,8 @@ pub const FOREVER: &str = "private, max-age=31536000, immutable";
 pub fn is_page(path: &str) -> bool {
     match path.strip_prefix('/') {
         Some("" | "usage" | "equipment" | "projects") => true,
-        Some(path) => {
-            path.strip_prefix("projects/").is_some_and(|project| !project.is_empty() && !project.contains('/'))
-        }
+        // A project, or a group, with the groups it's in
+        Some(path) => path.strip_prefix("projects/").is_some_and(|names| names.split('/').all(|name| !name.is_empty())),
         None => false,
     }
 }
@@ -120,10 +119,11 @@ mod tests {
 
     #[test]
     fn addresses_of_the_page() {
-        for path in ["/", "/usage", "/equipment", "/projects", "/projects/floppy-eggs"] {
+        for path in ["/", "/usage", "/equipment", "/projects", "/projects/floppy-eggs", "/projects/Gifts/For-Leo/Hilda"]
+        {
             assert!(is_page(path), "{path}");
         }
-        for path in ["", "/equipment/x", "/projects/", "/projects/a/b", "/usage/", "usage"] {
+        for path in ["", "/equipment/x", "/projects/", "/projects/a/", "/projects/a//b", "/usage/", "usage"] {
             assert!(!is_page(path), "{path}");
         }
     }
