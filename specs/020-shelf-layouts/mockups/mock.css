@@ -1,0 +1,64 @@
+#mock { position: fixed; z-index: 50; left: 50%; bottom: 14px; translate: -50%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; width: max-content; max-width: calc(100vw - 20px); padding: 9px 14px; border-radius: 14px; background: #f4f6f8; color: #1b222b; box-shadow: 0 4px 18px #0007; font-size: 13px; }
+#mock b { margin-left: 8px; }
+#mock button { border: 1px solid #5a677a66; border-radius: 8px; background: #fff; color: inherit; padding: 5px 10px; }
+#mock button[aria-pressed="true"] { background: #17606c; color: #fff; }
+html.mockbare #mock, .scenes { display: none !important; }
+html.mockbare :is(.desk, .edge) { display: none !important; }
+
+#lib:has(.m-bay) { display: block; }
+#lib .bnr { margin-bottom: 20px; }
+.m-bay { --face: 21px; position: relative; }
+.m-bay:is(.m-v2, .m-v4) { --face: 29px; }
+.m-line { position: relative; display: grid; grid-template-columns: repeat(calc(var(--cols) * 2), minmax(0, 1fr)); margin-bottom: 22px; }
+.m-run { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: start; align-content: start; position: relative; min-width: 0; }
+.m-bay .item { width: auto; min-width: 0; }
+.m-bay .item .board { visibility: hidden; height: var(--face); }
+.m-bay .item::before { top: 115px; }
+.m-plank { position: absolute; left: 0; right: 0; top: 119px; height: var(--face); border-radius: 3px;
+  background: linear-gradient(var(--b0) 0, var(--b1) 8px, var(--b2) 8px 9px, #23272d 9px, #121418); }
+.m-plank::after { content: ""; position: absolute; inset: 100% 0 auto; height: 15px; opacity: 0.75;
+  background: linear-gradient(var(--drop), color-mix(in srgb, var(--drop) 35%, #0000) 45%, #0000);
+  mask: linear-gradient(90deg, #0000, #000 14px calc(100% - 14px), #0000); }
+
+/* 1: whole shelves, close together */
+.m-v1 .m-run h2 { grid-column: 1 / -1; font: 700 17px/1.2 var(--din); white-space: nowrap; height: 42px; padding-left: 6px; }
+.m-v1 .m-run h2 span { display: block; font: 500 14px/1.35 var(--din); color: var(--ink2); }
+.m-v1 .m-run .m-plank { top: 161px; left: 6px; right: 6px; }
+.m-v1 .m-run:first-child h2 { padding-left: 0; }
+.m-v1 .m-run .m-plank.m-l { left: 0; }
+.m-v1 .m-run .m-plank.m-r { right: 0; }
+.m-v1 .m-line { margin-bottom: 26px; }
+
+/* 2 and 4: the material is on a strip in the front of the board, as long as its part of the shelf */
+.m-strip { position: absolute; z-index: 2; left: 4px; right: 4px; top: 131px; height: 15px; display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 0 7px; overflow: hidden; white-space: nowrap;
+  border-radius: 2px; color: #20262e; background: linear-gradient(#fdfcf8, #e6e3da); box-shadow: 0 0 0 0.5px #0008, inset 0 1px 0 #fff; font: 700 12.5px/15px var(--din); }
+.m-strip b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.m-strip span { font: 500 12px/15px var(--din); color: #4a5360; }
+:is(.m-v2, .m-v4) .m-strip { top: 130px; height: 16px; line-height: 16px; }
+.item .m-mat { color: var(--ink2); font-size: 12.5px; }
+
+/* 4: a rack that stands against the wall */
+.m-v4 { padding: 14px 12px 0; }
+.m-v4::before, .m-v4::after { content: ""; position: absolute; z-index: 3; top: 0; bottom: 0; width: 12px; border-radius: 2px;
+  background: linear-gradient(90deg, #4a515a, #2a2f36 30%, #1b1f24 75%, #0f1114); box-shadow: 0 2px 6px var(--drop); }
+.m-v4::before { left: 0; } .m-v4::after { right: 0; }
+.m-v4 .m-line { margin-bottom: 14px; }
+.m-v4 .m-plank { border-radius: 0; left: -2px; right: -2px; }
+.m-half .item { font-size: 12px; line-height: 1.25; }
+.m-half .item .nm { padding: 0 2px; }
+.cap-name .num, .cap-name .where { display: none; }
+
+/* the counter */
+.over.top { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 761px) {
+  .over.top #counter { position: absolute; top: 0; right: max(24px, var(--edge, 44px)); display: flex; align-items: center; gap: 12px; width: auto; min-height: 0; height: 40px; padding: 4px 5px 4px 14px; border-radius: 13px; flex-direction: row-reverse; }
+  .over.top #counter .odo { padding: 3px; border-radius: 9px; }
+  .over.top #counter .odo span { font-size: 18px; line-height: 26px; width: 24px; }
+}
+.m-stand { position: absolute; right: 0; top: 32px; z-index: 1; width: calc(200% / var(--cols)); display: grid; justify-content: center; }
+.m-stand #counter { width: 196px; min-height: 0; height: 91px; margin: 0; display: grid; grid-template-columns: 1fr; text-align: center; font-size: 13px; }
+.m-line:not(:has(.m-run)) { height: 150px; }
+.over:not(:has(#counter)) { grid-template-columns: minmax(0, 1fr); }
+.m-v1 .m-stand { top: 74px; }
+.m-v1 .m-stand::before { content: ""; position: absolute; left: 6px; right: 0; top: 87px; height: 21px; border-radius: 3px; background: linear-gradient(var(--b0) 0, var(--b1) 8px, var(--b2) 8px 9px, #23272d 9px, #121418); }
+@media (max-width: 620px) { .m-bay .item { font-size: 13px; } .m-strip { padding-inline: 5px; } .m-strip b { flex: 0 1 auto; } }
