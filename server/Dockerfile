@@ -35,6 +35,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates poppler-utils tesseract-ocr tzdata \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /server/target/release/printshop /usr/local/bin/printshop
+# Each connection has a thread, and threads at the same time would each get a pool of memory that's kept afterwards
+ENV MALLOC_ARENA_MAX=2
 # Every save replaces its file in one step, so it can stop at any moment, and doesn't have to be asked first
 STOPSIGNAL SIGKILL
 CMD ["printshop", "serve"]

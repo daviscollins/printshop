@@ -36,6 +36,11 @@ reporting every second, and a request to each in turn. The middle value of three
 
 SC-007 holds. The new server's memory didn't grow during the three minutes.
 
+That was with one request at a time. In the trial it had more than today's server after two days: Linux's allocator gives
+threads that run at the same time a pool each, and keeps them. So the container sets `MALLOC_ARENA_MAX=2`. With made-up data
+and up to 32 requests at once, its own memory ended at 8 MB instead of 27 MB, and it answered as fast. It still has to be
+measured with the owner's data after the trial.
+
 ## 1. Printers' certificates
 
 **Decision**: `rustls`, with the saved fingerprint checked during the handshake. Where it can't read a certificate because it's
