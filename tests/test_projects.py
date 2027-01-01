@@ -9,7 +9,7 @@ import support
 from printshop import models, threemf
 from printshop.model_names import file_labels, group
 from printshop.project_folder import Problem, put_in
-from printshop.print_log import PrintLog
+from printshop.print_log import PrintLog, match_file
 from printshop.project_view import find_stock
 from printshop.projects import Projects
 from printshop.saves import SAVES_PER_FILE
@@ -529,6 +529,20 @@ class ProjectsTest(support.TestInFolder):
         log.prints = [{"id": str(n), "name": "old", "ended": 1} for n in range(600)]
         log.start("new", "1", {}, "P2S")
         self.assertEqual(len(log.prints), 601)
+
+    def test_a_plate_the_file_does_not_have_is_another_file(self):
+        for name, plates, matches in (
+            ("Support_plate_2", 1, False),
+            ("Support_plate_2.gcode.3mf", 1, False),
+            ("Support_plate_2", 2, True),
+            ("Support_plate_1", 1, True),
+            ("Support", 1, True),
+            ("Support_plate_2", 0, True),  # not known
+        ):
+            with self.subTest(name, plates=plates):
+                path = "Dyson/Support.3mf"
+                found = match_file(name, 1000, [(path, {"mtime": 1}, {"plates": plates})])
+                self.assertEqual(found, path if matches else None)
 
     def test_prints_are_matched_to_files(self):
         job = {"gcode_state": "RUNNING", "subtask_name": "roller_flat_side_plate_1", "subtask_id": "7"}
