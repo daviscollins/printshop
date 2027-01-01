@@ -2,9 +2,9 @@
 
 ## 1. Does Bambu's print history split a print by filament?
 
-- **Unverified.** printshop keeps only a task's total (`parse_task`). The community field name is `amsDetailMapping`
-  (per filament: `weight`, `filamentType`, `sourceColor`, `filamentId`, `amsId`, `slotId`), but a web search on
-  2026-12-27 found no documentation of it, and checking it for real needs the saved Bambu login.
+- **Yes, verified on a real sync, 2026-12-27.** Each entry of a task's `amsDetailMapping` has `ams`, `amsId`,
+  `filamentId`, `filamentType`, `nozzleId`, `slotId`, `sourceColor`, `targetColor`, `targetFilamentType` and `weight`.
+  A web search found no documentation of it.
 - **Decision**: read it defensively. A task whose split is missing or doesn't add up is one "Unknown" line with its total.
   The first implementation task logs the field names only (never values) from one sync on a real installation.
 - **Backfill**: `fetch_history` pages on until a page holds nothing new, comparing parsed prints. A new parsed field
@@ -15,8 +15,9 @@
 
 - **Decision**: the report's `ams.tray_now` (`unit*4 + tray`; 254 external, 255 none). `merge_report` already keeps it
   between partial reports. With two nozzles, read `device.extruder.info[].snow` (`unit << 8 | tray`), and if it makes no
-  sense, say nothing is feeding. Both are from memory of community documentation and need a real-report check;
-  `snow` is untried (there is no X2D).
+  sense, say nothing is feeding.
+- **Verified for one nozzle**: during a real print on 2026-12-27 the slot read from `tray_now` was the one the owner
+  confirmed was printing. `snow` is from memory of community documentation and untried (there is no X2D).
 - **Rationale**: without it, a print with a small or multicolor use can't be credited to a roll (many logged
   prints record no grams), and "feeding a running print" can't be told from "loaded".
 

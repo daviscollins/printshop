@@ -1,5 +1,5 @@
 import { test, describe, expect, it } from "vitest";
-import { disc, fill, paint, strand, swatch } from "./paint";
+import { boxLabel, disc, fill, paint, strand, swatch } from "./paint";
 
 const two = ["#418FDE", "#70C884"];
 
@@ -72,4 +72,13 @@ test("on a spool seen face on, the other color is where the light falls, and swa
   expect(spool.css).toBe(disc(two, true));
   const gradient = paint({ hex: two, line: "PLA Silk" });
   expect([gradient.face, gradient.turn]).toEqual(["linear-gradient(180deg,#418FDE 12%,#70C884 88%)", undefined]);
+});
+
+test("a box's label gets smaller only when its longest word has no room", () => {
+  const widthOf = (word: string, size: number) => (word.length * size) / 2;
+  expect(boxLabel("PLA Basic", widthOf)).toEqual({ text: "PLA Basic", size: 9.5 });
+  expect(boxLabel("Support for PLA/PETG", widthOf)).toEqual({ text: "Support", size: 9.5 });
+  const { size } = boxLabel("PLA Translucent", widthOf);
+  expect(size).toBeLessThan(9.5);
+  expect(widthOf("Translucent", size)).toBeCloseTo(43);
 });
