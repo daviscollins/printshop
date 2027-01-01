@@ -5,7 +5,7 @@ import { dialog } from "../lib/dialog.svelte";
 import { loadProjects, shop } from "../store.svelte";
 import type { ProjectFile } from "../types";
 import { canShow3d } from "../viewer/gpu";
-import { isDrawable, loadModel } from "../viewer/models";
+import { isDrawable, loadModel, MAX_UNASKED } from "../viewer/models";
 import { fileLooks } from "../viewer/palette";
 import { ModelView } from "../viewer/view";
 import { drawers } from "./open.svelte";
@@ -16,7 +16,6 @@ const MAX_HEIGHT = 1400;
 /** 64 KB of JPEG, sent as text. The server takes up to 100 KB in all. */
 const MAX_TEXT = 86_000;
 const QUALITIES = [0.82, 0.7, 0.55, 0.4];
-const MAX_MODEL = 40e6;
 
 /** The data of a data: URL, without the part that says what it is. */
 const dataOf = (url: string) => url.split(",")[1];
@@ -164,7 +163,7 @@ export async function makePreviews() {
 
     if (!canShow3d()) return;
     for (const f of [...projects.flatMap(modelsOf), ...loose]) {
-      if (f.thumb || !f.sha || tried.has(f.sha) || !isDrawable(f) || f.size > MAX_MODEL) continue;
+      if (f.thumb || !f.sha || tried.has(f.sha) || !isDrawable(f) || f.size > MAX_UNASKED) continue;
       if (document.hidden || dialog.isOpen || shop.tab !== "projects") return;
       await make(f.sha, f, async () => {
         await post("/api/project/preview", { sha: f.sha, png: await drawModel(f) });

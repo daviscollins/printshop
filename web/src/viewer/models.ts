@@ -5,6 +5,8 @@ import { gpu, whenLost, type Gpu } from "./gpu";
 import type { ModelInfo, ReadRequest, ReadResult, Vec3 } from "./types";
 
 const KEEP = { cached: 14, read: 4, onCard: 5 };
+/** The largest file that's drawn without being asked for, in bytes. It counts every plate, so one plate can be far less. */
+export const MAX_UNASKED = 40e6;
 
 /** One plate of a model, ready to draw. */
 export interface GpuModel {

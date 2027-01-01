@@ -5,7 +5,7 @@ import { spoolName } from "../filament/spools";
 import { shop } from "../store.svelte";
 import type { PrintRating, PrintRun, ModelFile, Piece, Project, ProjectFile, ProjectStatus, Shot } from "../types";
 import { canShow3d } from "../viewer/gpu";
-import { isDrawable } from "../viewer/models";
+import { isDrawable, MAX_UNASKED } from "../viewer/models";
 import { costOf, money } from "./cost";
 
 export const STATUSES: Record<ProjectStatus, string> = {
@@ -54,7 +54,7 @@ export function printing(): { project: Project; file: ModelFile } | undefined {
 export function livePrint(): { file: ModelFile; key: string } | undefined {
   const { status, job } = shop.data?.printer ?? {};
   const file = printing()?.file;
-  if (status !== "online" || !job || !file || !canShow3d() || !isDrawable(file) || file.size > 16e6) return;
+  if (status !== "online" || !job || !file || !canShow3d() || !isDrawable(file) || file.size > MAX_UNASKED) return;
   return { file, key: `${file.sha}/${job.plate || job.name}` };
 }
 
