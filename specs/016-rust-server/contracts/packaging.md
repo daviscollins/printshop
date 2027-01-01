@@ -36,7 +36,7 @@ What helpers and scripts of earlier releases rely on, and what changes behind it
 
 ## Test releases
 
-`release.sh --test 1.7.0-test.1`, run on `rust`, makes a commit with the finished page and the tag `v1.7.0-test.1`. It doesn't touch `main`,
+`release.sh --test 1.7.0-test.1` makes a commit with the finished page and the tag `v1.7.0-test.1`. It doesn't touch `main`,
 and its `compose.yaml` takes the ready-made containers with its own tag. On GitHub it's a pre-release. Its notes say how to install it, how to go back and what to report:
 
 ```bash

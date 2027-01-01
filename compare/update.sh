@@ -26,7 +26,7 @@ git update-ref refs/heads/work "$(git -C "$HERE" rev-parse HEAD)"; git symbolic-
 # Its ready-made containers come from a registry of this script's own
 sed -i.bak 's|ghcr.io/daviscollins/|localhost:5000/|' compose.yaml; rm compose.yaml.bak
 git add -A; git commit -qm "What's in the folder now"
-git branch -qf rust; git branch -qf dev
+git branch -qf dev
 MAIN="$(git rev-parse main)"
 ./release.sh --test "$NEW-test.1" > "$TMP/said" 2>&1 & TEST=$!
 wait $TEST || { cat "$TMP/said"; exit 1; }
