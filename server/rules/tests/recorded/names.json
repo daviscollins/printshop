@@ -1,4 +1,4 @@
-{"what": "names", "from": "5cbb1e1", "zone": "America/New_York", "cases": [
+{"what": "names", "from": "76c3e68", "zone": "America/New_York", "cases": [
 {"call": "catalog.find_color", "now": 1798608913.8725271, "gives": null, "given": [null, "", "PLA", ["#FF0000"]]},
 {"call": "catalog.find_color", "now": 1798608913.8740437, "gives": null, "given": [null, "", "PLA Basic", ["#000001"]]},
 {"call": "catalog.find_color", "now": 1798608913.8740437, "gives": {"line": "PLA Basic", "id": "GFA00", "name": "Black", "code": "K0", "sku": "10101", "hex": ["#000000"], "clear": false}, "given": [null, "", "PLA Basic", ["#000000"]]},
@@ -655,6 +655,7 @@
 {"call": "model_names.nfc", "now": 1798608914.4710968, "gives": "  ", "given": ["  "]},
 {"call": "model_names.nfc", "now": 1798608914.4714978, "gives": "photo.jpg", "given": ["photo.jpg"]},
 {"call": "model_names.nfc", "now": 1798608914.4715018, "gives": "gone.3mf", "given": ["gone.3mf"]},
+{"call": "model_names.nfc", "now": 1798835515.6866677, "gives": "Support", "given": ["Support"]},
 {"call": "model_names.simplify", "now": 1798608914.2117627, "gives": "ears", "given": ["ears"]},
 {"call": "model_names.simplify", "now": 1798608914.2634232, "gives": "hidden one", "given": ["Hidden one"]},
 {"call": "model_names.simplify", "now": 1798608914.2634387, "gives": "hidden two", "given": ["Hidden two"]},
@@ -665,6 +666,7 @@
 {"call": "model_names.simplify", "now": 1798608914.2922645, "gives": "roller flat side", "given": ["roller_flat_side"]},
 {"call": "model_names.simplify", "now": 1798608914.2922645, "gives": "roller v1", "given": ["roller_v1"]},
 {"call": "model_names.simplify", "now": 1798608914.2922645, "gives": "thing", "given": ["thing"]},
+{"call": "model_names.simplify", "now": 1798835515.6866677, "gives": "support", "given": ["Support"]},
 {"call": "model_names.words", "now": 1798608914.2721572, "gives": ["hex", "v3"], "given": ["hex_v3.3mf"]},
 {"call": "model_names.words", "now": 1798608914.2721572, "gives": ["hex"], "given": ["hex.3mf"]},
 {"call": "model_names.words", "now": 1798608914.272368, "gives": ["hex", "v2"], "given": ["hex_v2.3mf"]},

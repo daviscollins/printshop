@@ -317,6 +317,7 @@
 "test_projects.ProjectsTest.test_a_nearly_empty_spool_that_makes_it_is_a_win_once": [],
 "test_projects.ProjectsTest.test_a_piece_keeps_its_own_mark": ["rust: projects::a_piece_keeps_its_own_mark"],
 "test_projects.ProjectsTest.test_a_piece_stays_behind_when_its_file_moves_to_another_project": ["rust: projects::a_piece_stays_behind_when_its_file_moves_to_another_project"],
+"test_projects.ProjectsTest.test_a_plate_the_file_does_not_have_is_another_file": ["case: projects: a print of a plate the file doesn't have"],
 "test_projects.ProjectsTest.test_a_print_moves_an_idea_to_in_progress": ["rust: projects::a_print_moves_an_idea_to_in_progress"],
 "test_projects.ProjectsTest.test_a_print_notes_what_fed_it_and_what_ran_out": [],
 "test_projects.ProjectsTest.test_a_removed_file_can_be_put_back": ["rust: projects::a_removed_file_can_be_put_back"],

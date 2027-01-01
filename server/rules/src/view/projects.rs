@@ -296,9 +296,10 @@ impl<'a> Viewer<'a> {
         let there = crate::projects::paths(&projects.tree).filter(|(_, file)| file.kind == Kind::Model);
         viewer.models = there
             .map(|(path, file)| {
-                let title = |name| viewer.inside_of(&path).and_then(|inside| inside.meta.get(name)).map(String::as_str);
+                let inside = viewer.inside_of(&path);
+                let title = |name| inside.and_then(|inside| inside.meta.get(name)).map(String::as_str);
                 let titles = [title("title").unwrap_or_default(), title("profiletitle").unwrap_or_default()];
-                Model3d::new(&path, file.mtime, titles)
+                Model3d::new(&path, file.mtime, titles, inside.map_or(0, |inside| inside.plates))
             })
             .collect();
         for print in prints {

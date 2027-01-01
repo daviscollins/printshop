@@ -2,7 +2,7 @@
 
 use crate::ids::{PrinterId, SpoolId};
 use crate::models::Model;
-use crate::pattern::Look;
+use crate::pattern::{Look, group};
 use crate::printer::report::Known;
 use crate::projects::names::{base, simplify, split_ending};
 use crate::record::{By, Field, Filled, Maybe};
@@ -15,6 +15,8 @@ use std::collections::BTreeSet;
 crate::patterns! {
     /// What's added to a model's name for a print of it.
     PLATE = r"(?i)(_plate_?\d+|\.gcode|\.3mf)+$";
+    /// Which of the model's plates it was.
+    NUMBER = r"(?i)_plate_?(\d+)(\.gcode|\.3mf)*$";
 }
 
 /// Grams. The printer's own estimate moves by less than this without a print.
@@ -276,21 +278,25 @@ pub struct Model3d {
     mtime: f64,
     stem: String,
     titles: [String; 2],
+    plates: i64,
 }
 
 impl Model3d {
-    /// `titles` are the project's and the profile's, or "".
-    pub fn new(path: &str, mtime: f64, titles: [&str; 2]) -> Self {
+    /// `titles` are the project's and the profile's, or "". `plates` is 0 when it isn't known, as for an STL.
+    pub fn new(path: &str, mtime: f64, titles: [&str; 2], plates: i64) -> Self {
         let stem = simplify(split_ending(base(path)).0);
-        Self { path: path.to_owned(), mtime, stem, titles: titles.map(simplify) }
+        Self { path: path.to_owned(), mtime, stem, titles: titles.map(simplify), plates }
     }
 }
 
-/// Which model a print was. Bambu Studio names a print after the file or the project's title.
+/// Which model a print was. Bambu Studio names a print after the file or the project's title. A model with fewer plates
+/// than the one printed only shares its name.
 pub fn match_file<'a>(name: &str, started: f64, models: &'a [Model3d]) -> Option<&'a str> {
+    // A number too long to read is more than any model has
+    let plate = NUMBER.first_in(name).map_or(0, |found| group(&found, 1).parse().unwrap_or(i64::MAX));
     let name = simplify(&PLATE.replace_in(name, ""));
     let mut best = None;
-    for model in models {
+    for model in models.iter().filter(|model| model.plates == 0 || plate <= model.plates) {
         let letters = model.stem.chars().count();
         let (score, shared) = if model.stem == name {
             (3, 0)

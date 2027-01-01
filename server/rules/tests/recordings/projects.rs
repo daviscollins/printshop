@@ -126,7 +126,13 @@ pub fn matches(case: &Case) -> Option<Answer> {
     }
     let models = case.given(2).as_array()?.iter().map(|model| {
         let title = |name: &str| model[2]["meta"][name].as_str().unwrap_or_default();
-        Model3d::new(text(&model[0]), model[1]["mtime"].as_f64().unwrap(), [title("title"), title("profiletitle")])
+        let titles = [title("title"), title("profiletitle")];
+        Model3d::new(
+            text(&model[0]),
+            model[1]["mtime"].as_f64().unwrap(),
+            titles,
+            model[2]["plates"].as_i64().unwrap_or(0),
+        )
     });
     let models: Vec<Model3d> = models.collect();
     gives(json!(match_file(text(case.given(0)), case.given(1).as_f64()?, &models)))
