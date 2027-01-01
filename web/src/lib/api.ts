@@ -1,4 +1,4 @@
-// Talking to the server (app/printshop/web.py).
+// Talking to the server (server/printshop/src/routes.rs).
 
 /** Every change carries this header, which other sites can't send. */
 const HEADERS = { "X-Printshop": "1" };

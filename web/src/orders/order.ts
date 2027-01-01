@@ -21,7 +21,7 @@ export interface ReadItem extends Look {
   coming: number;
 }
 
-/** What /api/order/read sends. Keep in step with parse() in orders.py. */
+/** What /api/order/read sends. Keep in step with parse() in orders.rs. */
 export interface Reading {
   /** The order number, or "". */
   order: string;

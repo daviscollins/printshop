@@ -34,9 +34,3 @@ node_modules/
 
 # What the new server answered, for checking types.ts
 /web/src/types.check.ts
-
-# The made-up household of rust-site.sh
-/rust-site/
-
-# The trial of the new server: a copy of the data, with the printers' access codes in it
-/trial/

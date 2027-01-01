@@ -68,7 +68,7 @@ def filament(line, color):
     return next(one for one in CATALOG if (one["line"], one["name"]) == (line, color))
 
 
-CATALOG = json.loads((ROOT / "app/printshop/catalog.json").read_text())
+CATALOG = json.loads((ROOT / "server/rules/src/catalog.json").read_text())
 
 
 def make_spool(number, line, color, left, state, place):

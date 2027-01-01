@@ -103,12 +103,9 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 - Unfinished work MUST NOT be made in the live installation's folder. It is made in the `next`
   worktree branch, which is never pushed. There are no pull requests. Published history MUST
   NOT be rewritten without the owner's approval.
-- Until the release for everyone with the Rust server, the server is rebuilt on the `rust` branch,
-  which is pushed and never released to everyone. `dev` gets fixes and documents only, and is
-  merged into `rust` after each. A fix to the server comes with a test that the comparison
-  records. Server changes on `rust` are checked with `server/check.sh`.
+- Server changes: `server/check.sh` and `compare/run.py`. The branch `python` holds the earlier server,
+  for reference and emergencies, and gets no changes.
 - Page changes: `npm run check` and `npm test` in `web/`.
-- Changes to the Python server: the unit tests, run in the `printshop:local` image as the manual shows.
 - `npm run build` deploys the page at once. A change to both page and server MUST be built and
   restarted together.
 - Before a commit, what is staged MUST be checked for anything private.
@@ -124,4 +121,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2026-12-30
+**Version**: 2.0.1 | **Ratified**: 2026-12-26 | **Last Amended**: 2027-01-01

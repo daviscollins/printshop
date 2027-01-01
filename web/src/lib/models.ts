@@ -1,4 +1,4 @@
-// What the page shows differently for each printer model. app/printshop/models.py describes the rest, under the
+// What the page shows differently for each printer model. server/rules/src/models.rs describes the rest, under the
 // same ids.
 import type { ModelId } from "../types";
 
@@ -42,7 +42,7 @@ export interface Model {
   /** What else some of its AMS units need, said when setting up. */
   amsNote?: string;
   hotends: Hotends;
-  // The rest is what the demo plays out, and app/printshop/models.py decides for real
+  // The rest is what the demo plays out, and server/rules/src/models.rs decides for real
   serial: string;
   chamber: boolean;
   stockNozzle: string;

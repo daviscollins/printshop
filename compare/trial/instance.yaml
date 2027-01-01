@@ -1,9 +1,0 @@
-# What the trial changes about the owner's compose.yaml: the server, and nothing else. Its data, address, firewall and
-# restrictions stay as they are.
-services:
-  printshop:
-    image: printshop-trial:local
-    build: !reset null
-    command: ["printshop", "serve"]
-    healthcheck:
-      test: ["CMD", "printshop", "ping"]

@@ -6,7 +6,7 @@
 #   compare/update.sh from-the-page   only what has that in its name, after publishing, which the rest needs
 set -euo pipefail
 cd "$(dirname "$0")/.."; HERE="$PWD"
-NAME=printshop-update; NEW=1.99.0 BROKEN=1.99.1 LAST=1.6.2   # LAST is the newest release with the earlier server
+NAME=printshop-update; NEW=1.99.0 BROKEN=1.99.1 LAST=1.6.6   # LAST is the newest release with the earlier server
 TMP="$(mktemp -d)"; SHARED="$TMP/shared"; mkdir "$SHARED"
 clean_up() {
   docker ps -aq --filter "label=$NAME" | xargs docker rm -fv > /dev/null 2>&1 || true

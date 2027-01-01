@@ -21,7 +21,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 
 import types_check
-from container import ROOT, go_inside
+from container import PYTHON, ROOT, go_inside
 from same import Comparison
 from servers import NOT_BUILT, PATIENCE, Broken, Server, add_addresses, make_certificates, prepare_app
 
@@ -358,7 +358,7 @@ def route_of(method, path):
 
 def todays_tests():
     found = set()
-    for file in (ROOT / "tests").glob("test_*.py"):
+    for file in (PYTHON / "tests").glob("test_*.py"):
         for holder in ast.parse(file.read_text()).body:
             if isinstance(holder, ast.ClassDef):
                 names = [item.name for item in holder.body if isinstance(item, ast.FunctionDef) and item.name.startswith("test")]

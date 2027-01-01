@@ -113,5 +113,8 @@ approved. `--so-far` allows what's missing and what isn't approved, for use whil
 
 ## Afterwards
 
-`compare/` goes away with today's server, before the release for everyone. The recordings stay as the new server's own tests, as do the
-requests and answers of part 2.
+Today's server isn't in the project any more since 1.7.0. `compare/container.py` unpacks it from the history, from the commit it names, which
+is also the tip of the branch `python`. So parts 2 and 3 go on working, and GitHub runs them after each push. `compare/record.py` and
+`compare/behind.sh` are gone: the recordings of part 1 stay as the new server's own tests, and don't change any more.
+
+What the new server does differently on purpose goes in `compare/accepted.json`, with the reason.

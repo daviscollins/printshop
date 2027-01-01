@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Draft
+**Status**: Released as 1.7.0
 
 **Summary**: Rebuilds the server in Rust with the same behavior, and corrects design decisions made before printshop grew.
 

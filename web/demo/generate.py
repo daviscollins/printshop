@@ -395,7 +395,7 @@ def spool_adapter():
     return lathe([(27, 0), (42, 0), (42, 4), (32, 6), (32, 34), (27, 34), (27, 0)])
 
 
-COLORS = {  # Bambu's own hex values, from app/printshop/catalog.json
+COLORS = {  # Bambu's own hex values, from server/rules/src/catalog.json
     "white": ("PLA Basic", "#FFFFFF"),
     "black": ("PLA Basic", "#000000"),
     "gray": ("PLA Basic", "#8E9089"),
@@ -819,7 +819,7 @@ def main():
 
     for name in ("icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "icon-mask.png", "app.webmanifest"):
         shutil.copy(ICONS / name, PUBLIC / name)
-    shutil.copy(WEB.parent / "app" / "printshop" / "catalog.json", PUBLIC / "catalog.json")
+    shutil.copy(WEB.parent / "server" / "rules" / "src" / "catalog.json", PUBLIC / "catalog.json")
     # These addresses have no extension, so the host needs telling what's there
     put("_headers", b"/thumb/*\n  Content-Type: image/png\n/photo/*\n  Content-Type: image/jpeg\n")
     (WEB / "src" / "demo").mkdir(exist_ok=True)

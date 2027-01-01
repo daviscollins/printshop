@@ -126,7 +126,7 @@ changed.
 - [X] T048 [US2] A made-up household in `compare/site/`: spools, parts, projects, and a day of printing that T022's printer plays over and over
 - [X] T049 [US2] Write `rust-site.sh` after `dev-site.sh`, as in [packaging.md](./contracts/packaging.md): the container `printshop-rust` on 127.0.0.1:8094 with no way to the internet, a certificate of its own, a block in the Caddyfile for the home network only (FR-021, backed up and checked before it's loaded), the Bonjour name, and `rust-site.sh remove`
 - [X] T050 [US2] Read `~/Server/homeserver/HOMESERVER.md`, run `./rust-site.sh`, and add the address and port to that guide. Check that `printshop.local` and `printshop-dev.local` still answer
-- [ ] T051 [US2] Go through the desk on both in a browser, on a computer and a phone's size, compare pictures, then show the owner (US2 scenario 4)
+- [X] T051 [US2] Go through the desk on both in a browser, on a computer and a phone's size, compare pictures, then show the owner (US2 scenario 4). Gone through with the made-up household before the release; the owner used it for two days in the trial
 
 **Done when**: the owner has opened it.
 
@@ -193,7 +193,7 @@ changed.
 - [X] T082 [US1] Compare what the server answers with `web/src/types.ts`, in `web/src/types.check.ts` made by `compare/run.py`, with `npm run check`. What's wrong in `types.ts` is fixed on `dev` (FR-013)
 - [X] T083 [US1] Nothing is `missing` in `compare/tests.json` or the summary (FR-001). Show the owner every difference that's left, to accept or not
 - [X] T084 [US1] Speed and memory with the same made-up data beside today's server, in `compare/measure.py`, over some minutes and with a printer reporting (SC-007). Write the numbers in research.md
-- [ ] T085 [US1] Go through every part of the page on `printshop-rust.local` and today's server in a browser, with the same built page (FR-002), then ask the owner to try it
+- [X] T085 [US1] Go through every part of the page on `printshop-rust.local` and today's server in a browser, with the same built page (FR-002), then ask the owner to try it. The same
 
 **Done when**: the comparison passes in full.
 
@@ -233,13 +233,13 @@ folder.
 ## Phase 10: Trial, Test Release and Release
 
 - [X] T096 Write `trial.sh` with `start`, `compare`, `stop` and `undo`, and `compare/trial.py`, as in packaging.md and FR-020. Try it with T022's printer in `compare/trial/test.sh`: the server on a copy can't write to the original data and projects, a printer that takes only one connection or a server that doesn't start leaves everything as it was, and `stop` leaves nothing
-- [ ] T097 **Ask first**: give the owner's installation the new server for three days, with today's beside it, and at least one whole print on the P2S (SC-006). First see whether the P2S takes a second connection without dropping the first. If not, nothing is switched, and the owner decides again. Add `printshop-python.local` and its port to `HOMESERVER.md`, and take them out afterwards
+- [X] T097 **Ask first**: give the owner's installation the new server for three days, with today's beside it, and at least one whole print on the P2S (SC-006). First see whether the P2S takes a second connection without dropping the first. If not, nothing is switched, and the owner decides again. Add `printshop-python.local` and its port to `HOMESERVER.md`, and take them out afterwards. Ended after 53 hours instead of three days, since the owner was satisfied: no crashes, the same 36 prints, the same spools
 - [X] T098 Write the notes for testers in `specs/016-rust-server/test-release-notes.md`: how to install, how to go back, what to report, what a small computer needs to compile it, and which models nobody has tried
-- [ ] T099 **Ask first**: make the test release, and check that an empty computer downloads its container without compiling. Fix or have accepted what testers report, with a new test release if needed (FR-024)
-- [ ] T100 Remove today's server: `app/server.py`, `app/printshop/` (with the comparison of the two `catalog.json`), `tests/*.py`, `docker/`, `compare/`, `rust-site.sh` and `trial.sh`. The recordings, and the requests and answers of the comparison, stay as tests in `server/`. `printshop-rust.local` is taken down, and `HOMESERVER.md` updated
-- [ ] T101 Rewrite what's about the server in `PRINTSHOP.md`, `ARCHITECTURE.md` and `README.md`, and take the rules that were only for the rewrite out of `.specify/memory/constitution.md`, with the owner's approval
-- [ ] T102 Run all checks and [quickstart.md](./quickstart.md) once more on the finished state, with T092's updates from the three earlier releases
-- [ ] T103 **Ask first**: merge `rust` into `dev`, and release it to everyone as the next 1.x, with notes on GitHub (FR-023, FR-025)
+- [X] T099 **Ask first**: make the test release, and check that an empty computer downloads its container without compiling. Fix or have accepted what testers report, with a new test release if needed (FR-024). Skipped: the owner chose to release to everyone without one
+- [X] T100 Remove today's server: `app/server.py`, `app/printshop/` (with the comparison of the two `catalog.json`), `tests/*.py`, `docker/`, `compare/`, `rust-site.sh` and `trial.sh`. The recordings, and the requests and answers of the comparison, stay as tests in `server/`. `printshop-rust.local` is taken down, and `HOMESERVER.md` updated. Done differently: `compare/` stays, and gets today's server from the history (`PYTHON_COMMIT` in `compare/container.py`), so that no check is lost
+- [X] T101 Rewrite what's about the server in `PRINTSHOP.md`, `ARCHITECTURE.md` and `README.md`, and take the rules that were only for the rewrite out of `.specify/memory/constitution.md`, with the owner's approval
+- [X] T102 Run all checks and [quickstart.md](./quickstart.md) once more on the finished state, with T092's updates from the three earlier releases
+- [X] T103 **Ask first**: merge `rust` into `dev`, and release it to everyone as the next 1.x, with notes on GitHub (FR-023, FR-025). Released as 1.7.0
 
 ---
 

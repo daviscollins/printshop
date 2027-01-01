@@ -41,13 +41,12 @@ check tests inside cargo test --no-fail-fast --locked --offline --workspace --ta
 check browser inside cargo check --locked --offline -p rules --target wasm32-unknown-unknown --target-dir "$BUILDS/browser"
 check problems inside cargo audit --deny warnings
 check packages listed # PACKAGES.md and Cargo.toml have the same ones
-check colors diff ../app/printshop/catalog.json rules/src/catalog.json # both servers know the same filaments
+check colors diff ../web/demo/public/catalog.json rules/src/catalog.json # the demo knows the same filaments
 wait
 
 failed=0
 for name in "${CHECKS[@]}"; do
   if [ -e "$RESULTS/$name.ok" ]; then echo "✓ $name"; else failed=1; echo "✗ $name"; sed 's/^/    /' "$RESULTS/$name.log"; fi
 done
-../compare/behind.sh | sed "s/^/  /" # only a warning
 [ "$failed" = 0 ] || exit 1
 echo "all good"

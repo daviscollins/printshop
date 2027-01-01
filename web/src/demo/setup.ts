@@ -1,4 +1,4 @@
-// The demo's stand-in for app/printshop/setup_wizard.py. It connects to nothing: certain made-up values play out
+// The demo's stand-in for server/rules/src/setup.rs. It connects to nothing: certain made-up values play out
 // what can go wrong, and anything else works.
 import { isPrinter } from "../equipment/parts";
 import { amsKind } from "../equipment/setup";
@@ -147,7 +147,7 @@ export function placeTool(parts: Part[], tool: Part, model: string, chosen: bool
   if (!tool.position) throw new Error(`All ${count} slots are taken. Pick the one it goes in.`);
 }
 
-/** As maintenance.py: some jobs are for the boxed units, and some for a lite. */
+/** As care.rs: some jobs are for the boxed units, and some for a lite. */
 export function demoJobs<T extends { id: string }>(jobs: T[], model: ModelId, ams: string): T[] {
   const others =
     ams === "AMS lite"

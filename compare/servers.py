@@ -16,7 +16,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from container import ROOT
+from container import PYTHON, ROOT
 from stand_ins.helper import Helper
 from stand_ins.printer import Printer, make_certificate
 from stand_ins.web import Website
@@ -58,7 +58,7 @@ def fingerprint(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def prepare_app(app, source=ROOT / "app"):
+def prepare_app(app, source=PYTHON / "app"):
     """The server's own files, with a made-up page."""
     for name in ("printshop", "static"):
         shutil.copytree(source / name, app / name)

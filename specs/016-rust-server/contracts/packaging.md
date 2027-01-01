@@ -49,6 +49,8 @@ git checkout main && ./setup.sh
 
 ## `printshop-rust.local`
 
+Taken down with the release of 1.7.0.
+
 `rust-site.sh`, in the `rust` worktree: the new server as `printshop-rust`, on port 8094 of this computer only, with the made-up
 household of `compare/site/`. Its two printers follow the clock through the same day of printing over and over, in `printshop-rust-printers`.
 Both share the network of `printshop-rust-net`, whose firewall lets nothing in there start a connection to the internet, this
@@ -59,7 +61,7 @@ household as new, and `rust-site.sh remove` takes all of it away.
 
 ## The trial on the P2S
 
-It starts only after the owner says so.
+It's over, and its scripts are gone. It started only after the owner said so.
 
 | `trial.sh` | What it does |
 |---|---|

@@ -2,7 +2,7 @@
 name: server
 on:
   push:
-    branches: [rust]
+    branches: [dev]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,8 +16,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # compare/ needs the Python server, which is only in the history
       - run: server/check.sh
       - run: docker build server
       - run: compare/test_compare.py
       - run: compare/visitors.py
-      - run: compare/run.py --so-far
+      - run: compare/run.py

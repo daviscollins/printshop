@@ -8,7 +8,7 @@ use recordings::{Answer, Case, care, check, orders, parts, printer, projects, sp
 use rules::settings::Settings;
 use serde_json::{Value, json};
 
-/// A test for each file that compare/record.py writes.
+/// A test for each file of recordings.
 macro_rules! kinds {
     ($($name:ident: $file:literal => $answer:expr,)*) => {$(
         #[test]

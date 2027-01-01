@@ -1,5 +1,5 @@
-// The shape of what the server sends. Keep in step with app/printshop: state.py, Printer.view() in printer.py,
-// Maintenance.view() in maintenance.py, and project_view.py.
+// The shape of what the server sends. Keep in step with server/rules/src/view. compare/run.py
+// checks that what the server answers fits this.
 
 export type PartKind = "gear" | "plate" | "nozzle" | "tool" | "care" | "other";
 export type Surface = "" | "smooth" | "textured" | "holographic";
@@ -262,7 +262,7 @@ export interface Settings {
   check_updates?: boolean;
 }
 
-/** Which version this is. Only the owner is told. See updates.py. */
+/** Which version this is. Only the owner is told. See updates.rs. */
 export interface Update {
   /** "1.5.0", or "" if it can't be told. */
   version: string;
@@ -340,7 +340,7 @@ export interface Release {
   big: boolean;
 }
 
-/** Some grams of one filament, used by a print or taken off by hand. See usage.py. */
+/** Some grams of one filament, used by a print or taken off by hand. See usage.rs. */
 export interface UsageLine {
   split?: boolean;
   /** Seconds since 1970. */

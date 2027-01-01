@@ -115,13 +115,12 @@ server/                  # new
 └── printshop/           # the program
     ├── src/             # main, config, files, web/, routes, sign_in, mqtt, follow, bambu, ideas, folder, threemf, order_text, updates
     └── tests/           # broken requests, a made-up printer over TLS, files and power cuts
-compare/                 # new, until the release for everyone
-├── record.py, run.py, trial.py, trial/, accepted.json
+compare/                 # new
+├── run.py, visitors.py, update.sh, accepted.json
 ├── cases/, data/
 └── stand_ins/           # printer, Bambu account, GitHub, helper
-rust-site.sh, trial.sh   # new; trial.sh goes away with compare/
 
-app/server.py, app/printshop/, tests/*.py   # today's server, unchanged; removed before the release for everyone
+# while it was built: compare/record.py, rust-site.sh, trial.sh, and today's server in app/ and tests/
 app/static/, app/dist/                      # stay
 docker/                                     # removed with today's server
 compose.yaml, setup.sh, passkey.sh, preview.sh, release.sh, .github/workflows/images.yml   # changed

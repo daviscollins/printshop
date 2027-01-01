@@ -31,7 +31,7 @@
   {"post": "/api/guest/remove", "body": {"id": "$guest"}},
   {"get": "/api/guests"}
  ]},
- {"name": "visitors: icons and the web app", "as": ["owner", "stranger", "guest"], "steps": [{"get": "/app.webmanifest"}, {"get": "/icon.svg"}, {"get": "/icon-180.png"}, {"head": "/icon-512.png"}]},
+ {"name": "visitors: icons and the web app", "as": ["owner", "stranger", "guest"], "steps": [{"get": "/app.webmanifest"}, {"get": "/icon.svg"}, {"get": "/icon-180.png"}, {"head": "/icon-512.png"}, {"get": "/icon-192.png"}, {"get": "/icon-mask.png"}, {"get": "/apple-touch-icon.png"}]},
  {"name": "visitors: the certificate for devices at home", "as": ["owner"], "environment": {"PUBLIC_HOST": "", "LOCAL_HTTPS": "1"}, "files": {"data/printshop-local.crt": "-----BEGIN CERTIFICATE-----\nmade up\n-----END CERTIFICATE-----\n"}, "steps": [{"get": "/https"}, {"get": "/printshop-local.crt"}, {"get": "/api/state"}]},
  {"name": "visitors: https at home without its certificate", "as": ["owner"], "environment": {"PUBLIC_HOST": "", "LOCAL_HTTPS": "1"}, "steps": [{"get": "/https"}, {"get": "/printshop-local.crt"}]},
  {"name": "visitors: a guest signs in with their link", "steps": [{"post": "/api/guest/new", "body": {"name": "Robin"}, "keep": {"code": "url after #guest="}}, {"post": "/api/auth/guest", "body": {"code": "$code"}, "as": "stranger"}, {"post": "/api/auth/guest", "body": {"code": "$code"}, "as": "stranger"}, {"get": "/api/guests"}, {"post": "/api/auth/guest", "body": {"code": "made up"}, "as": "stranger"}, {"post": "/api/auth/guest", "body": {}, "as": "stranger"}]}

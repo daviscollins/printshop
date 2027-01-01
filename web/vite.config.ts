@@ -51,7 +51,7 @@ function releaseBefore() {
   return versions.find(tag => isIn(`${tag}^{commit}`) || isIn(`${tag}^2`))?.slice(1) ?? "";
 }
 
-// Which version this is, for app/printshop/updates.py. release.sh gives the number; any other build isn't a release.
+// Which version this is, for server/printshop/src/updates.rs. release.sh gives the number; any other build isn't a release.
 const versionFile = {
   name: "version-file",
   generateBundle(this: { emitFile: (file: { type: "asset"; fileName: string; source: string }) => void }) {

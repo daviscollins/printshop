@@ -14,7 +14,6 @@ from container import ROOT, go_inside
 go_inside(server=False)
 
 import run  # noqa: E402
-import trial  # noqa: E402
 import visitors  # noqa: E402
 from same import Comparison  # noqa: E402
 from servers import add_addresses, prepare_app  # noqa: E402
@@ -126,32 +125,6 @@ class ComparisonTest(unittest.TestCase):
         self.assertTrue(differs({"a": None}, {}))
         self.assertFalse(differs({"a": 1, "b": 2}, {"b": 2, "a": 1}))
         self.assertTrue(differs({"file": {"a": 1, "b": 2}}, {"file": {"b": 2, "a": 1}}, ordered=True))
-
-    def test_a_trial_of_several_days(self):
-        began = 1_700_000_000  # long before today
-        one = {"id": "0a1b2c3d", "name": "Vase", "result": "finished", "started": began + 60.5, "ended": began + 7200.5}
-
-        def differs(**changed):
-            found, whole = trial.compare_prints([one], [one | {"id": "9f8e7d6c"} | changed], began)
-            self.assertEqual(whole, changed.get("result", "finished") == "finished" and changed.get("ended") != 0)
-            return [place for place, *_ in found]
-
-        self.assertEqual(differs(started=began + 60.6, ended=began + 7199), [])
-        self.assertEqual(differs(started=began + 64), ["Vase.started"])
-        self.assertEqual(differs(ended=began + 7210), ["Vase.ended"])
-        self.assertEqual(differs(ended=0), ["Vase.ended"])
-        self.assertEqual(differs(result="stopped"), ["Vase.result"])
-
-    def test_spools_that_the_owner_finished(self):
-        one = {"id": "0a1b2c3d", "line": "PLA", "color": "Red", "state": "open", "rfid": "A", "seen": {"printer": 0}}
-
-        def differs(python, rust):
-            return [[place for place, *_ in found] for found in trial.compare_spools([one | python], [one | rust])]
-
-        finished = {"state": "finished", "gone": True}
-        self.assertEqual(differs({}, finished), [[], ["PLA Red.state"]])
-        self.assertEqual(differs({"state": "finished"}, finished), [["PLA Red.gone"], []])
-        self.assertEqual(differs({}, finished | {"rfid": "B"}), [["PLA Red.rfid"], ["PLA Red.state"]])
 
     def test_accepted_differences(self):
         result = run.Result({"name": "a case"}, "owner")

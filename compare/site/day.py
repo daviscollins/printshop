@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-sys.path[:0] = [str(ROOT / "compare"), str(ROOT / "tests"), str(ROOT / "compare/site")]
+sys.path[:0] = [str(ROOT / "compare"), str(ROOT / "compare/python.tmp/tests"), str(ROOT / "compare/site")]
 
 import support  # noqa: E402
 from household import H3C, P2S, SPOOLS, filament, tag_of  # noqa: E402

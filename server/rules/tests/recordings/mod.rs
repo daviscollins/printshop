@@ -1,4 +1,4 @@
-//! Reading the recordings that compare/record.py made of today's server, and comparing with them.
+//! Reading the recordings of the earlier server, in Python, and comparing with them.
 
 pub mod care;
 pub mod orders;
