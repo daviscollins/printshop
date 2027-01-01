@@ -18,6 +18,14 @@ export const hasGlitter = (line: string) => /galaxy|sparkle/i.test(line);
 export const hasSpecks = (line: string) => /marble/i.test(line);
 export const hasFiber = (line: string) => /-(CF|GF)/i.test(line);
 
+/** What's printed on a filament's box, in lettering as large as its longest word has room for. Sizes are in pixels. */
+export function boxLabel(line: string, widthOf: (word: string, size: number) => number) {
+  const [size, room] = [9.5, 43];
+  const text = line.replace(/^Support for.*/, "Support");
+  const longest = Math.max(...text.split(/\s+|(?<=-)/).map(word => widthOf(word, size)));
+  return { text, size: longest > room ? (size * room) / longest : size };
+}
+
 const SHINE = { silk: 0.85, metallic: 0.6, matte: 0.1, regular: 0.38, glow: 0.3 };
 
 /** How shiny a filament looks when it's wound. Silk catches the light, matte barely does. */
