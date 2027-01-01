@@ -161,11 +161,15 @@ class PrintLog:
 def match_file(name, started, models):
     """
     Which file a print came from, or None. Bambu Studio names a print after the file or the project's title.
-    `models` is [(path, file, what's in it)].
+    `models` is [(path, file, what's in it)]. A file with fewer plates than the one printed only shares its name.
     """
+    found = re.search(r"(?i)_plate_?(\d+)(\.gcode|\.3mf)*$", name)
+    plate = int(found[1]) if found else 0
     name = simplify(re.sub(r"(?i)(_plate_?\d+|\.gcode|\.3mf)+$", "", name))
     best, best_rank = None, None
     for path, file, info in models:
+        if plate > (info.get("plates") or plate):  # 0 when it isn't known, as for an STL
+            continue
         stem = simplify(os.path.splitext(os.path.basename(path))[0])
         titles = [simplify((info.get("meta") or {}).get(k, "")) for k in ("title", "profiletitle")]
         shared = 0
