@@ -5,10 +5,13 @@ import { gpu, whenLost, type Gpu } from "./gpu";
 import type { ModelInfo, ReadRequest, ReadResult, Vec3 } from "./types";
 
 const KEEP = { cached: 14, read: 4, onCard: 5 };
+/** The largest file that's drawn without being asked for, in bytes. It counts every plate, so one plate can be far less. */
+export const MAX_UNASKED = 40e6;
 
 /** One plate of a model, ready to draw. */
 export interface GpuModel {
   key: string;
+  /** Its place in the list of plates. */
   plate: number;
   info: ModelInfo;
   size: Vec3;
@@ -106,14 +109,18 @@ function read(f: ProjectFile): Promise<ModelInfo> {
 const loaded = new Map<string, GpuModel>();
 whenLost(() => loaded.clear());
 
-export async function loadModel(f: ProjectFile, plate = 0): Promise<GpuModel> {
-  const key = `${fingerprint(f)}/${plate}`;
+/** Loads one plate of a file: its place in the list, or what picks it once the file has been read. */
+export async function loadModel(f: ProjectFile, pick: number | ((info: ModelInfo) => number) = 0): Promise<GpuModel> {
+  const file = fingerprint(f) + "/";
+  const onCard = [...loaded.values()].find(m => m.key.startsWith(file));
   // Side by side, since both can take a while
-  const [card, info] = await Promise.all([gpu(), recent(loaded, key)?.info ?? read(f)]);
+  const [card, info] = await Promise.all([gpu(), onCard?.info ?? read(f)]);
+  const plate = Math.min(typeof pick === "number" ? pick : pick(info), info.plates.length - 1);
+  const key = file + plate;
   const known = recent(loaded, key); // it may have been loaded while this was reading
   if (known) return known;
 
-  const model = send(card, key, info, Math.min(plate, info.plates.length - 1));
+  const model = send(card, key, info, plate);
   loaded.set(key, model);
   for (const [oldKey, old] of loaded) {
     if (loaded.size <= KEEP.onCard) break;

@@ -2,6 +2,10 @@ export type Vec3 = [number, number, number];
 
 /** Everything on one plate. */
 export interface Mesh {
+  /** What Bambu Studio counts it as, from 1. Empty plates are left out, so it isn't always its place in the list. */
+  number: number;
+  /** What it was called in Bambu Studio, or "". */
+  name: string;
   /** x, y, z and the filament slot of each corner. */
   vertices: Float32Array<ArrayBuffer>;
   triangles: Uint32Array<ArrayBuffer>;

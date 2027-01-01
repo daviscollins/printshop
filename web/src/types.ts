@@ -192,6 +192,8 @@ export interface Job {
   preparing: boolean;
   layer: number;
   layers: number;
+  /** Which plate of its file this is, from 1. 0 if the printer doesn't say. */
+  plate?: number;
 }
 
 /** When the status is "off", nothing else is sent. */

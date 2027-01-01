@@ -97,6 +97,14 @@ test("the scene with two printers, and back", async () => {
   expect([back.printers.length, usedAt(back, "first").length]).toEqual([1, 4]);
 });
 
+test("the scene with a later plate printing says which, and back", async () => {
+  const job = async () => (await state()).printers[0].printer.job;
+  await ask("/api/demo/scene", { scene: "plate" });
+  expect(await job()).toMatchObject({ name: "both_cutters_plate_2", plate: 2 });
+  await ask("/api/demo/scene", { scene: "standard" });
+  expect(await job()).toMatchObject({ name: "ripple_vase", plate: 0 });
+});
+
 test("a printer that's removed leaves everything, and comes back as it was", async () => {
   const { printer } = await ask<{ printer: string }>("/api/setup/printer", A1_MINI);
   await ask("/api/setup/printer/name", { printer, name: " Shed " });

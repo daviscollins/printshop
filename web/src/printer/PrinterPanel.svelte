@@ -55,8 +55,8 @@
           </div>
         {/if}
         <Caliper percent={job ? Math.max(0, Math.min(100, job.pct || 0)) : null} />
-        {#if live && gaugeWidth >= 100}{#key live.sha}<LivePrint
-              file={live}
+        {#if live && gaugeWidth >= 100}{#key live.key}<LivePrint
+              file={live.file}
               className="live3"
               camera={CAMERA}
             />{/key}{/if}

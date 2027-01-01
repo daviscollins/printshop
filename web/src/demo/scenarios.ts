@@ -8,6 +8,7 @@ export const SCENES = {
   super: "0 g, still printing",
   empty: "Roll reads empty",
   printers: "Two printers",
+  plate: "Second plate printing",
   update: "Update available",
   updateFails: "Update that fails",
 } as const;

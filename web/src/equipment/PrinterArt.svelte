@@ -290,7 +290,11 @@
     class={["chm", { h3c: art === "h3c", p3c: art === "p3c", a1: art === "a1", a1mini: art === "a1mini" }]}
     bind:clientWidth={chamberWidth}
   >
-    {#if live && chamberWidth >= 60}{#key live.sha}<LivePrint file={live} className="live3b" camera={CAMERA} />{/key}
+    {#if live && chamberWidth >= 60}{#key live.key}<LivePrint
+          file={live.file}
+          className="live3b"
+          camera={CAMERA}
+        />{/key}
     {:else if picture}<button
         class="live3b in"
         aria-label="Open the project being printed"

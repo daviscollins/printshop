@@ -1,5 +1,6 @@
 """Follows the printer over the home network. Nothing here changes anything on it."""
 
+import re
 import ssl
 import threading
 import time
@@ -590,7 +591,14 @@ def view_job(state):
         "preparing": stage in ("PREPARE", "SLICING"),
         "layer": int(number(state.get("layer_num"), 0)),
         "layers": int(number(state.get("total_layer_num"), 0)),
+        "plate": plate_of(state),
     }
+
+
+def plate_of(state):
+    """Which plate of its file is printing, counted from 1, or 0 if the report doesn't say. A P2S names it in the G-code."""
+    found = re.search(r"plate_(\d{1,4})\.gcode$", str(state.get("gcode_file") or ""), re.ASCII)
+    return int(found[1]) if found else 0
 
 
 def nozzle(which, size, made):

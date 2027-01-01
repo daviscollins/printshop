@@ -234,7 +234,7 @@ function combine(a: Transform, b: Transform): Transform {
 }
 
 /** Joins everything on a plate into one mesh that's centered and sits on z = 0. */
-function pack(parts: Placed[]): Mesh {
+function pack(parts: Placed[], number = 1, name = ""): Mesh {
   const vertices = new Float32Array(parts.reduce((n, p) => n + p.vertices.length / 3, 0) * 4);
   const triangles = new Uint32Array(parts.reduce((n, p) => n + p.triangles.length, 0));
   const low = [1e9, 1e9, 1e9];
@@ -281,6 +281,8 @@ function pack(parts: Placed[]): Mesh {
     checksum = (Math.imul(checksum ^ bits, 16777619) + (checksum >>> 13)) | 0;
 
   return {
+    number,
+    name,
     vertices,
     triangles,
     checksum,
@@ -298,7 +300,10 @@ interface ObjectSettings {
 
 const metadata = (xml: string, key: string) => xml.match(new RegExp(`key="${key}" value="([^"]*)"`))?.[1];
 
-/** Which filament each object uses, and which plate it's on. */
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const unescape = (text: string) => text.replace(/&(amp|lt|gt|quot|apos);/g, (_, name) => ENTITIES[name]);
+
+/** Which filament each object uses, which plate it's on, and what the plates are called. */
 function readSettings(xml: string) {
   const objects: Record<string, ObjectSettings> = {};
   for (const [, id, body] of xml.matchAll(/<object id="(\d+)">([\s\S]*?)<\/object>/g)) {
@@ -311,15 +316,17 @@ function readSettings(xml: string) {
   }
 
   const plates = new Map<string, number>();
+  const names = new Map<number, string>();
   let count = 0;
   for (const [, body] of xml.matchAll(/<plate>([\s\S]*?)<\/plate>/g)) {
     count++;
     const plate = Number(metadata(body, "plater_id")) || count;
+    names.set(plate, unescape(metadata(body, "plater_name") ?? "").trim());
     for (const [, instance] of body.matchAll(/<model_instance>([\s\S]*?)<\/model_instance>/g)) {
       plates.set(`${metadata(instance, "object_id")}/${metadata(instance, "instance_id") || 0}`, plate);
     }
   }
-  return { objects, plates };
+  return { objects, plates, names };
 }
 
 /** Print settings can be a value, or a list with one for each filament. */
@@ -389,7 +396,8 @@ async function read3mf(buffer: ArrayBuffer): Promise<ModelInfo> {
     plates: [...plates]
       .sort(([a], [b]) => a - b)
       .filter(([, parts]) => parts.length)
-      .map(([, parts]) => pack(parts)),
+      // Where a plate is only tells them apart, so without a list they're counted
+      .map(([plate, parts], i) => pack(parts, settings.plates.size ? plate : i + 1, settings.names.get(plate))),
     colors: [print.filament_colour ?? []].flat(),
     names: [print.filament_settings_id ?? []].flat(),
     layerHeight: numeric(print.layer_height) || 0.2,
