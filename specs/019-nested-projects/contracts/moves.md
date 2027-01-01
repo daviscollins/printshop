@@ -46,6 +46,8 @@ contents match a path that's gone. Files deleted long ago don't suddenly hand th
 - Two folders that swap names. Their notes are right, since those travel; their earlier saves stay with the path.
 - A file without a copy that a sync gave a new time of change.
 
+Nothing in a folder that couldn't be opened counts as gone.
+
 ## Cases that tests must cover
 
 | Case | Expected |

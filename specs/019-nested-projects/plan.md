@@ -16,7 +16,7 @@ gets groups that open as cards, a list beside the carts, and choosing by typing.
 
 **Storage**: JSON files in `data/`. One new one, `places.json` ([data-model.md](./data-model.md)); `move_projects` in `settings.json`
 
-**Testing**: `server/check.sh`, `compare/run.py`, `npm run check` and `npm test` in `web/`
+**Testing**: `server/check.sh`, `compare/visitors.py`, `npm run check` and `npm test` in `web/`
 
 **Target Platform**: the container on a Mac or Linux; current browsers, computer and phone
 

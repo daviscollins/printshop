@@ -7,16 +7,12 @@ server/check.sh
 ```
 
 ```bash
-compare/run.py
+compare/visitors.py
 ```
 
 ```bash
 cd web && npm run check && npm test
 ```
-
-`compare/run.py` compares with the Python server, which knows no groups. With a flat library the only differences should be the
-new fields (`hidden_by`, `deep`, `project` in usage, `move_projects`) and `places.json`, each listed in `compare/accepted.json`
-with its reason.
 
 ## On the dev demo
 

@@ -44,7 +44,7 @@ New. One entry for every model file that printshop has seen, so that it can be f
 - `notes` is a fingerprint of the project's `project.json`, or `""` without one.
 - `secret` is there only when the project was hidden from guests.
 - A file that's gone keeps its entry only while something still names its path: earlier saves, or a print matched by hand.
-- Paths are written with their accents put together, like the other keys.
+- Paths are written as they are on the disk, like the keys in `saves.json`.
 - A file that can't be read is set aside like the other data files, and built again. Nothing is followed on that run.
 
 An older printshop doesn't read it.

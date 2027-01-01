@@ -68,7 +68,8 @@ guests get already goes by that one field.
 
 1. Its own `project.json` says secret, or can't be read (as today).
 2. A project that it's inside is hidden (FR-009).
-3. It has no `project.json`, and holds a file that was last seen in a hidden project.
+3. It has no `project.json`, all its files were first seen after a hidden project's, and one of them is the same file. Once
+   hidden this way it stays hidden until it has a `project.json`.
 
 The third covers a sync that copies a secret project's models before its `project.json`. Turning the switch off on the page writes
 a `project.json`, which then decides.

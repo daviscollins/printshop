@@ -103,7 +103,7 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 - Unfinished work MUST NOT be made in the live installation's folder. It is made in the `next`
   worktree branch, which is never pushed. There are no pull requests. Published history MUST
   NOT be rewritten without the owner's approval.
-- Server changes: `server/check.sh` and `compare/run.py`. The branch `python` holds the earlier server,
+- Server changes: `server/check.sh` and `compare/visitors.py`. The branch `python` holds the earlier server,
   for reference and emergencies, and gets no changes.
 - Page changes: `npm run check` and `npm test` in `web/`.
 - `npm run build` deploys the page at once. A change to both page and server MUST be built and
@@ -121,4 +121,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 2.0.1 | **Ratified**: 2026-12-26 | **Last Amended**: 2027-01-01
+**Version**: 2.1.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2027-01-01

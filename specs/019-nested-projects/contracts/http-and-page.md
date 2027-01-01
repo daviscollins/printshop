@@ -12,7 +12,8 @@ No new routes. Who may ask for each stays as it is.
 | `project` in any request | A project's path |
 
 A `group` is refused when it isn't the top or a group, or when the project would end up too deep. A move is also refused when the
-target has something of that name, or is the project itself or inside it. Nothing is changed when a request is refused.
+target has something of that name, or is the project itself or inside it. Inside a group, neither a project nor a new group may be named like a part folder, since that would make the group a
+project. Nothing is changed when a request is refused.
 
 ## Addresses
 

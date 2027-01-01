@@ -28,9 +28,3 @@ node_modules/
 
 # The second printshop that preview.sh runs: a copy of the data and a build of the page
 /preview/
-
-# What compare/ unpacks for a moment
-/compare/*.tmp/
-
-# What the new server answered, for checking types.ts
-/web/src/types.check.ts
