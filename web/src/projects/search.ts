@@ -1,6 +1,7 @@
 // What the Projects tab shows, and in what order.
 import { day, listed } from "../lib/format";
 import type { Project, ProjectFile, ProjectList, ProjectStatus, Shot } from "../types";
+import { nameOf, placeOf } from "./groups";
 import { contentsOf, fullName, modelName, modelsOf, printHistory, STATUSES } from "./projects";
 
 export type StatusFilter = "all" | ProjectStatus;
@@ -55,8 +56,10 @@ export function favoritesOf({ projects, loose }: ProjectList, words: string[]): 
         text: p.id + p.notes,
         favorite: {
           project: p.id,
-          name: p.id,
-          detail: p.printed ? "Last printed " + day(p.printed) : contentsOf(p),
+          name: nameOf(p.id),
+          detail: [placeOf(p.id), p.printed ? "Last printed " + day(p.printed) : contentsOf(p)]
+            .filter(Boolean)
+            .join(". "),
           picture: { thumb: !!p.cover, sha: p.cover, cloud: false },
           photo: p.photo,
         },
@@ -71,7 +74,7 @@ export function favoritesOf({ projects, loose }: ProjectList, words: string[]): 
             project: p.id,
             path: f.path,
             name: fullName(f, piece),
-            detail: [p.id, printHistory(f)].filter(Boolean).join(". "),
+            detail: [listed(nameOf(p.id), placeOf(p.id)), printHistory(f)].filter(Boolean).join(". "),
             picture: f,
           },
         });

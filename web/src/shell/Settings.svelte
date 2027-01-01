@@ -175,6 +175,12 @@
       />
     </label>
   {/if}
+  {@render toggle(
+    "Move projects between groups",
+    "A project's card then offers its group. Choosing another moves its folder.",
+    !!settings?.move_projects,
+    on => save({ move_projects: on }),
+  )}
   {@render toggle("Usage for guests", "Lets them see how much filament you use.", !settings?.hide_usage, on =>
     save({ hide_usage: !on }),
   )}

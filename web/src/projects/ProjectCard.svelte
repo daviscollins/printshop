@@ -9,7 +9,7 @@
   import { day, listed, plural } from "../lib/format";
   import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
-  import { loadProjects } from "../store.svelte";
+  import { loadProjects, shop } from "../store.svelte";
   import type { Piece } from "../types";
   import Stage from "../viewer/Stage.svelte";
   import CardTop from "./CardTop.svelte";
@@ -18,8 +18,11 @@
   import FileRow from "./FileRow.svelte";
   import FilePicture from "./FilePicture.svelte";
   import { lightbox } from "./lightbox.svelte";
-  import { followRename } from "./open.svelte";
+  import GroupField, { type Where } from "./GroupField.svelte";
+  import { inWords, nameOf, parentOf } from "./groups";
+  import { followRename, type Kept } from "./open.svelte";
   import Photos from "./Photos.svelte";
+  import Place from "./Place.svelte";
   import { findProject, contentsOf, isVideo, modelsOf, STATUSES } from "./projects";
   import RestoreButton from "./RestoreButton.svelte";
   import Wand from "./Wand.svelte";
@@ -28,18 +31,23 @@
     id: string;
     /** The path of a file to open it at. */
     file?: string;
+    /** What it had open, if it was here before. */
+    kept: Kept;
   }
   let props: Props = $props();
-  // The id is the folder's name, so renaming the project changes it
-  let id = $state(untrack(() => props.id));
+  // The id is the folder's path, so renaming or moving the project changes it
+  let id = $state(untrack(() => props.kept.id ?? props.id));
   const project = $derived(findProject(id));
+
+  /** It's hidden with the project that it's inside, whatever its own notes say. */
+  const isInSecret = $derived(!!project?.hidden_by && project.hidden_by !== "moved");
 
   const saver = new Saver();
   let stage = $state<Stage>();
   let column = $state<HTMLElement>();
 
   /** The paths of the files that are folded open. */
-  const open = new SvelteSet(untrack(firstOpen));
+  const open = untrack(() => (props.kept.open ??= new SvelteSet(firstOpen())));
   function firstOpen() {
     if (props.file) return [props.file];
     return project?.pieces.length === 1 ? [project.pieces[0].front] : [];
@@ -82,20 +90,30 @@
   const edit = (fields: object, message = "Saved") =>
     saver.run(() => change("/api/project/edit", { project: id, ...fields }), message);
 
-  async function rename(input: HTMLInputElement) {
-    const renamed = await saver.run(async () => {
-      const result = await post<{ id: string }>("/api/project/edit", { project: id, name: input.value });
+  /** Gives its folder another name or puts it in another group. Both change what it's known by. */
+  const relocate = (fields: { name: string } | Where, message: string) =>
+    saver.run(async () => {
+      const result = await post<{ id: string }>("/api/project/edit", { project: id, ...fields });
       await loadProjects(() => {
         for (const path of [...open]) {
           open.delete(path);
           open.add(result.id + path.slice(id.length));
         }
-        id = result.id;
-        followRename(id);
+        followRename(id, result.id);
+        props.kept.id = id = result.id;
       });
       return result;
-    }, "Renamed");
-    input.value = renamed?.id ?? id;
+    }, message);
+  async function rename(input: HTMLInputElement) {
+    await relocate({ name: input.value }, "Renamed");
+    input.value = nameOf(id);
+  }
+  /** Goes up when a move didn't work, so the choice is what it was again. */
+  let tries = $state(0);
+  async function move(where: Where) {
+    const to = where.new_group ?? where.group;
+    const moved = await relocate(where, to ? `Moved to ${inWords(to)}` : "Moved out of its group");
+    if (!moved) tries++;
   }
   async function renamePiece(piece: Piece, input: HTMLInputElement) {
     const body = { path: piece.front, name: input.value };
@@ -124,10 +142,10 @@
   <CardTop favorite={project.favorite} target={{ project: id }} {saver}>
     {#snippet title()}
       <!-- svelte-ignore a11y_autofocus -->
-      <h2 id="dt" class="sr" tabindex="-1" autofocus>{id}</h2>
+      <h2 id="dt" class="sr" tabindex="-1" autofocus>{nameOf(id)}</h2>
       <input
         id="pname"
-        value={id}
+        value={nameOf(id)}
         aria-label="Project name"
         readonly={GUEST}
         onchange={e => rename(e.currentTarget)}
@@ -137,6 +155,7 @@
     {#snippet picture()}
       <FilePicture file={modelsOf(project).find(f => f.sha === project.cover)} {photo} big onclick={lookAtPhoto} />
     {/snippet}
+    {#if parentOf(id)}<Place {id} />{/if}
     <div class="muted">
       {listed(
         contentsOf(project),
@@ -165,6 +184,9 @@
           {#each Object.entries(STATUSES) as [value, name] (value)}<option {value}>{name}</option>{/each}
         </select>
       </label>
+      {#if !GUEST && shop.data?.settings.move_projects}
+        {#key `${id} ${tries}`}<div class="fields"><GroupField group={parentOf(id)} onchoose={move} /></div>{/key}
+      {/if}
       {#if !GUEST || project.notes}
         <label class="f">
           Project notes<textarea
@@ -179,14 +201,20 @@
         <label class="swt">
           <span>
             <b>Secret</b><small>
-              {project.bad ? "Hidden from guests until the notes above can be read" : "Guests can't see this project"}
+              {project.bad
+                ? "Hidden from guests until the notes above can be read"
+                : isInSecret
+                  ? `It's in ${nameOf(project.hidden_by!)}, which is secret`
+                  : project.hidden_by
+                    ? "Hidden because its files came from a secret project"
+                    : "Guests can't see this project"}
             </small>
           </span>
           <input
             type="checkbox"
             role="switch"
             checked={project.secret || !!project.bad}
-            disabled={!!project.bad}
+            disabled={!!project.bad || isInSecret}
             onchange={e => setSecret(e.currentTarget)}
           />
         </label>

@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import catalog from "../../demo/public/catalog.json";
-import type { ProjectList, ServerState, SetupView, UpdatesView } from "../types";
+import type { ProjectList, ServerState, SetupView, UpdatesView, Usage } from "../types";
 import { RELEASES, VERSION } from "./data";
 
 const A1_MINI = { printer: "new", model: "A1 mini", ams: "AMS lite", ip: "192.168.1.21", serial: "0300AA0", code: "1" };
@@ -214,12 +214,12 @@ test("files can be put together and taken apart", async () => {
       .find(p => p.id === id)!
       .pieces.map(p => `${p.name}: ${p.files.map(f => f.label).join(", ")}`)
       .sort();
-  const [rook, pawn] = ["chess set/rook.3mf", "chess set/pawn.3mf"];
+  const [rook, pawn] = ["Games/chess set/rook.3mf", "Games/chess set/pawn.3mf"];
   await ask("/api/project/piece", { path: pawn, join: rook });
-  expect(await pieces("chess set")).toEqual(["bishop: bishop", "rook: rook, pawn"]);
+  expect(await pieces("Games/chess set")).toEqual(["bishop: bishop", "rook: rook, pawn"]);
   await ask("/api/project/piece", { path: pawn, alone: true });
   await ask("/api/project/piece", { path: rook, name: "tower" });
-  expect(await pieces("chess set")).toEqual(["bishop: bishop", "pawn: pawn", "tower: rook"]);
+  expect(await pieces("Games/chess set")).toEqual(["bishop: bishop", "pawn: pawn", "tower: rook"]);
   expect(await pieces("headphone stand")).toEqual(["headphone stand: wide, headphone stand"]);
 });
 
@@ -329,4 +329,33 @@ test("signing in on a fresh start finds past prints after a moment", async () =>
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("projects can be made in groups, moved and renamed, with what was printed from them", async () => {
+  const list = () => ask<ProjectList>("/api/projects");
+  const ids = async () => (await list()).projects.map(p => p.id);
+  const signs = (await ids()).filter(id => id.endsWith("/door sign"));
+  expect(signs).toEqual(["Gifts/For Leo/door sign", "Gifts/For Mia/door sign"]);
+  const made = await ask("/api/project/new", { name: "lamp", group: "Gifts", new_group: "For Sam" });
+  expect(made).toEqual({ id: "Gifts/For Sam/lamp" });
+  await expect(ask("/api/project/new", { name: "lighthouse", group: "Gifts" })).rejects.toThrow("already");
+  const vase = await ask("/api/project/edit", { project: "ripple vase", group: "Gifts" });
+  expect(vase).toEqual({ id: "Gifts/ripple vase" });
+  await ask("/api/project/edit", { project: "Gifts/ripple vase", name: "vase" });
+  const moved = (await list()).projects.find(p => p.id === "Gifts/vase")!;
+  expect([moved.printing, moved.photo?.path]).toEqual([true, "Gifts/vase/photo_1.jpg"]);
+  expect(moved.pieces.map(p => p.front).sort()).toEqual(["Gifts/vase/ripple_vase.3mf", "Gifts/vase/saucer.3mf"]);
+  const { lines } = await ask<Usage>("/api/usage");
+  expect(lines.filter(l => l.project === "ripple vase")).toEqual([]);
+  expect(lines.some(l => l.file === "Gifts/vase/ripple_vase.3mf")).toBe(true);
+});
+
+test("a loose file goes into a project, and a print to its file", async () => {
+  await ask("/api/project/move", { path: "spool_adapter.3mf", project: "phone dock" });
+  await ask("/api/project/print", { id: "unmatched", path: "Games/chess set/rook.3mf" });
+  const { projects, loose, prints } = await ask<ProjectList>("/api/projects");
+  expect([loose, prints]).toEqual([[], []]);
+  expect(projects.find(p => p.id === "phone dock")!.pieces.map(p => p.name)).toContain("spool adapter");
+  const rook = projects.flatMap(p => p.pieces).find(p => p.name === "rook")!.files[0];
+  expect(rook.prints.map(p => p.id)).toContain("unmatched");
 });

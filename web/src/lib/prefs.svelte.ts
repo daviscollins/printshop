@@ -37,6 +37,16 @@ class Prefs {
     storage.set("deskTold", "yes");
   }
 
+  /** The projects are a list here instead of drawers on carts. */
+  #listed = $state(storage.get("projects") === "list");
+  get listed() {
+    return this.#listed;
+  }
+  set listed(on: boolean) {
+    this.#listed = on;
+    storage.set("projects", on ? "list" : "carts");
+  }
+
   get motion(): Motion {
     return this.#motion ?? (this.#device.current ? "none" : "full");
   }

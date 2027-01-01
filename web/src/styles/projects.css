@@ -416,7 +416,8 @@ dialog.wide {
 
 /* the bar at the top of a project's card stays, and its picture and details scroll away under it */
 .ctop,
-.about {
+.about,
+.group {
   --pic: 104px;
   --side: 24px;
   --gap: 18px;
@@ -1055,7 +1056,8 @@ dialog {
     flex: 1 1 180px;
   }
   .ctop,
-  .about {
+  .about,
+  .group {
     --pic: 76px;
     --side: 16px;
     --gap: 13px;

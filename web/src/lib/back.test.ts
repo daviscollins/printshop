@@ -16,7 +16,10 @@ class FakeHistory {
     this.entries[this.at] = state;
   }
   back() {
-    const to = this.at - 1;
+    this.go(-1);
+  }
+  go(by: number) {
+    const to = this.at + by;
     setTimeout(() => {
       this.at = to;
       this.onpop();
@@ -65,4 +68,38 @@ test("Back closes what's on top, also when that opened as another closed", async
   page.back();
   await settle();
   expect([under.close.mock.calls.length, page.at]).toEqual([1, 1]);
+});
+
+test("several that close at once take one step", async () => {
+  const [group, inner, project] = [{ close: vi.fn() }, { close: vi.fn() }, { close: vi.fn() }];
+  for (const layer of [group, inner, project]) back.entered(layer);
+  back.left(project, inner);
+  await settle();
+  expect([page.at, page.state]).toEqual([2, { layer: 1 }]);
+  page.back();
+  await settle();
+  expect([group.close, inner.close, project.close].map(close => close.mock.calls.length)).toEqual([1, 0, 0]);
+});
+
+test("Forward doesn't close what's still open", async () => {
+  const [group, project] = [{ close: vi.fn() }, { close: vi.fn() }];
+  back.entered(group);
+  back.entered(project);
+  page.back();
+  await settle();
+  page.go(1);
+  await settle();
+  await settle();
+  expect([group.close.mock.calls.length, page.at]).toEqual([0, 2]);
+});
+
+test("one that closes while another is closing takes its entry along", async () => {
+  const [group, project] = [{ close: vi.fn() }, { close: vi.fn() }];
+  back.entered(group);
+  back.entered(project);
+  back.left(project);
+  back.left(group);
+  await settle();
+  await settle();
+  expect([page.at, page.state]).toEqual([1, null]);
 });

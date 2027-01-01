@@ -40,7 +40,7 @@ Some are largely automatic too: [Bambuddy](https://github.com/maziggy/bambuddy) 
 - **Filament.** Every spool and how much is left. A counter opens to what was used each month and on which projects, and a roll that's nearly gone gets nervous.
 - **Equipment.** Build plates, hotends and spares, plus maintenance that comes due by printing hours.
 - **Several printers.** Each gets a desk of its own, with its AMS, print, equipment and upkeep. They share your filament and projects, and an accessory shows at every printer it fits.
-- **Projects.** A folder of `.3mf` and `.stl` files, sorted into the pieces each project is made of, with what differs between files of the same piece. Models open in 3D, layer by layer.
+- **Projects.** A folder of `.3mf` and `.stl` files, sorted into the pieces each project is made of, with what differs between files of the same piece. Projects can be sorted into folders. Models open in 3D, layer by layer.
 - **Sign-in.** Passkeys for the owner, and named links for guests, who can look but not change anything.
 
 | | |
@@ -79,7 +79,7 @@ Reserve the IP address in your router. Leave LAN Only off. An A1 or A1 mini migh
 
 **Optional:**
 
-- **A projects folder**, holding one folder per project. On a Mac, `3D Prints` in iCloud Drive is found by itself; for another, run setup with `PRINTS=/path/to/folder`.
+- **A projects folder**, holding one folder per project, sorted into folders of folders if you like. On a Mac, `3D Prints` in iCloud Drive is found by itself; for another, run setup with `PRINTS=/path/to/folder`.
 - **A domain name** pointing to the computer, ports 80 and 443 reachable, to use printshop from anywhere with a passkey and invite guests.
 
 ### Install
@@ -159,7 +159,7 @@ Top: folded like a book, and open. Bottom: folded like a laptop, open upright, a
 | --- | --- |
 | [`web/`](web) | The page: Svelte 5 and TypeScript, built with Vite. |
 | [`server/`](server) | The server, in Rust. [`PACKAGES.md`](server/PACKAGES.md) says what each package is for. |
-| [`compare/`](compare) | Tests of the whole server, with a made-up printer, Bambu account and projects. |
+| [`compare/`](compare) | Checks what guests and strangers can see, and updates from earlier releases, on made-up data. |
 | [`compose.yaml`](compose.yaml) | The server's container: read-only, without any privileges. |
 | [`net/`](net) | Its firewall: on the local network it can reach only the printer's port. |
 

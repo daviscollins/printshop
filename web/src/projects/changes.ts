@@ -5,6 +5,7 @@ import { plural } from "../lib/format";
 import { toast } from "../lib/toast.svelte";
 import { attempt, loadProjects } from "../store.svelte";
 import type { ProjectFile } from "../types";
+import { nameOf } from "./groups";
 
 /** Sends a change, then shows the result. */
 export async function change<T>(path: string, body: object): Promise<T> {
@@ -32,7 +33,7 @@ export async function addFiles(project: string, files: File[], onadded?: (path: 
     }
   }
   await loadProjects();
-  if (added) toast(`${plural(added, "file")} added to ${project}`);
+  if (added) toast(`${plural(added, "file")} added to ${nameOf(project)}`);
 }
 
 export const opensInStudio = (f: ProjectFile) => ON_MAC && !f.cloud && f.ext === "3mf";

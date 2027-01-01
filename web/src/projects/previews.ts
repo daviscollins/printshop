@@ -146,9 +146,7 @@ export async function makePreviews() {
     const { projects, loose } = shop.projects;
     // The open project first, then what's on the front of a drawer
     const photos = projects
-      .flatMap(p =>
-        p.files.map(file => ({ file, order: p.id === drawers.open ? 0 : p.photo?.path === file.path ? 1 : 2 })),
-      )
+      .flatMap(p => p.files.map(file => ({ file, order: drawers.has(p.id) ? 0 : p.photo?.path === file.path ? 1 : 2 })))
       .sort((a, b) => a.order - b.order);
     for (const { file: f } of photos) {
       if (!f.shot || f.shot.small || f.cloud || tried.has(f.shot.key)) continue;

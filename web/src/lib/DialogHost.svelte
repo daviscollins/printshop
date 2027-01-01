@@ -9,7 +9,9 @@
     if (e.key === "Escape" && !e.currentTarget.matches(":modal")) dialog.dismiss();
   }
   function oncancel(e: Event) {
-    if (e.target === e.currentTarget && !dialog.mayClose()) e.preventDefault();
+    if (e.target !== e.currentTarget || (!dialog.isOver && dialog.mayClose())) return;
+    e.preventDefault();
+    if (dialog.isOver) dialog.dismiss(); // only the card on top
   }
   function oninput(e: Event) {
     if ((e.target as Element).closest("#ed")) dialog.dirty = true;

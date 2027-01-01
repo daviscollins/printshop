@@ -9,6 +9,7 @@
   import type { Project } from "../types";
   import { addFiles } from "./changes";
   import Glass from "./Glass.svelte";
+  import { nameOf, placeOf } from "./groups";
   import { drawers, openProject } from "./open.svelte";
   import { contentsOf, shotUrl, STATUSES } from "./projects";
   import Bookmark from "./Bookmark.svelte";
@@ -16,10 +17,12 @@
 
   interface Props {
     project: Project;
-    /** It's on this cart or one beside it, so its front has to be ready. */
-    near: boolean;
+    /** Say which groups it's in, where that can't be seen. */
+    placed?: boolean;
+    /** It's in a group's card, which closing it leads back to. */
+    inCard?: boolean;
   }
-  let { project: p, near }: Props = $props();
+  let { project: p, placed = false, inCard = false }: Props = $props();
   let button: HTMLElement;
   /** The picture behind the front, once it has loaded. */
   let model = $state.raw<HTMLImageElement | null>(null);
@@ -27,16 +30,16 @@
 
   function open() {
     const from = button.querySelector<HTMLElement>(".pol img") ?? button.querySelector<HTMLElement>(".in img");
-    if (!canMorph()) return openProject(p.id);
+    if (!canMorph()) return openProject(p.id, { over: inCard });
     // The drawer slides open first
-    drawers.open = p.id;
-    setTimeout(() => openProject(p.id, { from }), 170);
+    drawers.add(p.id);
+    setTimeout(() => openProject(p.id, { from, over: inCard }), 170);
   }
   const drop = dropZone(files => GUEST || addFiles(p.id, files));
 </script>
 
 <button
-  class={["dw", { has: p.photo, open: drawers.open === p.id }]}
+  class={["dw", { has: p.photo, open: drawers.has(p.id) }]}
   data-p={p.id}
   bind:this={button}
   onclick={open}
@@ -49,11 +52,14 @@
     {/key}
   </span>
   <span class="ft">
-    {#if near}<Glass model={behind ? model : null} photo={!!p.photo} />{/if}
+    <Glass model={behind ? model : null} photo={!!p.photo} />
     {#if p.photo}<span class="pol"><img src={shotUrl(p.photo)} alt="" decoding="async" /></span>{/if}
     <span class="card">
       <b>
-        {p.id}{#if p.secret}<LockIcon />{/if}
+        <span>
+          {nameOf(p.id)}{#if p.secret}<LockIcon />{/if}
+        </span>
+        {#if placed && placeOf(p.id)}<i>{placeOf(p.id)}</i>{/if}
       </b>
       {#if p.printing}<span class="live">Printing now</span>
       {:else if p.won && p.printed}<span>Printed {day(p.printed)}</span>

@@ -628,21 +628,21 @@ export const PROJECTS: DemoProject[] = [
     ],
   },
   {
-    id: "marble run",
+    id: "Games/marble run",
     status: "paused",
     notes: "The first tower works. Waiting on more turquoise before the second.",
     age: 8,
     pieces: [["marble tower", [{ file: "marble_tower.3mf", result: "ok", filaments: [TURQUOISE, SUNFLOWER] }]]],
   },
   {
-    id: "dice tower",
+    id: "Games/dice tower",
     status: "done",
     favorite: true,
     age: 2,
     pieces: [["dice tower", [{ file: "dice_tower.3mf", result: "good", filaments: [GRAY, PURPLE], printed: [2] }]]],
   },
   {
-    id: "lighthouse",
+    id: "Gifts/lighthouse",
     status: "done",
     notes: "For the bathroom shelf. A tea light fits in the lantern.",
     age: 4,
@@ -686,7 +686,7 @@ export const PROJECTS: DemoProject[] = [
     ],
   },
   {
-    id: "herb markers",
+    id: "Kitchen/herb markers",
     status: "done",
     age: 9,
     pieces: [
@@ -695,7 +695,7 @@ export const PROJECTS: DemoProject[] = [
     ],
   },
   {
-    id: "chess set",
+    id: "Games/chess set",
     status: "active",
     notes: "Rook, bishop and pawns so far. Knights need supports.",
     age: 3,
@@ -712,13 +712,13 @@ export const PROJECTS: DemoProject[] = [
     pieces: [["phone dock", [{ file: "phone_dock.3mf", result: "good", filaments: [BONE], printed: [12] }]]],
   },
   {
-    id: "castle pencil cup",
+    id: "Gifts/For Leo/castle pencil cup",
     status: "done",
     age: 13,
     pieces: [["castle cup", [{ file: "castle_cup.3mf", result: "good", filaments: [TURQUOISE], printed: [13] }]]],
   },
   {
-    id: "cookie cutters",
+    id: "Kitchen/cookie cutters",
     status: "done",
     notes: "Wash by hand. PLA goes soft in the dishwasher.",
     age: 15,
@@ -727,6 +727,19 @@ export const PROJECTS: DemoProject[] = [
       ["heart cutter", [{ file: "heart_cutter.3mf", filaments: [PINK], printed: [14.5] }]],
       ["both cutters", [{ file: "both_cutters.3mf", filaments: [RED, PINK], plates: 2 }]],
     ],
+  },
+  {
+    id: "Gifts/For Leo/door sign",
+    status: "done",
+    age: 10,
+    pieces: [["door sign", [{ file: "door_sign.3mf", result: "good", filaments: [BLUE, WHITE], printed: [10.5] }]]],
+  },
+  {
+    id: "Gifts/For Mia/door sign",
+    status: "idea",
+    notes: "Like Leo's, in pink.",
+    age: 10.2,
+    pieces: [["door sign", [{ file: "door_sign.3mf", filaments: [PINK, WHITE] }]]],
   },
   {
     id: "moon lantern",
@@ -756,7 +769,7 @@ export const PROJECTS: DemoProject[] = [
     pieces: [["bookends", [{ file: "bookends.3mf", filaments: [PURPLE, WHITE] }]]],
   },
   {
-    id: "gear fidget",
+    id: "Games/gear fidget",
     status: "idea",
     age: 16,
     pieces: [["gears", [{ file: "gears.3mf", filaments: [SUNFLOWER, BLACK] }]]],
@@ -768,7 +781,7 @@ export const PROJECTS: DemoProject[] = [
     pieces: [["whale", [{ file: "whale.3mf", filaments: [BLUE, WHITE] }]]],
   },
   {
-    id: "ring dish",
+    id: "Gifts/For Mia/ring dish",
     status: "idea",
     notes: "A present, maybe in silk.",
     age: 22,
@@ -776,7 +789,9 @@ export const PROJECTS: DemoProject[] = [
   },
 ];
 
-/** The file that's "printing" while the demo is open. */
+/** A print whose name says too little to know its file. */
+export const UNMATCHED = { ...run("rook_tall_plate_1", 12, 3), id: "unmatched" };
+
 /** Prints from before the ones in the projects: days ago, grams, material and color, and the file if it was one of these. */
 export const EARLIER: [ago: number, grams: number, line: string, color: string, file?: string][] = [
   [20, 90, "PETG Matte", "Turquoise", "ripple vase/ripple_vase.3mf"],
@@ -785,7 +800,7 @@ export const EARLIER: [ago: number, grams: number, line: string, color: string, 
   [37, 130, "PLA Basic", "Pink"],
   [44, 85, "", ""],
   [52, 210, "PETG HF", "Lake Blue"],
-  [63, 320, "PLA Basic", "Purple", "marble run/funnel.3mf"],
+  [63, 320, "PLA Basic", "Purple", "Games/marble run/funnel.3mf"],
   [71, 200, "PETG Matte", "Turquoise", "ripple vase/ripple_vase.3mf"],
   [80, 150, "PETG HF", "Lake Blue"],
   [96, 190, "PLA Basic", "Sunflower Yellow"],
@@ -794,10 +809,11 @@ export const EARLIER: [ago: number, grams: number, line: string, color: string, 
   [133, 90, "PLA Wood", "Classic Birch"],
 ];
 
+/** The file that's "printing" while the demo is open. */
 export const PRINTING: DemoPrint = { path: "ripple vase/ripple_vase.3mf", minutes: 95, layers: 420, done: 0.34 };
 /** For the scene where a later plate of a file is printing. */
 export const SECOND_PLATE: DemoPrint = {
-  path: "cookie cutters/both_cutters.3mf",
+  path: "Kitchen/cookie cutters/both_cutters.3mf",
   minutes: 40,
   layers: 70,
   done: 0.62,
@@ -805,8 +821,8 @@ export const SECOND_PLATE: DemoPrint = {
 };
 /** What the printers that are added print, one each. */
 export const MORE_PRINTS: DemoPrint[] = [
-  { path: "chess set/bishop.3mf", minutes: 74, layers: 310, done: 0.71 },
-  { path: "lighthouse/lighthouse.3mf", minutes: 160, layers: 640, done: 0.12 },
+  { path: "Games/chess set/bishop.3mf", minutes: 74, layers: 310, done: 0.71 },
+  { path: "Gifts/lighthouse/lighthouse.3mf", minutes: 160, layers: 640, done: 0.12 },
   { path: "moon lantern/moon.3mf", minutes: 210, layers: 500, done: 0.52 },
 ];
 

@@ -61,6 +61,10 @@ let looks: Record<string, SavedLook> = {};
 let parts: Part[];
 let projects: Project[];
 let loose: ProjectFile[];
+/** Prints that aren't known to be of any file. */
+let unmatched: PrintRun[];
+/** {where a file is now: where it was made}, for those that were moved here. */
+const moved = new Map<string, string>();
 let low = 150;
 let settings: Settings = {
   cost: true,
@@ -156,6 +160,39 @@ function usedBy({ file, filaments }: data.DemoFile): PrintRun["used"] {
   return from.length === filaments.length ? Object.fromEntries(from.map(s => [s.id, grams])) : null;
 }
 
+/** The project a file is in, going by its path: the demo's have no folders inside. */
+const projectOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
+const baseOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+/** Where a file is now that was made at this path. */
+const now = (path: string) => [...moved].find(([, made]) => made === path)?.[0] ?? path;
+
+/** Gives a file another path. */
+function relocate(file: ProjectFile, to: string) {
+  const made = moved.get(file.path) ?? file.path;
+  moved.delete(file.path);
+  if (made !== to) moved.set(to, made);
+  for (const found of differences.values()) if (found.from === file.path) found.from = to;
+  if (file.shot) file.shot.path = to;
+  file.path = to;
+}
+
+/** Where a project goes: in a group, which may be new, or at the top. */
+function placeOfNew(body: Body, name: string) {
+  const inside = [body.group, body.new_group, name].map(part => String(part ?? "").trim()).filter(Boolean);
+  const id = inside.join("/");
+  if (!name || [name, body.new_group ?? ""].some(part => /[/\\]/.test(String(part)))) {
+    throw new Error("Give it a name without slashes");
+  }
+  const isTaken = (path: string) =>
+    projects.some(
+      p => p.id.toLowerCase() === path.toLowerCase() || p.id.toLowerCase().startsWith(path.toLowerCase() + "/"),
+    );
+  if (isTaken(id) || (body.new_group && isTaken(inside.slice(0, -1).join("/")))) {
+    throw new Error("There's already a project with that name");
+  }
+  return id;
+}
+
 const stemOf = (f: ProjectFile) => f.name.replace(/\.\w+$/, "").replaceAll("_", " ");
 
 /** What each file differs in, and the path of the file it was compared with. */
@@ -226,7 +263,7 @@ function makeProject({ id, status, notes = "", favorite = false, age, pieces }: 
     mtime: data.daysAgo(age),
     count: made.reduce((n, p) => n + p.files.length, 0),
     printing: false,
-    won: id === data.PRINTING.path.split("/")[0],
+    won: id === projectOf(data.PRINTING.path),
     printed: 0,
   };
 }
@@ -239,6 +276,7 @@ async function setUp(load: typeof fetch) {
   parts = data.makeParts();
   for (const p of parts) if (p.on) p.in_use = { first: 1 };
   projects = data.PROJECTS.map(makeProject);
+  unmatched = [data.UNMATCHED];
   loose = [
     {
       ...fileAt("spool_adapter.3mf", "model", 3),
@@ -259,6 +297,7 @@ function startFresh() {
   looks = {};
   parts = [];
   projects = [];
+  unmatched = [];
   loose = [];
 }
 
@@ -345,7 +384,7 @@ function job({ print, feeding }: Place) {
   const seconds = print.minutes * 60;
   const done = ((data.now() - opened + seconds * print.done) % seconds) / seconds;
   return {
-    name: print.path.split("/")[1].replace(/\.3mf$/, "") + (print.plate ? `_plate_${print.plate}` : ""),
+    name: baseOf(print.path).replace(/\.3mf$/, "") + (print.plate ? `_plate_${print.plate}` : ""),
     pct: Math.floor(done * 100),
     mins: Math.ceil((1 - done) * print.minutes),
     paused: false,
@@ -550,16 +589,16 @@ const fittedAt = ({ id }: Place) =>
 function projectList(): ProjectList {
   const running = new Map<string, PrintRun>();
   for (const place of places) {
-    const now = job(place);
-    if (!now) continue;
-    const { name, started } = now;
+    const doing = job(place);
+    if (!doing) continue;
+    const { name, started } = doing;
     const id = `now-${place.id}`;
-    running.set(place.print!.path, { id, name, printer: place.id, started, ended: null, result: "", used: null });
+    running.set(now(place.print!.path), { id, name, printer: place.id, started, ended: null, result: "", used: null });
   }
   for (const file of allFiles()) {
     file.prints = file.prints.filter(p => p.ended);
-    const now = running.get(file.path);
-    if (now) file.prints.unshift(now);
+    const current = running.get(file.path);
+    if (current) file.prints.unshift(current);
     for (const f of file.filaments) {
       const colors = (s: Spool) => looks[kindOf(s)]?.hex ?? s.hex;
       const spool = spools.find(s => s.line === f.line && colors(s)[0] === f.hex && s.state !== "finished");
@@ -583,11 +622,18 @@ function projectList(): ProjectList {
     p.printing = files.some(v => running.has(v.path));
     p.printed = Math.max(0, ...files.flatMap(v => v.prints.map(run => run.ended ?? run.started)));
   }
-  return { rev: `demo-${rev}`, on: true, ready: true, error: "", projects, loose, prints: [], cloud: 0, deep: [] };
+  return {
+    rev: `demo-${rev}`,
+    on: true,
+    ready: true,
+    error: "",
+    projects,
+    loose,
+    prints: unmatched,
+    cloud: 0,
+    deep: [],
+  };
 }
-
-/** The project a file is in, going by its path: the demo's have no folders inside. */
-const projectOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
 
 /** What the projects' prints used, and what was printed before them. */
 function usage(): Usage {
@@ -618,7 +664,8 @@ function usage(): Usage {
       }),
     ),
   );
-  for (const [ago, grams, line, color, file = ""] of data.EARLIER) {
+  for (const [ago, grams, line, color, made = ""] of data.EARLIER) {
+    const file = now(made);
     const spool = spools.find(s => s.line === line && s.color === color);
     const print = { at: data.daysAgo(ago), print: `e${ago}`, name: "", file, project: projectOf(file), failed: false };
     lines.push({ ...print, grams, ...about(spool), cost: cost(grams, spool) });
@@ -634,7 +681,7 @@ function usage(): Usage {
     spool: data.SLOTS[data.PRINT_SLOT],
     print: `e${ago}`,
     name: "ripple_vase",
-    file: data.PRINTING.path,
+    file: now(data.PRINTING.path),
   }));
   return { since: lines[0]?.at ?? null, lines, wins };
 }
@@ -815,6 +862,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   "/api/settings": body => {
     if ("cost" in body) settings = { ...settings, cost: body.cost === true };
     if ("check_updates" in body) settings = { ...settings, check_updates: body.check_updates === true };
+    if ("move_projects" in body) settings = { ...settings, move_projects: body.move_projects === true };
     if ("hide_usage" in body) settings = { ...settings, hide_usage: body.hide_usage === true };
     if ("edge_g" in body) settings = { ...settings, edge_g: Math.max(0, Number(body.edge_g) || 0) };
     if ("kg_price" in body) settings = { ...settings, kg_price: body.kg_price === "" ? null : Number(body.kg_price) };
@@ -865,19 +913,46 @@ const actions: Record<string, (body: Body) => object | void> = {
     });
   },
   "/api/project/new": body => {
-    const id = String(body.name ?? "").trim();
-    if (!id || /[/\\]/.test(id)) throw new Error("Give it a name without slashes");
-    if (projects.some(p => p.id.toLowerCase() === id.toLowerCase())) throw new Error("That name is taken");
+    const id = placeOfNew(body, String(body.name ?? "").trim());
     projects.unshift(makeProject({ id, status: "idea", age: 0, pieces: [] }));
     return { id };
   },
   "/api/project/edit": body => {
     const project = findProject(body.project);
-    if (body.name && body.name !== project.id) throw new Error("Renaming is switched off in the demo");
     if (body.status) project.status = body.status;
     if ("notes" in body) project.notes = String(body.notes ?? "");
     if ("secret" in body) project.secret = !!body.secret;
+    const isMoved = "group" in body || "new_group" in body;
+    const isRenamed = body.name && body.name !== baseOf(project.id);
+    if (isMoved || isRenamed) {
+      const where = isMoved ? body : { group: projectOf(project.id) };
+      const id = placeOfNew(where, String(body.name ?? baseOf(project.id)).trim());
+      for (const file of [...modelsIn(project), ...project.files]) relocate(file, `${id}/${file.name}`);
+      if (project.photo) project.photo = project.files.find(f => f.shot?.key === project.photo!.key)?.shot ?? null;
+      project.pieces.forEach(arrange);
+      project.id = id;
+    }
     return { id: project.id };
+  },
+  "/api/project/move": body => {
+    const file = need(
+      loose.find(f => f.path === body.path),
+      "file",
+    );
+    const project = findProject(body.project);
+    loose = loose.filter(f => f !== file);
+    relocate(file, `${project.id}/${file.name}`);
+    const model: ModelFile = { ...file, label: "", current: false, changes: null };
+    project.pieces.push(arrange({ name: freeName(stemOf(file), project), files: [model], front: "" }));
+    return { id: project.id };
+  },
+  "/api/project/print": body => {
+    const run = need(
+      unmatched.find(p => p.id === body.id),
+      "print",
+    );
+    unmatched = unmatched.filter(p => p !== run);
+    if (body.path) findFile(body.path).prints.push(run);
   },
   "/api/project/file": body => {
     const file = findFile(body.path) as ModelFile;
@@ -892,7 +967,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   },
   "/api/project/piece": body => {
     const file = findFile(body.path) as ModelFile;
-    const project = findProject(file.path.split("/")[0]);
+    const project = findProject(projectOf(file.path));
     const old = pieceOf(file);
     if ("name" in body) {
       const name = String(body.name ?? "").trim();
@@ -921,7 +996,7 @@ const actions: Record<string, (body: Body) => object | void> = {
   },
   "/api/project/drawer": body => {
     const file = findFile(body.path);
-    const project = findProject(file.path.split("/")[0]);
+    const project = findProject(projectOf(file.path));
     for (const other of modelsIn(project)) other.drawer = false;
     file.drawer = body.on ?? true;
   },
@@ -1052,6 +1127,10 @@ export function demoFetch(load: typeof fetch): typeof fetch {
 
   return async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, location.href);
+    // A file that was moved here is still served from where it was made
+    const made =
+      url.pathname.startsWith("/file/") && moved.get(decodeURIComponent(url.pathname.slice("/file/".length)));
+    if (made) return load("/file/" + made.split("/").map(encodeURIComponent).join("/"), init);
     if (!url.pathname.startsWith("/api/")) return load(input, init);
     await ready;
     try {

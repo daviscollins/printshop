@@ -53,11 +53,11 @@ and compare with one at the top.
 - [X] T008 [US1] Let `find` and `project` in `printshop/folder.rs` take a project's path, and `check_unused` look in the folder the project is in. Renaming on the page renames in place (FR-022) and passes whole paths to `ProjectRenamed`, in `printshop/projects.rs`
 - [X] T009 [US1] Add `project` to each usage line in `rules/usage.rs`, blank for guests wherever the file is (data-model.md `Usage line.project`), with tests
 - [X] T010 [US1] Serve the page for any number of names after `projects/` in `printshop/page.rs`, with its tests
-- [ ] T011 [P] [US1] Write `web/src/projects/groups.ts` with `nameOf(id)`, `placeOf(id)` and `addresses(ids)` as in [http-and-page.md](./contracts/http-and-page.md), including `~2`, with tests in `web/src/projects/groups.test.ts`
-- [ ] T012 [US1] Use them for a project's address in `web/src/lib/address.ts` and `web/src/projects/open.svelte.ts`, with tests in `web/src/lib/address.test.ts`. Addresses of top projects don't change (FR-013)
-- [ ] T013 [US1] Show the name with its place wherever a project is named: `Drawer.svelte`, `ProjectCard.svelte` (its name box holds the name alone), `search.ts` (favorites), the menus in `Projects.svelte`, and toasts, all in `web/src/projects/` (FR-005)
-- [ ] T014 [US1] Count usage by `project` in `web/src/filament/usage.ts`, with `types.ts` and `usage.test.ts`
-- [ ] T015 [US1] Say which folders are too deep, in a banner like the iCloud one, in `web/src/projects/Projects.svelte`
+- [X] T011 [P] [US1] Write `web/src/projects/groups.ts` with `nameOf(id)`, `placeOf(id)` and `addresses(ids)` as in [http-and-page.md](./contracts/http-and-page.md), including `~2`, with tests in `web/src/projects/groups.test.ts`
+- [X] T012 [US1] Use them for a project's address in `web/src/lib/address.ts` and `web/src/projects/open.svelte.ts`, with tests in `web/src/lib/address.test.ts`. Addresses of top projects don't change (FR-013)
+- [X] T013 [US1] Show the name with its place wherever a project is named: `Drawer.svelte`, `ProjectCard.svelte` (its name box holds the name alone), `search.ts` (favorites), the menus in `Projects.svelte`, and toasts, all in `web/src/projects/` (FR-005)
+- [X] T014 [US1] Count usage by `project` in `web/src/filament/usage.ts`, with `types.ts` and `usage.test.ts`
+- [X] T015 [US1] Say which folders are too deep, in a banner like the iCloud one, in `web/src/projects/Projects.svelte`
 
 **Done when**: the independent test passes, and a flat library looks as before.
 
@@ -70,7 +70,7 @@ and compare with one at the top.
 - [X] T016 [P] [US2] Tests in `server/printshop/tests/nested.rs`: every case of [research.md](./research.md) section 6, asking for the view, files, saves, pictures, usage and the running print's name as a guest
 - [X] T017 [US2] Keep whether a `project.json` is there apart from an empty one, in `rules/projects/notes.rs` and `printshop/folder.rs`
 - [X] T018 [US2] Work out `secret` once for each project in `rules/view/projects.rs`: its own, unreadable, or inside a hidden one, and set `hidden_by` for the owner only (data-model.md `Project.secret`, `Project.hidden_by`). `GuestFiles` and `for_guests` already go by it
-- [ ] T019 [US2] On a project's card, show why it's secret when that isn't its own setting, with the switch on and off limits, in `web/src/projects/ProjectCard.svelte` and `types.ts`
+- [X] T019 [US2] On a project's card, show why it's secret when that isn't its own setting, with the switch on and off limits, in `web/src/projects/ProjectCard.svelte` and `types.ts`
 
 **Done when**: SC-006 holds for every library in the tests.
 
@@ -88,7 +88,7 @@ and compare with one at the top.
 - [X] T023 [US4] Apply the moves in a scan: saves joined, matched prints moved, notes carried, places updated, in `rules/shop.rs`, `rules/prints.rs`, `rules/projects.rs` and `printshop/projects.rs`. `Copies::record` adopts by contents only on the first run
 - [X] T024 [US4] Rename `places` along with saves and prints on `ProjectRenamed`, in `rules/shop.rs`
 - [X] T025 [US2] Hide a project without a `project.json` that holds a file last seen in a hidden one, and record it at the new path after a move, in `rules/view/projects.rs` and `rules/projects/moves.rs`, with the case of a sync that brings `project.json` last in `server/printshop/tests/projects.rs`. The card says it was moved (`hidden_by` is `"moved"`)
-- [ ] T026 [US4] Close a card whose project's folder moved away, as for a deleted one, and check a group's rename with a card open, in `web/src/projects/ProjectCard.svelte`
+- [X] T026 [US4] Close a card whose project's folder moved away, as for a deleted one, and check a group's rename with a card open, in `web/src/projects/ProjectCard.svelte`
 
 **Done when**: the independent test passes for SC-005, also with the new folder written before the old one is removed.
 
@@ -101,15 +101,15 @@ and compare with one at the top.
 **Independent test**: from the top to a project three groups deep and back with Back, with the place on the card, and with a link in a
 new tab.
 
-- [ ] T027 [P] [US3] Add what's directly in a group, its count, whether something in it prints, and its place in the order, to `web/src/projects/groups.ts` (data-model.md `Group.id`, `Group.count`, `Group.printing`, `Group.place in the order`), with tests for FR-015, FR-016 and a guest's library
-- [ ] T028 [P] [US3] Put cards on top of cards: a trail in `web/src/lib/dialog.svelte.ts` that keeps each card's scroll position, and stepping back several at once in `web/src/lib/back.ts`, with tests in `web/src/lib/back.test.ts` ([research.md](./research.md) section 10)
-- [ ] T029 [US3] Make the group drawer in `web/src/projects/GroupDrawer.svelte` from `mockups/GroupDrawer.svelte`, look `a`: up to three models behind one glass front and a brass-edged label, in the light and with the lamp off, on a computer and a phone. Without WebGL the front is plain, and a model with no picture is left out
-- [ ] T030 [US3] Put groups among the drawers in `web/src/projects/Cart.svelte` and `Projects.svelte`, and make only the drawers of the cart in view and those beside it (SC-002)
-- [ ] T031 [US3] Make the group's card in `web/src/projects/GroupCard.svelte`: its name, its place with each group a button, and a cart only as tall as what's in it
-- [ ] T032 [US3] Open groups by their address, and a group and a project by a link, in `web/src/lib/address.ts` and `web/src/projects/open.svelte.ts`
+- [X] T027 [P] [US3] Add what's directly in a group, its count, whether something in it prints, and its place in the order, to `web/src/projects/groups.ts` (data-model.md `Group.id`, `Group.count`, `Group.printing`, `Group.place in the order`), with tests for FR-015, FR-016 and a guest's library
+- [X] T028 [P] [US3] Put cards on top of cards: a trail in `web/src/lib/dialog.svelte.ts` that keeps each card's scroll position, and stepping back several at once in `web/src/lib/back.ts`, with tests in `web/src/lib/back.test.ts` ([research.md](./research.md) section 10)
+- [X] T029 [US3] Make the group drawer in `web/src/projects/GroupDrawer.svelte` from `mockups/GroupDrawer.svelte`, look `a`: up to three models behind one glass front and a brass-edged label, in the light and with the lamp off, on a computer and a phone. Without WebGL the front is plain, and a model with no picture is left out
+- [X] T030 [US3] Put groups among the drawers in `web/src/projects/Cart.svelte` and `Projects.svelte`, and make only the drawers of the cart in view and those beside it (SC-002)
+- [X] T031 [US3] Make the group's card in `web/src/projects/GroupCard.svelte`: its name, its place with each group a button, and a cart only as tall as what's in it
+- [X] T032 [US3] Open groups by their address, and a group and a project by a link, in `web/src/lib/address.ts` and `web/src/projects/open.svelte.ts`
 - [X] T033 [US3] Take `group` in `POST /api/project/new` in `printshop/projects.rs`, with `new_group`, refused as in [http-and-page.md](./contracts/http-and-page.md), with tests
-- [ ] T034 [US3] Start New project in the open group, with a choice of the top, a group or a new one, in `web/src/projects/NewProject.svelte` and `web/src/shell/Header.svelte`
-- [ ] T035 [US3] Put projects in groups in the demo, two with the same name, in `web/src/demo/data.ts` and `server.ts` (FR-032), keeping `PRINTING` and `EARLIER` paths right
+- [X] T034 [US3] Start New project in the open group, with a choice of the top, a group or a new one, in `web/src/projects/NewProject.svelte` and `web/src/shell/Header.svelte`
+- [X] T035 [US3] Put projects in groups in the demo, two with the same name, in `web/src/demo/data.ts` and `server.ts` (FR-032), keeping `PRINTING` and `EARLIER` paths right
 - [ ] T036 [US3] Build the dev demo with `./dev-site.sh` for the owner to try stories 1 to 4. **Ask first** before anything goes to `dev`
 
 **Done when**: the independent test passes and the owner approves it.
@@ -120,8 +120,8 @@ new tab.
 
 **Independent test**: in a made-up library of 300 projects, find one by name, one by group and one by a filament in it.
 
-- [ ] T037 [US5] Search a project's place too, in `web/src/projects/search.ts`, with tests in `search.test.ts` (FR-024)
-- [ ] T038 [US5] With a search or status filter, show projects from every depth and no groups, each with its place, and say how many were found, in `web/src/projects/Projects.svelte` and `Drawer.svelte` (FR-025). `/` already goes to the search box
+- [X] T037 [US5] Search a project's place too, in `web/src/projects/search.ts`, with tests in `search.test.ts` (FR-024)
+- [X] T038 [US5] With a search or status filter, show projects from every depth and no groups, each with its place, and say how many were found, in `web/src/projects/Projects.svelte` and `Drawer.svelte` (FR-025). `/` already goes to the search box
 
 **Done when**: the independent test passes.
 
@@ -129,10 +129,10 @@ new tab.
 
 **Independent test**: switch to the list with 300 projects, scroll to the last, open it, close it, reload.
 
-- [ ] T039 [P] [US6] Keep the choice of carts or list in this browser, carts at first, in `web/src/lib/prefs.svelte.ts`
-- [ ] T040 [US6] Add the switch beside the search box in `web/src/projects/Projects.svelte`, reachable by keyboard and named for screen readers
-- [ ] T041 [US6] Write `web/src/projects/ProjectList.svelte` from `mockups/Mock.svelte`: picture, name, place, status and last print, `content-visibility: auto`, pictures loaded when near (FR-027)
-- [ ] T042 [US6] Check `web/src/projects/ProjectList.svelte` on the dev demo: closing a project leaves the list where it was, on a computer and a phone, and that it follows the motion settings
+- [X] T039 [P] [US6] Keep the choice of carts or list in this browser, carts at first, in `web/src/lib/prefs.svelte.ts`
+- [X] T040 [US6] Add the switch beside the search box in `web/src/projects/Projects.svelte`, reachable by keyboard and named for screen readers
+- [X] T041 [US6] Write `web/src/projects/LongList.svelte` from `mockups/Mock.svelte`: picture, name, place, status and last print, `content-visibility: auto`, pictures loaded when near (FR-027)
+- [ ] T042 [US6] Check `web/src/projects/LongList.svelte` on the dev demo: closing a project leaves the list where it was, on a computer and a phone, and that it follows the motion settings
 
 **Done when**: the independent test passes.
 
@@ -140,9 +140,9 @@ new tab.
 
 **Independent test**: with 300 projects, move a loose file into a grouped one and match a print to a file, using only the keyboard.
 
-- [ ] T043 [P] [US7] Write what's offered, also before anything is typed, in `web/src/projects/choose.ts`, with tests: for a loose file the first projects in the usual order; for a print the files whose names share words with it, then those changed last before it started
-- [ ] T044 [US7] Write `web/src/projects/Chooser.svelte` from `mockups/Mock.svelte`: a text box with a list, by mouse, touch and keyboard, as an ARIA combobox, with New project or None of these always last
-- [ ] T045 [US7] Use it for both menus in `web/src/projects/Projects.svelte` (FR-028)
+- [X] T043 [P] [US7] Write what's offered, also before anything is typed, in `web/src/projects/choose.ts`, with tests: for a loose file the first projects in the usual order; for a print the files whose names share words with it, then those changed last before it started
+- [X] T044 [US7] Write `web/src/projects/Chooser.svelte` from `mockups/Mock.svelte`: a text box with a list, by mouse, touch and keyboard, as an ARIA combobox, with New project or None of these always last
+- [X] T045 [US7] Use it for both menus in `web/src/projects/Projects.svelte` (FR-028)
 - [ ] T046 [US7] Check `web/src/projects/Chooser.svelte` on a phone: its list stays above the keyboard, and that matching a print among 2,000 files takes under 10 seconds (SC-008)
 
 **Done when**: the independent test passes.
@@ -154,8 +154,8 @@ and compare everything about it.
 
 - [X] T047 [P] [US8] Add `move_projects`, off at first, to `rules/settings.rs` and the state's settings, with tests (data-model.md `Settings.move_projects`)
 - [X] T048 [US8] Move with `group` in `POST /api/project/edit` in `printshop/projects.rs`: one rename, refused as in http-and-page.md and [research.md](./research.md) section 12, then `ProjectRenamed`. Tests in `server/printshop/tests/projects.rs` for each refusal, and that nothing changed
-- [ ] T049 [US8] Add the setting to `web/src/shell/Settings.svelte`, under "On every device", and the choice of group to `web/src/projects/ProjectCard.svelte`, using the one from New project
-- [ ] T050 [US8] Do both in the demo's `web/src/demo/server.ts`
+- [X] T049 [US8] Add the setting to `web/src/shell/Settings.svelte`, under "On every device", and the choice of group to `web/src/projects/ProjectCard.svelte`, using the one from New project
+- [X] T050 [US8] Do both in the demo's `web/src/demo/server.ts`
 
 **Done when**: the independent test passes.
 
@@ -163,8 +163,8 @@ and compare everything about it.
 
 ## Phase 11: Polish
 
-- [ ] T051 [P] Describe projects in folders, groups, following moves and `places.json` in `PRINTSHOP.md`, and say in "Working on a print project" that a `project.json` goes in the project's own folder only
-- [ ] T052 [P] Say in `README.md` that projects can be sorted into folders
+- [X] T051 [P] Describe projects in folders, groups, following moves and `places.json` in `PRINTSHOP.md`, and say in "Working on a print project" that a `project.json` goes in the project's own folder only
+- [X] T052 [P] Say in `README.md` that projects can be sorted into folders
 - [ ] T053 Run `compare/visitors.py` and `compare/update.sh`
 - [ ] T054 With `compare/large_library.py`, check SC-001, SC-002, SC-003 and SC-006 as in [quickstart.md](./quickstart.md), on the Mac and a phone
 - [ ] T055 Build the dev demo for the owner to try stories 5 to 8

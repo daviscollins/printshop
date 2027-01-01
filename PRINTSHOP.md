@@ -12,10 +12,10 @@ A filament and project desk for Bambu Lab owners. When weighing a feature or a d
 - **Modern.** It looks and feels current, using what today's browsers can do.
 
 ## Working on a print project with the owner (read this first)
-Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~apple~CloudDocs/3D Prints`), one folder each. printshop shows that folder.
+Projects live in iCloud Drive > `3D Prints` (`~/Library/Mobile Documents/com~apple~CloudDocs/3D Prints`), one folder each, which may be sorted into folders of folders. printshop shows that folder.
 1. **Put files you make straight into the project's folder there.** Don't leave them for the owner to download and move. Start a new folder for a new project.
 2. **Never save over or delete a file. Every change is a new file**, named `<piece>_<what changed>.3mf`, e.g. `toothpaste_roller_P2S_flat_side.3mf`. A project is made of pieces, and a piece can have several files.
-3. **Record it** in the folder's `project.json` (create it if missing, keep what's there): `"files": {"<file name>": {"by": "Claude", "note": "<what changed and why>", "part": "<piece>"}}`. **Always write `part` when the file belongs to a piece that's already there**, with the piece's name as printshop shows it, and write it for the piece's other files too if they don't have it: names alone only group files when they plainly match. Leave it out for a new piece. Other file fields: `result` (good, ok, failed), `current` (true marks it as the one to print in its piece; that's the owner's to say, so leave it alone unless they ask). Top level: `status` (idea, active, done, paused) `notes` and `link` (where the model came from). Read the notes first; they hold decisions like "don't change the click mechanism".
+3. **Record it** in `project.json` in the project's own folder, never in one inside it or around it, since a folder with that file is a project by itself (create it if missing, keep what's there): `"files": {"<file name>": {"by": "Claude", "note": "<what changed and why>", "part": "<piece>"}}`. **Always write `part` when the file belongs to a piece that's already there**, with the piece's name as printshop shows it, and write it for the piece's other files too if they don't have it: names alone only group files when they plainly match. Leave it out for a new piece. Other file fields: `result` (good, ok, failed), `current` (true marks it as the one to print in its piece; that's the owner's to say, so leave it alone unless they ask). Top level: `status` (idea, active, done, paused) `notes` and `link` (where the model came from). Read the notes first; they hold decisions like "don't change the click mechanism".
 4. Set files up for the installation's printer (`model` in `data/printer.json`, P2S if missing; ask which one if `more` has others), the nozzle that's on it and its AMS. Pick filament from `data/library.json`.
 5. A 3MF only gets a picture in printshop if it has `Metadata/plate_1.png`, so include one.
 6. Files that show 0 disk blocks are only in iCloud. A container or the device shell can't read them ("Resource deadlock avoided"); staging one downloads it.
@@ -164,6 +164,17 @@ The running print on the desk (`LivePrint.svelte`) fades in over 0.3 s as soon a
 
 The same dialog has the choices about looks and movement, which each browser keeps for itself (`web/src/lib/prefs.svelte.ts`). "Reduce motion" (`less`) stops the cats, the rolling carts, cards flying open, the name writing itself, the 3D layers building up and tilt. "No animations" (`none`), offered under it, stops all CSS transitions and animations too. Until it's chosen, the device's own reduce motion setting counts as `none`. Desk clutter, cats and sparkles can each be switched off. Anything new that moves should go by `prefs`, not by the `prefers-reduced-motion` media query.
 
+## Groups
+A folder in 3D Prints is a project if it has a model, a `project.json` or a part folder (`PARTS` in `folder.rs`, such as `files` and `stl`) in it, or no folders at all. Any other folder is a group. Inside a project, only a folder with its own `project.json` is a project too. Paths have at most 6 names, and folders with models below that are named on the tab.
+
+A project's `id` is its path. The server knows nothing of groups: `projects/groups.ts` makes them, and their addresses, out of the projects a visitor was sent, so guests can't be told of one with only secrets in it. A group is a drawer with up to three models behind one front and a brass-edged label (`GroupDrawer.svelte`), and opens as a card with a cart in it. Cards opened from it go on top (`over` in `lib/dialog.svelte.ts`), and Close and Back lead back. A search or a filter shows projects from everywhere, without groups. The switch at the end of that line shows a list instead of the carts, kept by each browser.
+
+**Secret.** What's inside a secret project is secret too. One without a `project.json` that came after a secret project and has the same file is hidden until it has one, since a sync can bring the models first (`hidden` in `projects/moves.rs`).
+
+**Folders that move.** Saves and prints matched by hand go by path, so `data/places.json` remembers where every model was last seen, and `projects/moves.rs` finds it again: `specs/019-nested-projects/contracts/moves.md`.
+
+**Moving on the page** is off until it's turned on in Settings (`move_projects`). It moves the whole folder with one rename, and never onto or into another project.
+
 ## Drawer fronts
 `glass.ts` draws the fronts of the project drawers as thick glass, with a WebGL shader that knows what's behind them: the drawer and the model, placed where `projects.css` and `photos.css` put them. So a change to where the model sits, `.dw`'s `perspective` or its corners has to be made in both. It redraws only while a drawer moves. Without WebGL the fronts are plain.
 
@@ -210,9 +221,9 @@ The one exception is a file unfolding on a project's card, which animates `heigh
 
 Photos and videos open in the lightbox (`LightboxHost.svelte`), a big print over the desk. `/file/` answers `Range` requests, which Safari needs to play a video. A video's little print is a still made by the owner's browser and kept with the small copies.
 
-The Projects tab shows three rows of projects to a cart, so 9, 6 or 3 depending on the width (`ROWS` in `web/src/projects/paging.ts`). Blank drawers that don't open fill a cart that has fewer. The old cart rolls off in 0.3 s and the next takes 1 s to roll in (`Cart.svelte`).
+The Projects tab shows three rows of drawers to a cart, so 9, 6 or 3 depending on the width (`ROWS` in `web/src/projects/paging.ts`). Blank drawers that don't open fill a cart that has fewer. The old cart rolls off in 0.3 s and the next takes 1 s to roll in (`Cart.svelte`).
 
-Everything that opens over the page has an entry in the browser's history (`lib/back.ts`), so Back closes it. An entry says how many things were open with it, because a card that opens as another closes can lose its own. An open project is in the address (`/projects/<folder name>`, with dashes for spaces), which works as a link. The tabs are `/`, `/equipment` and `/projects`, and `/usage` opens the usage card (`lib/address.ts`, and `is_page` in `page.rs`).
+Everything that opens over the page has an entry in the browser's history (`lib/back.ts`), so Back closes it. An entry says how many things were open with it, because a card that opens as another closes can lose its own. An open project or group is in the address (`/projects/<its path>`, with dashes for spaces), which works as a link. The tabs are `/`, `/equipment` and `/projects`, and `/usage` opens the usage card (`lib/address.ts`, and `is_page` in `page.rs`).
 
 ## Printer hours and maintenance
 `care.rs`. Past prints are read from the Bambu account (`/v1/user-service/my/tasks`, read-only) into `data/history.json` and joined with printshop's own log. Each model's jobs are in `models/jobs.rs`; what's been done is in `data/care.json`, along with the printer's own `care` counters (first and latest seen; what they count isn't documented). The X/Y and Z intervals are Bambu's for the P2S and depend on hours printed a day.

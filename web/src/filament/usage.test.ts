@@ -24,11 +24,11 @@ const unknown = { line: "", color: "", hex: [], spool: null };
 const shown = (rows: { name: string; grams: number }[]) => rows.map(r => [r.name, r.grams]);
 
 const lines = [
-  line({ grams: 30, file: "Lamp/shade.3mf" }),
+  line({ grams: 30, file: "Lamp/shade.3mf", project: "Lamp" }),
   line({ ...unknown, grams: 90, cost: null }),
-  line({ ...green, grams: 40, file: "Box/lid.3mf" }),
+  line({ ...green, grams: 40, file: "Box/lid.3mf", project: "Box" }),
   line({ line: "PLA Silk", grams: 5, file: "loose.stl" }),
-  line({ grams: 25, file: "Lamp/foot.3mf" }),
+  line({ grams: 25, file: "Lamp/foot.3mf", project: "Lamp" }),
 ];
 
 test("by color, material and project, most used first and what isn't known last", () => {
@@ -80,8 +80,8 @@ test("a spool's past: a print once, what isn't recorded, and what was left", () 
   const usage = {
     since: 0,
     lines: [
-      line({ print: "a", grams: 100, file: "Lamp/shade.3mf", at: 10 }),
-      line({ print: "a", grams: 50, file: "Lamp/shade.3mf", at: 10 }),
+      line({ print: "a", grams: 100, file: "Lamp/shade.3mf", project: "Lamp", at: 10 }),
+      line({ print: "a", grams: 50, file: "Lamp/shade.3mf", project: "Lamp", at: 10 }),
       line({ print: "b", grams: 200, name: "gear", at: 30 }),
       line({ print: "", grams: 8, at: 20 }),
       line({ ...green, print: "b", grams: 99, at: 30 }),
@@ -98,4 +98,16 @@ test("a spool's past: a print once, what isn't recorded, and what was left", () 
   // More recorded than is missing, since the printer's figures are estimates
   expect(pastOf({ ...spool, left: 900 }, usage).lost).toBe(0);
   expect(pastOf({ ...spool, opened: "" }, null)).toMatchObject({ uses: [], days: 0, wins: 0 });
+});
+
+test("projects of one name in different groups are added up apart", () => {
+  const nested = [
+    line({ grams: 5, file: "Gifts/Leo/Tag/stl/a.stl", project: "Gifts/Leo/Tag" }),
+    line({ grams: 7.5, file: "Gifts/Mia/Tag/a.stl", project: "Gifts/Mia/Tag" }),
+    line({ grams: 2, file: "Gifts/Leo/Tag/b.stl", project: "Gifts/Leo/Tag" }),
+  ];
+  expect(rowsBy("project", nested).map(r => [r.name, r.about, r.grams])).toEqual([
+    ["Tag", "Gifts, Mia", 7.5],
+    ["Tag", "Gifts, Leo", 7],
+  ]);
 });

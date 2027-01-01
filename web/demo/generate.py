@@ -229,10 +229,12 @@ def rocket():
 GLYPHS = {
     "A": "01110 10001 11111 10001 10001",
     "B": "11110 10001 11110 10001 11110",
+    "E": "11111 10000 11110 10000 11111",
     "I": "11111 00100 00100 00100 11111",
     "L": "10000 10000 10000 10000 11111",
     "M": "10001 11011 10101 10001 10001",
     "N": "10001 11001 10101 10011 10001",
+    "O": "01110 10001 10001 10001 01110",
     "S": "01111 10000 01110 00001 11110",
     "T": "11111 00100 00100 00100 00100",
 }
@@ -253,6 +255,23 @@ def marker(word, cell=2.2):
         return [tuple((p[0], -p[2] + 2, p[1] + 52) for p in t) for t in mesh]
 
     return box(6, 3, 44) + stand(sign), stand(letters)
+
+
+def door_sign(name, cell=3.4):
+    """A name on a plate that leans back a little."""
+    width = len(name) * 6 * cell + 14
+    plate = prism(rounded(width, 36, 8), 4)
+    letters = []
+    for n, letter in enumerate(name):
+        for row, bits in enumerate(GLYPHS[letter].split()):
+            for col, bit in enumerate(bits):
+                if bit == "1":
+                    letters += box(cell, cell, 2.4, -width / 2 + 7 + (n * 6 + col + 0.5) * cell, (2 - row) * cell, 4)
+
+    def stand(mesh):
+        return [tuple((p[0], -p[2] + p[1] * 0.18, p[1] + 20) for p in t) for t in mesh]
+
+    return box(width * 0.8, 22, 4, y=2) + stand(plate), stand(letters)
 
 
 def phone_dock():
@@ -587,35 +606,37 @@ MODELS = {
     "ripple vase/saucer.3mf": (one(saucer(), "black"), {}),
     "headphone stand/headphone_stand.3mf": (pair(headphone_stand(), "black", "black"), {}),
     "headphone stand/headphone_stand_wide.3mf": (pair(headphone_stand(True), "purple", "sunflower"), {"wall_loops": "4"}),
-    "marble run/marble_tower.3mf": (pair(marble_run(), "turquoise", "sunflower"), {}),
-    "dice tower/dice_tower.3mf": (pair(dice_tower(), "gray", "purple"), {}),
-    "lighthouse/lighthouse.3mf": (pair(lighthouse(), "red", "white", "sunflower"), {}),
+    "Games/marble run/marble_tower.3mf": (pair(marble_run(), "turquoise", "sunflower"), {}),
+    "Games/dice tower/dice_tower.3mf": (pair(dice_tower(), "gray", "purple"), {}),
+    "Gifts/lighthouse/lighthouse.3mf": (pair(lighthouse(), "red", "white", "sunflower"), {}),
     "toy rocket/rocket.3mf": (pair(rocket(), "white", "red", "blue"), {}),
     "toy rocket/rocket_silk.3mf": (pair(rocket(), "silksilver", "silkgold", "purple"), FINE),
-    "herb markers/basil.3mf": (pair(marker("BASIL"), "terracotta", "white"), {}),
-    "herb markers/mint.3mf": (pair(marker("MINT"), "apple", "black"), {}),
+    "Kitchen/herb markers/basil.3mf": (pair(marker("BASIL"), "terracotta", "white"), {}),
+    "Kitchen/herb markers/mint.3mf": (pair(marker("MINT"), "apple", "black"), {}),
     "phone dock/phone_dock.3mf": (one(phone_dock(), "bone"), {}),
     "succulent pot/facet_pot.3mf": (one(facet_pot(), "pink"), {}),
     "succulent pot/facet_pot_five_sides.3mf": (one(facet_pot(5), "iceblue"), {}),
-    "chess set/rook.3mf": (one(rook(), "bone"), FINE),
-    "chess set/bishop.3mf": (one(bishop(), "bone"), FINE),
-    "chess set/pawn.3mf": (one(pawn(), "terracotta"), FINE),
-    "castle pencil cup/castle_cup.3mf": (one(castle_cup(), "turquoise"), {}),
-    "cookie cutters/star_cutter.3mf": (one(star_cutter(), "red"), {"wall_loops": "3"}),
-    "cookie cutters/heart_cutter.3mf": (one(heart_cutter(), "pink"), {"wall_loops": "3"}),
-    "cookie cutters/both_cutters.3mf": (pair([star_cutter(), heart_cutter()], "red", "pink"), {"wall_loops": "3"}),
+    "Games/chess set/rook.3mf": (one(rook(), "bone"), FINE),
+    "Games/chess set/bishop.3mf": (one(bishop(), "bone"), FINE),
+    "Games/chess set/pawn.3mf": (one(pawn(), "terracotta"), FINE),
+    "Gifts/For Leo/castle pencil cup/castle_cup.3mf": (one(castle_cup(), "turquoise"), {}),
+    "Kitchen/cookie cutters/star_cutter.3mf": (one(star_cutter(), "red"), {"wall_loops": "3"}),
+    "Kitchen/cookie cutters/heart_cutter.3mf": (one(heart_cutter(), "pink"), {"wall_loops": "3"}),
+    "Kitchen/cookie cutters/both_cutters.3mf": (pair([star_cutter(), heart_cutter()], "red", "pink"), {"wall_loops": "3"}),
     "moon lantern/moon.3mf": (one(moon(), "white"), {"wall_loops": "1"}),
-    "gear fidget/gears.3mf": (pair(gear_pair(), "sunflower", "black"), {}),
+    "Games/gear fidget/gears.3mf": (pair(gear_pair(), "sunflower", "black"), {}),
     "bird feeder/bird_feeder.3mf": (pair(bird_feeder(), "apple", "terracotta"), {}),
     "mountain bookends/bookends.3mf": (pair(bookends(), "purple", "white"), {}),
     "robot buddy/robot.3mf": (pair(robot(), "iceblue", "black"), {}),
-    "ring dish/ring_dish.3mf": (one(ring_dish(), "lilac"), {}),
+    "Gifts/For Mia/ring dish/ring_dish.3mf": (one(ring_dish(), "lilac"), {}),
     "pocket whale/whale.3mf": (pair(whale(), "blue", "white"), {}),
+    "Gifts/For Leo/door sign/door_sign.3mf": (pair(door_sign("LEO"), "blue", "white"), {}),
+    "Gifts/For Mia/door sign/door_sign.3mf": (pair(door_sign("MIA"), "pink", "white"), {}),
     "spool_adapter.3mf": (one(spool_adapter(), "black"), {}),
 }
 
 # Which objects are on which plate, where there's more than one plate
-PLATES = {"cookie cutters/both_cutters.3mf": [[1], [2]]}
+PLATES = {"Kitchen/cookie cutters/both_cutters.3mf": [[1], [2]]}
 
 # ── Photos ──
 
@@ -726,21 +747,21 @@ def scenes():
             dict(items=printed("headphone stand/headphone_stand_wide.3mf") + headphones() + books(-135, 70) + mug(115, 40),
                  surface="walnut", wall=(150, 164, 160), yaw=-0.42, pitch=0.24, zoom=0.94),
         ],
-        "dice tower": [
-            dict(items=printed("dice tower/dice_tower.3mf") + die(52, -62) + die(4, -55, 17, 1.1) + die(-66, -40, 20, 0.2) + books(-140, 90, -0.3),
+        "Games/dice tower": [
+            dict(items=printed("Games/dice tower/dice_tower.3mf") + die(52, -62) + die(4, -55, 17, 1.1) + die(-66, -40, 20, 0.2) + books(-140, 90, -0.3),
                  surface="linen", wall=(94, 84, 100), yaw=-0.6, pitch=0.44),
         ],
-        "lighthouse": [
-            dict(items=printed("lighthouse/lighthouse.3mf") + pebbles([(-44, -20, 14), (-58, 4, 9), (40, -30, 11), (52, -8, 16), (-30, -44, 7), (30, 40, 20), (-46, 36, 17)]),
+        "Gifts/lighthouse": [
+            dict(items=printed("Gifts/lighthouse/lighthouse.3mf") + pebbles([(-44, -20, 14), (-58, 4, 9), (40, -30, 11), (52, -8, 16), (-30, -44, 7), (30, 40, 20), (-46, 36, 17)]),
                  surface="slate", wall=(168, 190, 206), yaw=-0.3, pitch=0.2, zoom=0.92),
         ],
         "toy rocket": [
             dict(items=printed("toy rocket/rocket.3mf", -30, 0) + printed("toy rocket/rocket_silk.3mf", 44, 34, turn=0.9) + books(-150, 100, 0.5),
                  surface="oak", wall=(92, 110, 142), yaw=-0.2, pitch=0.3),
         ],
-        "herb markers": [
+        "Kitchen/herb markers": [
             dict(items=pot_of_soil(-44, 0) + pot_of_soil(54, 16) + leaves(-44, 8, 38, 3, 26, 17) + leaves(54, 24, 38, 8, 34, 12)
-                 + printed("herb markers/basil.3mf", -36, -28, 34, 0.12) + printed("herb markers/mint.3mf", 56, -12, 34, -0.15),
+                 + printed("Kitchen/herb markers/basil.3mf", -36, -28, 34, 0.12) + printed("Kitchen/herb markers/mint.3mf", 56, -12, 34, -0.15),
                  surface="oak", wall=(214, 206, 188), yaw=-0.1, pitch=0.4, zoom=0.95),
         ],
         "phone dock": [
@@ -755,18 +776,18 @@ def scenes():
                  + mug(105, 60),
                  surface="linen", wall=(210, 204, 192), yaw=0.4, pitch=0.34),
         ],
-        "chess set": [
-            dict(items=printed("chess set/rook.3mf", -43.5, -14.5) + printed("chess set/bishop.3mf", -14.5, 14.5) + printed("chess set/pawn.3mf", 14.5, -43.5)
-                 + printed("chess set/pawn.3mf", 43.5, -14.5) + printed("chess set/pawn.3mf", 72.5, 43.5),
+        "Games/chess set": [
+            dict(items=printed("Games/chess set/rook.3mf", -43.5, -14.5) + printed("Games/chess set/bishop.3mf", -14.5, 14.5) + printed("Games/chess set/pawn.3mf", 14.5, -43.5)
+                 + printed("Games/chess set/pawn.3mf", 43.5, -14.5) + printed("Games/chess set/pawn.3mf", 72.5, 43.5),
                  surface="chess", wall=(72, 64, 60), yaw=-0.55, pitch=0.42, zoom=0.9),
         ],
-        "castle pencil cup": [
-            dict(items=printed("castle pencil cup/castle_cup.3mf") + pencil((-6, 4, 6), (-30, 14, 140)) + pencil((8, -4, 6), (22, -6, 150))
+        "Gifts/For Leo/castle pencil cup": [
+            dict(items=printed("Gifts/For Leo/castle pencil cup/castle_cup.3mf") + pencil((-6, 4, 6), (-30, 14, 140)) + pencil((8, -4, 6), (22, -6, 150))
                  + pencil((2, 8, 6), (10, 30, 132)) + pencil((-40, -62, 4), (48, -50, 4)) + books(130, 80, -0.4),
                  surface="desk", wall=(206, 168, 128), yaw=-0.25, pitch=0.3, zoom=0.92),
         ],
-        "cookie cutters": [
-            dict(items=printed("cookie cutters/star_cutter.3mf", -40, 34) + printed("cookie cutters/heart_cutter.3mf", 40, -26, turn=-0.3)
+        "Kitchen/cookie cutters": [
+            dict(items=printed("Kitchen/cookie cutters/star_cutter.3mf", -40, 34) + printed("Kitchen/cookie cutters/heart_cutter.3mf", 40, -26, turn=-0.3)
                  + cookies([(42, 56, 0.4, "star"), (-46, -42, 0.2, "heart"), (-96, 8, 1.0, "star")]),
                  surface="walnut", wall=None, yaw=-0.15, pitch=0.95, zoom=0.82),
         ],

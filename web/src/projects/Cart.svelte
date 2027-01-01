@@ -1,20 +1,27 @@
 <script lang="ts">
-  // The projects as drawers in a rolling cart, three rows tall. The ones that don't fit wait on the next cart.
+  // Projects and groups as drawers in a rolling cart, three rows tall. The ones that don't fit wait on the next cart.
   import { flushSync, tick } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import { replay } from "../lib/browser";
   import { prefs } from "../lib/prefs.svelte";
-  import type { Project } from "../types";
   import { peelOut, type Puff, skidIn, smokeOf } from "./burnout";
   import Caster from "./Caster.svelte";
   import Drawer from "./Drawer.svelte";
   import Glass from "./Glass.svelte";
+  import GroupDrawer from "./GroupDrawer.svelte";
+  import type { Item } from "./groups";
   import { cartPage, ROWS } from "./paging";
 
-  let {
-    projects,
-    at = $bindable(0),
-  }: { projects: Project[]; /** Any project on the cart that's showing. */ at?: number } = $props();
+  interface Props {
+    items: Item[];
+    /** Any of them that's on the cart that's showing. */
+    at?: number;
+    /** Say which groups each is in. */
+    placed?: boolean;
+    /** It stands in a group's card, and is only as tall as it has to be. */
+    inCard?: boolean;
+  }
+  let { items, at = $bindable(0), placed = false, inCard = false }: Props = $props();
 
   let frame: HTMLElement, cart: HTMLElement;
   let columns = $state(3);
@@ -23,8 +30,18 @@
   let rolling = $state(false);
   let smoke = $state.raw<{ puffs: Puff[] } | null>(null);
   let moves: Animation[] = [];
-  const page = $derived(cartPage(projects.length, columns, at));
-  const shown = $derived(cartPage(projects.length, columns, leaving ?? at));
+  const noun = $derived(items.some(item => item.group) ? "drawer" : "project");
+  const page = $derived(cartPage(items.length, columns, at, noun));
+  const shown = $derived(cartPage(items.length, columns, leaving ?? at, noun));
+  const isShort = $derived(inCard && page.pages === 1);
+  const blanks = $derived.by(() => {
+    const count = shown.end - shown.start;
+    return (isShort ? Math.ceil(count / columns) * columns : shown.size) - count;
+  });
+  /** The drawers of this cart and those beside it, whose pictures are then ready. More would only take time. */
+  const near = $derived(
+    items.map((item, i) => ({ item, i })).slice(Math.max(0, shown.start - shown.size), shown.end + shown.size),
+  );
 
   function measure() {
     if (!cart.clientWidth) return; // on a tab that isn't showing
@@ -36,13 +53,13 @@
     return () => observer.disconnect();
   };
   $effect(() => {
-    if (at && at >= projects.length) at = page.start;
+    if (at && at >= items.length) at = page.start;
   });
 
   /** The cart burns rubber and is gone, and the next one skids in from the other side. */
   async function turn(by: number, button?: HTMLButtonElement) {
     const before = page.start;
-    at = Math.max(0, Math.min(projects.length - 1, page.start + by * page.size));
+    at = Math.max(0, Math.min(items.length - 1, page.start + by * page.size));
     if (page.start === before) return void (cart.style.translate = "");
     await tick();
     // A button that just ran out of carts can't keep the focus, so the other one takes it
@@ -143,13 +160,13 @@
 
   // Carts roll past the edge of the page
   $effect(() => {
-    const wall = frame.closest(".wall");
+    const wall = frame.closest("dialog, .wall");
     wall?.classList.toggle("rolling", rolling);
     return () => wall?.classList.remove("rolling");
   });
 </script>
 
-<div class={["carts", { single: page.pages === 1 }]} bind:this={frame} {@attach resizes}>
+<div class={["carts", { single: page.pages === 1, short: isShort }]} bind:this={frame} {@attach resizes}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="cart"
@@ -163,14 +180,14 @@
     <div class="posts" aria-hidden="true">
       {#each { length: columns + 1 } as _}<i></i>{/each}
     </div>
-    <!-- The other carts' drawers stay on the page, so their pictures are ready -->
-    {#each projects as project, i (project.id)}
+    {#each near as { item, i } (item.id)}
       <div class="bay2" hidden={i < shown.start || i >= shown.end}>
-        <Drawer {project} near={i >= shown.start - shown.size && i < shown.end + shown.size} />
+        {#if item.group}<GroupDrawer group={item.group} {inCard} />
+        {:else}<Drawer project={item.project} {placed} {inCard} />{/if}
       </div>
     {/each}
     <!-- Blank ones make every cart as tall as the others -->
-    {#each { length: shown.size - (shown.end - shown.start) } as _}
+    {#each { length: blanks } as _}
       <div class="bay2 nil" aria-hidden="true">
         <div class="dw"><span class="in"></span><span class="ft"><Glass /></span></div>
       </div>

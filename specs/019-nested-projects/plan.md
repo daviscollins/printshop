@@ -108,5 +108,4 @@ No departures from the constitution.
 
 [mockups](mockups/) has the parts the pictures were made from, on the demo's made-up projects. They're not the page's code.
 A group is one drawer front with up to three of its projects' models behind it and a brass-edged label (`?mock=a` in the
-mockup code), chosen over three small drawers in one place. The opened card, the list and choosing by typing are as pictured,
-still to be approved.
+mockup code), chosen over three small drawers in one place. The opened card, the list and choosing by typing are as pictured.

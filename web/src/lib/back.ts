@@ -1,7 +1,7 @@
 // Lets the Back button, or swiping back on a phone, close whatever is open over the page.
 // Everything that's open has one entry in the browser's history, and closing it any other way takes that entry out.
 
-interface Layer {
+export interface Layer {
   /** Closes it without asking. */
   close: () => void;
   /** Says no while there's something to save. */
@@ -9,10 +9,9 @@ interface Layer {
 }
 
 const layers: { layer: Layer; url: string }[] = [];
-/** Steps back that this file took itself, which shouldn't close anything. */
-let ownSteps = 0;
+/** This file is taking steps back itself, which shouldn't close anything. */
+let stepping = false;
 
-const isEntry = () => !!history.state?.layer;
 /** Each entry says how many things were open with it. */
 const push = (url: string) => history.pushState({ layer: layers.length }, "", url);
 
@@ -28,28 +27,38 @@ export function entered(layer: Layer, url = location.pathname) {
   }
 }
 
-/** Call when it has closed, however that happened. */
-export function left(layer: Layer) {
-  const i = layers.findIndex(l => l.layer === layer);
-  if (i < 0) return; // Back closed it
-  layers.splice(i, 1);
-  ownSteps++;
-  history.back();
+/** Call when it has closed, or several have, however that happened. */
+export function left(...closed: Layer[]) {
+  let steps = 0;
+  for (const layer of closed) {
+    const i = layers.findIndex(l => l.layer === layer);
+    if (i < 0) continue; // Back closed it
+    layers.splice(i, 1);
+    steps++;
+  }
+  if (steps) stepBack(steps);
+}
+
+/** One at a time: the browser can lose a step that's asked for during another. What's missing is made up after it. */
+function stepBack(steps: number) {
+  if (stepping) return;
+  stepping = true;
+  history.go(-steps);
 }
 
 addEventListener("popstate", () => {
   const top = layers.at(-1);
-  if (ownSteps) {
-    ownSteps--;
-    // Something else may have opened before the step was taken, and the step can go past its entry
-    if (top && (history.state?.layer ?? 0) < layers.length) push(top.url);
+  const extra = (history.state?.layer ?? 0) - layers.length;
+  if (stepping) {
+    stepping = false;
+    // Something else may have closed since, or opened before the step was taken, which can go past its entry
+    if (extra > 0) stepBack(extra);
+    else if (top && extra < 0) push(top.url);
     else if (top) history.replaceState({ layer: layers.length }, "", top.url);
+  } else if (extra > 0) {
+    stepBack(extra); // it was Forward, to something that was closed
   } else if (!top) {
-    // Forward, to something that was closed
-    if (isEntry()) {
-      ownSteps++;
-      history.back();
-    }
+    return;
   } else if (top.layer.mayClose?.() === false) {
     push(top.url);
   } else {

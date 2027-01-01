@@ -15,7 +15,7 @@ let shots = [
   Shot(name: "filament", path: "/", arrange: "scrollTo(0, 0)"),
   Shot(name: "equipment", path: "/equipment", arrange: toTabs),
   Shot(name: "projects", path: "/projects", arrange: toTabs),
-  Shot(name: "project", path: "/projects/dice-tower", arrange: "0"),
+  Shot(name: "project", path: "/projects/Games/dice-tower", arrange: "0"),
 ]
 
 /// WebKit leaves WebGPU out of its snapshots. So this keeps a copy of every frame that's drawn with it, and
