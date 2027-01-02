@@ -6,7 +6,7 @@ server.
 ## 1. Which folders are projects
 
 **Decision**: the pull request's rule. A folder that isn't part of a project is a project when it holds a model, has a
-has a part folder in it, has no folders in it, or has a `project.json` that says something about the folder itself
+part folder in it, has no folders in it, or has a `project.json` that says something about the folder itself
 (anything besides `files`) or can't be read, as when it's only an iCloud placeholder. Anything else is a group. Inside a
 project, a folder with its own `project.json` is a project too. Part folders, compared without capitals: `3mf`, `files`,
 `images`, `photos`, `pictures`, `renders`, `step`, `stl`, `stls`.
