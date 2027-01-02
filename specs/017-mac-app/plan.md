@@ -88,5 +88,5 @@ README.md, PRINTSHOP.md
 - **Web apps in the Dock keep their own storage**, so the installer's visit to the default browser probably doesn't reach one.
   If it doesn't, Settings there needs a way to say the helper is installed. That goes a step past "the helper tells it".
 - What Safari shows for the link once the helper is gone.
-- Which permission macOS asks for when the helper looks into iCloud Drive, and whether an update asks again.
-- Bambu Studio's identifier, and what it does with a file when it's already open with unsaved changes.
+- Whether an update, or a folder not yet downloaded, makes macOS ask for a permission.
+- What Bambu Studio does with a file that's already open with unsaved changes.

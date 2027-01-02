@@ -6,5 +6,5 @@
 - [X] T004 [US2] The page: `web/src/lib/helper.ts`, the button and Settings
 - [X] T005 The release build, `.github/workflows/helper.yml`, and the documents
 - [X] T006 Pictures of the window and the page approved
-- [ ] T007 Opening and saving tried on a Mac with Bambu Studio
+- [X] T007 Opening and saving tried on a Mac with Bambu Studio
 - [ ] T008 Web apps in the Dock, Safari with the helper gone, and the iCloud permission tried

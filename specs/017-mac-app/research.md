@@ -112,3 +112,12 @@ On macOS 27.3.1 with only Apple's Command Line Tools (Swift 6.4.4). The app had 
 
 Not tried: Safari, asking for the projects folder in iCloud Drive, and handing a file to Bambu Studio, which isn't installed on
 that Mac.
+
+## 8. The helper with Bambu Studio, tried on 2027-01-01
+
+Bambu Studio 02.09.02.65, identifier `com.bambulab.bambu-studio`.
+
+- The helper's link opened a file from an iCloud Drive projects folder in Bambu Studio, with no permission question.
+- A project saved by Bambu Studio: Save wrote the same file, and printshop kept a copy of the new version.
+- A `.3mf` from other software: only its shapes are loaded, and Save asks where to put it. It doesn't write over the file.
+- Once, right after Bambu Studio had been ended, the link didn't leave it running. The next try did. Not explained.
