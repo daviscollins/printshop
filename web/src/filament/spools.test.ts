@@ -50,12 +50,37 @@ test("filters combine: any of the materials, and everything else", () => {
   expect(filtersFor(spools, stock, ["type:PLA"]).at(-1)?.label).toBe("Sealed (1)");
 });
 
-test("filters are toggles, but All and On the way clear the others", () => {
+test("filters are toggles, and On the way is left alone by the others", () => {
   expect(toggleFilter(["type:PLA"], "sealed")).toEqual(["type:PLA", "sealed"]);
   expect(toggleFilter(["type:PLA", "sealed"], "type:PLA")).toEqual(["sealed"]);
   expect(toggleFilter(["type:PLA", "sealed"], "all")).toEqual([]);
-  expect(toggleFilter(["type:PLA", "sealed"], "ordered")).toEqual(["ordered"]);
-  expect(toggleFilter(["ordered"], "type:PLA")).toEqual(["type:PLA"]);
+  expect(toggleFilter(["type:PLA"], "ordered")).toEqual(["type:PLA", "ordered"]);
+  expect(toggleFilter(["type:PLA", "ordered"], "ordered")).toEqual(["type:PLA"]);
+  expect(toggleFilter(["ordered"], "type:PLA")).toEqual(["type:PLA", "ordered"]);
+  expect(toggleFilter(["type:PLA", "ordered"], "all")).toEqual(["ordered"]);
+  expect(toggleFilter(["type:PLA", "ordered"], "finished")).toEqual(["finished", "ordered"]);
+  expect(toggleFilter(["finished", "ordered"], "sealed")).toEqual(["sealed", "ordered"]);
+});
+
+test("spools on the way join whatever is shown, going only by material", () => {
+  const spools = [
+    spool({ color: "Red" }),
+    spool({ color: "Red", state: "ordered" }),
+    spool({ line: "ABS", state: "ordered" }),
+    spool({ color: "Blue", state: "finished" }),
+  ];
+  const stock = stockOf(spools, 200);
+  const found = (picked: string[]) =>
+    spools.filter(s => matches(s, picked, [], stock)).map(s => `${s.line} ${s.state}`);
+  expect(found([])).toEqual(["PLA Basic open"]);
+  expect(found(["ordered"])).toEqual(["PLA Basic open", "PLA Basic ordered", "ABS ordered"]);
+  expect(found(["sealed", "ordered"])).toEqual(["PLA Basic ordered", "ABS ordered"]);
+  expect(found(["finished", "ordered"])).toEqual(["PLA Basic ordered", "ABS ordered", "PLA Basic finished"]);
+  expect(found(["type:PLA", "ordered"])).toEqual(["PLA Basic open", "PLA Basic ordered"]);
+
+  expect(filtersFor(spools, stock).map(f => f.id)).toEqual(["all", "ordered", "finished"]);
+  expect(filtersFor(spools, stock, ["ordered"]).map(f => f.id)).toContain("type:ABS");
+  expect(filtersFor(spools, stock, ["type:PLA"]).find(f => f.id === "ordered")?.label).toBe("On the way (1)");
 });
 
 test("filters only show when they'd find something", () => {

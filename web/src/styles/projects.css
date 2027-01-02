@@ -1227,22 +1227,6 @@ dialog {
   .cal {
     --w: 104px;
   }
-  .rack {
-    width: calc(100vw - 48px);
-  }
-  .item {
-    width: calc((100vw - 48px) / 3);
-  }
-  .shelf {
-    max-width: 100%;
-  }
-  #lib {
-    gap: 26px 0;
-  }
-  /* shelves touch here, so they run on into each other */
-  .item .board {
-    border-radius: 0;
-  }
   .tools input,
   .tools select,
   dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, textarea) {

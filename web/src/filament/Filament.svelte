@@ -10,29 +10,33 @@
   import { addSpool } from "./pick-up.svelte";
   import Counter from "./Counter.svelte";
   import FinishRoll from "./FinishRoll.svelte";
-  import Shelf from "./Shelf.svelte";
-  import { filtersFor, matches, shelvesOf, SORTS, stockOf, toggleFilter, type Sort } from "./spools";
+  import Wall from "./Wall.svelte";
+  import { filtersFor, matches, SORTS, stockOf, toggleFilter, type Sort } from "./spools";
 
   let { data }: { data: State } = $props();
   let search = $state("");
   let need = $state<number | null>(null);
   const savedSort = storage.get("sort") ?? "";
-  let sort = $state<Sort>(savedSort in SORTS ? (savedSort as Sort) : "color");
+  let sort = $state<Sort>(savedSort in SORTS ? (savedSort as Sort) : "fit");
   /** The filters that are pressed. */
   let pressed = $state.raw<string[]>([]);
 
   const stock = $derived(stockOf(data.spools, data.low));
   // A pressed filter can disappear, for example when the last sealed spool gets opened
-  const offered = $derived(new Set(filtersFor(data.spools, stock).map(f => f.id)));
+  // While On the way is pressed, so are the materials that are only coming
+  const offered = $derived(
+    new Set(
+      filtersFor(
+        data.spools,
+        stock,
+        pressed.filter(id => id === "ordered"),
+      ).map(f => f.id),
+    ),
+  );
   const picked = $derived(pressed.filter(id => offered.has(id)));
   const filters = $derived(filtersFor(data.spools, stock, picked));
   const words = $derived(searchWords(search));
-  const shelves = $derived(
-    shelvesOf(
-      data.spools.filter(s => matches(s, picked, words, stock)),
-      sort,
-    ),
-  );
+  const found = $derived(data.spools.filter(s => matches(s, picked, words, stock)));
   const cloud = $derived(data.cloud);
 
   /** Lets the spools slide to their new places. */
@@ -60,7 +64,7 @@
   const allArrived = () =>
     attempt(async () => {
       const { arrived } = await post<{ arrived: number }>("/api/order/arrived");
-      pressed = [];
+      pressed = pressed.filter(id => id !== "ordered");
       await load();
       return plural(arrived, "spool") + " marked arrived";
     });
@@ -93,7 +97,7 @@
         {#each filters as f (f.id)}
           <button
             class="chip"
-            aria-pressed={f.id === "all" ? !picked.length : picked.includes(f.id)}
+            aria-pressed={f.id === "all" ? picked.every(id => id === "ordered") : picked.includes(f.id)}
             onclick={() => rearrange(() => (pressed = toggleFilter(picked, f.id)))}
           >
             {f.label}
@@ -117,8 +121,8 @@
       </button>
     </div>
   {/if}
-  {#each shelves as s (s.name)}
-    <Shelf {...s} {stock} need={need ?? 0} edge={data.settings.edge_g} />
+  {#if found.length}
+    <Wall spools={found} {sort} {stock} need={need ?? 0} edge={data.settings.edge_g} />
   {:else}
     {#if data.spools.length}
       <p class="none etch">No spools match. <button class="linkish etch" onclick={showAll}>Show all</button></p>
@@ -128,7 +132,7 @@
           /><button class="key y" onclick={() => addSpool()}>Add spool</button>{/if}
       </div>
     {/if}
-  {/each}
+  {/if}
 </main>
 
 {#if !GUEST}

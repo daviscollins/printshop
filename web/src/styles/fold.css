@@ -233,35 +233,6 @@ html[data-pose="laptop"] .cal {
   height: 112px;
 }
 
-html[data-pose] .item {
-  width: 33.333%;
-}
-
-html[data-pose] #lib {
-  gap: 22px 0;
-}
-
-html[data-pose] .shelf {
-  max-width: 100%;
-}
-
-html[data-pose] .rack {
-  width: calc(var(--a) - 40px);
-  max-width: 100%;
-}
-
-html[data-pose="laptop"] .rack {
-  width: calc(100vw - 60px);
-}
-
-html[data-pose="laptop"] .item {
-  width: 20%;
-}
-
-html[data-pose="book"] .rack {
-  width: calc(50vw - 40px);
-}
-
 html[data-pose] .cart {
   margin-top: 16px;
 }
@@ -497,14 +468,5 @@ html[data-pose="book"] #toast {
   }
   html:not([data-pose]) .cart {
     grid-template-columns: 1fr 1fr;
-  }
-  html:not([data-pose]) .item {
-    width: calc((100vw - 60px) / 5);
-  }
-  html:not([data-pose]) #lib {
-    gap: 28px 0;
-  }
-  html:not([data-pose]) .rack {
-    max-width: calc(100vw - 60px);
   }
 }

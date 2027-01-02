@@ -136,32 +136,72 @@ html[data-lamp="off"] .chip:not([aria-pressed="true"]) {
 
 #lib {
   display: flex;
-  flex-wrap: wrap;
-  gap: 30px 36px;
+  flex-direction: column;
+  gap: 26px;
   margin-top: 26px;
 }
 
+.tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+/* a row of equal spots, as many as the wall is wide enough for */
+.tier {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+}
+
+/* a shelf stands on its material's spots */
 .shelf {
+  display: grid;
+  grid-template-columns: subgrid;
+  align-content: start;
   min-width: 0;
 }
 
+.shelf > :is(h2, .unnamed) {
+  grid-column: 1 / -1;
+  height: 42px;
+}
+
+/* the name starts where its board does */
 .shelf h2 {
-  font: 700 19px/1.2 var(--din);
+  font: 700 17px/1.2 var(--din);
+  padding-inline: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tier > .shelf:first-child h2 {
+  padding-left: 0;
 }
 
 .shelf h2 span {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font: 500 14px/1.35 var(--din);
   color: var(--ink2);
 }
 
-.rack {
-  display: flex;
-  flex-wrap: wrap;
+.spots {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: start;
+  position: relative;
+}
+
+/* the long shelf has no shelves inside it, so its spots are the row's own */
+.tier > .spots {
+  grid-column: 1 / -1;
 }
 
 .item {
-  width: 124px;
+  min-width: 0;
   background: none;
   border: 0;
   padding: 12px 0 6px;
@@ -177,6 +217,7 @@ html[data-lamp="off"] .chip:not([aria-pressed="true"]) {
 
 .pic {
   height: 112px;
+  margin-bottom: 25px; /* the board goes through here */
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -251,15 +292,26 @@ html:is([data-motion="less"], [data-motion="none"]) .pic.super {
   transform: scale(0.86);
 }
 
-.board {
-  align-self: stretch;
+/* one board under each shelf, set in from its ends where another shelf stands beside it */
+.plank {
+  position: absolute;
+  top: 119px;
+  left: 6px;
+  right: 6px;
   height: 21px;
-  margin: -5px 0 9px;
-  position: relative;
+  border-radius: 3px;
   background: linear-gradient(var(--b0) 0, var(--b1) 8px, var(--b2) 8px 9px, #23272d 9px, #121418);
 }
 
-.board::after {
+.plank.l {
+  left: 0;
+}
+
+.plank.r {
+  right: 0;
+}
+
+.plank::after {
   content: "";
   position: absolute;
   inset: 100% 0 auto;
@@ -267,29 +319,10 @@ html:is([data-motion="less"], [data-motion="none"]) .pic.super {
   background: linear-gradient(var(--drop), color-mix(in srgb, var(--drop) 35%, #0000) 45%, #0000);
   opacity: 0.75;
   /* fades out at the ends of the shelf */
-  mask: linear-gradient(90deg, #0000, #000 var(--start, 0px) calc(100% - var(--end, 0px)), #0000);
+  mask: linear-gradient(90deg, #0000, #000 14px calc(100% - 14px), #0000);
 }
 
-/* reaches under the next one, so no gap shows between them at odd widths */
-.item:not(:last-child) .board {
-  margin-right: -0.5px;
-}
-
-.item:not(:last-child) .board::after {
-  right: 0.5px;
-}
-
-.item:first-child .board {
-  --start: 14px;
-  border-radius: 3px 0 0 3px;
-}
-
-.item:last-child .board {
-  --end: 14px;
-  border-radius: 0 3px 3px 0;
-}
-
-.item > :not(.pic, .board) {
+.item > :not(.pic) {
   position: relative;
 }
 
@@ -299,7 +332,7 @@ html:is([data-motion="less"], [data-motion="none"]) .pic.super {
   overflow-wrap: anywhere;
 }
 
-.item .where {
+.item :is(.where, .made) {
   color: var(--ink2);
   font-size: 12.5px;
   padding: 0 5px;

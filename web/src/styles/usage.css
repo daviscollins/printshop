@@ -1,24 +1,69 @@
 /* ───── how much filament was used: the counter by the shelves, and the card it opens ───── */
 .over {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px 22px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
 }
 
+/* a row of its own under the filters, where the tabs leave no room for it */
 #counter {
   display: grid;
+  grid-template-columns: 178px minmax(0, 1fr);
   gap: 7px;
-  width: 196px;
-  min-height: 91px; /* the search and one row of filters */
-  align-content: center;
+  align-items: center;
+  width: 100%;
+  margin-top: 18px;
   padding: 9px 10px 8px;
   border: 0;
   border-radius: 11px;
-  font: 600 13px/1.2 var(--din);
+  font: 600 15px/1.2 var(--din);
   color: #b9c3cd;
-  text-align: center;
+  text-align: left;
   transition: translate 0.4s var(--spring);
+}
+
+/* else it hangs at the end of the tabs' row, as tall as they are. Pulled up there from the top of this tab, so it takes
+   no room here; positioned from the page it would jump while the tab eases in. */
+@media (min-width: 761px) {
+  html:not([data-pose]) #counter {
+    order: -1;
+    align-self: flex-end;
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 12px;
+    width: auto;
+    height: 41px;
+    margin: -61px 0 20px;
+    padding: 0 4px 0 14px;
+    border-radius: 13px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  html:not([data-pose]) #counter .odo {
+    padding: 3px;
+    border-radius: 9px;
+  }
+
+  html:not([data-pose]) #counter .odo span {
+    width: 24px;
+    font-size: 18px;
+    line-height: 27px;
+  }
+}
+
+/* with less room beside the tabs, its words go on two lines */
+@media (min-width: 761px) and (max-width: 899px) {
+  html:not([data-pose]) #counter {
+    font-size: 12.5px;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: right;
+  }
+
+  html:not([data-pose]) #counter > span {
+    width: 8.5em;
+    text-wrap: balance;
+  }
 }
 
 #counter:hover {
@@ -327,19 +372,6 @@
 
 /* no room for the counter beside the search: it lies under the filters */
 @media (max-width: 760px) {
-  .over {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  #counter {
-    grid-template-columns: 178px minmax(0, 1fr);
-    align-items: center;
-    width: 100%;
-    margin-top: 6px;
-    text-align: left;
-    font-size: 15px;
-  }
-
   #ucover .mtr {
     width: 150px;
     padding: 7px;
@@ -390,15 +422,4 @@ html[data-pose] #ucover .odo span {
 
 html[data-pose] .vw.show {
   --tall: 120px;
-}
-
-html[data-pose="book"] .over {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-html[data-pose="book"] #counter {
-  grid-template-columns: 178px minmax(0, 1fr);
-  align-items: center;
-  width: 100%;
-  text-align: left;
 }

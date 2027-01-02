@@ -185,8 +185,11 @@ A print that a spool on the edge made it through is a win (`wins` in `data/print
 The filament in use leaves the AMS in a PTFE tube (`Tube.svelte`) and takes the nearer side off the desk.
 The demo jumps to these moments with `/?scene=` and a name from `web/src/demo/scenarios.ts`; the dev site always shows the buttons.
 
+## Shelves
+The Filament tab's rows are equal spots, as many of about 124 px as the wall is wide (3 at least). `layout.ts` decides what stands where, not the browser's wrapping. **Best fit**, the start, and **Sort by material** keep a shelf for each material; Best fit may bring a later one up into a gap, and does so only where that saves rows or spots over A to Z. **Sort by color**, **Least left first** and **Longest since dried** put every spool on one long shelf, each saying its material. **On the way** is a switch apart from the other filters: it adds those spools to whatever is shown, going only by material and the search.
+
 ## Filament used
-The counter by the search (`Counter.svelte`) opens the usage card (`UsageCard.svelte`, `/usage`), and a spool's card says what it was printed into (`SpoolPast.svelte`). `usage.rs` works it out when asked, from `data/history.json`, `data/prints.json` (every print is kept) and `used` in `data/library.json` (what was taken off by hand), so nothing is stored twice. Bambu's split of a print by filament (`amsDetailMapping`) isn't documented: it only counts if it adds up, the log says once what its fields are called, and use that can't be told apart is "Unknown". A print that stopped early counts for the share of its planned time that it ran.
+The counter beside the tabs, or under the filters where they leave no room (`Counter.svelte`), opens the usage card (`UsageCard.svelte`, `/usage`), and a spool's card says what it was printed into (`SpoolPast.svelte`). `usage.rs` works it out when asked, from `data/history.json`, `data/prints.json` (every print is kept) and `used` in `data/library.json` (what was taken off by hand), so nothing is stored twice. Bambu's split of a print by filament (`amsDetailMapping`) isn't documented: it only counts if it adds up, the log says once what its fields are called, and use that can't be told apart is "Unknown". A print that stopped early counts for the share of its planned time that it ran.
 Guests get the figures without costs or secret names, or none at all with "Usage for guests" off (`hide_usage`).
 
 ## Secondary views

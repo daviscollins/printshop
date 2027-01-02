@@ -8,8 +8,16 @@ export const STATES: Record<SpoolState, string> = {
   open: "Open",
   finished: "Finished",
 };
-export const SORTS = { color: "Sort by color", left: "Least left first", dried: "Longest since dried" };
+export const SORTS = {
+  fit: "Best fit",
+  material: "Sort by material",
+  color: "Sort by color",
+  left: "Least left first",
+  dried: "Longest since dried",
+};
 export type Sort = keyof typeof SORTS;
+/** These put all spools on one shelf. The others keep a shelf for each material. */
+export const isLong = (sort: Sort) => sort !== "fit" && sort !== "material";
 
 /** Why a spool that hasn't been opened has a full weight, or nothing for one whose weight can be set. */
 export function whyFull(state: SpoolState) {
@@ -55,33 +63,39 @@ export function stockOf(spools: Spool[], low: number) {
 }
 export type Stock = ReturnType<typeof stockOf>;
 
-/** Spools that aren't here have a filter to themselves. The others can be combined. */
-const isAlone = (id: string) => id === "ordered" || id === "finished";
 const isMaterial = (id: string) => id.startsWith("type:");
 
-/** What's picked after a filter button is pressed. Nothing picked shows everything that's here. */
+/** What's picked after a filter button is pressed. On the way is a switch of its own that no other button touches. */
 export function toggleFilter(picked: string[], id: string): string[] {
-  if (id === "all") return [];
-  if (picked.includes(id)) return picked.filter(p => p !== id);
-  return isAlone(id) ? [id] : [...picked.filter(p => !isAlone(p)), id];
+  const way = picked.filter(p => p === "ordered");
+  const rest = picked.filter(p => p !== "ordered");
+  if (id === "ordered") return way.length ? rest : [...rest, id];
+  if (id === "all") return way;
+  if (rest.includes(id)) return picked.filter(p => p !== id);
+  // finished spools aren't here, so they have the other filters to themselves
+  return [...(id === "finished" ? [] : rest.filter(p => p !== "finished")), id, ...way];
 }
 
-/** Any of the picked materials will do, but all of the rest has to be true. */
+/** Any of the picked materials will do, but all of the rest has to be true. Spools on the way only go by material. */
 function passes(s: Spool, picked: string[], stock: Stock) {
-  const alone = picked.find(isAlone);
-  if (alone || !onHand(s)) return s.state === alone;
   const materials = picked.filter(isMaterial);
-  if (materials.length && !materials.includes("type:" + typeOf(s))) return false;
-  return !(picked.includes("low") && !stock.isLow(s)) && !(picked.includes("sealed") && s.state !== "sealed");
+  const wanted = !materials.length || materials.includes("type:" + typeOf(s));
+  if (s.state === "ordered") return picked.includes("ordered") && wanted;
+  if (s.state === "finished") return picked.includes("finished");
+  if (picked.includes("finished")) return false;
+  return wanted && !(picked.includes("low") && !stock.isLow(s)) && !(picked.includes("sealed") && s.state !== "sealed");
 }
 
-/** The filter buttons. A material's id is its name after "type:". Low and sealed count what's in the picked materials. */
+/** The filter buttons. A material's id is its name after "type:". The numbers count what's in the picked materials. */
 export function filtersFor(spools: Spool[], stock: Stock, picked: string[] = []): { id: string; label: string }[] {
-  const types = [...new Set(spools.filter(onHand).map(typeOf))].sort();
+  const shown = (s: Spool) => onHand(s) || (s.state === "ordered" && picked.includes("ordered"));
+  const types = [...new Set(spools.filter(shown).map(typeOf))].sort();
   const materials = picked.filter(isMaterial);
   const counted = (id: string, label: string) => {
-    const count = (within: string[]) => spools.filter(s => passes(s, [...within, id], stock)).length;
-    return count([]) ? [{ id, label: `${label} (${count(isAlone(id) ? [] : materials)})` }] : [];
+    // On the way only adds spools, so it's the ones it adds that count
+    const among = id === "ordered" ? spools.filter(s => s.state === "ordered") : spools;
+    const count = (within: string[]) => among.filter(s => passes(s, [...within, id], stock)).length;
+    return count([]) ? [{ id, label: `${label} (${count(id === "finished" ? [] : materials)})` }] : [];
   };
   return [
     { id: "all", label: "All" },
@@ -109,20 +123,28 @@ export function hueOf(hex = "#888888") {
   return hue % 6;
 }
 
+const byColor = (a: Spool, b: Spool) =>
+  hueOf(a.hex[0]) - hueOf(b.hex[0]) || spoolName(a).localeCompare(spoolName(b)) || a.left - b.left;
 const ORDER: Record<Sort, (a: Spool, b: Spool) => number> = {
-  color: (a, b) => hueOf(a.hex[0]) - hueOf(b.hex[0]) || spoolName(a).localeCompare(spoolName(b)) || a.left - b.left,
+  fit: byColor,
+  material: byColor,
+  color: byColor,
   left: (a, b) => a.left - b.left,
   dried: (a, b) => (a.dried || "0").localeCompare(b.dried || "0"),
 };
+export const sorted = (spools: Spool[], sort: Sort) => spools.toSorted(ORDER[sort]);
+
+/** What a spool's shelf is called: its material, with the brand if that isn't Bambu Lab. */
+export const shelfName = (s: Spool) => (s.brand && s.brand !== "Bambu Lab" ? s.brand + " " : "") + s.line;
 
 /** One shelf for each material, in alphabetical order. */
 export function shelvesOf(spools: Spool[], sort: Sort) {
   const shelves = new Map<string, Spool[]>();
   for (const s of spools) {
-    const name = (s.brand && s.brand !== "Bambu Lab" ? s.brand + " " : "") + s.line;
+    const name = shelfName(s);
     shelves.set(name, [...(shelves.get(name) ?? []), s]);
   }
   return [...shelves]
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([name, list]) => ({ name, spools: list.sort(ORDER[sort]), left: list.reduce((n, s) => n + s.left, 0) }));
+    .map(([name, list]) => ({ name, spools: sorted(list, sort), left: list.reduce((n, s) => n + s.left, 0) }));
 }
