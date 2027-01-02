@@ -22,9 +22,7 @@ browse() { [ "$OPEN" = 0 ] || [ -z "$ADDRESS" ] || open "$ADDRESS/#helper=$1"; }
 
 uninstall() {
   [ -d "$APP" ] || stop "printshop Helper isn't installed for this user."
-  echo "Removed: $(short "$APP"), and what macOS remembers about it."
-  echo "Kept: your projects folder and everything in it."
-  echo "Other browsers and Macs: forget the helper in printshop's Settings, or uninstall it there too."
+  echo "This removes $(short "$APP"). Your project files stay."
   if [ "$YES" = 0 ]; then ask "Uninstall? [y/N]"; [[ "$REPLY" == [yY]* ]] || stop "Nothing was changed."; fi
   browse off
   tccutil reset All "$ID" >/dev/null 2>&1 || true

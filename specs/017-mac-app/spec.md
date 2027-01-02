@@ -30,6 +30,8 @@ or for both, and an uninstall that leaves nothing behind.
 - Q: What is built first? → A: Only the helper and an installer for it. The server without containers, and moving to it, wait.
 - Q: What happens when the owner opens the helper, and where is it uninstalled? → A: It shows a small window with the projects
   folder and an Uninstall button.
+- Q: How much does uninstalling the helper say? → A: One short line, that the project files stay. Other browsers and Macs
+  aren't listed (an exception to FR-003 and FR-007 for the helper).
 - Q: How does a browser start opening the project's own file? → A: By itself, without a setting to find. A page can't ask whether
   an app is installed, so the helper tells it: installing ends by opening printshop, which remembers, and uninstalling tells it
   too. Other browsers on that Mac are told from a button in the helper's window.

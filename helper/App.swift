@@ -159,11 +159,7 @@ final class Helper: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func uninstall() {
         let alert = NSAlert()
         alert.messageText = "Uninstall printshop Helper?"
-        alert.informativeText = """
-            Removed: this app, and what macOS remembers about it.
-            Kept: your projects folder and everything in it.
-            Other browsers and Macs: forget the helper in printshop’s Settings, or uninstall it there too.
-            """
+        alert.informativeText = "Your project files stay."
         alert.addButton(withTitle: "Uninstall")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
