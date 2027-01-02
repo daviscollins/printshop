@@ -1,0 +1,42 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.29020,0.32157,0.38431,1.00000",
+      "srgb:0.06667,0.07843,0.10196,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "spool.svg",
+          "name": "spool",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "mat.svg",
+          "name": "mat",
+          "glass": false
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

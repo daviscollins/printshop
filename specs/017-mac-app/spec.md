@@ -244,7 +244,7 @@ trusted.
 - **FR-020**: Guests MUST NOT be offered it.
 - **FR-033**: Installing MUST end by opening printshop in the default browser so that it remembers the helper, with nothing to
   set. Uninstalling MUST tell that browser to forget it.
-- **FR-034**: Opened by itself, the helper MUST show one small window: the projects folder, a way to tell another browser about
+- **FR-034**: Opened by itself, the helper MUST show one small window: the projects folder, which it can show in Finder, a way to tell another browser about
   the helper, and Uninstall. It MUST close without leaving anything running.
 - **FR-035**: Only the owner's own browser MUST come to use the helper. A link or page from elsewhere MUST NOT be able to change
   the helper's folder or have it do anything beyond FR-013.

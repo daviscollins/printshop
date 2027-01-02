@@ -1,6 +1,7 @@
 // A small app that opens a project's own file in Bambu Studio when printshop's page asks for it. Opened by itself, it
 // shows one window. It uses no network, writes no file, and quits as soon as it's done.
 import AppKit
+import SwiftUI
 
 /// What the installer was told, kept inside the app.
 struct Config {
@@ -109,36 +110,34 @@ final class Helper: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: The window
 
     private func show() {
-        let folder = config?.folder ?? "Not set up"
-        let label = NSTextField(labelWithString: "Projects folder")
-        label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        label.textColor = .secondaryLabelColor
         // as Finder names it: "iCloud Drive › 3D Prints"
-        let names = FileManager.default.componentsToDisplay(forPath: folder)
-        let path = NSTextField(wrappingLabelWithString: names?.suffix(2).joined(separator: " › ") ?? folder)
-        path.isSelectable = true
-        let tell = NSButton(title: "Tell My Browser", target: self, action: #selector(tellBrowser))
-        tell.isEnabled = config != nil
-        let remove = NSButton(title: "Uninstall…", target: self, action: #selector(uninstall))
-        let gap = NSView()
-        gap.setContentHuggingPriority(.init(1), for: .horizontal)
-        let buttons = NSStackView(views: [remove, gap, tell])
-        let stack = NSStackView(views: [label, path, buttons])
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 4
-        stack.setCustomSpacing(20, after: path)
-        stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
-        NSLayoutConstraint.activate([
-            stack.widthAnchor.constraint(equalToConstant: 420),
-            path.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40),
-            buttons.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40),
-        ])
+        let names = config.flatMap { FileManager.default.componentsToDisplay(forPath: $0.folder) }
+        let view = NSHostingView(
+            rootView: HelperView(
+                folder: config.map { names?.suffix(2).joined(separator: " › ") ?? $0.folder },
+                tell: { [weak self] in self?.tellBrowser() },
+                show: { [weak self] in self?.showFolder() },
+                uninstall: { [weak self] in self?.uninstall() }))
         let window = NSWindow(
-            contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            contentRect: NSRect(origin: .zero, size: view.fittingSize),
+            styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "printshop Helper"
-        window.contentView = stack
-        window.setContentSize(stack.fittingSize)
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        // what's behind the window shows through it
+        let glass = NSVisualEffectView()
+        glass.material = .underWindowBackground
+        view.translatesAutoresizingMaskIntoConstraints = false
+        glass.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: glass.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: glass.trailingAnchor),
+            view.topAnchor.constraint(equalTo: glass.topAnchor),
+            view.bottomAnchor.constraint(equalTo: glass.bottomAnchor),
+        ])
+        window.contentView = glass
+        window.setContentSize(view.fittingSize)
         window.isRestorable = false
         window.isReleasedWhenClosed = false
         window.delegate = self
@@ -149,11 +148,15 @@ final class Helper: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    @objc private func tellBrowser() {
+    private func showFolder() {
+        if let config { NSWorkspace.shared.open(URL(fileURLWithPath: config.folder, isDirectory: true)) }
+    }
+
+    private func tellBrowser() {
         if let page = config?.page(helper: true) { NSWorkspace.shared.open(page) }
     }
 
-    @objc private func uninstall() {
+    private func uninstall() {
         let alert = NSAlert()
         alert.messageText = "Uninstall printshop Helper?"
         alert.informativeText = """
