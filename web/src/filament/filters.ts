@@ -1,6 +1,6 @@
 // The filter buttons of the Filament tab: what each one shows, and which others a press releases.
 import type { Spool } from "../types";
-import { onHand, typeOf, type Stock } from "./spools";
+import { isRefill, onHand, typeOf, type Stock } from "./spools";
 
 // What's picked is a list of ids. A material's is its name after "type:".
 const isMaterial = (id: string) => id.startsWith("type:");
@@ -19,7 +19,9 @@ function passes(s: Spool, picked: string[], stock: Stock) {
 
 export function matches(s: Spool, picked: string[], words: string[], stock: Stock) {
   if (!passes(s, picked, stock)) return false;
-  const text = [s.brand, s.line, s.type, s.color, s.place, s.note, s.loaded, s.state].join(" ").toLowerCase();
+  const text = [s.brand, s.line, s.type, s.color, s.place, s.note, s.loaded, s.state, isRefill(s) ? "refill" : ""]
+    .join(" ")
+    .toLowerCase();
   return words.every(w => text.includes(w));
 }
 

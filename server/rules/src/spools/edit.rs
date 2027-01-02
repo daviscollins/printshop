@@ -189,6 +189,9 @@ impl Spool {
         if let Some(colors) = body.get("hex") {
             self.hex = hex_colors(colors.as_array().into_iter().flatten().take(8));
         }
+        if body.contains_key("refill") {
+            self.refill = is_something(body.get("refill"));
+        }
         if body.contains_key("clear") {
             self.clear = is_something(body.get("clear"));
         }

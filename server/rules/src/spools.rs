@@ -109,12 +109,15 @@ crate::record! {
         /// The slot that Bambu's app says it's in.
         pub mount: String = "mount" or String::new(),
         pub bambu: Maybe<Said> = "bambu" or Maybe(None),
+        /// It was bought without a spool of its own. Only an unopened one still matters.
+        pub refill: bool = "refill" or false,
     }
 }
 
 impl Spool {
-    /// Notes whether it was bought without a spool of its own. Only one from an order says.
+    /// Notes whether it was bought without a spool of its own, also if it wasn't. An order says which.
     pub(crate) fn came_as_refill(&mut self, is_so: bool) {
+        self.refill = is_so;
         self.source.insert("refill".to_owned(), is_so.into());
     }
 

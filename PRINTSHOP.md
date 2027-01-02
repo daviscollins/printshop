@@ -87,6 +87,12 @@ The P2S, X2D, H3C, P3C, P1S, A1 and A1 mini are offered (`models.rs` and `models
 `rfid`, `cloud_id`, `bambu`, `seen`, `mount` and `gone` are sync bookkeeping; leave them alone. `slots` holds hand-picked
 spools for AMS slots without a Bambu tag, as `<ams>-<slot>` counted from 0.
 
+`refill` is true for filament bought without a spool of its own, as an order says or as set on its card or in Add spool. It
+shows only while the spool is sealed or on the way and in no slot (`isRefill` in `filament/spools.ts`): the shelf says
+"Sealed • Refill", and searching "refill" finds it. Opening a spool keeps the mark, so setting it back to Sealed makes it a
+refill again; only choosing On a spool on its card takes it off, which also opens a sealed one. Bambu's library reporting a
+sealed refill as in a printer opens it.
+
 ## Where numbers come from
 - Printer over the LAN (MQTT 8883): read-only, the only message sent is a status request. Works with LAN Only off on a P2S; an A1 is told to try with it off and turn it on only if it can't connect, as no A1 has been tried.
 - A P1S, A1 or A1 mini only reports what changed after its first status, so a tray's `id` and `state` alone leave a loaded slot as it is, and the slot bits say when one empties. It's asked for a full status at most once in 5 minutes, and what's known is kept over a short reconnect. It has no chamber reading. The limit, the readings and which models report like this are in `models.rs`. Made-up reports are all this has been tried with: there's no P1S.

@@ -41,6 +41,12 @@ test("a search matches every word, in any field", () => {
   expect(matches(s, [], ["dry", "red"], stock)).toBe(false);
 });
 
+test("searching for refill finds the unopened ones", () => {
+  const sealed = { ...spool("PLA", "Black", "sealed"), refill: true };
+  expect(matches(sealed, ["sealed"], ["refill"], stock)).toBe(true);
+  expect(matches({ ...sealed, state: "open" }, [], ["refill"], stock)).toBe(false);
+});
+
 test("a second press releases a button, and All releases all but On the way", () => {
   expect(after(PLA, "sealed", "sealed")).toEqual([PLA]);
   expect(after(PLA, "sealed", "ordered", "all")).toEqual(["ordered"]);

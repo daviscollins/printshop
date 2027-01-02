@@ -35,7 +35,14 @@
     opened: s.opened ?? "",
     dried: s.dried ?? "",
     state: s.state ?? "sealed",
+    refill: s.refill ?? false,
   });
+  /** The opened date from before On a spool opened it here. Set while that can still be taken back. */
+  let openedHere = $state<{ opened: string } | null>(null);
+  /** The opened date that setting it to Sealed here emptied. */
+  let emptied = "";
+  /** Only one that's unopened and in no slot can be a refill. The choice stays while it's what opened it. */
+  const asksRefill = $derived(!old?.loaded && (draft.state === "sealed" || draft.state === "ordered" || !!openedHere));
   /** The colors the printer, Bambu or the order gave. A look is drawn over them and never replaces them. */
   let given = $state.raw(untrack(() => s.given?.hex ?? s.hex ?? []));
   let givenClear = untrack(() => !!(s.given?.clear ?? s.clear));
@@ -98,6 +105,27 @@
     if (bambuColors.length) pickColor(bambuColors.find(c => c.name === draft.color) ?? bambuColors[0]);
     else relook();
   }
+  /** Putting a sealed refill on a spool opens it. Choosing Refill again takes that back. */
+  function pickRefill(refill: boolean) {
+    draft.refill = refill;
+    if (!refill && old?.refill && draft.state === "sealed") {
+      openedHere = { opened: draft.opened };
+      draft.state = "open";
+      draft.opened ||= today();
+    } else if (refill && openedHere) {
+      draft.state = "sealed";
+      draft.opened = openedHere.opened;
+      openedHere = null;
+    }
+  }
+  /** A sealed spool has no opened date, so a mistake doesn't leave a wrong one behind. */
+  function picked() {
+    openedHere = null;
+    if (draft.state === "sealed") {
+      emptied = draft.opened;
+      draft.opened = "";
+    } else draft.opened ||= emptied;
+  }
   function restyle() {
     restyled = true;
     resetting = false;
@@ -129,7 +157,10 @@
       if (now.left !== before.left) draft.left = now.left;
       if (now.opened !== before.opened) draft.opened = now.opened;
       if (now.dried !== before.dried) draft.dried = now.dried;
-      if (now.state !== before.state) draft.state = now.state;
+      if (now.state !== before.state) {
+        draft.state = now.state;
+        openedHere = null;
+      }
       old = now;
       onScale = used = null;
     }, message);
@@ -159,6 +190,7 @@
               ...(restyled && { look: lookToSave(look, offer, draft.line) }),
             }),
         type: type || typeFromLine(draft.line),
+        refill: draft.refill,
         ...(old && { id: old.id }),
       },
       old ? "Saved" : "Spool added",
@@ -304,8 +336,22 @@
   </label>
   <!-- a touch screen has no tooltips, so it gets the reason in words -->
   {#if why}<span id="whyfull" class="full whyfull">{why}</span>{/if}
+  {#if asksRefill}
+    <fieldset class="full sf" aria-label="Spool or refill">
+      <div class="seg2">
+        {#each [[false, "On a spool"], [true, "Refill"]] as const as [value, name] (name)}<label>
+            <input
+              type="radio"
+              name="refilled"
+              checked={draft.refill === value}
+              onchange={() => pickRefill(value)}
+            />{name}
+          </label>{/each}
+      </div>
+    </fieldset>
+  {/if}
   <label>
-    Status<select name="state" bind:value={draft.state}>
+    Status<select name="state" bind:value={draft.state} onchange={picked}>
       {#each Object.entries(STATES) as [value, name] (value)}<option {value}>{name}</option>{/each}
     </select>
   </label>

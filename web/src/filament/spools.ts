@@ -26,6 +26,9 @@ export function whyFull(state: SpoolState) {
   return `${spool} is full. Change its status to Open to set what’s left.`;
 }
 
+/** Filament that still needs a spool to go on. Nothing that's open, loaded or finished is one. */
+export const isRefill = (s: Spool) => !!s.refill && (s.state === "sealed" || s.state === "ordered") && !s.loaded;
+
 export const spoolName = (s: Spool) => s.color || s.line || s.type || "Unnamed";
 export const fullness = (s: Spool) => s.left / (s.total || 1000);
 export const onHand = (s: Spool) => s.state !== "finished" && s.state !== "ordered";

@@ -116,6 +116,7 @@ export function makeSpools(catalog: CatalogColor[]): Spool[] {
       total,
       tare: null,
       state,
+      refill: (state === "sealed" && color === "Jade White") || (state === "ordered" && color === "Plum"),
       place: "",
       price: PRICES[line] ?? null,
       link: "",

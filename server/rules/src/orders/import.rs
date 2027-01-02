@@ -236,9 +236,7 @@ impl Picked<'_> {
             let given = self.item.get("hex").and_then(Value::as_array).into_iter().flatten().take(8);
             spool.hex = hex_colors(&given.cloned().collect::<Vec<_>>());
         }
-        let notes: Vec<&str> =
-            [if is_refill { "Refill." } else { "" }, self.note].into_iter().filter(|note| !note.is_empty()).collect();
-        spool.note = notes.join(" ");
+        self.note.clone_into(&mut spool.note);
         spool.came_as_refill(is_refill);
         spool
     }

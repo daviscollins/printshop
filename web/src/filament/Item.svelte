@@ -9,7 +9,7 @@
   import { nervous } from "./nerves";
   import { pickUp, shelf } from "./pick-up.svelte";
   import SpoolArt from "./SpoolArt.svelte";
-  import { fullness, spoolName, type Stock } from "./spools";
+  import { fullness, isRefill, spoolName, type Stock } from "./spools";
 
   interface Props {
     s: Spool;
@@ -31,7 +31,11 @@
   function whereabouts(s: Spool) {
     const state = s.state === "sealed" ? "Sealed" : s.state === "ordered" ? "On the way" : "";
     const coming = stock.isLow(s) && stock.coming(s);
-    return listed(state, s.loaded || s.place, coming && coming + " on the way");
+    return listed(
+      isRefill(s) ? state + " •\u00a0Refill" : state,
+      s.loaded || s.place,
+      coming && coming + " on the way",
+    );
   }
 </script>
 

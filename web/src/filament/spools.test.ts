@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Spool } from "../types";
-import { hueOf, shelvesOf, stockOf, whyFull } from "./spools";
+import { hueOf, isRefill, shelvesOf, stockOf, whyFull } from "./spools";
 
 const spool = (s: Partial<Spool>) =>
   ({
@@ -51,4 +51,13 @@ test("only a spool that hasn't been opened is locked to a full weight", () => {
     false,
     false,
   ]);
+});
+
+test("only an unopened spool in no slot is called a refill", () => {
+  expect(isRefill(spool({ state: "sealed", refill: true }))).toBe(true);
+  expect(isRefill(spool({ state: "ordered", refill: true }))).toBe(true);
+  expect(isRefill(spool({ state: "sealed" }))).toBe(false);
+  expect(isRefill(spool({ state: "open", refill: true }))).toBe(false);
+  expect(isRefill(spool({ state: "finished", refill: true }))).toBe(false);
+  expect(isRefill(spool({ state: "sealed", refill: true, loaded: "A1" }))).toBe(false);
 });

@@ -84,6 +84,8 @@ export interface Spool extends Look {
   total: number;
   tare: number | null;
   state: SpoolState;
+  /** It was bought without a spool of its own. Only an unopened one still matters, as `isRefill` says. */
+  refill?: boolean;
   place: string;
   price: number | null;
   link: string;

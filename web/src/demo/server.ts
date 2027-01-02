@@ -753,6 +753,7 @@ function editSpool(body: Body) {
   for (const field of ["total", "left"] as const) if (Number(body[field]) >= 0) spool[field] = Number(body[field]);
   if (body.hex) spool.hex = (body.hex as string[]).filter(isHex);
   if ("clear" in body) spool.clear = !!body.clear;
+  if ("refill" in body) spool.refill = !!body.refill;
   if (body.state && body.state !== spool.state) {
     spool.state = body.state;
     spool.finished = body.state === "finished" ? today() : "";

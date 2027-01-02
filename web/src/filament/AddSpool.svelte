@@ -33,6 +33,7 @@
   /** The look was changed here, so it's saved for the filament. */
   let restyled = $state(false);
   let where = $state<SpoolState>("sealed");
+  let refill = $state(false);
   let total = $state<number | null>(1000);
   let left = $state<number | null>(1000);
   /** The step before the details, to go back to. */
@@ -165,6 +166,7 @@
       clear: listedColor ? !!listedColor.clear : !!look.clear,
       ...(restyled && { look: lookToSave(look, offer, line) }),
       state: where,
+      refill: where !== "open" && refill,
       total,
       left: where === "open" ? left : total,
     };
@@ -282,6 +284,15 @@
           </label>{/each}
       </div>
     </fieldset>
+    {#if where !== "open"}
+      <fieldset class="full sf" aria-label="Spool or refill">
+        <div class="seg2">
+          {#each [[false, "On a spool"], [true, "Refill"]] as const as [value, name] (name)}<label>
+              <input type="radio" name="refilled" {value} bind:group={refill} />{name}
+            </label>{/each}
+        </div>
+      </fieldset>
+    {/if}
     <label>Full spool (g)<input type="number" {@attach sums} min="1" step="any" required bind:value={total} /></label>
     {#if where === "open"}
       <label>

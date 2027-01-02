@@ -162,6 +162,10 @@ impl Library {
                 spool.state = SpoolState::Sealed;
             }
         }
+        // A refill can't be in a printer without having been put on a spool
+        if spool.refill && spool.state.is_unopened() && is_in_printer {
+            spool.open(&moment.today());
+        }
         spool.mount_at(slot_of(entry, printers));
     }
 
@@ -236,6 +240,7 @@ impl Spool {
     /// What's known of another one, which is the same.
     fn take_over(&mut self, other: Spool) {
         (self.rfid, self.left, self.weighed, self.state) = (other.rfid, other.left, other.weighed, other.state);
+        self.refill |= other.refill;
         self.seen.printer = other.seen.printer.or(self.seen.printer);
         self.seen.cloud = other.seen.cloud.or(self.seen.cloud);
         self.seen.expected.0 = other.seen.expected.0.or(self.seen.expected.0);
