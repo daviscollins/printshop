@@ -187,6 +187,7 @@ fn a_folder_is_a_project_or_a_group_by_whats_in_it() {
     ]);
     fs::create_dir(library.path("Empty")).unwrap();
     std::os::unix::fs::symlink(library.path("Lamp"), library.path("Toys/Linked")).unwrap();
+    library.write("Kept/project.json", r#"{"notes": "one project"}"#);
     library.look();
     assert_eq!(
         Library::ids(&library.all()),
@@ -281,6 +282,32 @@ fn usage_counts_for_the_project_and_not_its_group() {
     library.look();
     let shown = json!(library.shared.read(|shop| shop.guest_usage()).unwrap());
     assert_eq!((&shown["lines"][0]["project"], &shown["lines"][0]["file"]), (&"".into(), &"".into()));
+}
+
+#[test]
+fn folders_that_became_a_group_take_their_file_notes_with_them() {
+    let library = Library::new(&["Multi/Drawers/bins.3mf", "Multi/Tools/clip.3mf"]);
+    library.write("Multi/project.json", r#"{"files": {"Drawers/bins.3mf": {"drawer": true}}}"#);
+    library.write("Multi/Drawers/project.json", r#"{"notes": "kept"}"#);
+    library.look();
+    assert_eq!(Library::ids(&library.all()), ["Multi/Drawers", "Multi/Tools"]);
+    let notes = |path: &str| serde_json::from_str::<Value>(&library.folder.read(path)).unwrap();
+    assert_eq!(
+        notes("prints/Multi/Drawers/project.json"),
+        json!({"notes": "kept", "files": {"bins.3mf": {"drawer": true}}})
+    );
+    assert_eq!(notes("prints/Multi/project.json"), json!({"files": {}}));
+}
+
+#[test]
+fn a_folder_with_something_written_about_it_stays_one_project() {
+    for written in [r#"{"notes": "x"}"#, r#"{"secret": true}"#, r#"{"status": "done", "files": {}}"#, "{ typo"] {
+        let library = Library::new(&["Multi/Drawers/bins.3mf", "Multi/Tools/clip.3mf"]);
+        library.write("Multi/project.json", written);
+        library.look();
+        assert_eq!(Library::ids(&library.all()), ["Multi"], "{written}");
+        assert_eq!(library.folder.read("prints/Multi/project.json"), written);
+    }
 }
 
 // ── secrets ──

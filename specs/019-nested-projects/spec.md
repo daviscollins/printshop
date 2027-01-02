@@ -224,8 +224,9 @@ back to the top, and compare everything about it.
   `project.json` still is a project by itself. Moving the models out makes the folder a group.
 - **A group gets a stray note, picture or PDF**: it stays a group. The file is left out of the page, as nothing is lost by it.
 - **A folder has only sub-folders, and none of them is a part folder**, such as one project sorted into `v1` and `v2`: today that's
-  one project. If it has a `project.json`, as it does once anything was written about it on the page, it stays one. Otherwise it
-  becomes a group of them. Putting a model or a `project.json` in it makes it one project again.
+  one project. If something was written about the project as a whole, it stays one. Otherwise it
+  becomes a group of them, and what was written about its files goes to the projects they're now in. Nobody has to touch a
+  `project.json`.
 - **An empty folder** is a project, as today. So an empty group can't exist: a folder becomes a group when something is put in it.
 - **The last project is moved out of a group**: the empty folder that's left shows as a project, as an empty folder does today.
   printshop doesn't remove it.
@@ -249,10 +250,12 @@ back to the top, and compare everything about it.
 **What is a project**
 
 - **FR-001**: A folder at any depth that printshop reads MUST be a project if it isn't part of another one and any of these is
-  true: it holds a model, it has a `project.json`, it has a part folder in it, or it has no folders in it.
+  true: it holds a model, it has a part folder in it, it has no folders in it, or its `project.json` says something about the
+  folder itself, such as notes, a status or secrecy, or can't be read.
 - **FR-002**: Any other folder MUST be a group. Files in it that aren't models MUST NOT change that.
 - **FR-003**: Folders inside a project MUST be part of it, as today, except one that has its own `project.json`, which MUST be a
   project of its own.
+- **FR-003a**: When a folder is a group, what its `project.json` says about files MUST be moved to the projects they're in.
 - **FR-004**: A project in a group MUST have everything that a project at the top has.
 - **FR-005**: Two projects MUST be able to have the same name in different groups. Wherever one of them is named, its place MUST
   be shown with it.

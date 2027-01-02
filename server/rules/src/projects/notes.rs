@@ -39,6 +39,22 @@ impl Notes {
     }
 }
 
+/// Whether something is written about the folder as a whole, not only about files in it. Notes that can't be read might.
+pub fn is_about_folder(notes: &Notes) -> bool {
+    !notes.bad.is_empty() || notes.fields.keys().any(|field| field != "files" && notes.is_on(field))
+}
+
+/// Takes what was written about a file to the notes of the project it's in now. What's there already stays.
+pub fn hand_down(notes: &mut Object, name: &str, theirs: &Object) -> Result<(), String> {
+    let files = notes.entry("files").or_insert_with(|| Object::new().into());
+    let files = files.as_object_mut().ok_or(MISTYPED)?;
+    let mut kept = theirs.clone();
+    let name = nfc(name);
+    kept.extend(files.get(&name).and_then(Value::as_object).cloned().unwrap_or_default());
+    files.insert(name, kept.into());
+    Ok(())
+}
+
 /// What's written about one file, or None if nothing is.
 pub fn about<'a>(notes: &'a Object, name: &str) -> Option<&'a Object> {
     let files = notes.get("files")?.as_object()?;

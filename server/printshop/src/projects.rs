@@ -17,7 +17,7 @@ use rules::projects::edit::{
     self, Models, carried, carry, choose_for_drawer, choose_photo, edit_file, edit_project, is_about_notes, sort_file,
 };
 use rules::projects::names::{base, nfc, split_ending};
-use rules::projects::notes::{check_name, mark, write_about};
+use rules::projects::notes::{check_name, hand_down, mark, write_about};
 use rules::projects::{Copies, Found, InFolder, Kind, Tree, is_video, join_path, paths, small_key};
 use rules::shop::Event;
 use rules::time::Time;
@@ -129,7 +129,12 @@ impl ProjectDesk {
     }
 
     fn scan(&self, folder: &ProjectFolder) -> io::Result<()> {
-        let Listing { mut tree, too_deep, unreadable } = folder.list()?;
+        let Listing { mut tree, too_deep, unreadable, to_hand_down } = folder.list()?;
+        for group in to_hand_down {
+            self.hand_down_notes(folder, &group, &tree).unwrap_or_else(|problem| {
+                log(format!("projects: a group's notes couldn't be handed down: {}", problem.message));
+            });
+        }
         let mut copies = self.copy_new_ones(folder, &mut tree)?;
         let mut notes = BTreeMap::new();
         for (project, _) in tree.iter().filter(|(project, _)| !project.is_empty()) {
@@ -223,6 +228,36 @@ impl ProjectDesk {
             }
         }
         Ok(has_new.then_some(copies))
+    }
+
+    /// A folder that's now a group may still have notes on files, from when it was one project. Each goes to the
+    /// project its file is in. Only then is it taken out of the group's, so a power cut loses nothing.
+    fn hand_down_notes(&self, folder: &ProjectFolder, group: &str, tree: &Tree) -> Result<(), Refuse> {
+        let from = folder.root.join(group);
+        let theirs = folder.read_notes(&from)?;
+        let mut done = Vec::new();
+        for (name, about) in theirs.fields.get("files").and_then(Value::as_object).into_iter().flatten() {
+            let path = join_path(group, name);
+            let (project, inside) = folder.split(&path);
+            let is_there =
+                tree.get(project).is_some_and(|files| files.iter().any(|file| nfc(&file.name) == nfc(inside)));
+            let Some(about) = about.as_object().filter(|_| !project.is_empty() && is_there) else { continue };
+            let to = folder.root.join(project);
+            if !folder.read_notes(&to)?.bad.is_empty() {
+                continue;
+            }
+            folder.edit_notes(&to, |notes| hand_down(notes, inside, about).map(|()| true))?;
+            done.push(name.clone());
+        }
+        if done.is_empty() {
+            return Ok(());
+        }
+        folder.edit_notes(&from, |notes| {
+            if let Some(files) = notes.get_mut("files").and_then(Value::as_object_mut) {
+                files.retain(|name, _| !done.contains(name));
+            }
+            Ok(true)
+        })
     }
 
     /// A renamed or moved file keeps what's written about it. `stays_secret` if writing it down would otherwise show

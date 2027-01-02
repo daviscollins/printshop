@@ -1,5 +1,5 @@
-//! The "3D Prints" folder. A folder in it with a model or a project.json is a project, and a folder of other folders
-//! groups them, at any depth.
+//! The "3D Prints" folder. A folder in it with a model is a project, and a folder of other folders groups them, at any
+//! depth. One whose project.json says something about the folder itself is a project too.
 //!
 //! What people write is in a project.json inside each project's folder, so it travels with it. printshop never deletes
 //! anything here, and never writes over a file that's there, except project.json.
@@ -9,7 +9,7 @@ use crate::files::write;
 use crate::web::Refuse;
 use rules::json::Object;
 use rules::projects::names::{base, ending, nfc};
-use rules::projects::notes::{IN_ICLOUD, MISTYPED, NOTES, Notes, free_name};
+use rules::projects::notes::{IN_ICLOUD, MISTYPED, NOTES, Notes, free_name, is_about_folder};
 use rules::projects::{InFolder, Kind, Names, Tree, split_path};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -46,6 +46,8 @@ pub struct Listing {
     pub too_deep: Vec<String>,
     /// Folders that couldn't be opened, so what's in them is unknown.
     pub unreadable: Vec<String>,
+    /// Groups whose project.json is only about files, which belongs with the projects those are in.
+    pub to_hand_down: Vec<String>,
 }
 
 /// A file in a project.
@@ -260,9 +262,16 @@ impl ProjectFolder {
                 Default::default() // it counts as empty, so the others still show
             }
         };
-        // One with a project.json stays a project wherever it is, so what it says always counts, and it stays secret
         let has_notes = folder.join(NOTES).exists() || folder.join(format!(".{NOTES}.icloud")).exists();
-        let is_new = has_notes || project.is_none() && is_project(&files, &folders);
+        // Inside a project, one with a project.json is a project of its own. Anywhere else the folders decide, unless
+        // its project.json says something about the folder itself, so that stays and a secret stays secret
+        let is_new = match project {
+            Some(_) => has_notes,
+            None => is_project(&files, &folders) || has_notes && is_about_folder(&self.read_notes(&folder)?),
+        };
+        if has_notes && !is_new && project.is_none() {
+            listing.to_hand_down.push(path.to_owned());
+        }
         let project = if is_new { Some(path) } else { project };
         if is_new {
             listing.tree.set(path, Vec::new());
