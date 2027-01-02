@@ -1,0 +1,31 @@
+# Checks the Mac app, and puts its disk image in a draft release when a tag is pushed. The release is published by hand once
+# that's there, so that nobody is offered one without a download.
+name: mac
+on:
+  push:
+    branches: [dev]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26 # its Xcode knows Liquid Glass
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: | # the version that the containers are built with
+          rust="$(awk '$1 == "FROM" && $2 ~ /^rust:/ {print $2; exit}' server/Dockerfile | sed -E 's/^rust:([0-9.]+).*/\1/')"
+          rustup toolchain install "$rust" --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
+          rustup default "$rust"
+      - run: mac/check.sh
+      - if: github.ref_type == 'tag' # which has the finished page in it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mac/dmg.sh "$RUNNER_TEMP/mac" "${TAG#v}"
+          kind=(); [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || kind=(--prerelease)
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --draft --verify-tag --title "printshop ${TAG#v}" --notes "" ${kind[@]+"${kind[@]}"}
+          gh release upload "$TAG" "$RUNNER_TEMP/mac/printshop.dmg" "$RUNNER_TEMP/mac/printshop.dmg.sha256" --clobber

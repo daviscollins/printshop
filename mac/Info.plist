@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>local.printshop-helper</string>
-  <key>CFBundleName</key><string>printshop Helper</string>
-  <key>CFBundleExecutable</key><string>printshop-helper</string>
+  <key>CFBundleIdentifier</key><string>local.printshop</string>
+  <key>CFBundleName</key><string>printshop</string>
+  <key>CFBundleExecutable</key><string>printshop-app</string>
   <key>CFBundleIconFile</key><string>Icon</string>
   <key>CFBundleIconName</key><string>Icon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -11,8 +11,10 @@
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
   <key>NSQuitAlwaysKeepsWindows</key><false/>
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+  <key>NSLocalNetworkUsageDescription</key><string>So that your other devices at home can open printshop.</string>
   <key>CFBundleURLTypes</key><array><dict>
-    <key>CFBundleURLName</key><string>local.printshop-helper</string>
+    <key>CFBundleURLName</key><string>local.printshop</string>
     <key>CFBundleURLSchemes</key><array><string>printshop-helper</string></array>
   </dict></array>
 </dict></plist>

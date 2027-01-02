@@ -42,7 +42,8 @@ if [ -n "$TEST" ]; then
   git tag -a "$TAG" "$COMMIT" -m "printshop $VERSION"
   echo "$TAG is ready, with the page. main is as it was. Still to do:"
   echo "  git push origin $TAG"
-  echo "  gh release create $TAG --verify-tag --prerelease --title \"printshop $VERSION\" --notes-file <file>"
+  echo "  once the mac workflow is done, which drafts the release with the Mac app in it:"
+  echo "  gh release edit $TAG --draft=false --prerelease --notes-file <file>"
   exit
 fi
 COMMIT="$(git commit-tree "$TREE" -p "$MAIN" -p "$DEV" -m "printshop $VERSION" -m "Everything on dev, with the finished page in app/dist.")"
@@ -50,5 +51,7 @@ git tag -a "$TAG" "$COMMIT" -m "printshop $VERSION"
 git update-ref -m "release $VERSION" refs/heads/main "$COMMIT" "$MAIN"
 
 echo "$TAG is ready on main, with the page. Still to do:"
-echo "  git push origin main $TAG"
-echo "  gh release create $TAG --verify-tag --title \"printshop $VERSION\" --notes-file <file>"
+echo "  git push origin $TAG"
+echo "  once the images and mac workflows are done (the second drafts the release, with the Mac app in it):"
+echo "  git push origin main"
+echo "  gh release edit $TAG --draft=false --latest --notes-file <file>"

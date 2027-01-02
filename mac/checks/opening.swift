@@ -1,4 +1,4 @@
-// Tries the rules on a made-up folder. check.sh builds and runs it.
+// Tries the rules for opening files on a made-up folder. check.sh builds and runs it.
 import Foundation
 
 @main

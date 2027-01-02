@@ -148,6 +148,8 @@ pub struct Here {
     pub folder: String,
     /// Whether update.sh installs what the page asks for.
     pub is_on: bool,
+    /// Whether it's the Mac app, which is replaced by hand and not with commands.
+    pub is_app: bool,
 }
 
 crate::record! {
@@ -219,7 +221,8 @@ pub struct View {
     /// Everything after the installed version, newest first.
     releases: Vec<Object>,
     install: Install,
-    /// What to run to update by hand.
+    app: bool,
+    /// What to run to update by hand. Nothing for the Mac app.
     commands: Vec<String>,
 }
 
@@ -316,7 +319,12 @@ impl Updates {
             worked: self.worked,
             releases: self.newer(&here.installed).iter().map(with_size).collect(),
             install: self.install(here),
-            commands: if here.installed.is_release { go.into_iter().chain(update).collect() } else { Vec::new() },
+            app: here.is_app,
+            commands: if here.installed.is_release && !here.is_app {
+                go.into_iter().chain(update).collect()
+            } else {
+                Vec::new()
+            },
         }
     }
 }

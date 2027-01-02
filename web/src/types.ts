@@ -1,5 +1,4 @@
-// The shape of what the server sends. Keep in step with server/rules/src/view. compare/run.py
-// checks that what the server answers fits this.
+// The shape of what the server sends. Keep in step with server/rules/src/view: nothing checks that by itself.
 
 export type PartKind = "gear" | "plate" | "nozzle" | "tool" | "care" | "other";
 export type Surface = "" | "smooth" | "textured" | "holographic";
@@ -312,6 +311,7 @@ export type UpdateReason =
   | "changed-by-hand"
   | "not-a-successor"
   | "no-projects-folder"
+  | "not-allowed"
   | "no-docker"
   | "offline"
   | "download"
@@ -329,6 +329,8 @@ export interface UpdatesView {
   releases: Release[];
   /** Whether the newest can be installed from the page, or why not. */
   install: "yes" | "off" | "big" | "not-a-release" | "current" | "running";
+  /** Whether it's the Mac app, which is replaced by hand and not with commands. */
+  app?: boolean;
   /** What to run to update by hand. */
   commands: string[];
 }

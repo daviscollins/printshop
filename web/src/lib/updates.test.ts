@@ -45,6 +45,7 @@ test("says what went wrong, and which version there is now", () => {
     /didn't start\. printshop went back to 1\.5\.0/,
   );
   expect(whatWentWrong({ ...progress, step: "stuck", reason: "no-start" })).toMatch(/setup\.sh/);
+  expect(whatWentWrong({ ...progress, step: "stuck", reason: "no-start" }, true)).not.toMatch(/setup\.sh/);
   expect(whatWentWrong({ ...progress, step: "failed", reason: "from-the-future", from: "" })).toBe(
     "Something went wrong. You still have the version you had, and nothing changed.",
   );

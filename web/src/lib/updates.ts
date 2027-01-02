@@ -53,6 +53,7 @@ const REASONS: Record<UpdateReason, string> = {
   "not-a-successor": "That release can't be installed over the version you have.",
   "no-projects-folder": "The folder with your projects isn't there. Connect its disk, then try again.",
   "no-docker": "Docker isn't running on the computer that runs printshop.",
+  "not-allowed": "This Mac account can't replace the app. Download it again from an administrator's account.",
   offline: "GitHub couldn't be reached. Check the internet connection, then try again.",
   download: "The download didn't work. Try again in a while.",
   build: "The new version couldn't be made ready. Check that the disk isn't full, then try again.",
@@ -62,13 +63,15 @@ const REASONS: Record<UpdateReason, string> = {
 };
 
 /** What went wrong with the last update and where that leaves printshop, or "" if nothing did. */
-export function whatWentWrong(progress?: UpdateProgress | null) {
+export function whatWentWrong(progress?: UpdateProgress | null, app = false) {
   if (!progress || isRunning(progress) || progress.step === "installed") return "";
   const { step, reason, from } = progress;
   const why = Object.hasOwn(REASONS, reason) ? REASONS[reason as UpdateReason] : "Something went wrong.";
   const version = from || "the version you had";
   if (step === "stuck")
-    return `${why} Going back didn't work either. Run ./setup.sh on the computer that runs printshop.`;
+    return app
+      ? `${why} Going back didn't work either. Download printshop again on the Mac that runs it.`
+      : `${why} Going back didn't work either. Run ./setup.sh on the computer that runs printshop.`;
   if (step === "put-back") return `${why} printshop went back to ${version} by itself.`;
   return `${why} You still have ${version}, and nothing changed.`;
 }

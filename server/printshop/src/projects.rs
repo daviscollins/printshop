@@ -44,6 +44,10 @@ const PREVIEW: std::ops::Range<usize> = 201..450_000; // bytes
 
 const NOT_CONNECTED: &str = "The 3D Prints folder isn't connected";
 const NOT_A_MODEL: &str = "Choose a model that's in a project";
+#[cfg(target_os = "macos")]
+const BLOCKED: &str = "macOS is blocking access to the folder. On the Mac running printshop, open System Settings > \
+                       Privacy & Security > Files & Folders and turn on iCloud Drive for printshop.";
+#[cfg(not(target_os = "macos"))]
 const BLOCKED: &str = "macOS is blocking access to the folder. On the Mac running printshop, open System Settings > \
                        Privacy & Security > Files & Folders and turn on iCloud Drive for OrbStack.";
 const GONE: &str = "The 3D Prints folder can't be found in iCloud Drive.";

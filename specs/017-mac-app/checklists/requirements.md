@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,8 +31,7 @@
 
 ## Notes
 
-- Two questions are open: which kind the README recommends on a Mac (FR-030), and what there is to see besides the page
-  (FR-031).
+- FR-030 was settled while building, and the owner has yet to confirm it.
 - FR-029 can't be tested until it's known what macOS allows. See research.md, sections 3 and 4.
 - Docker, OrbStack, Caddy, Homebrew, Bambu Studio and iCloud Drive are named on purpose: owners install or use them themselves.
 - The constitution needs an amendment before the plan. See the assumptions.

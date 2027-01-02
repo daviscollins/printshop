@@ -32,6 +32,9 @@ Rationale: a tracker must never be able to affect a print, or get an account blo
 - The containers MUST keep their restrictions: no capabilities beyond what the firewall needs,
   no new privileges, read-only filesystems, loopback-only ports, and network access limited to
   what is named in the firewall rules.
+- The Mac app has no containers. Its server MUST run as the owner's own user and be limited as far
+  as macOS allows: in the files it can reach, what it can start and what it can connect to. Where
+  that falls short of the containers MUST be written in the README and approved by the owner.
 - The repository is public. Secrets, anything from `data/` and details of one installation
   MUST NOT be committed, logged or put in documentation.
 
@@ -81,7 +84,7 @@ Rationale: how the desk looks and feels is a large part of what printshop is.
 
 - `PRINTSHOP.md` is the working manual and holds the detail this constitution leaves out. It
   MUST be updated in the same change as the behavior it describes.
-- printshop runs as its own compose project in OrbStack, behind Caddy. On the home server, the
+- In containers, printshop runs as its own compose project in OrbStack, behind Caddy. On the home server, the
   server's own guide also applies, and the manual wins where they differ for this app.
 - `PRINTSHOP.local.md` and `.env` hold what is particular to an installation.
 - The demo MUST keep building, using only made-up data.
@@ -121,4 +124,4 @@ redefining a principle, MINOR for a new principle or section or materially wider
 PATCH for wording. Each amendment updates the version and date below, and any conflicting text
 in the manual.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2027-01-01
+**Version**: 2.2.0 | **Ratified**: 2026-12-26 | **Last Amended**: 2027-01-01

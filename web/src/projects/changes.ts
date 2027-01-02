@@ -39,7 +39,7 @@ export async function addFiles(project: string, files: File[], onadded?: (path: 
 
 export const opensInStudio = (f: ProjectFile) => ON_MAC && !f.cloud && f.ext === "3mf";
 
-/** Opens the project's own file in Bambu Studio, through printshop Helper. */
+/** Opens the project's own file in Bambu Studio, through the Mac app. */
 export const openWithHelper = (f: ProjectFile) => {
   location.href = helperLink(f.path);
 };

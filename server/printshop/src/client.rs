@@ -10,18 +10,22 @@ use ureq::http::Response;
 use ureq::tls::{Certificate, PemItem, RootCerts, TlsConfig, parse_pem};
 use ureq::{Agent, Body, Error};
 
-/// Who the others' certificates may come from. Debian keeps this list up to date.
-const AUTHORITIES: &str = "/etc/ssl/certs/ca-certificates.crt";
+/// Who the others' certificates may come from. Debian keeps this list up to date in the container, and Apple in macOS.
+const AUTHORITIES: &str =
+    if cfg!(target_os = "macos") { "/etc/ssl/cert.pem" } else { "/etc/ssl/certs/ca-certificates.crt" };
 
-static TLS: LazyLock<TlsConfig> = LazyLock::new(|| {
+fn authorities() -> Vec<Certificate<'static>> {
     let list = fs::read(AUTHORITIES).unwrap_or_default();
     let certificate = |item| match item {
         Ok(PemItem::Certificate(certificate)) => Some(certificate),
         _ => None,
     };
-    let trusted: Vec<Certificate> = parse_pem(&list).filter_map(certificate).collect();
+    parse_pem(&list).filter_map(certificate).collect()
+}
+
+static TLS: LazyLock<TlsConfig> = LazyLock::new(|| {
     TlsConfig::builder()
-        .root_certs(RootCerts::from(trusted))
+        .root_certs(RootCerts::from(authorities()))
         .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
         .build()
 });
@@ -101,5 +105,16 @@ fn why(error: &Error) -> String {
         Error::Io(error) if error.kind() != ErrorKind::TimedOut => said(error),
         Error::Io(_) | Error::Timeout(_) => "timed out".to_owned(),
         error => error.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// With none, nobody on the internet would be believed.
+    #[test]
+    fn this_system_says_who_to_believe() {
+        assert!(authorities().len() > 20, "{AUTHORITIES}");
     }
 }

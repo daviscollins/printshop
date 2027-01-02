@@ -64,7 +64,7 @@ class Prefs {
     return this.motion === "none";
   }
 
-  /** printshop Helper is on this Mac, so project files are opened themselves, not as copies. */
+  /** The Mac app is on this Mac, so project files are opened themselves, not as copies. */
   #helper = $state(storage.get("helper") === "on");
   get helper() {
     return this.#helper;

@@ -1,4 +1,4 @@
-// What the helper may open, and nothing else. No windows here, so checks.swift can try it.
+// What a link may open, and nothing else. No windows here, so checks/opening.swift can try it.
 import Foundation
 
 let scheme = "printshop-helper"

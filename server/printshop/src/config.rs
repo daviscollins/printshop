@@ -20,6 +20,8 @@ pub struct Config {
     pub public_host: Option<String>,
     /// The names it answers to. Another website can't get at it through the owner's browser under its own.
     pub hosts: HashSet<String>,
+    /// Whether only this computer and the home network are answered. For when no Caddy in front sees to that.
+    pub home_only: bool,
     /// Whether https://printshop.local works on devices that trust the certificate from https.sh.
     pub local_https: bool,
     /// Where the sign-in page sends strangers who wanted the demo. Without one, it doesn't mention a demo.
@@ -30,7 +32,9 @@ pub struct Config {
     pub releases_api: String,
     /// The folder it's installed in, for the commands that the page shows.
     pub install_dir: String,
-    /// Whether update.sh, on the computer itself, installs what's asked for in `updates`.
+    /// Whether this is the Mac app's server, which has no terminal commands to offer.
+    pub mac_app: bool,
+    /// Whether update.sh, or the Mac app, installs what's asked for in `updates`.
     pub updates_on: bool,
     pub updates: PathBuf,
 }
@@ -56,6 +60,7 @@ impl Config {
             port: port("PORT", "8080")?,
             prints: get("PRINTS_DIR").filter(|_| is_on("PRINTS_ON")).map(PathBuf::from),
             hosts: hosts.split(',').map(str::to_owned).chain(public_host.clone()).collect(),
+            home_only: is_on("HOME_ONLY"),
             local_https: is_on("LOCAL_HTTPS") && public_host.is_none(),
             public_host,
             demo_url: or("DEMO_URL", ""),
@@ -63,6 +68,7 @@ impl Config {
             printer_port: port("BAMBU_MQTT_PORT", "8883")?,
             releases_api: or("RELEASES_API", "https://api.github.com"),
             install_dir: or("INSTALL_DIR", ""),
+            mac_app: is_on("MAC_APP"),
             updates_on: is_on("UPDATES"),
             updates: or("UPDATES_DIR", "/updates").into(),
         })

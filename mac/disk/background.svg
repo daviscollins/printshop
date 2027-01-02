@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="420" viewBox="0 0 660 420">
+<!-- The disk image's window: the sign-in screen's cutting mat and lamp, and a strand of filament to drag along. -->
+<defs>
+<radialGradient id="mat" gradientUnits="userSpaceOnUse" cx="330" cy="0" r="520"><stop stop-color="#333334"/><stop offset="0.7" stop-color="#181818"/><stop offset="1" stop-color="#141414"/></radialGradient>
+<radialGradient id="light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(330 44) scale(330 290)"><stop stop-color="#fff0d0" stop-opacity="0.17"/><stop offset="1" stop-color="#fff0d0" stop-opacity="0"/></radialGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#77797c"/><stop offset="0.16" stop-color="#3c3d3f"/><stop offset="0.6" stop-color="#1b1b1c"/><stop offset="1" stop-color="#0b0b0b"/></linearGradient>
+<radialGradient id="joint" cx="0.38" cy="0.3" r="0.7"><stop stop-color="#d3d6d9"/><stop offset="0.45" stop-color="#777a7e"/><stop offset="1" stop-color="#242526"/></radialGradient>
+<linearGradient id="strand" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="401" y2="0"><stop stop-color="#F55A74"/><stop offset="0.333" stop-color="#F7D959"/><stop offset="0.667" stop-color="#00C7B1"/><stop offset="1" stop-color="#854CE4"/></linearGradient>
+</defs>
+<rect width="660" height="420" fill="url(#mat)"/>
+<path d="M0.5 0V420M30.5 0V420M60.5 0V420M90.5 0V420M120.5 0V420M150.5 0V420M180.5 0V420M210.5 0V420M240.5 0V420M270.5 0V420M300.5 0V420M330.5 0V420M360.5 0V420M390.5 0V420M420.5 0V420M450.5 0V420M480.5 0V420M510.5 0V420M540.5 0V420M570.5 0V420M600.5 0V420M630.5 0V420M0 0.5H660M0 30.5H660M0 60.5H660M0 90.5H660M0 120.5H660M0 150.5H660M0 180.5H660M0 210.5H660M0 240.5H660M0 270.5H660M0 300.5H660M0 330.5H660M0 360.5H660M0 390.5H660" stroke="#fff" stroke-opacity="0.04" stroke-width="1" fill="none"/>
+<path d="M30.5 0V420M90.5 0V420M150.5 0V420M210.5 0V420M270.5 0V420M330.5 0V420M390.5 0V420M450.5 0V420M510.5 0V420M570.5 0V420M630.5 0V420M0 0.5H660M0 60.5H660M0 120.5H660M0 180.5H660M0 240.5H660M0 300.5H660M0 360.5H660" stroke="#fff" stroke-opacity="0.065" stroke-width="1" fill="none"/>
+<rect width="660" height="420" fill="url(#light)"/>
+<g transform="translate(180 0)" fill="none" stroke-linecap="round">
+<path d="M292 9L366 -34" stroke="#0a0a0a" stroke-width="10"/><path d="M292 9L366 -34" stroke="#5c5f63" stroke-width="7"/><path d="M292 9L366 -34" stroke="#c3c7cb" stroke-width="1.6" transform="translate(0 -1.7)"/>
+<path d="M150 21L292 9" stroke="#0a0a0a" stroke-width="10"/><path d="M150 21L292 9" stroke="#5c5f63" stroke-width="7"/><path d="M150 21L292 9" stroke="#c3c7cb" stroke-width="1.6" transform="translate(0 -1.7)"/>
+<circle cx="292" cy="9" r="8.5" fill="url(#joint)" stroke="#0a0a0a"/><circle cx="292" cy="9" r="2.6" fill="#1a1b1c"/><path d="M137 31l4-11h18l4 11z" fill="url(#metal)" stroke="#0a0a0a"/><circle cx="150" cy="21" r="6.5" fill="url(#joint)" stroke="#0a0a0a"/><rect y="29" width="300" height="17" rx="4" fill="url(#metal)"/><path d="M9 30v15M291 30v15" stroke="#000" stroke-opacity="0.6"/><circle cx="280" cy="38" r="2" fill="#55575a"/><path d="M12 46H288l-4 7H16z" fill="#ffe7b0"/><path d="M22 49.5H279" stroke="#fffef6" stroke-width="4.5" stroke-dasharray="0.1 11"/></g>
+<!-- A strand of the icon's filament, looped once. The part that passes over is drawn again on top. -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M250.0 234.0C290.0 248.0 353.0 237.0 351.0 205.0C349.6 182.0 315.0 182.0 315.0 206.0C315.0 235.0 362.0 239.0 401.0 222.0M385.6 217.7L401 222L392.2 235.3" stroke="#15161a" stroke-width="9"/>
+<path d="M250.0 234.0C290.0 248.0 353.0 237.0 351.0 205.0C349.6 182.0 315.0 182.0 315.0 206.0C315.0 235.0 362.0 239.0 401.0 222.0M385.6 217.7L401 222L392.2 235.3" stroke="url(#strand)" stroke-width="6.2"/>
+<path d="M250.0 234.0C290.0 248.0 353.0 237.0 351.0 205.0C349.6 182.0 315.0 182.0 315.0 206.0" stroke="#fff" stroke-opacity="0.5" stroke-width="1.2" transform="translate(-0.7 -1.3)"/>
+<path d="M326.2 225.5C342.5 235.5 373.7 233.9 401.0 222.0" stroke="#15161a" stroke-width="9" stroke-linecap="butt"/>
+<path d="M385.6 217.7L401 222L392.2 235.3" stroke="#15161a" stroke-width="9"/>
+<path d="M326.2 225.5C342.5 235.5 373.7 233.9 401.0 222.0" stroke="url(#strand)" stroke-width="6.2" stroke-linecap="butt"/>
+<path d="M385.6 217.7L401 222L392.2 235.3" stroke="url(#strand)" stroke-width="6.2"/>
+<path d="M315.0 206.0C315.0 235.0 362.0 239.0 401.0 222.0" stroke="#fff" stroke-opacity="0.5" stroke-width="1.2" transform="translate(-0.7 -1.3)"/>
+</g>
+<!-- Paper labels for Finder's names, which it draws in black over a picture -->
+<rect x="101" y="288" width="128" height="22" rx="5" fill="#000" fill-opacity="0.45" transform="translate(0 2)"/>
+<rect x="101" y="288" width="128" height="22" rx="5" fill="#e9e3d5"/>
+<rect x="431" y="288" width="128" height="22" rx="5" fill="#000" fill-opacity="0.45" transform="translate(0 2)"/>
+<rect x="431" y="288" width="128" height="22" rx="5" fill="#e9e3d5"/>
+</svg>

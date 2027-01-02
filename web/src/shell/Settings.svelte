@@ -6,7 +6,7 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { ON_MAC } from "../lib/browser";
   import { listed } from "../lib/format";
-  import { installCommand } from "../lib/helper";
+  import { MAC_APP } from "../lib/helper";
   import { modelOf } from "../lib/models";
   import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
@@ -139,14 +139,16 @@
   {#if ON_MAC}
     {@render toggle(
       "Open project files in place",
-      "Bambu Studio gets the file itself, not a copy. Needs the helper.",
+      "Bambu Studio gets the file itself, not a copy. Needs the Mac app.",
       prefs.helper,
       on => (prefs.helper = on),
     )}
-    <div class="swt">
-      <span><b>Install the helper</b><small>Paste this into Terminal on this Mac.</small></span>
-    </div>
-    <code class="command">{installCommand(location.origin)}</code>
+    {#if !prefs.helper}
+      <div class="swt">
+        <span><b>Get the Mac app</b><small>When it asks, choose Only open files.</small></span>
+        <a class="btn" href={MAC_APP}>Download</a>
+      </div>
+    {/if}
   {/if}
 
   <h3 class="swh">On every device</h3>

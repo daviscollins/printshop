@@ -18,10 +18,14 @@ use printshop::shared::Shared;
 use printshop::sign_in;
 use printshop::web::{self, Limits};
 use rules::shop::Next;
+use std::fs::{File, TryLockError};
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::os::unix::process::parent_id;
+use std::path::Path;
 use std::process::ExitCode;
 use std::sync::{Arc, mpsc};
+use std::thread;
 use std::time::Duration;
 
 fn main() -> ExitCode {
@@ -42,7 +46,31 @@ fn main() -> ExitCode {
     }
 }
 
+/// In the Mac app nothing else keeps a second server from the same library, such as one whose agent was killed. So a
+/// server takes a lock on it, which goes with the program, and ends when what started it has ended.
+fn be_the_only_one(data: &Path) -> Result<File, String> {
+    let lock = File::create(data.join(".lock")).map_err(|error| format!("the library: {error}"))?;
+    for wait in [true, true, true, false] {
+        match lock.try_lock() {
+            Err(TryLockError::WouldBlock) if wait => thread::sleep(Duration::from_secs(1)),
+            Err(TryLockError::WouldBlock) => return Err("Another printshop is using this library".to_owned()),
+            Err(TryLockError::Error(error)) => return Err(format!("the library: {error}")),
+            Ok(()) => break,
+        }
+    }
+    let parent = parent_id();
+    thread::spawn(move || {
+        while parent_id() == parent {
+            thread::sleep(Duration::from_secs(1));
+        }
+        log("what started printshop has ended, so it ends too");
+        std::process::exit(0);
+    });
+    Ok(lock)
+}
+
 fn serve(config: Config) -> Result<(), String> {
+    let _lock = if config.mac_app { Some(be_the_only_one(&config.data)?) } else { None };
     let ((tell, next), (look, looks), (ask, asked)) = (mpsc::channel(), mpsc::channel(), mpsc::channel());
     let pass_on = move |what| match what {
         Next::ReadFolder => drop(look.send(())),
@@ -55,11 +83,12 @@ fn serve(config: Config) -> Result<(), String> {
     let port = config.port;
     let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).map_err(|error| format!("port {port}: {error}"))?;
     log(format!("printshop on :{port}"));
+    let limits = Limits { home_only: config.home_only, ..Limits::default() };
     let app = App::new(config, shared);
     app.projects.clone().watch(looks);
     bambu::start(&app, asked);
     app.updates.clone().watch();
-    web::serve(&listener, Limits::default(), Arc::new(move |request| routes::answer(&app, request)))
+    web::serve(&listener, limits, Arc::new(move |request| routes::answer(&app, request)))
 }
 
 /// Docker asks this every minute.

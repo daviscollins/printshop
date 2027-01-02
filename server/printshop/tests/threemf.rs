@@ -117,17 +117,54 @@ fn many_small_files_dont_add_up() {
     let names: Vec<String> =
         (0..100).map(|number| format!("Metadata/{number:03}/custom_gcode_per_layer.xml")).collect();
     let files: Vec<(&str, &[u8])> = names.iter().map(|name| (name.as_str(), filled.as_slice())).collect();
-    let before = most_memory();
-    assert!(read(&zipped(&files)).is_ok());
-    let more = most_memory() - before;
+    let packed = zipped(&files);
+    let (answer, more) = memory_taken(|| read(&packed));
+    assert!(answer.is_ok());
     assert!(more < 250, "{more} MB");
 }
 
+/// How much more memory this program needed, in MB, while doing something.
+#[cfg(not(target_os = "macos"))]
+fn memory_taken<T>(work: impl FnOnce() -> T) -> (T, u64) {
+    let before = most_memory();
+    let answer = work();
+    (answer, most_memory() - before)
+}
+
 /// The most this program ever used, in MB.
+#[cfg(not(target_os = "macos"))]
 fn most_memory() -> u64 {
     let about = std::fs::read_to_string("/proc/self/status").unwrap();
     let most = about.lines().find_map(|line| line.strip_prefix("VmHWM:")).unwrap();
     most.trim().trim_end_matches(" kB").parse::<u64>().unwrap() / 1024
+}
+
+/// macOS doesn't keep the most a program used where it can be read, so it's looked at all along.
+#[cfg(target_os = "macos")]
+fn memory_taken<T>(work: impl FnOnce() -> T) -> (T, u64) {
+    use std::sync::mpsc::{self, TryRecvError};
+
+    fn now() -> u64 {
+        let pid = std::process::id().to_string();
+        let said = std::process::Command::new("ps").args(["-o", "rss=", "-p", &pid]).output().unwrap().stdout;
+        String::from_utf8(said).unwrap().trim().parse::<u64>().unwrap() / 1024
+    }
+
+    let before = now();
+    std::thread::scope(|scope| {
+        // Dropped when the work is done, even if it panics
+        let (working, watch) = mpsc::channel::<()>();
+        let watching = scope.spawn(move || {
+            let mut most = before;
+            while watch.try_recv() == Err(TryRecvError::Empty) {
+                most = most.max(now());
+            }
+            most.max(now())
+        });
+        let answer = work();
+        drop(working);
+        (answer, watching.join().unwrap() - before)
+    })
 }
 
 /// A file that says it's small inside, and isn't.

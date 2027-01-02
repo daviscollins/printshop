@@ -52,7 +52,16 @@ Some are largely automatic too: [Bambuddy](https://github.com/maziggy/bambuddy) 
 
 ### Before you start
 
-**A computer that stays on**, on the same network as the printer, with [Docker](https://www.docker.com). On a Mac, also install [Caddy](https://caddyserver.com) with Homebrew.
+**A computer that stays on**, on the same network as the printer. There are two ways to run printshop on it:
+
+| | Mac app (beta) | Docker |
+| --- | --- | --- |
+| **Runs on** | A Mac with macOS 13 or later | A Mac, or Linux |
+| **Needs** | Nothing else | [Docker](https://www.docker.com), and on a Mac [Caddy](https://caddyserver.com) with Homebrew |
+| **Other devices at home** | Yes | Yes, on Linux with your own reverse proxy |
+| **From anywhere, and for guests** | No | With a domain name |
+| **3D view on other devices** | No | Yes, with https |
+| **How closed off it is** | [As far as macOS allows](#how-closed-off-the-mac-app-is) | More |
 
 **A supported printer with an AMS:**
 
@@ -79,10 +88,24 @@ Reserve the IP address in your router. Leave LAN Only off. An A1 or A1 mini migh
 
 **Optional:**
 
-- **A projects folder**, holding one folder per project, sorted into folders of folders if you like. On a Mac, `3D Prints` in iCloud Drive is found by itself; for another, run setup with `PRINTS=/path/to/folder`.
-- **A domain name** pointing to the computer, ports 80 and 443 reachable, to use printshop from anywhere with a passkey and invite guests.
+- **A projects folder**, holding one folder per project, sorted into folders of folders if you like. On a Mac, `3D Prints` in iCloud Drive is found by itself; for another, choose it in the app, or run setup with `PRINTS=/path/to/folder`.
+- **A domain name**, with Docker, pointing to the computer, ports 80 and 443 reachable, to use printshop from anywhere with a passkey and invite guests.
 
-### Install
+### Install the Mac app
+
+1. Download [printshop.dmg](https://github.com/daviscollins/printshop/releases/latest/download/printshop.dmg), open it, and drag printshop to Applications.
+2. Open printshop from Applications. macOS refuses the first time, since printshop isn't registered with Apple. Click **Done**.
+3. In System Settings > Privacy & Security, scroll down and click **Open Anyway**. It's there for an hour after you tried.
+4. Choose **Run printshop here**.
+
+That's the only check of macOS you need to answer that way, and only once. Your other devices at home open http://printshop.local.
+
+> [!WARNING]
+> **Run it only on a network you trust.** Everyone on the same network counts as you, and can change the library and add files to projects. That's fine at home, but not on a laptop that joins the Wi-Fi of a café or hotel.
+
+Don't run the app and the Docker version on one Mac: they'd both answer to `printshop.local`, each with a library of its own. The library can't be moved from one to the other yet.
+
+### Install with Docker
 
 ```sh
 git clone https://github.com/daviscollins/printshop.git
@@ -96,7 +119,11 @@ This gets the latest release, with the page already built. Then open http://prin
 
 ### Update
 
-In the same folder:
+printshop looks for a new release once a day and says "Update available" at the bottom of the page, with what's new. You can turn that off in Settings.
+
+**The Mac app** installs it when you click Install there, and goes back to the version you had if the new one doesn't start. macOS may ask again whether printshop may use your projects folder or the local network. If the power goes while it restarts, open printshop once to have it finish. A release that needs something from you has to be downloaded and dragged to Applications again. Open it after that, or it won't start.
+
+**With Docker**, in the same folder:
 
 ```sh
 git pull
@@ -105,13 +132,11 @@ git pull
 
 This brings the new page and server together, and keeps your data and the choices you made in setup.
 
-printshop looks for a new release once a day and says "Update available" at the bottom of the page, with what's new. You can turn that off in Settings.
-
 Setup asks once whether you want to install updates from the page too. If you do, you click Install there, and a small script on the computer does the rest. It goes back to the version you had if the new one doesn't start. A release that needs something from you still has to be installed by hand. Change your answer with `UPDATES=1 ./setup.sh` or `UPDATES=0 ./setup.sh`. This works on a Mac, and on Linux with systemd (beta).
 
 ### The 3D view on your other devices
 
-3D needs https. Without a domain it works only on the computer itself, unless you turn on https at home (Mac only):
+This is for Docker. 3D needs https. Without a domain it works only on the computer itself, unless you turn on https at home (Mac only):
 
 ```sh
 LOCAL_HTTPS=1 ./setup.sh
@@ -120,16 +145,27 @@ LOCAL_HTTPS=1 ./setup.sh
 Then visit http://printshop.local/https on each device to trust printshop's certificate, once. It only works for `printshop.local`, and its key never leaves the computer.
 
 ### Open project files in Bambu Studio
-On a Mac, a project's file can open in Bambu Studio itself instead of as a downloaded copy, so that saving changes the file in
-the project. That takes a small helper app on that Mac, with macOS 13 or later and the projects folder on it. Copy the command
-from printshop's Settings page and paste it into Terminal:
 
-```bash
-curl -fsSL https://github.com/daviscollins/printshop/releases/latest/download/install-helper.sh | bash -s -- http://printshop.local
-```
+On a Mac, a project's file can open in Bambu Studio itself instead of as a downloaded copy, so that saving changes the file in the project. The Mac app does that, also on a Mac that doesn't run printshop: install it there and choose **Only open files**. The projects folder has to be on that Mac too, such as in iCloud Drive. There the app doesn't update itself: download it again when you want a newer one.
 
-To uninstall it, open printshop Helper from the Applications folder. It's one app, and nothing else of it
-stays on the Mac.
+### Uninstall
+
+**The Mac app:** open it and click Uninstall. It keeps your library unless you tick the box to delete it. Dragging the app to the Trash isn't enough: printshop goes on running until you restart the Mac.
+
+**With Docker:** run `./uninstall.sh` in printshop's folder. It shows what it removes before it does, and keeps the folder with your library.
+
+Either way, your projects folder stays as it is.
+
+### How closed off the Mac app is
+
+With Docker, printshop runs in a container that sees only its own folders, and reaches the internet and the printer's port at home. On a Mac without Docker, macOS keeps it to its own folders, your projects folder, and ports 443 and 8883. That's less:
+
+- It could reach any device at home on those two ports, such as a router's settings page.
+- It can read macOS's own files and your installed apps. Your home folder and other disks are closed to it, apart from the projects folder.
+- It runs as you, and not as a system of its own.
+- It relies on `sandbox-exec`, a part of macOS that works but that Apple calls outdated.
+
+This only matters if someone has already broken into printshop.
 
 ### Using your own reverse proxy
 
@@ -208,7 +244,7 @@ The server is checked inside Docker, so there's nothing to install:
 
 ```sh
 server/check.sh      # formatting, mistakes, tests and known problems in packages
-compare/run.py       # the whole server, on made-up data, against the earlier one in Python
+compare/visitors.py  # what the owner, guests and strangers each get, on made-up data
 ```
 
 ### The demo

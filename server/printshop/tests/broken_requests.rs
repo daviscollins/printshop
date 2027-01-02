@@ -30,6 +30,7 @@ fn server() -> SocketAddr {
         silence: Duration::from_millis(300),
         head: 8 * 1024,
         connections: 8,
+        home_only: false,
     };
     start(limits, Arc::new(echo))
 }
@@ -188,4 +189,18 @@ fn a_mistake_in_an_answer_only_spoils_that_one() {
         assert_eq!(status(&send(server, "GET /panic HTTP/1.1\r\nHost: a\r\n\r\n")), 500);
     }
     is_well(server);
+}
+
+#[test]
+fn only_home_addresses_count_as_home() {
+    let home =
+        ["127.0.0.1", "10.0.0.2", "172.16.5.4", "172.31.255.1", "192.168.1.20", "::1", "fd00::1", "::ffff:192.168.1.2"];
+    let away =
+        ["8.8.8.8", "172.32.0.1", "100.64.0.1", "169.254.1.1", "0.0.0.0", "2001:4860::1", "fe80::1", "::ffff:8.8.8.8"];
+    for address in home {
+        assert!(printshop::web::is_home(address.parse().unwrap()), "{address}");
+    }
+    for address in away {
+        assert!(!printshop::web::is_home(address.parse().unwrap()), "{address}");
+    }
 }

@@ -15,6 +15,21 @@ const LARGEST_TEXT: u64 = 20 << 20;
 const TOO_LONG: &str = "That took too long to read. Try a smaller file.";
 const ONLY_A_PICTURE: &str = "That PDF is a picture with no text in it. A screenshot of it will work.";
 
+/// The programs that read: a picture as rows and as scattered text, and a PDF. The container has Tesseract and
+/// pdftotext. The Mac app brings `printshop-read`, which asks macOS.
+#[cfg(not(target_os = "macos"))]
+const ROWS: [&str; 2] = ["tesseract", "stdin stdout --psm 6"];
+#[cfg(not(target_os = "macos"))]
+const SCATTERED: [&str; 2] = ["tesseract", "stdin stdout --psm 11"];
+#[cfg(not(target_os = "macos"))]
+const PDF: [&str; 4] = ["pdftotext", "-layout", "-", "-"];
+#[cfg(target_os = "macos")]
+const ROWS: [&str; 2] = ["printshop-read", "rows"];
+#[cfg(target_os = "macos")]
+const SCATTERED: [&str; 2] = ["printshop-read", "scattered"];
+#[cfg(target_os = "macos")]
+const PDF: [&str; 2] = ["printshop-read", "pdf"];
+
 /// Held while an order is read, since that takes a lot of memory.
 static READING: Mutex<()> = Mutex::new(());
 
@@ -23,15 +38,18 @@ pub fn read(raw: Vec<u8>) -> Result<Order, String> {
     let _reading = READING.lock().unwrap_or_else(PoisonError::into_inner);
     if is_picture(&raw) {
         // As a block of rows, and as scattered text. Each catches things the other misses
-        let read = |mode| run("tesseract", &["stdin", "stdout", "--psm", mode], raw.clone(), "image", PATIENCE);
-        let (rows, scattered) = (read("6")?, read("11")?);
+        let read = |[program, options]: [&str; 2]| {
+            let options: Vec<&str> = options.split(' ').collect();
+            run(program, &options, raw.clone(), "image", PATIENCE)
+        };
+        let (rows, scattered) = (read(ROWS)?, read(SCATTERED)?);
         return Ok(orders::read_picture([&rows, &scattered]));
     }
     if email::is_email(&raw) {
         return orders::read_email(&raw);
     }
     if raw.starts_with(b"%PDF-") {
-        let text = run("pdftotext", &["-layout", "-", "-"], raw, "PDF", PATIENCE)?;
+        let text = run(PDF[0], &PDF[1..], raw, "PDF", PATIENCE)?;
         return if text.trim().is_empty() { Err(ONLY_A_PICTURE.to_owned()) } else { Ok(orders::parse(&text)) };
     }
     orders::read_text(&raw)
@@ -43,6 +61,9 @@ fn run(program: &str, options: &[&str], file: Vec<u8>, what: &str, patience: Dur
     let started =
         Command::new(program).args(options).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn();
     let mut running = started.map_err(|error| match error.kind() {
+        ErrorKind::NotFound if cfg!(target_os = "macos") => {
+            format!("Reading {what} needs the printshop app to be installed again.")
+        }
         ErrorKind::NotFound => {
             format!("Reading {what} needs the updated container. Run ~/printshop/setup.sh on the server.")
         }
@@ -90,6 +111,6 @@ mod tests {
         assert_eq!(run_briefly("sleep", &["20"], b"").unwrap_err(), TOO_LONG);
         // One that writes far more than any order has
         assert_eq!(run_briefly("head", &["-c", "50000000", "/dev/zero"], b"").unwrap_err(), "Couldn't read that PDF.");
-        assert!(run_briefly("no-such-program", &[], b"").unwrap_err().starts_with("Reading PDF needs the updated"));
+        assert!(run_briefly("no-such-program", &[], b"").unwrap_err().starts_with("Reading PDF needs the "));
     }
 }

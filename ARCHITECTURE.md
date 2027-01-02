@@ -95,6 +95,11 @@ The image is the compiled server plus two things: Tesseract for screenshots and 
 it a version number and read how it's going, and nothing more. The script looks up the release by itself, and goes back to the
 old version if the new one doesn't start.
 
+**The Mac app** ([mac/](mac/)) runs the same server without containers or Caddy. A login item starts it under a macOS sandbox
+profile ([mac/Agent.swift](mac/Agent.swift)), which is looser than the containers; the README says how. Vision and PDFKit read
+orders there, the server itself turns away addresses from outside home, and the app does what `update.sh` does
+([mac/Update.swift](mac/Update.swift)).
+
 ## Startup
 
 ### The server
@@ -291,12 +296,14 @@ These come from reading the code; I haven't reproduced them.
 
 ### Untested
 
-Each push to `dev` is checked by GitHub: the server's tests, and the whole server on made-up data against the earlier one in
-Python ([compare/run.py](compare/run.py)), which also checks that its replies fit [web/src/types.ts](web/src/types.ts). Not covered:
+Each push to `dev` is checked by GitHub: the server's tests, what each kind of visitor gets on made-up data
+([compare/visitors.py](compare/visitors.py)), and that the Mac app builds and keeps its rules ([mac/check.sh](mac/check.sh)). Not
+covered:
 
 - **Components.** The page's tests are for plain modules; none mounts a Svelte component
   ([web/vite.config.ts:42](web/vite.config.ts#L42)).
 - **Drawing.** The desk, the cats and the shaders are checked by eye.
 - **Most hardware.** Only a P2S with an AMS 2 Pro has been tried for real; other printers and AMS units are marked beta. Two
   real printers at once haven't been tried.
+- **The Mac app's windows**, its login item and its updates. They're tried by hand with a test copy.
 - **The page in CI.** Its tests run only when someone runs them.

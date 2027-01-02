@@ -93,6 +93,7 @@ checking → downloading → preparing → switching → starting → installed
 | `not-a-successor` | the release doesn't follow from this one |
 | `no-projects-folder` | the disk with the projects isn't connected |
 | `no-docker` | Docker isn't running |
+| `not-allowed` | the Mac app only: this account can't replace it |
 | `offline` | GitHub can't be reached |
 | `download`, `build` | that step failed |
 | `switch` | the data couldn't be copied aside, or the files not put in place |

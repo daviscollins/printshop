@@ -4,10 +4,10 @@
 
 **Created**: 2026-12-30
 
-**Status**: Draft. The first round, the helper and its installer, is being worked out. The server without containers comes later.
+**Status**: Built on 2027-01-02, not released, and not tried with a real printer. Moving out of containers (story 5) comes later.
 
-**Summary**: One Mac installer for printshop without containers, for a small helper that opens project files in Bambu Studio,
-or for both, and an uninstall that leaves nothing behind.
+**Summary**: One Mac app, on a disk image, that runs printshop without containers or only opens project files in Bambu Studio,
+and an uninstall that leaves nothing behind.
 
 ## Clarifications
 
@@ -37,18 +37,42 @@ or for both, and an uninstall that leaves nothing behind.
 - Q: How does a browser start opening the project's own file? → A: By itself, without a setting to find. A page can't ask whether
   an app is installed, so the helper tells it: installing ends by opening printshop, which remembers, and uninstalling tells it
   too. Other browsers on that Mac are told from a button in the helper's window.
+- Q: How is the Mac app installed? → A: From a disk image (DMG), by dragging it to Applications, without a paid account for now.
+  The owner allows it by hand the first time (**Open Anyway** in System Settings), and that's accepted. A paid account may
+  come later, and then it opens like any app. This replaces the 2026-12-30 answer about one pasted command, which stays
+  only for the helper's first round.
+- Q: Does the Mac that runs printshop need the helper too? → A: No. The app that runs printshop also does the helper's job. The
+  helper on its own is only for other Macs.
+- Q: Is there something to see besides the page? → A: A small SwiftUI window, with a button that opens printshop in the browser
+  and the Uninstall button.
+- Q: How does the Mac app read orders that are pictures or PDFs? → A: With what macOS already has, so nothing extra is packed
+  into the app. Readings may differ slightly from the containers', and are tested.
+- Q: Can the first release of the Mac app move an installation out of containers? → A: No. It's for new installations.
+  Moving (story 5, FR-032) comes later.
+- Q: Are the places where the Mac app is less protected than the containers accepted (FR-029)? → A: Yes. They're listed in
+  [plan-app.md](./plan-app.md): home devices on ports 443 and 8883 are within reach, macOS's own folders and apps stay
+  readable, it runs as the owner's user, and the fence is a macOS tool that Apple marks as old.
 
 ## First round
 
 - **In**: story 1 for the helper, story 2, and story 3 for just the helper. FR-001 to FR-007, FR-009 to FR-025 and FR-033 to
   FR-035, as far as they're about the helper. SC-001 to SC-003, SC-005, SC-006 and SC-008.
-- **Later**: stories 4 and 5, the server parts of the others, FR-008, FR-026 to FR-032, and the constitution amendment. The two
-  open questions below are about the server, so they wait too.
+- **Later**: stories 4 and 5, the server parts of the others, the disk image, FR-008, FR-026 to FR-032, and the constitution
+  amendment.
+
+## Second round
+
+- **Different from containers**, for the owner to approve (story 4, scenario 2): the app has no address from outside home, so
+  no passkeys or guests, and the 3D view works only on the Mac itself, since there's no https.
+
+- **In**: story 4, the server parts of stories 1 and 3, and the disk image.
+- **Later**: story 5 and FR-032, moving between containers and the app.
 
 ## Words used here
 
 - **Server**: the part of printshop that keeps the library, follows the printers and serves the page. One computer runs it.
-- **Helper**: a small app that opens a project's own file in Bambu Studio when the page asks. Each Mac it's wanted on has
+- **App**: the Mac app on the disk image. It either runs the server here and does the helper's job, or does only the helper's.
+- **Helper**: what opens a project's own file in Bambu Studio when the page asks. Each Mac it's wanted on has
   its own. It isn't the script that installs updates, which [spec 012](../012-in-app-updates/spec.md) also calls a helper.
 - **Without containers**: the server runs on the Mac as an ordinary program, with no Docker or OrbStack.
 - **Projects folder**: the owner's folder of models, "3D Prints" in iCloud Drive unless they chose another.
@@ -120,33 +144,37 @@ project's file changed, printshop shows it, and the download folder is as it was
 
 ---
 
-### User Story 3 - One installer, two choices (Priority: P2)
+### User Story 3 - One app, two choices (Priority: P2)
 
-The owner pastes one command, and the installer asks what they want. On the Mac that's always on, they choose the server and the helper. On a laptop, they choose
-just the helper, and are done in a minute.
+The owner downloads the disk image, drags printshop to Applications and opens it. It asks what this Mac is for. On the Mac
+that's always on, they choose to run printshop there. On a laptop, they choose only to open files, and are done in a minute.
 
 **Why this priority**: it makes the other parts easy to get. The helper could be tried without it.
 
-**Independent Test**: on two clean Macs, install the server and helper on one and just the helper on the other, and open
-the same model from both.
+**Independent Test**: on two clean Macs, choose to run printshop on one and only to open files on the other, and open the
+same model from both.
 
 **Acceptance Scenarios**:
 
-1. **Given** a Mac without Docker, Homebrew or Caddy, **When** the owner chooses just the helper, **Then** none of them is asked for,
-   and the network settings aren't touched.
-2. **Given** either choice, **When** the owner is about to install, **Then** they see what will be added and where, before it is.
-3. **Given** the projects folder is in iCloud Drive under its usual name, **When** the helper is installed, **Then** it's found by
+1. **Given** a Mac without Docker, Homebrew or Caddy, **When** the owner chooses only to open files, **Then** none of them is
+   asked for, and the network settings aren't touched.
+2. **Given** either choice, **When** the owner is about to set it up, **Then** they see what will be added and where, before it is.
+3. **Given** the projects folder is in iCloud Drive under its usual name, **When** the app is set up, **Then** it's found by
    itself. **Otherwise** the owner is asked for it once.
-4. **Given** something is already installed, **When** the installer is run again, **Then** it offers to add the other part, update,
-   repair or uninstall.
-5. **Given** the installer is stopped halfway, **When** the owner looks at the Mac, **Then** it's either installed or as it was.
+4. **Given** the app is already set up, **When** it's opened again, **Then** its window offers to open printshop, change the
+   choice or the folder, and uninstall.
+5. **Given** setting up is stopped halfway, **When** the owner looks at the Mac, **Then** it's either set up or as it was.
+6. **Given** macOS refuses the first open, **When** the owner follows the steps shown beside the download, **Then** the app opens,
+   and no other check of macOS is changed.
+7. **Given** another app is in front, **When** the app's window opens, on first launch or later, **Then** the menu bar
+   changes to the app's own, with Uninstall in it, and never stays the other app's.
 
 ---
 
 ### User Story 4 - The server without containers (Priority: P2)
 
-Someone with a Mac and a Bambu printer wants printshop, and doesn't want Docker. They paste one command, open the page, and set
-up their printer.
+Someone with a Mac and a Bambu printer wants printshop, and doesn't want Docker. They drag the app to Applications, open it, and set
+up their printer on the page.
 
 **Why this priority**: it's the largest part and removes the biggest obstacle for new owners. The helper doesn't need it.
 
@@ -201,7 +229,8 @@ trusted.
 - The Mac has an Intel processor, or an older macOS.
 - An update makes macOS see the server as a new app, so it asks again for permission to reach the projects folder or the home
   network, while the owner may be far from the Mac.
-- Someone downloads the app with a browser instead of using the command, and macOS refuses to open it.
+- The time to choose Open Anyway has passed, or the Mac's account isn't an administrator's.
+- The app is opened from the disk image instead of Applications.
 - The demo and guests: neither shows anything of the helper.
 
 ## Requirements *(mandatory)*
@@ -215,6 +244,7 @@ trusted.
 - **FR-002**: Uninstalling MUST remove every trace, including settings, logs, caches, backups, things that start by themselves,
   containers and their images, and anything added to files that belong to other software.
 - **FR-003**: Before anything is removed, the owner MUST see what goes and what stays.
+- **FR-003a**: Uninstalling a Mac that only opens files MUST NOT mention the library, since there's none on it.
 - **FR-004**: The library MUST be kept unless the owner says to delete it. Deleting it MUST be a separate choice, never the default.
 - **FR-005**: Uninstalling MUST NOT change anything in the projects folder, including the notes printshop keeps there. It says that
   those stay.
@@ -249,31 +279,40 @@ trusted.
 - **FR-033**: Installing MUST end by opening printshop in the default browser so that it remembers the helper, with nothing to
   set. Uninstalling MUST tell that browser to forget it.
 - **FR-034**: Opened by itself, the helper MUST show one small window: the projects folder, which it can show in Finder, a way to tell another browser about
-  the helper, and Uninstall. It MUST close without leaving anything running.
+  the helper, and Uninstall. While the window is there, the menu bar MUST be the helper's own, with the same actions. It MUST close without leaving anything running.
 - **FR-035**: Only the owner's own browser MUST come to use the helper. A link or page from elsewhere MUST NOT be able to change
   the helper's folder or have it do anything beyond FR-013.
 
-**Installing**
+**Installing and the window**
 
-- **FR-021**: One installer MUST offer the server with the helper, or just the helper.
-- **FR-022**: Just the helper MUST NOT need Docker, Homebrew, Caddy, an administrator's password or a copy of the whole project.
+- **FR-021**: One app MUST offer to run the server, which includes the helper's job, or only the helper's.
+- **FR-022**: Only the helper MUST NOT need Docker, Homebrew, Caddy or a copy of the whole project, and no administrator's
+  password beyond what macOS asks to allow the app.
 - **FR-023**: The owner MUST see what is about to be added, and where, before it is.
-- **FR-024**: Installing MUST take one command to paste, shown on the page and in the README, and no paid Apple account. The owner
-  MUST NOT have to turn off or loosen any of macOS's own checks, and MUST NOT be told to.
-- **FR-025**: The installer MUST confirm that what it downloaded is complete and is what the project published, before using it.
+- **FR-024**: The app MUST come as a disk image to drag to Applications, with no paid Apple account for now. The download's page
+  and the README MUST show how to allow it the first time, and MUST NOT ask for any other check of macOS to be turned off
+  or loosened. With a paid account later, those steps go away and nothing else changes. The first
+  round's pasted command was never released, and the app took its place.
+- **FR-025**: The project MUST publish a sum for each download, and anything the app or a script downloads itself MUST be
+  checked against it before it's used.
 - **FR-026**: If macOS asks for a permission again after an update, the page MUST say so, and which one. The owner MUST know before
   installing the update that this can happen.
 
 **The server without containers**
 
 - **FR-027**: It MUST do everything the server in containers does, with the same page and the same data files.
+- **FR-027a**: Without containers, orders that are pictures or PDFs MUST be read with what macOS has, with no program packed
+  in or asked for. The same made-up orders MUST give the same spools, and any difference is shown to the owner.
 - **FR-028**: It MUST run as the owner's own user, and MUST NOT need an administrator to run.
 - **FR-029**: What it can reach MUST be limited as far as macOS allows, and strangers MUST NOT get further than today. How far that
   falls short of containers MUST be written down and approved by the owner before it's built.
 - **FR-030**: Installing in containers MUST keep working, on Macs and on Linux.
-  [NEEDS CLARIFICATION: on a Mac, is the version without containers a second choice, or the one the README recommends?]
-- **FR-031**: What it looks like on the Mac besides the page MUST be as little as the job needs.
-  [NEEDS CLARIFICATION: is there something to see, such as a menu bar icon or a small window, or only the page?]
+  The README shows both side by side, with the app as beta until it has been tried with a real printer. (Chosen while
+  building; the owner hasn't confirmed it.)
+- **FR-031**: Besides the page there MUST be only one small SwiftUI window, with no menu bar icon. Where this Mac runs printshop,
+  it shows whether it's running, opens it in the browser, shows the projects folder, helps add another Mac and uninstalls.
+  Closing it MUST leave the server running.
+  While it's open, the menu bar MUST be the app's own, with what the window does, Uninstall included.
 - **FR-032**: Moving between the two kinds MUST keep the library whole, and MUST NOT leave two servers running on it.
 
 ### Key Entities
@@ -282,7 +321,8 @@ trusted.
 - **Trace**: what was added, where, by which release, and whether uninstalling removes it, asks, or leaves it with a reason.
 - **Helper's folder**: where the projects folder is on this Mac.
 - **Helper known**: whether a browser has been told of the helper, kept by that browser.
-- **printshop's address**: where the helper opens printshop. The install command shown on the page carries it.
+- **printshop's address**: where the helper opens printshop. The install command shown on the page carries it. With the disk
+  image there's no command, so the app finds it or asks for it.
 
 ## Success Criteria *(mandatory)*
 
@@ -292,7 +332,7 @@ trusted.
   nothing left that the owner wasn't told about.
 - **SC-002**: Uninstalling takes under a minute and at most 3 clicks, or one command.
 - **SC-003**: Opening and saving a model 20 times adds no files outside its project, apart from the earlier saves in the library.
-- **SC-004**: From pasting the command to the page takes under 5 minutes on a clean Mac, with nothing else to type but answers.
+- **SC-004**: From downloading the disk image to the page takes under 5 minutes on a clean Mac, with nothing else to type but answers.
 - **SC-005**: Installing just the helper takes under a minute, on a Mac with only Bambu Studio.
 - **SC-006**: In a trial with made-up links, none makes the helper open anything but a model in the projects folder.
 - **SC-007**: Spools, prints, projects, printers, sign-ins and settings are the same before and after moving either way.
@@ -310,7 +350,8 @@ trusted.
 - The helper needs the projects folder on that Mac: in iCloud Drive with the same Apple account, on the same Mac, or shared over
   the network. Elsewhere the page goes on opening a copy.
 - The address from outside home, with passkeys, still needs a web server in front of printshop, as it does now.
-- An ordinary download, for people who don't want to paste a command, is out of scope until there's a paid account.
+- The disk image is allowed by hand until there's a paid account. Without one, macOS may also ask for its permissions again
+  after an update, and may ask to allow a new version again.
 - A browser forgets the helper when its website data is cleared. It's told again from the helper's window.
 - Story 1 comes first for each part: the helper isn't released without its removal, and neither is the server.
-- How the page, the installer and the helper look is settled with pictures, before anything lands.
+- How the page, the window and the disk image look is settled with pictures, before anything lands.

@@ -25,7 +25,7 @@
   let mine = $state("");
   /** About this release or the one just asked for, which may have been withdrawn since. Not one before them. */
   const failed = $derived(!!progress && (progress.to === newest?.version || progress.id === mine));
-  const wrong = $derived(failed ? whatWentWrong(progress) : "");
+  const wrong = $derived(failed ? whatWentWrong(progress, view.app) : "");
   const line = $derived(commandLine(view.commands));
   let shown = $state<HTMLElement>();
   let asking = $state(false);
@@ -147,6 +147,14 @@
         <h3>To update</h3>
         <p>
           This copy isn't an official release, so it can't be updated from here. Update it the way you installed it.
+        </p>
+      {:else if view.app}
+        <h3>{view.install === "yes" ? "To update by hand" : "To update"}</h3>
+        <p>
+          {#if newest.big}This is a big one that needs something from you, so read the notes first.{/if}
+          On the Mac that runs printshop,
+          <a href={newest.url} target="_blank" rel="noreferrer">download {newest.version}</a>, drag it to Applications,
+          and open it.
         </p>
       {:else}
         <h3>{view.install === "yes" ? "To update by hand" : "To update"}</h3>

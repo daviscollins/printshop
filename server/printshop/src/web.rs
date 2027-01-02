@@ -12,7 +12,7 @@ pub use request::{Method, Refuse, Request, percent_decode, said};
 
 use crate::clock::log;
 use std::io::Read;
-use std::net::{Shutdown, TcpListener, TcpStream};
+use std::net::{IpAddr, Shutdown, TcpListener, TcpStream};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -28,6 +28,8 @@ pub struct Limits {
     /// Bytes before the body, and how many headers they may be.
     pub head: usize,
     pub connections: usize,
+    /// Whether only callers that `is_home` lets through are answered.
+    pub home_only: bool,
 }
 
 pub const HEADERS: usize = 100;
@@ -36,18 +38,28 @@ pub const TOO_MANY: &str = "Too many visitors at once. Try again.";
 impl Default for Limits {
     fn default() -> Self {
         let half_a_minute = Duration::from_secs(30);
-        Self { arriving: half_a_minute, silence: half_a_minute, head: 64 * 1024, connections: 256 }
+        Self { arriving: half_a_minute, silence: half_a_minute, head: 64 * 1024, connections: 256, home_only: false }
     }
 }
 
 /// Answers a request, or says why not.
 pub type Handler = dyn Fn(&mut Request) -> Result<Reply, Refuse> + Send + Sync;
 
+/// This computer, or an address that only a home network gives out: the ones Caddy lets through in front of the
+/// containers.
+pub fn is_home(address: IpAddr) -> bool {
+    match address.to_canonical() {
+        IpAddr::V4(address) => address.is_loopback() || address.is_private(),
+        IpAddr::V6(address) => address.is_loopback() || address.is_unique_local(),
+    }
+}
+
 /// Answers whoever connects, for as long as the program runs.
 pub fn serve(listener: &TcpListener, limits: Limits, handler: Arc<Handler>) -> ! {
     let open = Arc::new(AtomicUsize::new(0));
     loop {
         let stream = match listener.accept() {
+            Ok((_, from)) if limits.home_only && !is_home(from.ip()) => continue, // closed without a word
             Ok((stream, _)) => stream,
             Err(error) => {
                 log(format!("web: {error}"));

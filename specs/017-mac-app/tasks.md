@@ -8,3 +8,14 @@
 - [X] T006 Pictures of the window and the page approved
 - [X] T007 Opening and saving tried on a Mac with Bambu Studio
 - [ ] T008 Web apps in the Dock, Safari with the helper gone, and the iCloud permission tried
+
+# Tasks: the Mac App
+
+- [X] T009 [US4] The server on a Mac: certificates, home addresses only, the reader, wording
+- [X] T010 [US3] The app: first launch, window, menu bar, login item and fence
+- [X] T011 [US1] Uninstall in the app, and `uninstall.sh` for containers, with tests
+- [X] T012 [US4] Updates from the page, with a good, a damaged, a broken and a cut-off one tried
+- [X] T013 Both kinds of Mac, the disk image, and `.github/workflows/mac.yml`
+- [X] T014 Settings, README and manual
+- [ ] T015 A test release, tried by the owner: printer, Bambu, a file opened from the page, another device, a restart, an update
+- [ ] T016 [US5] Moving out of containers

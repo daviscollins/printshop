@@ -98,6 +98,13 @@ Read on 2026-12-30, not tried. The sources go up to macOS 26.
 - **Alternatives considered**: a paid account, for $99 a year. It allows an ordinary download, and lasting permissions. Worth it once
   the server is offered to people who don't use Terminal.
 
+**Changed 2027-01-01**: the app comes as a disk image, still with no paid account, and the owner allows it with
+[Open Anyway](https://support.apple.com/guide/mac-help/mh40616/mac). To settle in the plan:
+
+- Try it: a downloaded app with only an ad hoc signature, allowed that way on a current macOS.
+- A disk image can't write settings into the app and sign it again, as the helper's script does. They have to be kept
+  somewhere else, within FR-009 and FR-010.
+
 ## 7. A throwaway helper, tried on 2027-01-01
 
 On macOS 27.3.1 with only Apple's Command Line Tools (Swift 6.4.4). The app had no window, and was removed afterwards.
@@ -121,3 +128,132 @@ Bambu Studio 02.09.02.65, identifier `com.bambulab.bambu-studio`.
 - A project saved by Bambu Studio: Save wrote the same file, and printshop kept a copy of the new version.
 - A `.3mf` from other software: only its shapes are loaded, and Save asks where to put it. It doesn't write over the file.
 - Once, right after Bambu Studio had been ended, the link didn't leave it running. The next try did. Not explained.
+
+## 9. The menu bar, found with the helper on 2027-01-01
+
+The helper showed a window but left Finder's menu bar up, because it set no menus of its own. Fixed in `helper/App.swift`,
+and seen working by the owner: the menus are set before the app becomes a regular one, only when there's a window. The Mac
+app does the same, from the same code where it can.
+
+## 10. Fencing and order reading, tried on 2027-01-01
+
+macOS 27.3.1, with small made-up programs, not the server.
+
+- Under a `sandbox-exec` profile, a program read its allowed folder and not another, connected out on port 443 and not 80,
+  couldn't start another program, and could still listen on port 99 for the network, without a password.
+- A profile can name only `*` or `localhost` as a host, so it can't separate home addresses from the internet.
+- **Decision**: a profile of the app's own. **Alternative**: Apple's App Sandbox, which leaves a container folder in
+  `~/Library` and limits ports no further.
+- Vision read a drawn order, and PDFKit a PDF of it, line for line, also under a profile with no network. Clean, made-up
+  input: real screenshots and PDFs with columns still have to be compared.
+- **Decision**: a small reader inside the app, started as the two programs are today.
+
+## 11. The server built on a Mac, tried on 2027-01-01
+
+macOS 27.3.1 on Apple's processor, Rust 1.101.0, the code unchanged.
+
+- It builds, in under a minute, and `clippy` has nothing to say.
+- All tests pass but one, `many_small_files_dont_add_up`, which reads how much memory it used from `/proc`, as only Linux has.
+- Under a fence like the plan's, with empty data, it started, served the page and its data, and used 14 MB.
+- It couldn't check for updates (`UnknownIssuer`): `client.rs` reads `/etc/ssl/certs/ca-certificates.crt`, which a Mac
+  doesn't have.
+- Not tried: a printer, Bambu's sign-in, an iCloud projects folder, other devices, Intel.
+- **Fixed the same day**: with both changes all 296 tests pass on the Mac, and the fenced server's update check reaches GitHub.
+  The containers' checks and `compare/visitors.py` pass too.
+
+## 12. The fenced server on a real iCloud projects folder, tried on 2027-01-01
+
+The server from section 11, allowed to read the folder and not to write to it, with its data in a temporary folder.
+
+- It listed the projects and copied versions into its data, with no error. Every file in the folder was the same afterwards.
+- All the files were on the disk, so a file that's only in iCloud wasn't tried. Nor was writing notes into the folder.
+- It ran from a terminal's permissions, so this says nothing about what macOS will ask of the app.
+- Its message for a refused folder names OrbStack, which needs Mac wording.
+
+## 13. Writing to iCloud Drive, and a file that's only there, tried on 2027-01-01
+
+The same fenced server, allowed to write in one made-up folder in iCloud Drive, removed afterwards.
+
+- Creating a project, adding a model and renaming the project all worked, with `project.json` written.
+- With the model evicted from the disk (`brctl evict`), listing it with fresh data showed it as only in iCloud and didn't
+  download it. Asking for the file downloaded it, and its bytes were right.
+- A list made from data already saved still called an evicted file local (`"cloud": false`). Not looked into, and not compared
+  with containers.
+- Still to try: a large file, no internet, and the app's own macOS permission.
+
+## 14. A login item with an ad hoc signature, tried on 2027-01-01
+
+macOS 27.3.1. A throwaway app in `/Applications` with a background item inside it (`SMAppService.agent`), removed afterwards.
+
+- Turning it on worked with no approval to give, and it ran at once. Ended by hand, it was started again.
+- **After the app was replaced by another build, it no longer started** (`EX_CONFIG`, 78). Turning it on again wasn't enough;
+  off and then on was.
+- Moved to the Trash, it went on running. In an earlier try it wasn't started again once ended there.
+- Turning it off stopped it, and launchd knew nothing of it afterwards.
+- **Decision**: it stays the design. The app turns it off before an update and on after, and does both when it opens and finds
+  the server not running.
+- Not tried: a restart or logging in again, what's left in System Settings after the Trash, and a downloaded copy.
+
+## 15. A test copy of the app, tried on 2027-01-01
+
+macOS 27.3.1, Apple's processor, as `printshop test.app` with a made-up projects folder.
+
+- Setting up, serving, the announced name, reading a made-up order as a picture and as a PDF, and uninstalling both kinds
+  worked. After uninstalling, nothing with its name was left in `~/Library` or running.
+- **Vision fails in the fence** unless it can write the app's own cache folder.
+- A replaced app's server stayed down (`EX_CONFIG`) until the app was opened, which brought it back. The same happened
+  setting up a build that wasn't the one set up before.
+- The owner was asked once to allow the local network. Which program asked isn't known.
+- Not tried: a printer, Bambu, an iCloud folder from the app, opening a file from its link, another device, a restart, Intel,
+  and a downloaded copy.
+
+**Local Network after uninstalling**, seen on 2027-01-01: the owner's list in System Settings had no printshop row. macOS's
+own record (`/Library/Preferences/com.apple.networkextension.plist`) still names `local.printshop-test` and
+`printshop-server`, and Apple's engineers say there's no supported way to clear such records
+([forum thread](https://developer.apple.com/forums/thread/766270)). **Decision**: uninstalling says nothing about it, since
+there's nothing to see. Check again once the app has talked to a real printer, which is what needs this permission.
+
+## 16. The disk image, tried on 2027-01-01
+
+A test image made by `mac/dmg.sh` (8 MB), marked by hand as a browser marks a download, then mounted and copied.
+
+- The copied app and the programs inside it carry the mark, the signature is intact, and `spctl` rejects it, as expected.
+- The owner then allowed it with **Open Anyway**. Set up afterwards, the server inside started and answers, with no
+  second prompt from Gatekeeper, and the app reached Running.
+
+## 17. Updating the app, tried on 2027-01-02
+
+A test copy on macOS 27.3.1, updated through the page's own requests, from made-up releases on the same Mac.
+
+| Release | What happened |
+|---|---|
+| A good one | installed in 17 seconds, and the window opened again |
+| One whose sum doesn't fit | `failed`, nothing changed |
+| One whose server doesn't start | put back by itself. It took 2.5 minutes, and a shorter wait since then should make that about 1 |
+| One cut off after the apps changed places | put back when the app was opened |
+
+- **macOS remembers the exact program a login item was turned on with** (a launch constraint on its `cdhash`, as there's no
+  team), and refuses the one in a replaced app. It makes a new note only after a second refused start, which it puts off for
+  10 seconds, and then once the item has been off and on. `Login.restart` does just that, in about 12 seconds.
+- **Intel**: under Rosetta all the server's tests pass. The accurate text reader of Vision fails there and the fast one works,
+  so `printshop-read` falls back to it. A real Intel Mac hasn't been tried.
+- An app may replace itself in `/Applications` without a question, when it wasn't a download. One that was, and was allowed
+  with Open Anyway, hasn't been tried.
+- **The fence was too wide**: the server could write its own settings, and so choose another projects folder, and the app. Now it
+  writes only the library, the projects, its requests and the reader's cache, and can't have macOS open anything either. Tried
+  from inside with a small program. Foundation leaves "/private" out of real paths, which the fence needs; `realpath` doesn't.
+- After a power cut in the seconds between the apps changing places and the restart, nothing runs until the app is opened.
+
+## 18. After a review, on 2027-01-02
+
+Somebody who knew nothing of the work went through the release. What was found and changed:
+
+- **Uninstall could delete a library that was kept**, when the Mac was set up again for only opening files. Now the library goes
+  only with its box ticked, and the box is there whenever there's a library. Clicked through on a test copy.
+- **Two servers on one library** were possible after the agent was killed. The server takes a lock and ends with its agent.
+- The fence let the server use the shared temporary folders and read `/opt`. It has a folder of its own now.
+- An app that announces a name itself needs the Local Network permission, and waits for it silently. Apple's `dns-sd` doesn't, so
+  the agent uses that, with a shell around it that ends it when the agent is gone.
+- A release is drafted with its disk image before it's published, so there's never one without a download.
+- Going back after a version that doesn't start takes 81 seconds.
+- **Left as it is, for the owner**: on any network, everyone counts as the owner, as in containers. The README warns about laptops.

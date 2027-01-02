@@ -315,3 +315,12 @@ fn commands_work_for_any_folder() {
     assert_eq!(commands("/Users/me/Pat's shop")[0], "cd '/Users/me/Pat'\"'\"'s shop'");
     assert_eq!(commands(""), json!(["git pull", "./setup.sh"]));
 }
+
+#[test]
+fn the_mac_app_has_no_commands() {
+    let mut desk = Desk::new(&[release("1.6.0"), release("1.5.0")]);
+    assert_eq!(desk.view()["app"], false);
+    desk.here.is_app = true;
+    assert_eq!((&desk.view()["app"], &desk.view()["commands"]), (&json!(true), &json!([])));
+    assert_eq!(desk.view()["install"], "yes");
+}

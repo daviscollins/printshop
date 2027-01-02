@@ -2,7 +2,7 @@
 //!
 //! GitHub is told nothing about this installation. This container can't change its own files, so it leaves a request in
 //! a folder, and update.sh on the computer looks the release up by itself, installs it, and says in another folder how
-//! that's going.
+//! that's going. In the Mac app, mac/Update.swift does the same as update.sh.
 
 use crate::access::Owner;
 use crate::app::App;
@@ -41,6 +41,7 @@ pub struct UpdateDesk {
     address: String,
     folder: String,
     is_on: bool,
+    is_app: bool,
     request: PathBuf,
     status: PathBuf,
     /// How long update.sh gets to take a request.
@@ -62,6 +63,7 @@ impl UpdateDesk {
             address: format!("{}{RELEASES}", config.releases_api),
             folder: config.install_dir.clone(),
             is_on: config.updates_on,
+            is_app: config.mac_app,
             request: config.updates.join("ask/request"),
             status: config.updates.join("status/update.json"),
             patience: Duration::from_secs(10),
@@ -76,6 +78,7 @@ impl UpdateDesk {
             progress: self.progress(now),
             folder: self.folder.clone(),
             is_on: self.is_on,
+            is_app: self.is_app,
         }
     }
 
