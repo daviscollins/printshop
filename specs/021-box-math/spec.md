@@ -53,7 +53,7 @@ own without this.
 1. **Given** an empty price box, **When** the owner types `3*7.50` and leaves it, **Then** it reads `22.5`.
 2. **Given** a Settings box that saves as soon as it is left, **When** the owner types a sum and leaves it, **Then** the
    result is saved, once.
-3. **Given** a phone or tablet, **When** the owner taps a number box, **Then** the keyboard that opens can type the signs.
+3. **Given** a phone or tablet, **When** the owner taps a number box, **Then** it works as it always did, without sums.
 
 ---
 
@@ -108,7 +108,7 @@ weight.
   with the same refusal when it doesn't.
 - **FR-008**: A sum that can't be worked out MUST be left as typed, marked as wrong, and MUST NOT change what is saved.
 - **FR-009**: A plain number MUST behave exactly as it does today.
-- **FR-010**: Every box in FR-001 MUST be usable with a phone or tablet keyboard, including typing `+` and `-`.
+- **FR-010**: Sums are for computers. On a phone or tablet every box in FR-001 MUST stay as it was, with the same keyboard.
 - **FR-011**: The feature MUST add no words, buttons or help text to the page beyond what a refused value needs, and the
   boxes MUST keep their size and alignment.
 
@@ -121,6 +121,11 @@ weight.
 - **SC-002**: Every box listed in FR-001 gives the same result for the same sum.
 - **SC-003**: No sum that is mistyped or out of limits ever changes a saved number.
 - **SC-004**: Entering plain numbers takes the same steps as before.
+
+## Later
+
+- **Sums on a phone.** The number keys there have no `+` or `-`. Small sign keys by the box while it's being typed in, or the
+  full keyboard with its extra tap, would make them possible. Left for a later version.
 
 ## Assumptions
 

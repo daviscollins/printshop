@@ -4,6 +4,7 @@
   import { GUEST, storage } from "../lib/browser";
   import { plural, searchWords, time } from "../lib/format";
   import { shuffle } from "../lib/morph";
+  import { sums } from "../lib/sum-box";
   import { attempt, load, shop } from "../store.svelte";
   import type { State } from "../types";
   import { maySeeUsage } from "./used.svelte";
@@ -77,7 +78,7 @@
         bind:value={search}
       />
       <label class="need etch">
-        Needs <input type="number" min="0" inputmode="numeric" placeholder="0" bind:value={need} /> g
+        Needs <input type="number" {@attach sums} min="0" inputmode="numeric" placeholder="0" bind:value={need} /> g
       </label>
       <select aria-label="Sort" bind:value={() => sort, resort}>
         {#each Object.entries(SORTS) as [value, name] (value)}<option {value}>{name}</option>{/each}

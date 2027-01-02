@@ -179,6 +179,13 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
     0 1px 0 #fff;
 }
 
+/* a sum that can't be worked out, or comes to what the box doesn't take */
+input[aria-invalid="true"]:is(dialog *, .tools *, .finish *) {
+  border-color: var(--bad);
+  outline: 1px solid var(--bad);
+  outline-offset: 0;
+}
+
 .quick {
   margin: 0 24px 17px;
   padding: 14px 15px;

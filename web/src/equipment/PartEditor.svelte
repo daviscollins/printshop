@@ -8,6 +8,7 @@
   import { listed } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
   import { modelOf, MODELS, plateBed } from "../lib/models";
+  import { sums } from "../lib/sum-box";
   import { load, shop } from "../store.svelte";
   import type { ModelId, Part } from "../types";
   import { forText, modelsFor, workedOut } from "./fits";
@@ -345,7 +346,7 @@
       />
     </label>
     <label hidden={tool}>
-      How many<input name="qty" type="number" min="0" max="999" required value={p.qty} disabled={tool} />
+      How many<input name="qty" type="number" {@attach sums} min="0" max="999" required value={p.qty} disabled={tool} />
     </label>
     <label>
       Status<select name="state" bind:value={standing}>
@@ -358,6 +359,7 @@
       Running low at<input
         name="low"
         type="number"
+        {@attach sums}
         min="0"
         max="999"
         placeholder="Never"
@@ -366,7 +368,9 @@
       />
     </label>
     <label>Where it's kept<input name="place" list="places" placeholder="Rack, bin 1" value={p.place} /></label>
-    <label>Price ($)<input name="price" type="number" min="0" step="0.01" value={p.price ?? ""} /></label>
+    <label>
+      Price ($)<input name="price" type="number" {@attach sums} min="0" step="0.01" value={p.price ?? ""} />
+    </label>
     <label class="full">Link to buy it<input name="link" type="url" placeholder="https://" value={p.link} /></label>
     <label class="full">Notes<textarea name="note" value={p.note}></textarea></label>
     <ErrorLine {saver} />

@@ -4,6 +4,7 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { grams } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
+  import { sums } from "../lib/sum-box";
   import { load } from "../store.svelte";
   import type { Spool } from "../types";
   import { readsEmpty } from "./moods";
@@ -77,7 +78,17 @@
       <button class="btn go" onclick={() => (finished = null)}>OK</button>
     {:else if weighing}
       <form onsubmit={e => keep(e, spool)}>
-        <label>Left (g) <input type="number" min="1" max={spool.total} step="any" required bind:value={left} /></label>
+        <label>
+          Left (g) <input
+            type="number"
+            {@attach sums}
+            min="1"
+            max={spool.total}
+            step="any"
+            required
+            bind:value={left}
+          />
+        </label>
         <button type="button" class="btn" onclick={() => (weighing = false)}>Back</button>
         <button class="btn go">Keep it</button>
       </form>

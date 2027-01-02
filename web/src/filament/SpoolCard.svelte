@@ -6,6 +6,7 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { ago, grams, listed, plural, today } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
+  import { sums } from "../lib/sum-box";
   import { load, shop } from "../store.svelte";
   import type { CatalogColor, Spool } from "../types";
   import ColorList from "./ColorList.svelte";
@@ -220,13 +221,15 @@
 {#if old && old.state !== "finished"}
   <div class="quick">
     <form onsubmit={weigh}>
-      <label>On the scale (g)<input type="number" min="1" step="any" required bind:value={onScale} /></label>
-      <label>Empty spool (g)<input type="number" min="0" step="any" required bind:value={tare} /></label>
+      <label>
+        On the scale (g)<input type="number" {@attach sums} min="1" step="any" required bind:value={onScale} />
+      </label>
+      <label>Empty spool (g)<input type="number" {@attach sums} min="0" step="any" required bind:value={tare} /></label>
       <button class="btn" disabled={badWeight}>Update</button>
       <span class={["hint", { bad: badWeight }]} aria-live="polite">{weighHint}</span>
     </form>
     <form onsubmit={subtract}>
-      <label>Used some (g)<input type="number" min="0.1" step="any" required bind:value={used} /></label>
+      <label>Used some (g)<input type="number" {@attach sums} min="0.1" step="any" required bind:value={used} /></label>
       <button class="btn">Subtract</button>
       <button type="button" class="btn dry" onclick={markDried}>Mark dried today</button>
     </form>
@@ -288,6 +291,7 @@
     Left (g)<input
       name="left"
       type="number"
+      {@attach sums}
       min="0"
       step="any"
       disabled={!!why}
@@ -295,7 +299,9 @@
       bind:value={() => left, v => (draft.left = v!)}
     />
   </label>
-  <label>Full spool (g)<input name="total" type="number" min="1" step="any" bind:value={draft.total} /></label>
+  <label>
+    Full spool (g)<input name="total" type="number" {@attach sums} min="1" step="any" bind:value={draft.total} />
+  </label>
   <!-- a touch screen has no tooltips, so it gets the reason in words -->
   {#if why}<span id="whyfull" class="full whyfull">{why}</span>{/if}
   <label>
@@ -311,7 +317,7 @@
     Last dried<input name="dried" type="date" class={{ unset: !draft.dried }} bind:value={draft.dried} />
   </label>
   <hr />
-  <label>Price ($)<input name="price" type="number" min="0" step="0.01" value={s.price ?? ""} /></label>
+  <label>Price ($)<input name="price" type="number" {@attach sums} min="0" step="0.01" value={s.price ?? ""} /></label>
   <label>Link to buy again<input name="link" type="url" placeholder="https://" value={s.link ?? ""} /></label>
   <label class="full">Notes<textarea name="note" value={s.note ?? ""}></textarea></label>
   {#if /^https?:\/\//.test(s.link ?? "")}<a

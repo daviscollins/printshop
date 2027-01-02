@@ -7,6 +7,7 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { Saver } from "../lib/save.svelte";
   import { openSetup } from "../setup/open";
+  import { sums } from "../lib/sum-box";
   import { load, shop } from "../store.svelte";
   import type { Part, PartKind } from "../types";
   import {
@@ -288,13 +289,19 @@
       </div>
     </fieldset>
     {#if goesIn}<RackSlots parts={shop.data?.parts ?? []} {model} bind:slot />
-    {:else}<label>How many<input type="number" min="1" max="999" required bind:value={qty} /></label>{/if}
-    <label>Price ($)<input name="price" type="number" min="0" step="0.01" placeholder="Optional" /></label>
+    {:else}<label>
+        How many<input type="number" {@attach sums} min="1" max="999" required bind:value={qty} />
+      </label>{/if}
+    <label>
+      Price ($)<input name="price" type="number" {@attach sums} min="0" step="0.01" placeholder="Optional" />
+    </label>
     <details class="full more">
       <summary>More details</summary>
       <div>
         <label>Where it's kept<input name="place" list="places" maxlength="60" placeholder="Rack, bin 1" /></label>
-        <label>Running low at<input name="low" type="number" min="0" max="999" placeholder="Never" /></label>
+        <label>
+          Running low at<input name="low" type="number" {@attach sums} min="0" max="999" placeholder="Never" />
+        </label>
         <label class="full">Link to buy it<input name="link" type="url" placeholder="https://" /></label>
         <label class="full">Notes<textarea name="note"></textarea></label>
       </div>

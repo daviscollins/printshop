@@ -185,6 +185,9 @@ A print that a spool on the edge made it through is a win (`wins` in `data/print
 The filament in use leaves the AMS in a PTFE tube (`Tube.svelte`) and takes the nearer side off the desk.
 The demo jumps to these moments with `/?scene=` and a name from `web/src/demo/scenarios.ts`; the dev site always shows the buttons.
 
+## Sums in number boxes
+Every box for a number has `{@attach sums}` (`lib/sum-box.ts`) and takes a sum like `820-45` on a computer; a new one should have it too. One that starts with a sign counts on from what the box held. It's the browser's own number box until a sign is typed, and only then a text box until it's left. What the box doesn't take stays as typed, marked, and isn't saved. Touch screens have no sums.
+
 ## Shelves
 The Filament tab's rows are equal spots, as many of about 124 px as the wall is wide (3 at least). `layout.ts` decides what stands where, not the browser's wrapping. **Best fit**, the start, and **Sort by material** keep a shelf for each material; Best fit may bring a later one up into a gap, and does so only where that saves rows or spots over A to Z. **Sort by color**, **Least left first** and **Longest since dried** put every spool on one long shelf, each saying its material. 
 

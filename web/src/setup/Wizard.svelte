@@ -8,6 +8,7 @@
   import { ALL_AMS, amsOf, asksAms, isBetaAms, keptAms, modelOf, MODELS } from "../lib/models";
   import { Saver } from "../lib/save.svelte";
   import { toast } from "../lib/toast.svelte";
+  import { sums } from "../lib/sum-box";
   import { load, shop } from "../store.svelte";
   import type { ModelId, SetupPrinter, SetupView } from "../types";
   import { asksHours, foundSoFar } from "./asking";
@@ -298,7 +299,7 @@
 {:else if step === "hours"}
   <form class="setup" onsubmit={keepHours}>
     <label>
-      Hours on its screen<input bind:value={hours} required inputmode="decimal" autocomplete="off" />
+      Hours on its screen<input bind:value={hours} {@attach sums} required inputmode="decimal" autocomplete="off" />
       <small>{help?.hours}</small>
     </label>
     <ErrorLine {saver} />

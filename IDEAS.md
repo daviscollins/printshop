@@ -58,3 +58,8 @@ total weight × progress. The idea is Bambuddy's approach, without running Bambu
 
 - printshop doesn't deduct sliced weights itself: spool weights come from what the printer and Bambu report. Check where
   those are actually wrong after a failed print before building this.
+
+## Sums in number boxes on a phone
+
+On a computer, a number box takes a sum such as `820-45`. A phone's number keys have no `+` or `-`, so it isn't there yet.
+Small sign keys could show by the box while it's being typed in.

@@ -7,6 +7,7 @@
   import ErrorLine from "../lib/ErrorLine.svelte";
   import { listed, plural } from "../lib/format";
   import { Saver } from "../lib/save.svelte";
+  import { sums } from "../lib/sum-box";
   import { load, shop } from "../store.svelte";
   import type { CatalogColor, SpoolState } from "../types";
   import ListField from "./ListField.svelte";
@@ -281,11 +282,15 @@
           </label>{/each}
       </div>
     </fieldset>
-    <label>Full spool (g)<input type="number" min="1" step="any" required bind:value={total} /></label>
+    <label>Full spool (g)<input type="number" {@attach sums} min="1" step="any" required bind:value={total} /></label>
     {#if where === "open"}
-      <label>Left (g)<input type="number" min="0" max={total} step="any" required bind:value={left} /></label>
+      <label>
+        Left (g)<input type="number" {@attach sums} min="0" max={total} step="any" required bind:value={left} />
+      </label>
     {/if}
-    <label>Price ($)<input name="price" type="number" min="0" step="0.01" placeholder="Optional" /></label>
+    <label>
+      Price ($)<input name="price" type="number" {@attach sums} min="0" step="0.01" placeholder="Optional" />
+    </label>
     <label class={{ full: where !== "open" }}>
       Where it's kept<input name="place" list="places" placeholder="Rack, bin 1" />
     </label>

@@ -12,6 +12,7 @@
   import { isRunning, nameOf, standing } from "../lib/updates";
   import { saveHours } from "../setup/hours";
   import { openBambu, openSetup } from "../setup/open";
+  import { sums } from "../lib/sum-box";
   import { load, shop } from "../store.svelte";
   import { openUpdates } from "./updates";
   import type { PrinterDesk, Settings, SetupView, UpdatesView } from "../types";
@@ -145,13 +146,27 @@
     <span>
       <b>Running low under (g)</b><small>When a color has less than this left, counting all its spools.</small>
     </span>
-    <input class="amount" type="number" min="0" value={shop.data?.low} onchange={e => setLow(e.currentTarget)} />
+    <input
+      class="amount"
+      type="number"
+      {@attach sums}
+      min="0"
+      value={shop.data?.low}
+      onchange={e => setLow(e.currentTarget)}
+    />
   </label>
   <label class="swt">
     <span>
       <b>On the edge at (g)</b><small>When a single spool gets nervous. 0 turns that off.</small>
     </span>
-    <input class="amount" type="number" min="0" value={settings?.edge_g} onchange={e => setEdge(e.currentTarget)} />
+    <input
+      class="amount"
+      type="number"
+      {@attach sums}
+      min="0"
+      value={settings?.edge_g}
+      onchange={e => setEdge(e.currentTarget)}
+    />
   </label>
   <label class="swt">
     <span>
@@ -167,6 +182,7 @@
       <input
         class="amount"
         type="number"
+        {@attach sums}
         min="0"
         step="0.01"
         placeholder="None"
@@ -215,6 +231,7 @@
         type="text"
         inputmode="decimal"
         autocomplete="off"
+        {@attach sums}
         aria-label="Hours on the screen of {p.name}"
         value={p.care?.reading?.hours ?? ""}
         onchange={e => setHours(p, e.currentTarget)}
