@@ -4,7 +4,7 @@ services:
   net:                          # owns printshop's network and its firewall
     build:
       context: ./net
-      cache_from: ["ghcr.io/daviscollins/printshop-net:latest"]   # published with each release
+      cache_from: ["ghcr.io/daviscollins/printshop-net:v1.8.0-test.1"]   # published with each release
     image: printshop-net:local
     container_name: printshop-net
     cap_drop: [ALL]
@@ -19,7 +19,7 @@ services:
   printshop:
     build:
       context: ./server
-      cache_from: ["ghcr.io/daviscollins/printshop:latest"]   # published with each release
+      cache_from: ["ghcr.io/daviscollins/printshop:v1.8.0-test.1"]   # published with each release
     image: printshop:local
     container_name: printshop
     command: ["printshop", "serve"]
