@@ -9,7 +9,7 @@
   import type { Saver } from "../lib/save.svelte";
   import type { ModelFile, Piece } from "../types";
   import Bookmark from "./Bookmark.svelte";
-  import { change, openInStudio, opensInStudio } from "./changes";
+  import { change, openInStudio, opensInStudio, openWithHelper } from "./changes";
   import { FavoriteMark } from "./favorite.svelte";
   import FilamentList from "./FilamentList.svelte";
   import FilePicture from "./FilePicture.svelte";
@@ -183,7 +183,10 @@
           {#each f.prints as run (run.id)}<div style="font-size:14px">{describePrint(run)}</div>{/each}
         </div>{/if}
       <div class="bts">
-        {#if inStudio}<button class="btn" onclick={() => openInStudio(f)}>Open copy in Bambu Studio</button>{/if}
+        {#if inStudio && prefs.helper}
+          <button class="btn" onclick={() => openWithHelper(f)}>Open in Bambu Studio</button>
+          <button class="btn quiet" onclick={() => openInStudio(f)}>Open a copy</button>
+        {:else if inStudio}<button class="btn" onclick={() => openInStudio(f)}>Open copy in Bambu Studio</button>{/if}
         {#if !f.cloud}<a class={["btn", { quiet: inStudio }]} href={fileUrl(f.path)} download>Download</a>{/if}
         {#if !GUEST && !single}<button class="btn quiet" onclick={mark}>
             {f.current ? "Remove mark" : "Mark to print"}

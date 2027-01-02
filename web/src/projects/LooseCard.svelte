@@ -1,5 +1,6 @@
 <script lang="ts">
   // A model that isn't in a project
+  import { prefs } from "../lib/prefs.svelte";
   import { fileUrl } from "../lib/api";
   import { GUEST } from "../lib/browser";
   import { dialog } from "../lib/dialog.svelte";
@@ -8,7 +9,7 @@
   import type { Piece } from "../types";
   import Stage from "../viewer/Stage.svelte";
   import CardTop from "./CardTop.svelte";
-  import { openInStudio, opensInStudio } from "./changes";
+  import { openInStudio, opensInStudio, openWithHelper } from "./changes";
   import FilamentList from "./FilamentList.svelte";
   import FilePicture from "./FilePicture.svelte";
   import { describePrint, modelName } from "./projects";
@@ -51,7 +52,10 @@
           {#each f.prints as run (run.id)}<div style="font-size:14px;margin-top:5px">{describePrint(run)}</div>{/each}
         </div>{/if}
       <div class="bts">
-        {#if !GUEST && opensInStudio(f)}<button class="btn" onclick={() => openInStudio(f)}>
+        {#if !GUEST && opensInStudio(f) && prefs.helper}
+          <button class="btn" onclick={() => openWithHelper(f)}>Open in Bambu Studio</button>
+          <button class="btn quiet" onclick={() => openInStudio(f)}>Open a copy</button>
+        {:else if !GUEST && opensInStudio(f)}<button class="btn" onclick={() => openInStudio(f)}>
             Open copy in Bambu Studio
           </button>{/if}
         {#if !f.cloud}<a class="btn" href={fileUrl(path)} download>Download</a>{/if}

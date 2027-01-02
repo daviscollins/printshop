@@ -914,3 +914,15 @@ input[aria-invalid="true"]:is(dialog *, .tools *, .finish *) {
   padding-inline: 6px;
   white-space: normal;
 }
+
+/* a command to paste into Terminal, all of it picked by one click */
+.command {
+  display: block;
+  margin-block: 4px 8px;
+  padding: 10px 12px;
+  border: 1px solid #5a677a59;
+  border-radius: 10px;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

@@ -2,6 +2,7 @@
 import { MediaQuery } from "svelte/reactivity";
 import type { Look } from "../desk/minimal";
 import { storage } from "./browser";
+import { heardOfHelper } from "./helper";
 
 /** "less" leaves out the big movements: cats, rolling carts, cards that fly. "none" leaves out all of them. */
 export type Motion = "full" | "less" | "none";
@@ -61,6 +62,31 @@ class Prefs {
   /** Nothing moves or fades. */
   get still() {
     return this.motion === "none";
+  }
+
+  /** printshop Helper is on this Mac, so project files are opened themselves, not as copies. */
+  #helper = $state(storage.get("helper") === "on");
+  get helper() {
+    return this.#helper;
+  }
+  set helper(on: boolean) {
+    this.#helper = on;
+    storage.set("helper", on ? "on" : "off");
+  }
+  /** Takes in what the address says about the helper, and drops that from it. */
+  #hear() {
+    const heard = heardOfHelper(location.hash);
+    if (heard === null) return;
+    this.helper = heard;
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }
+  constructor() {
+    this.#hear(); // before anything else changes the address
+    addEventListener("hashchange", () => this.#hear());
+    // another tab may have been the one that was told
+    addEventListener("storage", e => {
+      if (e.key === "helper") this.#helper = e.newValue === "on";
+    });
   }
 
   /** Whether an extra is on. */

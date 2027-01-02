@@ -119,6 +119,18 @@ LOCAL_HTTPS=1 ./setup.sh
 
 Then visit http://printshop.local/https on each device to trust printshop's certificate, once. It only works for `printshop.local`, and its key never leaves the computer.
 
+### Open project files in Bambu Studio
+On a Mac, a project's file can open in Bambu Studio itself instead of as a downloaded copy, so that saving changes the file in
+the project. That takes a small helper app on that Mac, with macOS 13 or later and the projects folder on it. Copy the command
+from printshop's Settings page and paste it into Terminal:
+
+```bash
+curl -fsSL https://github.com/daviscollins/printshop/releases/latest/download/install-helper.sh | bash -s -- http://printshop.local
+```
+
+To uninstall it, open printshop Helper from the Applications folder in your home folder. It's one app, and nothing else of it
+stays on the Mac.
+
 ### Using your own reverse proxy
 
 On anything but a Mac, other devices need your own reverse proxy.

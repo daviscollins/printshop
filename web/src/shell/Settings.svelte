@@ -4,7 +4,9 @@
   import { get, post } from "../lib/api";
   import { dialog } from "../lib/dialog.svelte";
   import ErrorLine from "../lib/ErrorLine.svelte";
+  import { ON_MAC } from "../lib/browser";
   import { listed } from "../lib/format";
+  import { installCommand } from "../lib/helper";
   import { modelOf } from "../lib/models";
   import { prefs } from "../lib/prefs.svelte";
   import { Saver } from "../lib/save.svelte";
@@ -140,6 +142,19 @@
   {@render toggle("Sparkles", "The sparkles around wishlisted equipment.", prefs.has("sparkles"), on =>
     prefs.show("sparkles", on),
   )}
+
+  {#if ON_MAC}
+    {@render toggle(
+      "Open project files in place",
+      "Bambu Studio gets the file itself, not a copy. Needs the helper.",
+      prefs.helper,
+      on => (prefs.helper = on),
+    )}
+    <div class="swt">
+      <span><b>Install the helper</b><small>Paste this into Terminal on this Mac.</small></span>
+    </div>
+    <code class="command">{installCommand(location.origin)}</code>
+  {/if}
 
   <h3 class="swh">On every device</h3>
   <label class="swt">

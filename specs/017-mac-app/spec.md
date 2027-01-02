@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-30
 
-**Status**: Early draft. To be worked out further, and built once the Rust server's trial is over and it has been released.
+**Status**: Draft. The first round, the helper and its installer, is being worked out. The server without containers comes later.
 
 **Summary**: One Mac installer for printshop without containers, for a small helper that opens project files in Bambu Studio,
 or for both, and an uninstall that leaves nothing behind.
@@ -24,6 +24,22 @@ or for both, and an uninstall that leaves nothing behind.
 - Q: Is a paid Apple Developer account used? → A: Not at first. The installer is one command to paste into Terminal. An account
   is considered again if the server is ever offered as an ordinary Mac app to everyone.
 - Q: When is it built? → A: After the Rust server is released, since it depends on the server being one finished program.
+
+### Session 2027-01-01
+
+- Q: What is built first? → A: Only the helper and an installer for it. The server without containers, and moving to it, wait.
+- Q: What happens when the owner opens the helper, and where is it uninstalled? → A: It shows a small window with the projects
+  folder and an Uninstall button.
+- Q: How does a browser start opening the project's own file? → A: By itself, without a setting to find. A page can't ask whether
+  an app is installed, so the helper tells it: installing ends by opening printshop, which remembers, and uninstalling tells it
+  too. Other browsers on that Mac are told from a button in the helper's window.
+
+## First round
+
+- **In**: story 1 for the helper, story 2, and story 3 for just the helper. FR-001 to FR-007, FR-009 to FR-025 and FR-033 to
+  FR-035, as far as they're about the helper. SC-001 to SC-003, SC-005, SC-006 and SC-008.
+- **Later**: stories 4 and 5, the server parts of the others, FR-008, FR-026 to FR-032, and the constitution amendment. The two
+  open questions below are about the server, so they wait too.
 
 ## Words used here
 
@@ -85,14 +101,14 @@ project's file changed, printshop shows it, and the download folder is as it was
 
 **Acceptance Scenarios**:
 
-1. **Given** the helper is installed and chosen in this browser, **When** the owner clicks the button, **Then** the project's own file
+1. **Given** this browser has been told of the helper, **When** the owner clicks the button, **Then** the project's own file
    opens in Bambu Studio.
 2. **Given** that file, **When** the owner saves it, **Then** printshop shows the new version, and the one before is among its earlier
    saves, within the limits those have today.
-3. **Given** a browser where the helper hasn't been chosen, **When** the owner looks at a model, **Then** the button opens a copy, as
+3. **Given** a browser that hasn't been told of the helper, **When** the owner looks at a model, **Then** the button opens a copy, as
    today.
-4. **Given** the helper is chosen but was removed, **When** the button does nothing, **Then** the owner can still open a copy or
-   download from the same place, and switch the choice back.
+4. **Given** the helper was removed without this browser being told, **When** the button does nothing, **Then** the owner can
+   still open a copy or download from the same place, and have the browser forget the helper.
 5. **Given** the file was moved, or is still in iCloud, **When** the helper is asked for it, **Then** it says so in plain words, or
    waits for the download. It never opens a different file.
 6. **Given** any website asks the helper for something, **When** it isn't a model inside the projects folder, **Then** the helper
@@ -219,12 +235,19 @@ trusted.
   NOT follow links out of it.
 - **FR-014**: The helper MUST NOT change, copy, move or delete files, run anything a link asks for, or use the network.
 - **FR-015**: The helper MUST run only while opening a file, and MUST NOT start by itself.
-- **FR-016**: The page MUST let the owner choose, for each browser, between the project's own file and a copy. A copy is the default.
-- **FR-017**: When opening the project's own file is chosen, a copy MUST stay within reach, since the page can't tell whether the
+- **FR-016**: A browser that has been told of the helper MUST open the project's own file, and any other a copy, as today. The
+  owner MUST be able to have a browser forget the helper.
+- **FR-017**: Where the button opens the project's own file, a copy MUST stay within reach, since the page can't tell whether the
   helper is there.
 - **FR-018**: A failure MUST be explained in plain words by the helper itself.
 - **FR-019**: The helper MUST work with both kinds of server.
 - **FR-020**: Guests MUST NOT be offered it.
+- **FR-033**: Installing MUST end by opening printshop in the default browser so that it remembers the helper, with nothing to
+  set. Uninstalling MUST tell that browser to forget it.
+- **FR-034**: Opened by itself, the helper MUST show one small window: the projects folder, a way to tell another browser about
+  the helper, and Uninstall. It MUST close without leaving anything running.
+- **FR-035**: Only the owner's own browser MUST come to use the helper. A link or page from elsewhere MUST NOT be able to change
+  the helper's folder or have it do anything beyond FR-013.
 
 **Installing**
 
@@ -254,7 +277,8 @@ trusted.
 - **Installation**: what's on this Mac (the server, the helper or both), of which kind, and its version.
 - **Trace**: what was added, where, by which release, and whether uninstalling removes it, asks, or leaves it with a reason.
 - **Helper's folder**: where the projects folder is on this Mac.
-- **Way of opening**: the project's own file or a copy, for each browser.
+- **Helper known**: whether a browser has been told of the helper, kept by that browser.
+- **printshop's address**: where the helper opens printshop. The install command shown on the page carries it.
 
 ## Success Criteria *(mandatory)*
 
@@ -283,5 +307,6 @@ trusted.
   the network. Elsewhere the page goes on opening a copy.
 - The address from outside home, with passkeys, still needs a web server in front of printshop, as it does now.
 - An ordinary download, for people who don't want to paste a command, is out of scope until there's a paid account.
+- A browser forgets the helper when its website data is cleared. It's told again from the helper's window.
 - Story 1 comes first for each part: the helper isn't released without its removal, and neither is the server.
 - How the page, the installer and the helper look is settled with pictures, before anything lands.

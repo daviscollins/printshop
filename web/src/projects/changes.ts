@@ -2,6 +2,7 @@
 import { messageOf, post, upload } from "../lib/api";
 import { ON_MAC, sleep } from "../lib/browser";
 import { plural } from "../lib/format";
+import { helperLink } from "../lib/helper";
 import { toast } from "../lib/toast.svelte";
 import { attempt, loadProjects } from "../store.svelte";
 import type { ProjectFile } from "../types";
@@ -37,6 +38,11 @@ export async function addFiles(project: string, files: File[], onadded?: (path: 
 }
 
 export const opensInStudio = (f: ProjectFile) => ON_MAC && !f.cloud && f.ext === "3mf";
+
+/** Opens the project's own file in Bambu Studio, through printshop Helper. */
+export const openWithHelper = (f: ProjectFile) => {
+  location.href = helperLink(f.path);
+};
 
 /** Opens a copy in Bambu Studio, which downloads it from a link that works for five minutes. */
 export const openInStudio = (f: ProjectFile) =>

@@ -60,7 +60,10 @@ From `setup.sh`, `https.sh`, `bonjour.sh` and `update.sh`.
 - Which permissions macOS asks for: the home network, iCloud Drive, starting at login. And whether what's remembered about them can
   be removed too.
 - What happens when Bambu Studio is handed a file that's still in iCloud.
-- Whether the page can notice that the helper is missing. The spec assumes that it can't.
+- Whether the page can notice that the helper is missing. The spec assumes that it can't, so the helper tells it (decided
+  2027-01-01). What Safari and Chrome do with a link that no app answers hasn't been tried.
+- Whether opening printshop from the installer reaches the same browser storage as the owner's own tabs, also when printshop
+  was added to the Dock.
 - Which parts can be tested on a clean Mac without a second computer, such as a virtual one.
 
 ## 5. What the Rust server already settles
@@ -94,3 +97,18 @@ Read on 2026-12-30, not tried. The sources go up to macOS 26.
 - **To find out**: whether a certificate of the project's own, made for free, gives the app a lasting identity.
 - **Alternatives considered**: a paid account, for $99 a year. It allows an ordinary download, and lasting permissions. Worth it once
   the server is offered to people who don't use Terminal.
+
+## 7. A throwaway helper, tried on 2027-01-01
+
+On macOS 27.3.1 with only Apple's Command Line Tools (Swift 6.4.4). The app had no window, and was removed afterwards.
+
+- One app for both Apple's and Intel's processors builds with `swiftc` and `lipo`, is 120 KB, and takes an ad hoc signature.
+  The Intel half builds with a linker warning about a compatibility library, and hasn't been run.
+- From `~/Applications` it got a link of its own kind, with the escaped path intact. From a folder under `/private/tmp` macOS
+  found no app for the link.
+- A file written into the app before signing is read back, so the helper needs no settings file outside itself.
+- No file or folder with its name showed up in `~/Library`, installed or removed. This says nothing about an app with a window,
+  or about permissions macOS keeps in its own database.
+
+Not tried: Safari, asking for the projects folder in iCloud Drive, and handing a file to Bambu Studio, which isn't installed on
+that Mac.
