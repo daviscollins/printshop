@@ -284,6 +284,9 @@ back to the top, and compare everything about it.
   would have.
 - **FR-017**: New project MUST start in the group that's open, and MUST let the owner choose another group, name a new one, or
   choose the top.
+- **FR-017a**: A project with more than one piece, or with folders of models, MUST offer the owner **Convert to group**: a
+  project for each such folder and for each other piece. It MUST show them first, move nothing until the owner agrees, copy
+  what's written about the project to each, and keep what FR-020 lists. Pictures and other files go with one of them.
 - **FR-018**: A group MUST have nothing to fill in: no status, notes or settings. It's only the folder.
 - **FR-019**: Loose Files and Unmatched Prints MUST stay at the top only.
 

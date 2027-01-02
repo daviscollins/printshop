@@ -310,6 +310,45 @@ fn a_folder_with_something_written_about_it_stays_one_project() {
     }
 }
 
+#[test]
+fn a_project_becomes_a_group_of_projects_and_keeps_everything() {
+    let mut library = Library::new(&["Vase/vase.stl", "Vase/saucer.stl", "Vase/Extras/lid.stl", "Vase/photo.png"]);
+    library.write(
+        "Vase/project.json",
+        r#"{"notes": "n", "secret": true, "photo": "photo.png", "files": {"saucer.stl": {"note": "flat"}}}"#,
+    );
+    library.printed(&["Vase/saucer.stl"]);
+    let parts = json!([
+        {"name": "vase", "files": ["vase.stl"]},
+        {"name": "saucer", "files": ["saucer.stl"]},
+        {"name": "Extras", "files": ["Extras/lid.stl"]},
+    ]);
+    let made = library.projects.convert(&body(json!({"project": "Vase", "parts": parts}))).unwrap();
+    assert_eq!(made, json!({"id": "Vase"}));
+    assert_eq!(Library::ids(&library.all()), ["Vase/Extras", "Vase/saucer", "Vase/vase"]);
+    assert_eq!(Library::ids(&library.guest()), Vec::<String>::new());
+    assert_eq!(library.matched(), ["Vase/saucer/saucer.stl"]);
+    assert_eq!(library.copies("Vase/saucer/saucer.stl"), 1);
+    assert_eq!(library.project("Vase/saucer")["notes"], "n");
+    assert!(library.folder.read("prints/Vase/saucer/project.json").contains("flat"));
+    assert!(library.path("Vase/vase/photo.png").is_file());
+}
+
+#[test]
+fn a_conversion_that_cant_be_done_moves_nothing() {
+    let library = Library::new(&["Vase/vase.stl", "Vase/saucer.stl"]);
+    for parts in [
+        json!([{"name": "vase", "files": ["vase.stl", "saucer.stl"]}]),
+        json!([{"name": "vase", "files": ["vase.stl"]}, {"name": "VASE", "files": ["saucer.stl"]}]),
+        json!([{"name": "vase", "files": ["vase.stl"]}, {"name": "stl", "files": ["saucer.stl"]}]),
+        json!([{"name": "vase", "files": ["vase.stl"]}, {"name": "saucer", "files": ["gone.stl"]}]),
+    ] {
+        assert!(library.projects.convert(&body(json!({"project": "Vase", "parts": parts}))).is_err(), "{parts}");
+        assert!(library.path("Vase/vase.stl").is_file() && library.path("Vase/saucer.stl").is_file());
+        assert!(!library.path("Vase/vase").exists(), "{parts}");
+    }
+}
+
 // ── secrets ──
 
 #[test]

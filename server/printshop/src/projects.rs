@@ -3,6 +3,8 @@
 //! Reading the folder and copying files can take long, so that never happens behind the shop's lock. What works on the
 //! folder waits for each other here instead, and tells the shop what it found.
 
+mod convert;
+
 use crate::clock::{log, now, with_moment};
 use crate::config::Config;
 use crate::folder::{Listing, ProjectFolder, changed, free_name_in, name_of, put_in, reach};

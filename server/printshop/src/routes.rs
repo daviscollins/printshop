@@ -182,6 +182,7 @@ pub static ROUTES: &[Route] = &[
     route(Post, Exact("/api/project/small"), files_out::small),
     route(Post, Exact("/api/project/preview"), files_out::preview),
     route(Post, Exact("/api/project/move"), files_out::move_file),
+    route(Post, Exact("/api/project/convert"), files_out::convert),
     route(Post, Exact("/api/project/restore"), files_out::restore),
     route(Post, Exact("/api/project/print"), files_out::print),
     route(Post, Exact("/api/project/link"), files_out::link),

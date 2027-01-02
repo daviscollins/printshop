@@ -947,6 +947,22 @@ const actions: Record<string, (body: Body) => object | void> = {
     project.pieces.push(arrange({ name: freeName(stemOf(file), project), files: [model], front: "" }));
     return { id: project.id };
   },
+  "/api/project/convert": body => {
+    const project = findProject(body.project);
+    const made = (body.parts as { name: string; files: string[] }[]).map(({ name, files }, at) => {
+      const id = `${project.id}/${name}`;
+      const paths = files.map(file => `${project.id}/${file}`);
+      const pieces = project.pieces
+        .map(piece => ({ ...piece, files: piece.files.filter(f => paths.includes(f.path)) }))
+        .filter(piece => piece.files.length);
+      const others = at ? [] : project.files;
+      for (const file of [...pieces.flatMap(piece => piece.files), ...others]) relocate(file, `${id}/${file.name}`);
+      pieces.forEach(arrange);
+      return { ...project, id, pieces, files: others, removed: [], photo: at ? null : project.photo };
+    });
+    projects.splice(projects.indexOf(project), 1, ...made);
+    return { id: project.id };
+  },
   "/api/project/print": body => {
     const run = need(
       unmatched.find(p => p.id === body.id),

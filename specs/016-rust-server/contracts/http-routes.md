@@ -45,7 +45,7 @@ Every one needs the `X-Printshop: 1` header, a known host name and, at the publi
 | `/api/updates/check`, `seen`, `install` | owner | |
 | `/api/guest/new`, `/api/guest/remove` | owner | |
 | `/api/project/upload` | owner | the body is the file |
-| `/api/project/new`, `edit`, `file`, `piece`, `favorite`, `drawer`, `photo`, `small`, `preview`, `move`, `restore`, `print`, `link` | owner | `preview` takes up to 650 kB |
+| `/api/project/new`, `edit`, `file`, `piece`, `favorite`, `drawer`, `photo`, `small`, `preview`, `move`, `convert`, `restore`, `print`, `link` | owner | `preview` takes up to 650 kB |
 
 Other bodies are JSON objects of up to 100 kB, or 40 kB for signing in. A path that isn't listed is a 404, given only after the
 visitor was checked. Refusals are `{"error": "<what the page shows>"}` with the same status as today.

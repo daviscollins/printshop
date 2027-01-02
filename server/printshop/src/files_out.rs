@@ -152,6 +152,10 @@ pub fn move_file(app: &App, request: &mut Request, _: &Owner) -> Result<Reply, R
     answer(app, request, ProjectDesk::move_file)
 }
 
+pub fn convert(app: &App, request: &mut Request, _: &Owner) -> Result<Reply, Refuse> {
+    answer(app, request, ProjectDesk::convert)
+}
+
 pub fn restore(app: &App, request: &mut Request, _: &Owner) -> Result<Reply, Refuse> {
     answer(app, request, ProjectDesk::restore)
 }

@@ -13,13 +13,14 @@
   import type { Piece } from "../types";
   import Stage from "../viewer/Stage.svelte";
   import CardTop from "./CardTop.svelte";
+  import ConvertCard from "./ConvertCard.svelte";
   import { addFiles, change } from "./changes";
   import DrawerModel from "./DrawerModel.svelte";
   import FileRow from "./FileRow.svelte";
   import FilePicture from "./FilePicture.svelte";
   import { lightbox } from "./lightbox.svelte";
   import GroupField, { type Where } from "./GroupField.svelte";
-  import { inWords, nameOf, parentOf } from "./groups";
+  import { inWords, nameOf, parentOf, partsOf } from "./groups";
   import { followRename, type Kept } from "./open.svelte";
   import Photos from "./Photos.svelte";
   import Place from "./Place.svelte";
@@ -222,6 +223,11 @@
           <input type="file" multiple onchange={e => add([...(e.currentTarget.files ?? [])])} /><b>Add files</b><br
           />Choose them or drop them here
         </label>
+        {#if partsOf(project).length > 1}
+          <button class="btn" onclick={() => dialog.open(ConvertCard, { id }, { over: true, onlyShows: true })}>
+            Convert to group
+          </button>
+        {/if}
       {/if}
       {#if media.length}<Photos {project} {media} {saver} />{/if}
       {#if !GUEST}<DrawerModel {project} {saver} />{/if}

@@ -77,3 +77,54 @@ export function addresses(ids: string[]) {
   found.delete("");
   return found;
 }
+
+/** Folders that hold what a project is made of, as the server has them in folder.rs. */
+const PARTS = ["3mf", "files", "images", "photos", "pictures", "renders", "step", "stl", "stls"];
+
+/** One of the projects that a project would become. */
+export interface Part {
+  name: string;
+  /** Its models, by their names inside the project. */
+  files: string[];
+  /** The path of the one that stands for it. */
+  front: string;
+}
+
+/**
+ * What a project would become as a group: a project for each folder in it that has models, and one for each piece of
+ * the rest. The one with the project's own name comes first, as it gets the pictures and other files.
+ */
+export function partsOf(project: Project): Part[] {
+  const start = project.id.length + 1;
+  const folders = new Map<string, Part>();
+  const pieces: Part[] = [];
+  for (const piece of project.pieces) {
+    const loose: string[] = [];
+    for (const { path } of piece.files) {
+      const name = path.slice(start);
+      const folder = name.slice(0, Math.max(0, name.indexOf("/")));
+      if (!folder || PARTS.includes(folder.toLowerCase())) loose.push(name);
+      else if (folders.has(folder)) folders.get(folder)!.files.push(name);
+      else folders.set(folder, { name: folder, files: [name], front: path });
+    }
+    if (loose.length) pieces.push({ name: piece.name, files: loose, front: `${project.id}/${loose[0]}` });
+  }
+  // A new folder can't take a name that's there, or one that a folder inside a project has
+  const taken = new Set([...folders.keys(), ...PARTS].map(name => name.toLowerCase()));
+  for (const { path } of project.files) {
+    const name = path.slice(start);
+    taken.add(name.split("/")[0].toLowerCase());
+  }
+  for (const piece of pieces) {
+    for (const file of piece.files) taken.add(file.split("/")[0].toLowerCase());
+    const plain = piece.name.replace(/[/\\:]/g, "-").replace(/^[. ]+/, "") || "Project";
+    let name = plain;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${plain} ${n}`;
+    taken.add(name.toLowerCase());
+    piece.name = name;
+  }
+  const own = nameOf(project.id).toLowerCase();
+  return [...folders.values(), ...pieces].sort(
+    (a, b) => Number(b.name.toLowerCase() === own) - Number(a.name.toLowerCase() === own),
+  );
+}
