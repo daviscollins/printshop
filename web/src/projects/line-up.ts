@@ -2,7 +2,8 @@
 
 const WIDTH = 900;
 const HEIGHT = 300;
-const MARGIN = 20;
+/** Any closer to the sides, and the curved edge of the glass smears them. */
+const MARGIN = 70;
 const KEEP = 60;
 const made = new Map<string, Promise<string>>();
 

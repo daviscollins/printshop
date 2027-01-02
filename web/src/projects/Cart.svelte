@@ -18,10 +18,8 @@
     at?: number;
     /** Say which groups each is in. */
     placed?: boolean;
-    /** It stands in a group's card, and is only as tall as it has to be. */
-    inCard?: boolean;
   }
-  let { items, at = $bindable(0), placed = false, inCard = false }: Props = $props();
+  let { items, at = $bindable(0), placed = false }: Props = $props();
 
   let frame: HTMLElement, cart: HTMLElement;
   let columns = $state(3);
@@ -33,11 +31,6 @@
   const noun = $derived(items.some(item => item.group) ? "drawer" : "project");
   const page = $derived(cartPage(items.length, columns, at, noun));
   const shown = $derived(cartPage(items.length, columns, leaving ?? at, noun));
-  const isShort = $derived(inCard && page.pages === 1);
-  const blanks = $derived.by(() => {
-    const count = shown.end - shown.start;
-    return (isShort ? Math.ceil(count / columns) * columns : shown.size) - count;
-  });
   /** The drawers of this cart and those beside it, whose pictures are then ready. More would only take time. */
   const near = $derived(
     items.map((item, i) => ({ item, i })).slice(Math.max(0, shown.start - shown.size), shown.end + shown.size),
@@ -160,13 +153,13 @@
 
   // Carts roll past the edge of the page
   $effect(() => {
-    const wall = frame.closest("dialog, .wall");
+    const wall = frame.closest(".wall");
     wall?.classList.toggle("rolling", rolling);
     return () => wall?.classList.remove("rolling");
   });
 </script>
 
-<div class={["carts", { single: page.pages === 1, short: isShort }]} bind:this={frame} {@attach resizes}>
+<div class={["carts", { single: page.pages === 1 }]} bind:this={frame} {@attach resizes}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="cart"
@@ -182,12 +175,12 @@
     </div>
     {#each near as { item, i } (item.id)}
       <div class="bay2" hidden={i < shown.start || i >= shown.end}>
-        {#if item.group}<GroupDrawer group={item.group} {inCard} />
-        {:else}<Drawer project={item.project} {placed} {inCard} />{/if}
+        {#if item.group}<GroupDrawer group={item.group} />
+        {:else}<Drawer project={item.project} {placed} />{/if}
       </div>
     {/each}
     <!-- Blank ones make every cart as tall as the others -->
-    {#each { length: blanks } as _}
+    {#each { length: shown.size - (shown.end - shown.start) } as _}
       <div class="bay2 nil" aria-hidden="true">
         <div class="dw"><span class="in"></span><span class="ft"><Glass /></span></div>
       </div>

@@ -19,10 +19,8 @@
     project: Project;
     /** Say which groups it's in, where that can't be seen. */
     placed?: boolean;
-    /** It's in a group's card, which closing it leads back to. */
-    inCard?: boolean;
   }
-  let { project: p, placed = false, inCard = false }: Props = $props();
+  let { project: p, placed = false }: Props = $props();
   let button: HTMLElement;
   /** The picture behind the front, once it has loaded. */
   let model = $state.raw<HTMLImageElement | null>(null);
@@ -30,10 +28,10 @@
 
   function open() {
     const from = button.querySelector<HTMLElement>(".pol img") ?? button.querySelector<HTMLElement>(".in img");
-    if (!canMorph()) return openProject(p.id, { over: inCard });
+    if (!canMorph()) return openProject(p.id);
     // The drawer slides open first
     drawers.add(p.id);
-    setTimeout(() => openProject(p.id, { from, over: inCard }), 170);
+    setTimeout(() => openProject(p.id, { from }), 170);
   }
   const drop = dropZone(files => GUEST || addFiles(p.id, files));
 </script>

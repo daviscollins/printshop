@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A group on the cart: up to three of its models behind one front, and a label with a brass edge
+  // A group on the cart: up to three of its models behind one front
   import { thumbUrl } from "../lib/api";
   import { plural } from "../lib/format";
   import { canMorph } from "../lib/morph";
@@ -8,7 +8,7 @@
   import { drawers, openGroup } from "./open.svelte";
   import { lineUp } from "./line-up";
 
-  let { group, inCard = false }: { group: Group; inCard?: boolean } = $props();
+  let { group }: { group: Group } = $props();
   let model = $state.raw<HTMLImageElement | null>(null);
   /** The models in one picture, which the front then bends like any other. */
   let picture = $state("");
@@ -27,14 +27,14 @@
   });
 
   function open() {
-    if (!canMorph()) return openGroup(group.id, { over: inCard });
+    if (!canMorph()) return openGroup(group.id);
     // The drawer slides open first
     drawers.add(group.id);
-    setTimeout(() => openGroup(group.id, { over: inCard }), 170);
+    setTimeout(() => openGroup(group.id), 170);
   }
 </script>
 
-<button class={["dw", "grp", { open: drawers.has(group.id) }]} data-p={group.id} onclick={open}>
+<button class={["dw", { open: drawers.has(group.id) }]} data-p={group.id} onclick={open}>
   <span class="in">
     {#key picture}
       {#if picture}<img src={picture} alt="" onload={e => (model = e.currentTarget as HTMLImageElement)} />{/if}

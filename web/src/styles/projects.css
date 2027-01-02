@@ -85,7 +85,7 @@ html[data-lamp="off"] .tabs::before {
 
 /* --out is 1 while a drawer is open. Everything that moves is a transition to where that puts it, so a drawer that
    opens again halfway just turns around. A phone has no pointer to hover with, and would leave it open after a tap. */
-.dw:is(:focus-visible, .over, .open) {
+.dw:is(:focus-visible, .dropping, .open) {
   --out: 1;
 }
 
@@ -299,7 +299,7 @@ html[data-lamp="off"] .dw .ft {
   font-weight: 650;
 }
 
-.dw.over .ft {
+.dw.dropping .ft {
   box-shadow: 0 0 0 3px #58b7c6;
 }
 

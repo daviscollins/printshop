@@ -44,8 +44,6 @@ export interface Kept {
   id?: string;
   /** The files that were folded open. */
   open?: SvelteSet<string>;
-  /** Where the cart was. */
-  at?: number;
 }
 
 interface Opening {
@@ -74,7 +72,7 @@ export function openProject(id: string, { from, file, over }: Opening = {}) {
 export function openGroup(id: string, { over }: Opening = {}) {
   if (!groupsOf(ids()).includes(id)) return;
   const onclose = () => drawers.delete(id);
-  dialog.open(GroupCard, { id, kept: {} }, { size: "wide", url: urlOf(id), about: id, onclose, onlyShows: true, over });
+  dialog.open(GroupCard, { id }, { size: "wide", url: urlOf(id), about: id, onclose, onlyShows: true, over });
   drawers.add(id);
 }
 

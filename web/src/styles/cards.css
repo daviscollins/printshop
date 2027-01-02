@@ -443,7 +443,7 @@ dialog :is(input:not([type="radio"], [type="file"], [type="color"]), select, tex
 }
 
 .drop:hover,
-.drop.over {
+.drop.dropping {
   filter: brightness(1.05);
   border-color: #4a3417;
 }

@@ -167,7 +167,7 @@ The same dialog has the choices about looks and movement, which each browser kee
 ## Groups
 A folder in 3D Prints is a project if it has a model, a `project.json` or a part folder (`PARTS` in `folder.rs`, such as `files` and `stl`) in it, or no folders at all. Any other folder is a group. Inside a project, only a folder with its own `project.json` is a project too. Paths have at most 6 names, and folders with models below that are named on the tab.
 
-A project's `id` is its path. The server knows nothing of groups: `projects/groups.ts` makes them, and their addresses, out of the projects a visitor was sent, so guests can't be told of one with only secrets in it. A group is a drawer with up to three models behind one front and a brass-edged label (`GroupDrawer.svelte`), and opens as a card with a cart in it. Cards opened from it go on top (`over` in `lib/dialog.svelte.ts`), and Close and Back lead back. A search or a filter shows projects from everywhere, without groups. The switch at the end of that line shows a list instead of the carts, kept by each browser.
+A project's `id` is its path. The server knows nothing of groups: `projects/groups.ts` makes them, and their addresses, out of the projects a visitor was sent, so guests can't be told of one with only secrets in it. A group is a drawer with up to three models behind one front (`GroupDrawer.svelte`), and opens as a card with a grid of pictures and names (`Tile.svelte`). The cart stays on the tab and isn't repeated in there. Cards opened from it go on top (`over` in `lib/dialog.svelte.ts`), and Close and Back lead back. A search or a filter shows projects from everywhere, without groups. The switch at the end of that line shows a list instead of the carts, kept by each browser.
 
 **Secret.** What's inside a secret project is secret too. One without a `project.json` that came after a secret project and has the same file is hidden until it has one, since a sync can bring the models first (`hidden` in `projects/moves.rs`).
 
@@ -216,7 +216,7 @@ In `web/src/desk/`: `Tilt` (phone motion moves the light, off until the button o
 
 ## Pictures and speed
 A project's main picture is `photo` in its `project.json` (the file's name inside the project). It's taped to the drawer front. The owner's browser makes a small copy of every project picture, kept in `data/photos/` (safe to delete, they get remade).
-Keep it quick: animate only `translate`, `scale`, `rotate` and `opacity`; no `backdrop-filter`; no scaling of anything with a big shadow; only the moving piece gets a `view-transition-name`; nothing on `:root` may change every frame.
+Keep it quick: animate only `translate`, `scale`, `rotate` and `opacity`; no `backdrop-filter`; no scaling of anything with a big shadow; nothing on a card moves on hover, since Safari drops the whole card's shadow meanwhile; only the moving piece gets a `view-transition-name`; nothing on `:root` may change every frame.
 The one exception is a file unfolding on a project's card, which animates `height` (`web/src/lib/fold.ts`), so that what's below moves along. CSS can do that by itself, but not in Safari, where it opened in one jump. It also keeps room at the end of the card, so closing the last file doesn't move the row that was clicked.
 
 Photos and videos open in the lightbox (`LightboxHost.svelte`), a big print over the desk. `/file/` answers `Range` requests, which Safari needs to play a video. A video's little print is a still made by the owner's browser and kept with the small copies.

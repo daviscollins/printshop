@@ -9,15 +9,15 @@ export function dropZone(onfiles: (files: File[]) => void): Attachment<HTMLEleme
     const over = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
-      el.classList.add("over");
+      el.classList.add("dropping");
     };
     const leave = (e: DragEvent) => {
-      if (!el.contains(e.relatedTarget as Node | null)) el.classList.remove("over");
+      if (!el.contains(e.relatedTarget as Node | null)) el.classList.remove("dropping");
     };
     const drop = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
-      el.classList.remove("over");
+      el.classList.remove("dropping");
       onfiles([...e.dataTransfer!.files]);
     };
     el.addEventListener("dragover", over);

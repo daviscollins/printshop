@@ -55,7 +55,7 @@ html[data-lamp="off"] .tape {
 }
 
 .drop:hover,
-.drop.over {
+.drop.dropping {
   filter: none;
   background: #fff;
   border-color: var(--teal);
