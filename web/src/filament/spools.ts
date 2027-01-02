@@ -76,14 +76,16 @@ export function toggleFilter(picked: string[], id: string): string[] {
   return [...(id === "finished" ? [] : rest.filter(p => p !== "finished")), id, ...way];
 }
 
-/** Any of the picked materials will do, but all of the rest has to be true. Spools on the way only go by material. */
+/** Any of the picked materials will do, and open or sealed, but running low has to be true as well. Spools on the way only
+    go by material. */
 function passes(s: Spool, picked: string[], stock: Stock) {
   const materials = picked.filter(isMaterial);
   const wanted = !materials.length || materials.includes("type:" + typeOf(s));
   if (s.state === "ordered") return picked.includes("ordered") && wanted;
   if (s.state === "finished") return picked.includes("finished");
   if (picked.includes("finished")) return false;
-  return wanted && !(picked.includes("low") && !stock.isLow(s)) && !(picked.includes("sealed") && s.state !== "sealed");
+  const states = picked.filter(id => id === "open" || id === "sealed");
+  return wanted && (!states.length || states.includes(s.state)) && !(picked.includes("low") && !stock.isLow(s));
 }
 
 /** The filter buttons. A material's id is its name after "type:". The numbers count what's in the picked materials. */
@@ -101,6 +103,7 @@ export function filtersFor(spools: Spool[], stock: Stock, picked: string[] = [])
     { id: "all", label: "All" },
     ...(types.length > 1 ? types.map(t => ({ id: "type:" + t, label: t })) : []),
     ...counted("low", "Running low"),
+    ...counted("open", "Open"),
     ...counted("sealed", "Sealed"),
     ...counted("ordered", "On the way"),
     ...counted("finished", "Finished"),

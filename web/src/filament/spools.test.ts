@@ -62,6 +62,16 @@ test("filters are toggles, and On the way is left alone by the others", () => {
   expect(toggleFilter(["finished", "ordered"], "sealed")).toEqual(["sealed", "ordered"]);
 });
 
+test("open and sealed are either, and running low narrows them", () => {
+  const spools = [spool({ left: 50 }), spool({ color: "Red" }), spool({ color: "Blue", state: "sealed" })];
+  const stock = stockOf(spools, 200);
+  const found = (picked: string[]) => spools.filter(s => matches(s, picked, [], stock)).map(s => s.color);
+  expect(found(["open"])).toEqual(["Black", "Red"]);
+  expect(found(["open", "sealed"])).toEqual(["Black", "Red", "Blue"]);
+  expect(found(["open", "low"])).toEqual(["Black"]);
+  expect(filtersFor(spools, stock).map(f => f.label)).toContain("Open (2)");
+});
+
 test("spools on the way join whatever is shown, going only by material", () => {
   const spools = [
     spool({ color: "Red" }),
@@ -78,14 +88,20 @@ test("spools on the way join whatever is shown, going only by material", () => {
   expect(found(["finished", "ordered"])).toEqual(["PLA Basic ordered", "ABS ordered", "PLA Basic finished"]);
   expect(found(["type:PLA", "ordered"])).toEqual(["PLA Basic open", "PLA Basic ordered"]);
 
-  expect(filtersFor(spools, stock).map(f => f.id)).toEqual(["all", "ordered", "finished"]);
+  expect(filtersFor(spools, stock).map(f => f.id)).toEqual(["all", "open", "ordered", "finished"]);
   expect(filtersFor(spools, stock, ["ordered"]).map(f => f.id)).toContain("type:ABS");
   expect(filtersFor(spools, stock, ["type:PLA"]).find(f => f.id === "ordered")?.label).toBe("On the way (1)");
 });
 
 test("filters only show when they'd find something", () => {
   const spools = [spool({}), spool({ line: "PETG Basic", state: "sealed" })];
-  expect(filtersFor(spools, stockOf(spools, 200)).map(f => f.label)).toEqual(["All", "PETG", "PLA", "Sealed (1)"]);
+  expect(filtersFor(spools, stockOf(spools, 200)).map(f => f.label)).toEqual([
+    "All",
+    "PETG",
+    "PLA",
+    "Open (1)",
+    "Sealed (1)",
+  ]);
 });
 
 test("colors are shelved around the color wheel, then grays from light to dark", () => {

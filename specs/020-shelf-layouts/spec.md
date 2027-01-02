@@ -194,6 +194,11 @@ Press it again, and only the ones that are here are left.
 - **FR-019**: Spools on the way MUST stay recognizable among the others without opening them, by their dashed box and the
   words On the way. Mark all arrived MUST be offered while they're shown, as today.
 
+**Open**
+
+- **FR-027**: There MUST be an Open filter beside Sealed, with the number of opened spools that aren't finished. It combines
+  with the others as Sealed does, and with both pressed, open and sealed spools are shown.
+
 **The wall**
 
 - **FR-020**: All spots MUST be the same width and line up between rows, and full rows MUST end where the search and the
