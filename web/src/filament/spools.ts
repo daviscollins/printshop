@@ -63,59 +63,6 @@ export function stockOf(spools: Spool[], low: number) {
 }
 export type Stock = ReturnType<typeof stockOf>;
 
-const isMaterial = (id: string) => id.startsWith("type:");
-
-/** What's picked after a filter button is pressed. On the way is a switch of its own that no other button touches. */
-export function toggleFilter(picked: string[], id: string): string[] {
-  const way = picked.filter(p => p === "ordered");
-  const rest = picked.filter(p => p !== "ordered");
-  if (id === "ordered") return way.length ? rest : [...rest, id];
-  if (id === "all") return way;
-  if (rest.includes(id)) return picked.filter(p => p !== id);
-  // finished spools aren't here, so they have the other filters to themselves
-  return [...(id === "finished" ? [] : rest.filter(p => p !== "finished")), id, ...way];
-}
-
-/** Any of the picked materials will do, and open or sealed, but running low has to be true as well. Spools on the way only
-    go by material. */
-function passes(s: Spool, picked: string[], stock: Stock) {
-  const materials = picked.filter(isMaterial);
-  const wanted = !materials.length || materials.includes("type:" + typeOf(s));
-  if (s.state === "ordered") return picked.includes("ordered") && wanted;
-  if (s.state === "finished") return picked.includes("finished");
-  if (picked.includes("finished")) return false;
-  const states = picked.filter(id => id === "open" || id === "sealed");
-  return wanted && (!states.length || states.includes(s.state)) && !(picked.includes("low") && !stock.isLow(s));
-}
-
-/** The filter buttons. A material's id is its name after "type:". The numbers count what's in the picked materials. */
-export function filtersFor(spools: Spool[], stock: Stock, picked: string[] = []): { id: string; label: string }[] {
-  const shown = (s: Spool) => onHand(s) || (s.state === "ordered" && picked.includes("ordered"));
-  const types = [...new Set(spools.filter(shown).map(typeOf))].sort();
-  const materials = picked.filter(isMaterial);
-  const counted = (id: string, label: string) => {
-    // On the way only adds spools, so it's the ones it adds that count
-    const among = id === "ordered" ? spools.filter(s => s.state === "ordered") : spools;
-    const count = (within: string[]) => among.filter(s => passes(s, [...within, id], stock)).length;
-    return count([]) ? [{ id, label: `${label} (${count(id === "finished" ? [] : materials)})` }] : [];
-  };
-  return [
-    { id: "all", label: "All" },
-    ...(types.length > 1 ? types.map(t => ({ id: "type:" + t, label: t })) : []),
-    ...counted("low", "Running low"),
-    ...counted("open", "Open"),
-    ...counted("sealed", "Sealed"),
-    ...counted("ordered", "On the way"),
-    ...counted("finished", "Finished"),
-  ];
-}
-
-export function matches(s: Spool, picked: string[], words: string[], stock: Stock) {
-  if (!passes(s, picked, stock)) return false;
-  const text = [s.brand, s.line, s.type, s.color, s.place, s.note, s.loaded, s.state].join(" ").toLowerCase();
-  return words.every(w => text.includes(w));
-}
-
 /** Where a color sits around the color wheel, from 0 to 6. Grays come after that, light to dark. */
 export function hueOf(hex = "#888888") {
   const [r, g, b] = rgb(hex);

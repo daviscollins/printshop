@@ -34,7 +34,8 @@ web/src/filament/
 ├── layout.ts          # new: which spool stands in which spot (tested)
 ├── Wall.svelte        # new: the rows and their shelves
 ├── Item.svelte        # was Shelf.svelte: one spool and its caption
-├── spools.ts          # the five orders; On the way apart from the other filters
+├── filters.ts         # new: what each button shows, and which others it releases (tested)
+├── spools.ts          # the five orders
 └── Filament.svelte
 web/src/styles/shelves.css, usage.css, fold.css, projects.css
 PRINTSHOP.md

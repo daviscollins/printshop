@@ -11,7 +11,8 @@
   import Counter from "./Counter.svelte";
   import FinishRoll from "./FinishRoll.svelte";
   import Wall from "./Wall.svelte";
-  import { filtersFor, matches, SORTS, stockOf, toggleFilter, type Sort } from "./spools";
+  import { filtersFor, isAll, matches, press, stillOffered } from "./filters";
+  import { onHand, SORTS, stockOf, type Sort } from "./spools";
 
   let { data }: { data: State } = $props();
   let search = $state("");
@@ -22,18 +23,7 @@
   let pressed = $state.raw<string[]>([]);
 
   const stock = $derived(stockOf(data.spools, data.low));
-  // A pressed filter can disappear, for example when the last sealed spool gets opened
-  // While On the way is pressed, so are the materials that are only coming
-  const offered = $derived(
-    new Set(
-      filtersFor(
-        data.spools,
-        stock,
-        pressed.filter(id => id === "ordered"),
-      ).map(f => f.id),
-    ),
-  );
-  const picked = $derived(pressed.filter(id => offered.has(id)));
+  const picked = $derived(stillOffered(data.spools, stock, pressed));
   const filters = $derived(filtersFor(data.spools, stock, picked));
   const words = $derived(searchWords(search));
   const found = $derived(data.spools.filter(s => matches(s, picked, words, stock)));
@@ -58,7 +48,8 @@
   }
   function showAll() {
     search = "";
-    pressed = [];
+    // with nothing here, all there is to show is what's coming or used up
+    pressed = data.spools.some(onHand) ? press(data.spools, stock, picked, "all") : ["ordered", "finished"];
   }
 
   const allArrived = () =>
@@ -97,8 +88,8 @@
         {#each filters as f (f.id)}
           <button
             class="chip"
-            aria-pressed={f.id === "all" ? picked.every(id => id === "ordered") : picked.includes(f.id)}
-            onclick={() => rearrange(() => (pressed = toggleFilter(picked, f.id)))}
+            aria-pressed={f.id === "all" ? isAll(picked) : picked.includes(f.id)}
+            onclick={() => rearrange(() => (pressed = press(data.spools, stock, picked, f.id)))}
           >
             {f.label}
           </button>

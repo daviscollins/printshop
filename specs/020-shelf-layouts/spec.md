@@ -147,7 +147,7 @@ Press it again, and only the ones that are here are left.
   off while that material is picked, the pick goes with it, and everything that's here is shown if nothing else was picked.
 - **The last spool on the way arrives while On the way is pressed**: the button goes away, as it does today, and the other
   filters stay.
-- **Finished** still clears the other filters, and is cleared by them, but not On the way.
+- **Finished** takes the place of Open and Sealed, and keeps the picked material.
 - **Needs**: spools with too little are dimmed where they stand, in every arrangement.
 - **Very many spools**: they change places at once instead of sliding, as today.
 
@@ -190,14 +190,18 @@ Press it again, and only the ones that are here are left.
   MUST apply to them too; Running low, Sealed and Finished MUST NOT leave them out.
 - **FR-016**: While it's off, spools on the way MUST NOT be shown. It MUST be off when the page is opened.
 - **FR-017**: All MUST show as pressed whenever no filter but On the way is.
-- **FR-018**: The number on the button MUST be how many spools it adds or would add with the materials picked.
+- **FR-018**: The number on On the way MUST be how many spools it adds or would add with the materials picked.
 - **FR-019**: Spools on the way MUST stay recognizable among the others without opening them, by their dashed box and the
   words On the way. Mark all arrived MUST be offered while they're shown, as today.
 
-**Open**
+**How the filters work together**
 
-- **FR-027**: There MUST be an Open filter beside Sealed, with the number of opened spools that aren't finished. It combines
-  with the others as Sealed does, and with both pressed, open and sealed spools are shown.
+- **FR-027**: There MUST be an Open filter beside Sealed, for opened spools that aren't finished.
+- **FR-028**: Open, Sealed and Finished MUST take each other's place. Materials add up, and Running low narrows.
+- **FR-029**: A press MUST show something. Earlier picks that would leave it with nothing are released, and no others: the
+  material is kept longest. Releasing a button MUST NOT leave an empty wall either.
+- **FR-030**: The number on a button MUST be how many spools it shows, or would show once it's pressed.
+- **FR-031**: With every material picked, All MUST show instead, since nothing is left out.
 
 **The wall**
 
