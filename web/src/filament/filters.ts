@@ -7,12 +7,15 @@ const isMaterial = (id: string) => id.startsWith("type:");
 /** A spool is only one of these at a time, so pressing one releases the others. */
 const isState = (id: string) => id === "open" || id === "sealed" || id === "finished";
 const isWay = (id: string) => id === "ordered";
+/** Picked beside On the way when All is switched off, so that only those spools are shown. It has no button. */
+const ONLY = "only";
 
 /** Any of the picked materials will do, and the rest has to be true. Spools on the way are added, going only by material. */
 function passes(s: Spool, picked: string[], stock: Stock) {
   const materials = picked.filter(isMaterial);
   if (materials.length && !materials.includes("type:" + typeOf(s))) return false;
   if (s.state === "ordered") return picked.includes("ordered");
+  if (picked.includes(ONLY)) return false;
   const state = picked.find(isState);
   return (state ? s.state === state : onHand(s)) && (!picked.includes("low") || stock.isLow(s));
 }
@@ -32,13 +35,13 @@ function materialsFor(spools: Spool[], picked: string[]) {
 }
 
 /**
- * What's picked after a button is pressed. On the way is a switch of its own that no other button touches. Picks that would
- * leave nothing to see are released, and no more of them than it takes.
+ * What's picked after a button is pressed. On the way is a switch of its own that no other button touches, and beside it All
+ * can be switched off. Picks that would leave nothing to see are released, and no more of them than it takes.
  */
 export function press(spools: Spool[], stock: Stock, picked: string[], id: string): string[] {
   const way = picked.filter(isWay);
-  const rest = picked.filter(p => !isWay(p));
-  if (id === "all") return way;
+  const rest = picked.filter(p => !isWay(p) && p !== ONLY);
+  if (id === "all") return way.length && isAll(picked) ? [...way, ONLY] : way;
   /** As much of `first` and `second` as can stay, rather the first. */
   const settle = (must: string[], first: string[], second: string[], some = spools) =>
     [[...first, ...second], first, second]
@@ -87,8 +90,8 @@ export function filtersFor(spools: Spool[], stock: Stock, picked: string[] = [])
 /** Without what there's no button for any more, as when the last sealed spool was opened. */
 export function stillOffered(spools: Spool[], stock: Stock, picked: string[]) {
   const ids = filtersFor(spools, stock, picked).map(f => f.id);
-  return picked.filter(id => ids.includes(id));
+  return picked.filter(id => ids.includes(id) || (id === ONLY && ids.includes("ordered")));
 }
 
-/** Only On the way is left alone by All, so it lights up beside it. */
+/** All is lit when nothing but On the way is picked, unless it was switched off. */
 export const isAll = (picked: string[]) => picked.every(isWay);

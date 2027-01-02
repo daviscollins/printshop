@@ -131,6 +131,10 @@ Press it again, and only the ones that are here are left.
 4. **Given** On the way is pressed, **When** All or any other filter is pressed, **Then** On the way stays pressed.
 5. **Given** On the way is pressed, **When** it's pressed again, **Then** only its spools leave, and the other filters stay as
    they were.
+6. **Given** All and On the way are pressed, **When** All is pressed, **Then** it's released, and only the spools on the way are
+   shown.
+7. **Given** only On the way is pressed, **When** All or any other filter is pressed, **Then** the spools it stands for join
+   those on the way. **When** On the way is pressed instead, **Then** All is pressed again, so the wall isn't empty.
 
 ### Edge Cases
 
@@ -189,7 +193,8 @@ Press it again, and only the ones that are here are left.
 - **FR-015**: While it's on, spools on the way MUST be added to what the other filters show. A picked material and the search
   MUST apply to them too; Running low, Sealed and Finished MUST NOT leave them out.
 - **FR-016**: While it's off, spools on the way MUST NOT be shown. It MUST be off when the page is opened.
-- **FR-017**: All MUST show as pressed whenever no filter but On the way is.
+- **FR-017**: All MUST show as pressed whenever no filter but On the way is, unless it was switched off. It can be switched
+  off only while On the way is pressed, and then only the spools on the way are shown.
 - **FR-018**: The number on On the way MUST be how many spools it adds or would add with the materials picked.
 - **FR-019**: Spools on the way MUST stay recognizable among the others without opening them, by their dashed box and the
   words On the way. Mark all arrived MUST be offered while they're shown, as today.
@@ -242,7 +247,7 @@ Press it again, and only the ones that are here are left.
 - Least left first and Longest since dried now sort inside each material. They move to the long shelf, where the spool to use
   up or dry first is the first one on the wall.
 - The number and weight above a shelf count the spools shown on it, so also those on the way while they're shown.
-- There's no longer a view of only what's on the way. What's coming is found by its dashed boxes.
+- Only what's on the way is seen by pressing On the way and then All, which switches All off.
 - The counter goes by the tabs and not on the shelf itself, so that it's always in the same place.
 - The look comes from the working mockup these arrangements were chosen from. Its parts are in [mockups](mockups/); they show
   the layout and aren't finished code. Before and after pictures are approved before it lands.

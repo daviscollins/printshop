@@ -50,7 +50,7 @@
   function showAll() {
     search = "";
     // with nothing here, all there is to show is what's coming or used up
-    pressed = data.spools.some(onHand) ? press(data.spools, stock, picked, "all") : ["ordered", "finished"];
+    pressed = data.spools.some(onHand) ? picked.filter(id => id === "ordered") : ["ordered", "finished"];
   }
 
   const allArrived = () =>

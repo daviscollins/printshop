@@ -54,6 +54,21 @@ test("a second press releases a button, and All releases all but On the way", ()
   expect(isAll(after("ordered", "open"))).toBe(false);
 });
 
+test("beside On the way, All can be switched off to see only what's coming", () => {
+  const only = after("ordered", "all");
+  expect(shown(only).map(s => s.color)).toEqual(["Red", "Azure"]);
+  expect(isAll(only)).toBe(false);
+  // All brings the rest back, and so does any other filter
+  expect(after("ordered", "all", "all")).toEqual(["ordered"]);
+  expect(after("ordered", "all", PLA)).toEqual(["ordered", PLA]);
+  expect(after("ordered", "all", "sealed")).toEqual(["ordered", "sealed"]);
+  // without On the way there would be nothing to see
+  expect(after("ordered", "all", "ordered")).toEqual([]);
+  expect(after("all")).toEqual([]);
+  const arrived = spools.filter(s => s.state !== "ordered");
+  expect(stillOffered(arrived, stockOf(arrived, 200), only)).toEqual([]);
+});
+
 test("open, sealed and finished take each other's place, and the material stays", () => {
   expect(after(PLA, "open", "sealed")).toEqual(["sealed", PLA]);
   expect(after(PLA, "sealed", "finished")).toEqual(["finished", PLA]);
