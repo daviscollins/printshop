@@ -153,26 +153,32 @@ html[data-lamp="off"] .chip:not([aria-pressed="true"]) {
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
 }
 
-/* a shelf stands on its material's spots */
+/* a shelf stands on its material's spots. Names and shelves are rows the whole tier shares, so a name that takes two
+   lines leaves the boards level */
 .shelf {
+  grid-row: span 2;
   display: grid;
   grid-template-columns: subgrid;
-  align-content: start;
+  grid-template-rows: subgrid;
   min-width: 0;
 }
 
 .shelf > :is(h2, .unnamed) {
   grid-column: 1 / -1;
-  height: 42px;
+  align-self: end; /* the counts stay in line */
+}
+
+/* a shelf that goes on from the row above has no name, only the room for one */
+.shelf > .unnamed {
+  min-height: 42px;
 }
 
 /* the name starts where its board does */
 .shelf h2 {
   font: 700 17px/1.2 var(--din);
-  padding-inline: 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 0 6px 3px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .tier > .shelf:first-child h2 {
@@ -181,8 +187,6 @@ html[data-lamp="off"] .chip:not([aria-pressed="true"]) {
 
 .shelf h2 span {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font: 500 14px/1.35 var(--din);
   color: var(--ink2);
 }

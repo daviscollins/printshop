@@ -139,8 +139,8 @@ Press it again, and only the ones that are here are left.
   spools do today when the order changes, and follow the motion settings.
 - **Filters and search**: what's left is arranged by the same rules. With one material there's one shelf.
 - **Nothing fits exactly**: Best fit can still leave gaps, mostly in the last row. It doesn't split a shelf to close them.
-- **A name longer than its shelf**, such as a support material with a single spool on a phone: it's cut short at the edge of
-  its shelf and never runs into the next one. The full name is on the spool's card.
+- **A name longer than its shelf**, such as a translucent or support material with a single spool: it takes a second line.
+  No name is cut short, and the boards in that row stay level.
 - **Two spools of one color in different materials**: on the long shelf the captions tell them apart.
 - **The window gets wider or narrower, or a phone is folded**: the spools are arranged anew for the spots there are.
 - **A material that only has spools on the way**: it has a filter button while On the way is pressed. If On the way is turned
