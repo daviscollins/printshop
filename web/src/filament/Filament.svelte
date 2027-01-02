@@ -120,8 +120,12 @@
       <p class="none etch">No spools match. <button class="linkish etch" onclick={showAll}>Show all</button></p>
     {:else}
       <div class="none">
-        Spools appear here once the printer or your Bambu account is connected. You can also add them by hand.{#if !GUEST}<br
-          /><button class="key y" onclick={() => addSpool()}>Add spool</button>{/if}
+        Spools appear here once the printer or your Bambu account is connected.{#if !GUEST}<br /><button
+            class="key y"
+            onclick={() => addSpool()}
+          >
+            Add spool
+          </button>{/if}
       </div>
     {/if}
   {/if}

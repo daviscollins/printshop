@@ -42,11 +42,6 @@
   // svelte-ignore state_referenced_locally
   const tooMany = id === "new" && setup.printers.length >= PLENTY;
   const offered = MODELS.filter(m => m.offered);
-  /** "P2S and P1S", however many there are. */
-  const names = offered
-    .map(m => m.name)
-    .join(", ")
-    .replace(/, (?=[^,]*$)/, " and ");
 
   // svelte-ignore state_referenced_locally
   let step = $state<"many" | "model" | "printer" | "bambu" | "hours">(only ?? (tooMany ? "many" : "model"));
@@ -200,13 +195,14 @@
   <div>
     <!-- svelte-ignore a11y_autofocus -->
     <h2 id="dt" tabindex="-1" autofocus bind:this={heading}>{TITLES[step]}</h2>
-    <div class="muted">
-      {#if step === "many"}printshop is designed for up to {PLENTY} printers, and you have {setup.printers.length}.
-      {:else if step === "model"}printshop supports the {names}.
-      {:else if step === "printer"}printshop only reads from it, over your home network.
-      {:else if step === "hours"}{foundSoFar(desk(), shop.data?.cloud)}
-      {:else}Optional. It brings in your filament library and past prints.{/if}
-    </div>
+    {#if step !== "model"}
+      <div class="muted">
+        {#if step === "many"}printshop is designed for up to {PLENTY} printers, and you have {setup.printers.length}.
+        {:else if step === "printer"}printshop only reads from it, over your home network.
+        {:else if step === "hours"}{foundSoFar(desk(), shop.data?.cloud)}
+        {:else}Optional. It brings in your filament library and past prints.{/if}
+      </div>
+    {/if}
   </div>
 </div>
 
@@ -244,7 +240,6 @@
               </span>{/if}
           </label>{/each}
       </div>
-      <p>printshop follows what's loaded through the AMS, so it needs one.</p>
       {#if modelOf(model)?.amsNote}<p>{modelOf(model)?.amsNote}</p>{/if}
     {:else}
       <p>printshop finds the {modelOf(model)?.name}'s own AMS by itself, and any others you connect to it.</p>
@@ -311,7 +306,7 @@
   </form>
 {:else}
   <form class="setup" onsubmit={bambu}>
-    {#if signedIn}<p>You're signed in. To use another account, sign in again here.</p>{/if}
+    {#if signedIn}<p>You're signed in.</p>{/if}
     <label>
       Email address<input type="email" bind:value={email} required autocomplete="email" disabled={asked} />
       <small>Bambu emails a code to it, so there's no password to enter.</small>

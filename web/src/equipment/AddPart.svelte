@@ -39,7 +39,7 @@
     {
       kind: "nozzle",
       name: "Hotend or nozzle",
-      about: "Pick a size and material",
+      about: "",
       look: { kind: "nozzle", name: "Hotend", material: "Hardened steel" },
       title: "Which hotend?",
     },

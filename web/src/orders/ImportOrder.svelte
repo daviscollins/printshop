@@ -58,7 +58,6 @@
     <div>
       <!-- svelte-ignore a11y_autofocus -->
       <h2 id="dt" tabindex="-1" autofocus>Import a Bambu order</h2>
-      <div class="muted">You'll check the list before anything is added.</div>
     </div>
   </div>
   <div class="imp">

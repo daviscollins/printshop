@@ -133,11 +133,7 @@
     </section>
   {:else}
     <div class="pg0">
-      <p>
-        {data.model
-          ? `Nothing on the board yet. Import an order, add something yourself, or start with what came with the ${data.model}.`
-          : "Nothing on the board yet. Set up your printer, import an order or add something yourself."}
-      </p>
+      <p>Nothing on the board yet.</p>
       {#if !GUEST}<div>
           {#if data.model}
             <button class="btn go" onclick={() => change("/api/part/kit", "Added")}>

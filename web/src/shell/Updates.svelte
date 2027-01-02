@@ -94,10 +94,11 @@
     <h2 id="dt" tabindex="-1" autofocus>
       {running ? "Installing update" : newest ? "Update available" : "Up to date"}
     </h2>
-    <div class="muted">
-      {#if running}You can close this. It carries on.{:else if newest}From {version} to {newest.version}{:else}You have
-        the newest printshop.{/if}
-    </div>
+    {#if running || newest}
+      <div class="muted">
+        {#if running}You can close this. It carries on.{:else}From {version} to {newest!.version}{/if}
+      </div>
+    {/if}
   </div>
   {#if newest && !running && view.install === "yes"}
     <button class="btn go install" disabled={asking} onclick={askToInstall}>

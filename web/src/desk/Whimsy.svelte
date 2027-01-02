@@ -27,9 +27,7 @@
   The {model.name} has {COUNTS[model.tools] ?? model.tools} slots and a rack of tools, which is a lot for the standard desk
   to fit. The minimal one shows all the same things on a single card.
 </p>
-<p>
-  The standard desk is busier, with a lamp, loose tools and two cats. You can switch to it now, or any time in Settings.
-</p>
+<p>The standard desk is busier, with a lamp, loose tools and two cats. You can switch any time in Settings.</p>
 <div class="acts">
   <button class="btn quiet other" onclick={() => choose("standard")}>Use the standard desk</button>
   <span class="sp"></span><button class="btn go" onclick={() => choose("minimal")}>Keep it minimal</button>

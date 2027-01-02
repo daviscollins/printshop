@@ -98,7 +98,9 @@
 </div>
 {#snippet toggle(name: string, about: string, on: boolean, set: (on: boolean) => void, off = false, sub = false)}
   <label class={["swt", { sub, off }]}>
-    <span><b>{name}</b><small>{about}</small></span>
+    <span>
+      <b>{name}</b>{#if about}<small>{about}</small>{/if}
+    </span>
     <input type="checkbox" role="switch" checked={on} disabled={off} onchange={e => set(e.currentTarget.checked)} />
   </label>
 {/snippet}
@@ -112,14 +114,7 @@
     on => (prefs.motion = on ? "less" : "full"),
   )}
   {#if prefs.reduced}
-    {@render toggle(
-      "No animations",
-      "Nothing on the page moves or fades at all.",
-      prefs.still,
-      on => (prefs.motion = on ? "none" : "less"),
-      false,
-      true,
-    )}
+    {@render toggle("No animations", "", prefs.still, on => (prefs.motion = on ? "none" : "less"), false, true)}
   {/if}
   {@render toggle(
     "Minimal desk",
@@ -139,9 +134,7 @@
       prefs.reduced,
     )}
   {/if}
-  {@render toggle("Sparkles", "The sparkles around wishlisted equipment.", prefs.has("sparkles"), on =>
-    prefs.show("sparkles", on),
-  )}
+  {@render toggle("Sparkles", "Around wishlisted equipment.", prefs.has("sparkles"), on => prefs.show("sparkles", on))}
 
   {#if ON_MAC}
     {@render toggle(

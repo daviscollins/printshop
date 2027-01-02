@@ -28,11 +28,7 @@
     {/each}
   </div>
   <p class="muted" aria-live="polite">
-    {!slot
-      ? "Pick the one it's in on the printer."
-      : other
-        ? `Tool ${slot} comes off the printer.`
-        : `Slot ${slot} is empty.`}
+    {!slot ? "" : other ? `Tool ${slot} comes off the printer.` : `Slot ${slot} is empty.`}
   </p>
 </fieldset>
 
@@ -82,6 +78,9 @@
   p {
     margin: 8px 0 0;
     font-size: 13.5px;
+  }
+  p:empty {
+    margin: 0;
   }
   @media (max-width: 560px) {
     .slots {
