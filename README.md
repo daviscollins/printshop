@@ -128,7 +128,7 @@ from printshop's Settings page and paste it into Terminal:
 curl -fsSL https://github.com/daviscollins/printshop/releases/latest/download/install-helper.sh | bash -s -- http://printshop.local
 ```
 
-To uninstall it, open printshop Helper from the Applications folder in your home folder. It's one app, and nothing else of it
+To uninstall it, open printshop Helper from the Applications folder. It's one app, and nothing else of it
 stays on the Mac.
 
 ### Using your own reverse proxy

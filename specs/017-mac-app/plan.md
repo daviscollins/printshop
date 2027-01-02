@@ -7,7 +7,7 @@ The first round only: stories 1 and 2, and story 3 for just the helper.
 ## Summary
 
 A small Mac app answers a link of its own and hands the project's `.3mf` file to Bambu Studio. One pasted command installs it
-in `~/Applications`, and everything it needs is inside the app. The page learns that it's there from the installer, and then
+in `/Applications`, and everything it needs is inside the app. The page learns that it's there from the installer, and then
 uses the link in place of the copy. The server doesn't change.
 
 ## Technical Context

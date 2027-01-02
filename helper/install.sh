@@ -7,7 +7,8 @@ set -euo pipefail
 APP_URL="__URL__" # both are filled in for each release
 APP_SUM="__SUM__"
 ID=local.printshop-helper
-APPS="$HOME/Applications"
+APPS=/Applications
+[ -w "$APPS" ] || APPS="$HOME/Applications" # an account that isn't an administrator's can't write there
 APP="$APPS/printshop Helper.app"
 USUAL="$HOME/Library/Mobile Documents/com~apple~CloudDocs/3D Prints"
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
